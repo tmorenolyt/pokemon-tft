@@ -996,6 +996,11 @@ body.modo-objetos #btnRerollObjetos {
 }
 
 .tienda-acciones .btn-reroll-tienda {
+    /* 🔄 Compacto: el botón ocupaba demasiado ancho con el padding general */
+    padding: 10px 16px;
+    gap: 7px;
+    font-size: 0.82rem;
+    white-space: nowrap;
     background: linear-gradient(135deg, #2d887a, #3daa99);
     border: 2px solid rgba(52, 211, 153, 0.55);
     color: white;

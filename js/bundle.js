@@ -10989,8 +10989,14 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     const factorEstrellas = (atacante._factorEstrellas && performance.now() < (atacante._factorHasta || 0))
         ? atacante._factorEstrellas : 1;
 
+    // 🆕 Metrónomo: +4% daño de movimiento por stack (máx. 20 → +80%).
+    // Se aplica como multiplicador independiente (no se acumula dentro de
+    // bonusMoveDamage, que antes crecía de forma exponencial).
+    const bonusMetronomo = (typeof atacante.metronomoBonus === 'number' && !isNaN(atacante.metronomoBonus) && atacante.metronomoBonus > 1)
+        ? atacante.metronomoBonus : 1;
+
     // Multiplicador total
-    const multiplicadorTotal = bonusMove * factorEstrellas;
+    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo;
 
     const dañoRaw = Math.floor(cantidad * multiplicadorTotal);
 
@@ -11012,7 +11018,8 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
             addConsoleMessage(
                 `💥 MOV ${atacante.pokemon.nombre} → ${objetivo.pokemon.nombre}: ` +
                 `${dañoRaw} raw → ${daño} real (def ${defObjetivo}${esEspecial ? ' esp' : ''})` +
-                ` [x${multiplicadorTotal.toFixed(2)}: move ${bonusMove.toFixed(2)}]` +
+                ` [x${multiplicadorTotal.toFixed(2)}: move ${bonusMove.toFixed(2)}` +
+                `${bonusMetronomo > 1 ? `, metrónomo ${bonusMetronomo.toFixed(2)}` : ''}]` +
                 ` (${objetivo.hp}/${objetivo.maxHp} HP)`,
                 'battle'
             );
@@ -23917,10 +23924,22 @@ function ocultarUnidadMuerta(elemento) {
         let traitsEl = elemento.querySelector('.unit-traits-left');
         if (traitsEl && traitsEl.style) traitsEl.style.opacity = '0';
         if (elemento.classList) elemento.classList.add('muerto');
+
+        // 🆕 Al morir la unidad se limpia también la marca de zona del último
+        // movimiento (borde de color): antes se quedaba pegada en la casilla
+        // hasta el final del combate.
+        if (elemento.classList) {
+            if (elemento._movZoneLimpieza) { clearTimeout(elemento._movZoneLimpieza); elemento._movZoneLimpieza = null; }
+            Array.from(elemento.classList).forEach(function (c) {
+                if (c.indexOf('mov-zone-') === 0) elemento.classList.remove(c);
+            });
+        }
+
         setTimeout(() => {
             if (!elemento || !elemento.isConnected) return;
             elemento.classList.remove('has-unit', 'team-player', 'team-enemy', 'muerto', 'casilla-veneno', 'casilla-quemadura');
             Array.from(elemento.classList).filter(c => c.startsWith('cost-')).forEach(c => elemento.classList.remove(c));
+            Array.from(elemento.classList).filter(c => c.startsWith('mov-zone-')).forEach(c => elemento.classList.remove(c));
             elemento.innerHTML = '';
             elemento.style.opacity = '';
             elemento.style.transform = '';
@@ -24248,6 +24267,7 @@ function actualizarStatsEnVivo(jugadores, rivales) {
         if (j.ataqueEspecial > j.ataque * 1.2) tipoAtaque = 'especial';
         statsJugadores.push({
             nombre: j.pokemon.nombre, spriteId: j.pokemon.spriteId || j.pokemon.id,
+            esShiny: (j.esShiny === true || j.pokemon.shiny === true),
             nivel: j.nivel || 1, damageDealt: j.damageDealt || 0, damageTaken: j.damageTaken || 0,
             healingDone: j.healingDone || 0, damageBlocked: j.damageBlocked || 0,
             maxHitDealt: j.maxHitDealt || 0, maxHitTaken: j.maxHitTaken || 0,
@@ -24263,6 +24283,7 @@ function actualizarStatsEnVivo(jugadores, rivales) {
         if (r.ataqueEspecial > r.ataque * 1.2) tipoAtaque = 'especial';
         statsRivales.push({
             nombre: r.pokemon.nombre, spriteId: r.pokemon.spriteId || r.pokemon.id,
+            esShiny: (r.esShiny === true || r.pokemon.shiny === true),
             nivel: r.nivel || 1, damageDealt: r.damageDealt || 0, damageTaken: r.damageTaken || 0,
             healingDone: r.healingDone || 0, damageBlocked: r.damageBlocked || 0,
             maxHitDealt: r.maxHitDealt || 0, maxHitTaken: r.maxHitTaken || 0,
@@ -24288,6 +24309,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             }
             statsJugadores.push({
                 nombre: j.pokemon.nombre, spriteId: j.pokemon.spriteId || j.pokemon.id,
+                esShiny: (j.esShiny === true || j.pokemon.shiny === true),
                 nivel: j.nivel || 1,
                 damageDealt: copiaActualizada ? copiaActualizada.damageDealt || 0 : j.damageDealt || 0,
                 damageTaken: copiaActualizada ? copiaActualizada.damageTaken || 0 : j.damageTaken || 0,
@@ -24311,6 +24333,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             }
             statsRivales.push({
                 nombre: r.pokemon.nombre, spriteId: r.pokemon.spriteId || r.pokemon.id,
+                esShiny: (r.esShiny === true || r.pokemon.shiny === true),
                 nivel: r.nivel || 1,
                 damageDealt: copiaActualizada ? copiaActualizada.damageDealt || 0 : r.damageDealt || 0,
                 damageTaken: copiaActualizada ? copiaActualizada.damageTaken || 0 : r.damageTaken || 0,
@@ -24370,7 +24393,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             if ((s.nivel || 1) > (existente.nivel || 1)) existente.nivel = s.nivel || 1;
         } else {
             estadisticasGlobales.mejoresPokemon.push({
-                nombre: s.nombre, spriteId: s.spriteId, equipo: s.equipo,
+                nombre: s.nombre, spriteId: s.spriteId, esShiny: s.esShiny === true, equipo: s.equipo,
                 nivel: s.nivel || 1, damageDealt: s.damageDealt || 0, damageTaken: s.damageTaken || 0,
                 damageBlocked: s.damageBlocked || 0, healingDone: s.healingDone || 0, tipoAtaque: s.tipoAtaque || 'fisico'
             });
@@ -24566,6 +24589,8 @@ async function combatir() {
 
     try {
         bloquearEstadoCombate();
+        // Cerrar la sinergia que estuviera abierta (detalle) al combatir.
+        if (typeof window.cerrarDetalleSinergias === 'function') window.cerrarDetalleSinergias();
         if (typeof resetCambioMovimientoRonda === 'function') resetCambioMovimientoRonda();
 
         // 📖 Pokédex: registrar los Pokémon del jugador como comprados y los
@@ -25158,21 +25183,21 @@ async function combatir() {
                 let dañoExtraMaxHp = 0;
                 let indiceMovimientoActivo = (at.unidad.movimientoActivo === 'secundario' && at.unidad.movSecundarioDesbloqueado) ? 1 : 0;
 
+                // 🆕 METRÓNOMO (fix): +4% daño de movimiento por ataque básico
+                // (máx. 20 stacks = +80%). Antes esta bonificación se multiplicaba
+                // sobre `bonusMoveDamage` en CADA básico, acumulándose de forma
+                // exponencial (llegaba a 22.844 de daño). Ahora solo se guarda el
+                // multiplicador en `metronomoBonus` y se aplica una vez en
+                // movAplicarDaño (sustituye, no acumula).
                 if (at.unidad.objetos && at.unidad.objetos.includes("Metrónomo") && !usarEspecial) {
                     metronomoGlobalStacks = Math.min(metronomoGlobalStacks + 1, METRONOMO_MAXIMO);
-                    let bonus = metronomoGlobalStacks * METRONOMO_BONUS_POR_ATAQUE;
-                    let aliados = at.lado === 'player' ? jugadores : rivales;
-                    for (let aliado of aliados) {
+                    const multiplicadorMetronomo = 1 + metronomoGlobalStacks * METRONOMO_BONUS_POR_ATAQUE;
+                    const aliados = at.lado === 'player' ? jugadores : rivales;
+                    for (const aliado of aliados) {
                         if (aliado && aliado.hp > 0 && !aliado.muerto) {
-                            aliado.metronomoBonus = 1 + bonus;
-                            aliado.bonusMoveDamage = (aliado.bonusMoveDamage || 1) * aliado.metronomoBonus;
-                            aliado.actualizarStats();
+                            aliado.metronomoBonus = multiplicadorMetronomo;
                         }
                     }
-                }
-                if (at.unidad.metronomoBonus > 1) {
-                    at.unidad.bonusMoveDamage = (at.unidad.bonusMoveDamage || 1) * at.unidad.metronomoBonus;
-                    at.unidad.actualizarStats();
                 }
 
                 if (at.unidad.dañoPorcentajeMaxHP > 0 && !usarEspecial) dañoExtraMaxHp = Math.floor(at.unidad.maxHp * at.unidad.dañoPorcentajeMaxHP);
@@ -28611,6 +28636,60 @@ function enemyPosicionarUnidadesInteligente() {
 // Extraído de js/systems/enemigo.js (sin cambios de lógica).
 // ============================================================
 
+// ============================================================
+// 🧠 PERFIL DE DAÑO (FÍSICO / ESPECIAL)
+// ------------------------------------------------------------
+// Evita equipar objetos de At. Especial a Pokémon físicos (y
+// viceversa). Ej.: la Cuchara Peculiar debe ir a Cramorant, no a
+// Trevenant, que hace daño físico.
+// ============================================================
+
+function _perfilAtaqueUnidad(u) {
+    if (!u || !u.pokemon) return 'fisico';
+
+    let atk = Number(u.ataque);
+    let spa = Number(u.ataqueEspecial);
+
+    // Fallback: stats base del Pokémon en su nivel actual
+    // (también si las stats quedaron degeneradas a 1/1, p. ej. una evolución
+    //  consultada en un nivel que no existe en sus tablas de stats)
+    if (!isFinite(atk) || !isFinite(spa) || atk <= 0 || spa <= 0 || (atk <= 1 && spa <= 1)) {
+        const nv = Math.max(1, Math.min(3, u.nivel || 1));
+        const base = (v) => {
+            if (Array.isArray(v)) return Number(v[Math.min(nv - 1, v.length - 1)]) || 0;
+            if (v && typeof v === 'object') return Number(v[nv]) || Number(Object.values(v)[0]) || 0;
+            return Number(v) || 0;
+        };
+        atk = base(u.pokemon.ataque);
+        spa = base(u.pokemon.spAttack);
+    }
+
+    return spa > atk * 1.2 ? 'especial' : 'fisico';
+}
+
+// ¿El objeto aporta algo al perfil de daño de la unidad?
+// Los objetos que SOLO suben At. Especial no sirven a un físico (y viceversa).
+// Los objetos genéricos (daño, velocidad, defensa, curación…) valen para todos.
+function _objetoEncajaConPerfil(u, nombre) {
+    const obj = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+    if (!obj || !obj.efecto) return true;
+
+    const e = obj.efecto;
+    const soloEspecial = !!e.spAttackPercent && !e.attackPercent;
+    const soloFisico = !!e.attackPercent && !e.spAttackPercent;
+    if (!soloEspecial && !soloFisico) return true;
+
+    const perfil = _perfilAtaqueUnidad(u);
+    return soloEspecial ? (perfil === 'especial') : (perfil === 'fisico');
+}
+
+// ¿Hay alguna unidad del equipo con ese perfil de daño?
+function _equipoTienePerfil(unidades, perfil) {
+    return (unidades || []).some(u =>
+        u && !u.esZacian && !u.esArticuno && _perfilAtaqueUnidad(u) === perfil
+    );
+}
+
 function _devolverObjetosAlBaulEnemigo(unidad, contexto = '') {
     if (!unidad || !unidad.objetos || unidad.objetos.length === 0) return 0;
 
@@ -28779,8 +28858,15 @@ function enemyEquiparObjetos() {
                 });
                 if (objetosNormalesBueno.length >= 2) continue;
 
-                const obj = peor.unidad.objetos.shift();
-                if (!obj) break;
+                // 🧠 Solo mover objetos que el destino pueda aprovechar
+                // (no quitar la Cuchara a un especial para dársela a un físico).
+                const idxObj = peor.unidad.objetos.findIndex(function (o) {
+                    return _objetoEncajaConPerfil(bueno.unidad, o);
+                });
+                if (idxObj === -1) continue;
+
+                const obj = peor.unidad.objetos.splice(idxObj, 1)[0];
+                if (!obj) continue;
 
                 if (typeof aplicarObjeto === 'function' && aplicarObjeto(bueno.unidad, obj)) {
                     reasignaciones++;
@@ -28887,6 +28973,9 @@ function enemyEquiparObjetos() {
                         // 🆕 FIX: no equipar el mismo objeto 2 veces al mismo Pokémon
             if (u.objetos && u.objetos.includes(nombreRec)) continue;
 
+            // 🧠 No dar objetos de At. Especial a un físico (ni al contrario)
+            if (!_objetoEncajaConPerfil(u, nombreRec)) continue;
+
             if (aplicarObjeto(u, nombreRec)) {
                 enemyBaulObjetos.splice(idxBaul, 1);
                 addConsoleMessage(`🤖 ${rivalNombre()} equipó ${nombreRec} a ${u.pokemon.nombre} (recomendado)`, 'enemy');
@@ -28939,6 +29028,10 @@ function enemyEquiparObjetos() {
 
                                 // 🆕 FIX: no equipar el mismo objeto 2 veces al mismo Pokémon
                 if (u.objetos && u.objetos.includes(nombre)) continue;
+
+                // 🧠 Si nadie del tablero aprovecha el objeto (p. ej. Cuchara
+                // Peculiar con solo físicos), se queda guardado en el baúl.
+                if (!_objetoEncajaConPerfil(u, nombre)) continue;
 
                 if (aplicarObjeto(u, nombre)) {
                     enemyBaulObjetos.splice(j, 1);
@@ -29015,6 +29108,14 @@ function enemyComprarObjetoExperto() {
             if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) {
                 score += 12;
             }
+
+            // 🧠 No comprar objetos de daño que nadie del equipo aprovecha
+            const soloEspecial = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+            const soloFisico = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+            if (soloEspecial || soloFisico) {
+                const perfil = soloEspecial ? 'especial' : 'fisico';
+                if (!_equipoTienePerfil([...enemyBoard, ...enemyBanquillo], perfil)) score = -999;
+            }
         }
 
         return score;
@@ -29034,6 +29135,10 @@ function enemyComprarObjetoExperto() {
     for (let nombre of objetosPriorizados) {
         const obj = OBJETOS[nombre];
         if (!obj) continue;
+
+        // 🧠 Descartar objetos que nadie del equipo puede aprovechar
+        // (scoreObjeto ya devuelve -999 en esos casos).
+        if (scoreObjeto(nombre) <= -900) continue;
 
         const esChip = obj.efecto && obj.efecto.tipoBonus;
         if (esChip) {
@@ -29158,6 +29263,14 @@ function enemyComprarObjetoGarantizado() {
             if (obj.efecto.damagePercent || obj.efecto.attackPercent || obj.efecto.spAttackPercent) score += 10;
             if (obj.efecto.hpBonus || obj.efecto.defense || obj.efecto.spDefense) score += 8;
             if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) score += 12;
+
+            // 🧠 No comprar objetos de daño que nadie del equipo aprovecha
+            const soloEspecialG = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+            const soloFisicoG = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+            if (soloEspecialG || soloFisicoG) {
+                const perfilG = soloEspecialG ? 'especial' : 'fisico';
+                if (!_equipoTienePerfil([...enemyBoard, ...enemyBanquillo], perfilG)) score = -999;
+            }
         }
 
         if (obj.requerido) {
@@ -30178,6 +30291,46 @@ window.enemyCalcularReservaMinimaReroll = enemyCalcularReservaMinimaReroll;
 
 
 // ============================================================
+// HUECO DEL TABLERO RESPETANDO EL ROL
+// (melee delante E/F/G, ranged detrás H/G/F; nunca el primer hueco
+//  libre a ciegas, que metía al segundo melee en E1)
+// ============================================================
+function _huecoEnemigoPorRol(unidad) {
+    const esFront = (unidad && unidad.pokemon && typeof esPokemonFrontlineEnemigo === 'function')
+        ? esPokemonFrontlineEnemigo(unidad.pokemon)
+        : true;
+    const rol = esFront ? 'melee' : 'backline';
+    const columnas = esFront ? [4, 5, 6] : [7, 6, 5];
+
+    let ya = 0;
+    for (let i = 0; i < enemyBoard.length; i++) {
+        const u = enemyBoard[i];
+        if (!u || u.esZacian) continue;
+        const front = (typeof esPokemonFrontlineEnemigo === 'function')
+            ? esPokemonFrontlineEnemigo(u.pokemon)
+            : true;
+        if ((front ? 'melee' : 'backline') === rol) ya++;
+    }
+
+    if (typeof obtenerIndiceColocacionInicial === 'function') {
+        const idx = obtenerIndiceColocacionInicial('enemy', rol, ya);
+        if (idx !== -1 && idx !== null && idx < enemyBoard.length && enemyBoard[idx] === null) {
+            const colGlobal = (idx % 4) + 4;
+            if (columnas.includes(colGlobal)) return idx;
+        }
+    }
+
+    // Fallback: filas centrales primero para no acabar en E1/H1
+    for (const fila of [2, 3, 1, 4, 5]) {
+        for (const col of columnas) {
+            const idx = (fila - 1) * 4 + (col - 4);
+            if (enemyBoard[idx] === null) return idx;
+        }
+    }
+    return enemyBoard.findIndex(c => c === null);
+}
+
+// ============================================================
 // FUNCIÓN PRINCIPAL
 // ============================================================
 
@@ -30597,6 +30750,9 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
     enemyPosicionarUnidadesInteligente();
     enemyVerificarTodasLasFusiones();
 
+    // 🧹 Si acaba de salir un 3★, vender las copias sobrantes de su familia
+    enemyVenderDuplicadosDe3Estrellas();
+
     enemyDecidirQueVender();
     enemyLimpiarDuplicadosBanquillo();
 
@@ -30708,6 +30864,13 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
         }
     }
 
+    // 🧹 Última pasada: sin copias de familias que ya tienen 3★
+    enemyVenderDuplicadosDe3Estrellas();
+
+    // 🧩 Paridad: si tras comprar/subir del banco el tablero sigue
+    // incompleto, se rellena antes de guardar el equipo.
+    completarTableroRival('upgradeEnemyTeam');
+
             // 🆕 FIX: guardar el equipo del rival para que el Modo Espía lo muestre
     // y sincronizar nivel, oro, vida y racha en el ranking.
     if (window.rivalActual) {
@@ -30741,7 +30904,7 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
             const idxBanco = enemyBanquillo.findIndex(u => u !== null && !u.esZacian);
             if (idxBanco === -1) break;
 
-            const idxTablero = enemyBoard.findIndex(c => c === null);
+            const idxTablero = _huecoEnemigoPorRol(enemyBanquillo[idxBanco]);
             if (idxTablero === -1) break;
 
             enemyBoard[idxTablero] = enemyBanquillo[idxBanco];
@@ -30761,7 +30924,7 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
                 const nueva = new Unidad(p, 1, p.id, p.coste);
                 nueva.equipo = 'enemy';
 
-                const idxTablero = enemyBoard.findIndex(c => c === null);
+                const idxTablero = _huecoEnemigoPorRol(nueva);
                 if (idxTablero === -1) {
                     if (typeof devolverAlPool === 'function') devolverAlPool(p.id);
                     continue;
@@ -30827,6 +30990,152 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
 
     console.log(`✅ upgradeEnemyTeam() FINALIZADA | enemyGold=${enemyGold}, enemyLevel=${enemyLevel}`);
 }
+
+// ============================================================
+// 🧹 VENDER COPIAS SOBRANTES CUANDO YA HAY UN 3★ DE LA FAMILIA
+// ------------------------------------------------------------
+// Si el rival ya tiene un Pokémon 3★, no debe quedarse con más copias
+// de esa familia (ni 1★ ni 2★). Se venden, se devuelven al pool y, si
+// estaban en el tablero, se sube otro del banquillo al hueco.
+// ============================================================
+function enemyVenderDuplicadosDe3Estrellas() {
+    if (typeof enemyBoard === 'undefined' || typeof enemyBanquillo === 'undefined') return 0;
+    if (typeof getFamiliaEvolutivaEnemigo !== 'function') return 0;
+
+    const familias3 = new Set();
+    for (const u of enemyBoard) {
+        if (u && !u.esZacian && u.nivel === 3) {
+            const f = getFamiliaEvolutivaEnemigo(u.pokemon);
+            if (f) familias3.add(f);
+        }
+    }
+    for (const u of enemyBanquillo) {
+        if (u && !u.esZacian && u.nivel === 3) {
+            const f = getFamiliaEvolutivaEnemigo(u.pokemon);
+            if (f) familias3.add(f);
+        }
+    }
+    if (familias3.size === 0) return 0;
+
+    let vendidos = 0;
+    const tope = (typeof _TOPE_ORO_RIVAL === 'number') ? _TOPE_ORO_RIVAL : 65;
+
+    const vender = function (u) {
+        const valor = (u.costeOriginal || 1) * (u.nivel === 2 ? 3 : 1);
+        enemyGold = Math.min(tope, (enemyGold || 0) + valor);
+        try {
+            if (typeof _devolverObjetosAlBaulEnemigo === 'function') _devolverObjetosAlBaulEnemigo(u);
+            if (typeof devolverAlPool === 'function') devolverAlPool(u.baseId, u.nivel === 2 ? 3 : 1);
+        } catch (e) { }
+        console.log(`🧹 ${rivalNombre()}: vende ${u.pokemon.nombre} (${u.nivel}★) — ya tiene un 3★ de su familia`);
+        addConsoleMessage(`🧹 ${rivalNombre()} vendió ${u.pokemon.nombre} (${u.nivel}★): ya tiene 3★ de su familia`, 'enemy');
+        vendidos++;
+    };
+
+    // 1) Banco primero (no deja huecos en el tablero)
+    for (let i = 0; i < enemyBanquillo.length; i++) {
+        const u = enemyBanquillo[i];
+        if (!u || u.esZacian || u.nivel >= 3) continue;
+        if (!familias3.has(getFamiliaEvolutivaEnemigo(u.pokemon))) continue;
+        vender(u);
+        enemyBanquillo[i] = null;
+    }
+
+    // 2) Tablero (se rellena luego con el banco / el relleno automático)
+    for (let i = 0; i < enemyBoard.length; i++) {
+        const u = enemyBoard[i];
+        if (!u || u.esZacian || u.nivel >= 3) continue;
+        if (!familias3.has(getFamiliaEvolutivaEnemigo(u.pokemon))) continue;
+        vender(u);
+        enemyBoard[i] = null;
+    }
+
+    if (vendidos > 0 && typeof enemyMoverMejoresAlTablero === 'function') {
+        try { enemyMoverMejoresAlTablero(); } catch (e) { }
+    }
+    return vendidos;
+}
+window.enemyVenderDuplicadosDe3Estrellas = enemyVenderDuplicadosDe3Estrellas;
+
+// ============================================================
+// 🧩 COMPLETAR TABLERO DEL RIVAL (paridad con el jugador)
+// ------------------------------------------------------------
+// El rival puede acabar con huecos libres en el tablero (sin oro, tienda
+// sin opciones o banco vacío) y el jugador entra con ventaja de 1-2 unidades.
+// Aquí se rellena con unidades acordes a su estrategia hasta el máximo de su
+// nivel, para que SIEMPRE combata con el tablero completo.
+// Se salta en modo espía (no queremos regalar unidades por espiar).
+// ============================================================
+function completarTableroRival(motivo) {
+    if (window._modoOnline) return 0;
+    if (typeof enemyBoard === 'undefined' || !Array.isArray(enemyBoard)) return 0;
+    if (typeof Unidad !== 'function' || typeof POKEMONS === 'undefined') return 0;
+    if (motivo && /esp[ií]a/i.test(String(motivo))) return 0;
+
+    const nivel = (typeof enemyLevel === 'number' && enemyLevel > 0) ? enemyLevel : 1;
+    const maxSlot = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[nivel])
+        ? TABLA_MAX_UNIDADES[nivel]
+        : Math.min(6, 2 + Math.floor(nivel / 2));
+
+    const cuantas = function () {
+        return enemyBoard.filter(u => u && !u.esZacian && !u.esArticuno).length;
+    };
+
+    let faltan = maxSlot - cuantas();
+    if (faltan <= 0) return 0;
+
+    // Tipos de la estrategia del rival (para que el relleno tenga sentido)
+    const est = (typeof enemyEstrategia !== 'undefined' && enemyEstrategia)
+        ? enemyEstrategia
+        : (window.enemyEstrategia || null);
+    const tipos = (window.rivalActual && window.rivalActual.estrategia && window.rivalActual.estrategia.tipos)
+        ? window.rivalActual.estrategia.tipos
+        : ((est && est.tipos) ? est.tipos : []);
+
+    // Coste máximo del relleno según el nivel del rival
+    const costeMax = (nivel <= 2) ? 1 : (nivel <= 4 ? 2 : 3);
+
+    let pool = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p =>
+        p && p.base !== false && (p.coste || 1) <= costeMax
+    );
+    if (tipos.length > 0) {
+        const delTipo = pool.filter(p => p.tipos && p.tipos.some(t => tipos.includes(t)));
+        if (delTipo.length >= 2) pool = delTipo;
+    }
+    if (!pool.length) return 0;
+
+    let añadidos = 0;
+    let guardia = 0;
+    while (faltan > 0 && guardia < 8) {
+        guardia++;
+        const p = pool[Math.floor(Math.random() * pool.length)];
+        if (!p) break;
+
+        const nueva = new Unidad(p, 1, p.id, p.coste || 1);
+        nueva.equipo = 'enemy';
+        nueva._esRelleno = true;
+
+        let hueco = -1;
+        if (typeof _huecoEnemigoPorRol === 'function') {
+            try { hueco = _huecoEnemigoPorRol(nueva); } catch (e) { hueco = -1; }
+        }
+        if (hueco === -1 || (hueco !== -1 && enemyBoard[hueco])) {
+            hueco = enemyBoard.findIndex(c => c === null);
+        }
+        if (hueco === -1) break;
+
+        enemyBoard[hueco] = nueva;
+        faltan--;
+        añadidos++;
+    }
+
+    if (añadidos > 0) {
+        console.log(`🧩 ${rivalNombre()}: tablero completado con ${añadidos} unidad(es) (${cuantas()}/${maxSlot}) ${motivo || ''}`);
+        addConsoleMessage(`🧩 ${rivalNombre()}: completa el tablero (${cuantas()}/${maxSlot})`, 'enemy');
+    }
+    return añadidos;
+}
+window.completarTableroRival = completarTableroRival;
 
 // ============================================================
 // EXPONER GLOBALMENTE
@@ -33100,7 +33409,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                         <button type="button" class="spl-close" aria-label="Cerrar sinergias">✕</button>
                     </div>
                     <div class="spl-rows"></div>
-                    <div class="spl-foot"><span>Pulsa una sinergia</span><span class="spl-foot-count"><b>0</b> sinergias</span></div>
+                    <div class="spl-foot"><span class="spl-foot-count"><b>0</b> sinergias</span></div>
                 </div>
                 <div class="spl-detail"></div>
                 <div class="spl-nv" id="splNuevaVerde"></div>
@@ -33125,6 +33434,19 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && ESTADO.abierto && !autoPanel()) cerrar();
         });
+
+        // Un clic fuera del panel (tablero, banco, tienda...) cierra solo el
+        // detalle de la sinergia; la lista sigue abierta como el ranking.
+        // Fase de captura: las casillas del tablero hacen stopPropagation().
+        document.addEventListener('click', function (e) {
+            if (!ESTADO.abierto || !ESTADO.seleccion) return;
+            const t = e.target;
+            if (t && t.closest) {
+                if (t.closest('#panelSinergiasOverlay')) return;
+                if (t.closest('#btnDockSinergias, #mobTraitsBtn')) return;
+            }
+            limpiarSeleccion();
+        }, true);
     }
 
     // ------------------------------------------------------------
@@ -33391,17 +33713,25 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     // ------------------------------------------------------------
     // SELECCIÓN / APERTURA / CIERRE
     // ------------------------------------------------------------
+    // Quita la selección y oculta el detalle (la lista sigue abierta).
+    function limpiarSeleccion() {
+        if (!ESTADO.seleccion) return;
+        ESTADO.seleccion = null;
+        if (ESTADO.el) {
+            Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (btn) {
+                btn.classList.remove('sel');
+            });
+        }
+        renderDetalle();
+    }
+
     function seleccionar(nombre, esClase) {
         // Si ya estaba seleccionada, el segundo clic cierra el detalle
         // (pero deja el panel de la lista abierto).
         if (ESTADO.seleccion &&
             ESTADO.seleccion.nombre === nombre &&
             ESTADO.seleccion.esClase === !!esClase) {
-            ESTADO.seleccion = null;
-            Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (btn) {
-                btn.classList.remove('sel');
-            });
-            renderDetalle();
+            limpiarSeleccion();
             return;
         }
 
@@ -33537,6 +33867,17 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     window.abrirPanelSinergias = abrir;
     window.cerrarPanelSinergias = cerrar;
 
+    // Cierra solo la sinergia seleccionada (detalle + paneles extra) y
+    // deja la lista abierta. Se usa al empezar un combate.
+    window.cerrarDetalleSinergias = function () {
+        if (!ESTADO.el || !ESTADO.seleccion) return;
+        ESTADO.seleccion = null;
+        Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (b) {
+            b.classList.remove('sel');
+        });
+        renderDetalle();
+    };
+
     // Oculta sinergias y baúl al mostrar la pantalla de fin de partida.
     window.ocultarPanelesFinPartida = function () {
         window._pantallaFinalAbierta = true;
@@ -33650,16 +33991,50 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             });
         }
 
-        // 🏆 Ranking: muestra u oculta el panel del torneo
+        // 🏆 Ranking: SIEMPRE visible en escritorio. El botón de la copa
+        // no lo oculta (antes hacía toggle); solo deja el ranking fijo.
+        // 📱 En móvil el ranking está oculto por CSS: la copa del dock lo
+        // despliega/oculta (antes el botón no hacía nada en móvil).
         const br = document.getElementById('btnDockRanking');
-        if (br && !br.dataset.splBound) {
-            br.dataset.splBound = '1';
-            br.classList.add('activo');
-            br.addEventListener('click', function (e) {
-                e.preventDefault();
-                const oculto = document.body.classList.toggle('ranking-oculto');
-                br.classList.toggle('activo', !oculto);
-            });
+        document.body.classList.remove('ranking-oculto');
+        if (br) {
+            // En escritorio el ranking está siempre visible (botón activo).
+            // En móvil empieza oculto: el botón arranca inactivo.
+            const esMovilInit = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+            br.classList.toggle('activo', !esMovilInit);
+            if (!br.dataset.splBound) {
+                br.dataset.splBound = '1';
+                br.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+                    if (esMovil) {
+                        // 📱 El ranking está oculto por CSS en móvil: la copa del
+                        // dock lo despliega/oculta. Se hace en el siguiente tick
+                        // para que no lo pise el cierre global de "clic fuera".
+                        e.stopPropagation();
+                        setTimeout(function () {
+                            // Se usa el estado del propio botón: el cierre global de
+                            // "clic fuera" puede quitar la clase del body en el mismo
+                            // clic y el toggle se volvería a abrir siempre.
+                            const abrir = !br.classList.contains('activo');
+                            if (abrir) {
+                                if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
+                                cerrarBaul();
+                                if (window.panelDatosCombateAbierto && typeof window.cerrarPanelDatosCombate === 'function') {
+                                    window.cerrarPanelDatosCombate();
+                                }
+                            }
+                            document.body.classList.toggle('mob-ranking-open', abrir);
+                            br.classList.toggle('activo', abrir);
+                        }, 0);
+                        return;
+                    }
+
+                    document.body.classList.remove('ranking-oculto');
+                    br.classList.add('activo');
+                });
+            }
         }
 
         observarBaul();
@@ -33787,13 +34162,19 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         if (p) p.style.display = 'none';
     }
 
-    function pintar(panelId, totalId, clave, total, x, y) {
+    function pintar(panelId, totalId, clave, total, x, y, alto) {
         const panel = document.getElementById(panelId);
         if (!panel) return;
 
         panel.style.display = 'flex';
         panel.style.left = Math.round(x) + 'px';
         panel.style.top = Math.round(y) + 'px';
+        // Mismo alto que el banco: las 5 casillas se reparten hasta abajo.
+        if (Number.isFinite(alto) && alto > 0) {
+            panel.style.height = Math.round(alto) + 'px';
+        } else {
+            panel.style.removeProperty('height');
+        }
 
         const totalEl = document.getElementById(totalId);
         if (totalEl) totalEl.textContent = total;
@@ -33839,7 +34220,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const total = oroDe('playerGoldInfo');
         if (total === null) { ocultar(panelId); return; }
 
-        pintar(panelId, 'coinPanelTotal', 'jugador', total, izquierda, rb.top);
+        pintar(panelId, 'coinPanelTotal', 'jugador', total, izquierda, rb.top, rb.height);
     }
 
     // ---------------- RIVAL ----------------
@@ -33884,7 +34265,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         body.classList.add('enemy-coin-on');
         body.style.setProperty('--enemy-bank-shift', shiftRival + 'px');
-        pintar(panelId, 'coinPanelTotalRival', 'rival', total, originalLeft, rb.top);
+        pintar(panelId, 'coinPanelTotalRival', 'rival', total, originalLeft, rb.top, rb.height);
     }
 
     function actualizar() {
@@ -36341,11 +36722,11 @@ const COMIC_FRASES_ELIMINADO_RIVAL = {
     "Agatha":   ["La oscuridad se desvanece...", "Buen combate, jovencito."],
     "Koga":     ["Mi veneno no fue suficiente...", "Has esquivado mi trampa."],
     "Erika":    ["Mi jardín ha sido arrasado...", "La naturaleza se rinde ante ti."],
-    "Valerie":  ["La magia feérica se apaga...", "Me has hechizado con tu fuerza."],
+    "Valeria":  ["La magia feérica se apaga...", "Me has hechizado con tu fuerza."],
     "Blaine":   ["Mi llama se ha apagado...", "Buen combate, entrenador."],
     "Karen":    ["La oscuridad también sabe perder...", "Me has sorprendido."],
     "Noa":      ["Mis Eeveelutions... han caído.", "La evolución no fue suficiente."],
-    "Winona":   ["Mis alas han caído...", "El cielo es tuyo."]
+    "Alana":    ["Mis alas han caído...", "El cielo es tuyo."]
 };
 
 // ===== OBTENER FRASE =====
@@ -36410,7 +36791,7 @@ function calcularSituacionComic(victoriaJugador) {
 // ===== MOSTRAR BOCADILLO - v4 con TYPING =====
 // ============================================================
 
-function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion = null, nombre = null) {
+function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion = null, nombre = null, tipoNombre = null) {
     if (!elementoPadre || !frase) return;
 
     // Si ya había uno, lo cerramos inmediatamente
@@ -36439,7 +36820,17 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
 
     if (nombre) {
         const nameEl = document.createElement('span');
-        nameEl.className = 'comic-bubble-name';
+        // 🎨 Rival IA → amarillo · otro jugador humano → rojo · tú → azul
+        let tipo = tipoNombre;
+        if (!tipo) {
+            const norm = String(nombre).trim().toLowerCase();
+            const yo = String(window.nombreJugador || '').trim().toLowerCase();
+            const amigo = (window._amigo && window._amigo.name) ? String(window._amigo.name).trim().toLowerCase() : '';
+            if (norm && yo && norm === yo) tipo = 'jugador';
+            else if (norm && amigo && norm === amigo) tipo = 'amigo';
+            else tipo = 'rival';
+        }
+        nameEl.className = 'comic-bubble-name ' + tipo;
         nameEl.textContent = nombre;
         bubble.appendChild(nameEl);
     }
@@ -36639,7 +37030,14 @@ function cerrarComicBubble(inmediato = false) {
 }
 
 // ===== NOMBRE DEL RIVAL PARA LA BARRA DE DIÁLOGO =====
-// Igual que el nombre del jugador: se muestra en verde encima del texto.
+// 🎨 Tipo de nombre para el color: contra un humano (online) es 'amigo'.
+function _tipoNombreComicRival() {
+    if (window._modoOnline && window._amigo && window._amigo.name) return 'amigo';
+    return 'rival';
+}
+window._tipoNombreComicRival = _tipoNombreComicRival;
+
+// Igual que el nombre del jugador: se muestra encima del texto.
 function _nombreRivalComic(rival = null) {
     const r = rival || window.rivalActual || null;
     const nombre = (r && r.nombre) ? String(r.nombre).trim() : '';
@@ -36675,7 +37073,7 @@ function mostrarReaccionEnemigo(victoriaJugador, rivalParaFrase = null) {
     const frase = obtenerFraseComic(situacion, { victoriaJugador, rival: rivalCapturado });
 
     // La despedida de eliminación dura un poco más que una reacción normal.
-    mostrarComicBubble(ancla, frase, situacion === 'eliminado' ? 4500 : 3500, situacion, _nombreRivalComic(rivalCapturado));
+    mostrarComicBubble(ancla, frase, situacion === 'eliminado' ? 4500 : 3500, situacion, _nombreRivalComic(rivalCapturado), _tipoNombreComicRival());
 }
 
 // ===== MOSTRAR REACCIÓN DEL JUGADOR =====
@@ -36750,7 +37148,7 @@ function mostrarConsejoJugadorPvE(frase, duracionMs = 6000) {
         ? String(window.nombreJugador).trim()
         : 'Entrenador';
 
-    mostrarComicBubble(ancla, frase, duracionMs, null, nombre);
+    mostrarComicBubble(ancla, frase, duracionMs, null, nombre, 'jugador');
 }
 
 // ===== REACCIÓN AL INICIO DEL COMBATE =====
@@ -36761,7 +37159,7 @@ function mostrarReaccionInicioCombate() {
 
     const ancla = panel.querySelector('.player-info-header') || panel;
     const frase = obtenerFraseComic('start');
-    mostrarComicBubble(ancla, frase, 3000, 'start', _nombreRivalComic());
+    mostrarComicBubble(ancla, frase, 3000, 'start', _nombreRivalComic(), _tipoNombreComicRival());
 }
 
 // ============================================================
@@ -36778,7 +37176,7 @@ function mostrarReaccionPensando(duracionMs = 2800) {
     const ancla = panel.querySelector('.player-info-header') || panel;
     const frase = obtenerFraseComic('thinking');
 
-    mostrarComicBubble(ancla, frase, duracionMs, 'thinking', _nombreRivalComic());
+    mostrarComicBubble(ancla, frase, duracionMs, 'thinking', _nombreRivalComic(), _tipoNombreComicRival());
 }
 
 // ===== EXPONER GLOBALMENTE =====
@@ -37025,10 +37423,10 @@ const RIVALES_INFO = [
         frases: { lose: ["¡Mis flores...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi jardín ha sido pisoteado!", "¡Buen combate, entrenador!"], win: ["¡La naturaleza siempre gana!", "¡Nadie derrota a Erika!", "¡Mis flores te han vencido!", "¡Aprende de la naturaleza!", "¡Mis Pokémon florecen con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡La naturaleza se regenera!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡La naturaleza me da fuerzas!"], start: ["¡Mis Pokémon de Planta te envolverán!", "¡Siente el poder de la naturaleza!", "¡Que empiece el combate!"], thinking: ["🤔 La naturaleza es paciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Erika!", "Mis flores me guían..."] }
     },
     {
-        nombre: "Valerie",
-        avatar: "valerie",
+        nombre: "Valeria",
+        avatar: "valeria",
         estrategia: { tipos: ["Hada"], clases: ["Auxiliar", "At. Especial", "Defensa"], prioridad: ["Marill", "Azumarill", "Mr. Mime", "Tinkatuff", "Tinkaton", "Clefable", "Sylveon", "Miraidon"], estilo: "equilibrado", dificultad: 4, descripcion: "Hada puro - Invoca a Zacian y domina con magia feérica" },
-        frases: { lose: ["¡Mis hadas...!", "¡No puede ser!", "¡Esto no queda así!", "¡La magia ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La magia feérica siempre gana!", "¡Nadie derrota a Valerie!", "¡Mis hadas te han hechizado!", "¡Aprende de la magia!", "¡Mis Pokémon brillan con luz feérica!"], lowHp: ["¡Casi me tienes!", "¡Mis hadas aguantan todo!", "¡La magia me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis hadas lucharán hasta el final!", "¡La magia me da fuerzas!"], start: ["¡Mis hadas te hechizarán!", "¡Siente el poder de la magia feérica!", "¡Que empiece el hechizo!"], thinking: ["🤔 La magia fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Valerie!", "Mis hadas me guían..."] }
+        frases: { lose: ["¡Mis hadas...!", "¡No puede ser!", "¡Esto no queda así!", "¡La magia ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La magia feérica siempre gana!", "¡Nadie derrota a Valeria!", "¡Mis hadas te han hechizado!", "¡Aprende de la magia!", "¡Mis Pokémon brillan con luz feérica!"], lowHp: ["¡Casi me tienes!", "¡Mis hadas aguantan todo!", "¡La magia me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis hadas lucharán hasta el final!", "¡La magia me da fuerzas!"], start: ["¡Mis hadas te hechizarán!", "¡Siente el poder de la magia feérica!", "¡Que empiece el hechizo!"], thinking: ["🤔 La magia fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Valeria!", "Mis hadas me guían..."] }
     },
     {
         nombre: "Blaine",
@@ -37049,10 +37447,10 @@ const RIVALES_INFO = [
         frases: { lose: ["¡Mis Eeveelutions...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi equipo ha fallado!", "¡Buen combate, entrenador!"], win: ["¡Las Eeveelutions siempre ganan!", "¡Nadie derrota a Noa!", "¡Mis Pokémon son los mejores!", "¡Aprende de las Eeveelutions!", "¡Mis Pokémon brillan con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Eeveelutions aguantan todo!", "¡La versatilidad me protege!"], lastStand: ["¡Como líder del Team Star, no me rindo!", "¡Mis Eeveelutions lucharán hasta el final!", "¡La amistad me da fuerzas!"], start: ["¡Mis Eeveelutions te mostrarán el poder de la evolución!", "¡Siente la versatilidad de mi equipo!", "¡Que empiece el combate!"], thinking: ["🤔 ¿Cuál es la mejor evolución...?", "Hmm...", "¿Y si...?", "¡Concéntrate, Noa!", "Mis Eeveelutions me guían..."] }
     },
     {
-        nombre: "Winona",
-        avatar: "winona",
+        nombre: "Alana",
+        avatar: "alana",
         estrategia: { tipos: ["Volador"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Zapdos", "Gyarados", "Dragonite", "Ho-Oh", "Mewtwo", "Miraidon"], estilo: "agresivo", dificultad: 4, descripcion: "Volador puro - Dominio aéreo y golpes desde el cielo" },
-        frases: { lose: ["¡Mis Pokémon Voladores...!", "¡No puede ser!", "¡Esto no queda así!", "¡El viento ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El cielo es mío!", "¡Nadie derrota a Winona!", "¡Dominio aéreo total!", "¡Aprende a volar!", "¡Mis Pokémon surcan los cielos!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El viento me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El cielo me da fuerzas!"], start: ["¡Mis Pokémon Voladores te dominarán!", "¡Siente el poder del viento!", "¡Que empiece el vuelo!"], thinking: ["🤔 El viento cambia...", "Hmm...", "¿Y si...?", "¡Concéntrate, Winona!", "Mis Pokémon me guían..."] }
+        frases: { lose: ["¡Mis Pokémon Voladores...!", "¡No puede ser!", "¡Esto no queda así!", "¡El viento ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El cielo es mío!", "¡Nadie derrota a Alana!", "¡Dominio aéreo total!", "¡Aprende a volar!", "¡Mis Pokémon surcan los cielos!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El viento me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El cielo me da fuerzas!"], start: ["¡Mis Pokémon Voladores te dominarán!", "¡Siente el poder del viento!", "¡Que empiece el vuelo!"], thinking: ["🤔 El viento cambia...", "Hmm...", "¿Y si...?", "¡Concéntrate, Alana!", "Mis Pokémon me guían..."] }
     }
 ];
 
@@ -38794,6 +39192,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     let tabActiva = 'apariencia';
     let seccionActiva = 'arenas';
     let badgeDetalle = null;
+    let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
     let avisoTimer = null;
     let vistaPrevia = null;   // vista del menú a la que se vuelve ('menu' | 'seleccion')
@@ -39101,9 +39500,24 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
 
+        const histBtn = e.target.closest('[data-hist-detalle]');
+        if (histBtn) {
+            // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
+            // partida, con todos los equipos a los que te enfrentaste.
+            const idx = parseInt(histBtn.getAttribute('data-hist-detalle'), 10);
+            let entradas = [];
+            try { entradas = (window.HistorialPartidas && window.HistorialPartidas.listar()) || []; } catch (err) { }
+            const entrada = entradas[idx];
+            if (entrada && typeof mostrarPantallaResultadosFinales === 'function') {
+                mostrarPantallaResultadosFinales(entrada);
+            }
+            return;
+        }
+
         const tabBtn = e.target.closest('[data-perfil-tab]');
         if (tabBtn) {
             tabActiva = tabBtn.getAttribute('data-perfil-tab');
+            histAbierto = null;
             if (tabActiva === 'apariencia' && !SECCIONES.some(s => s.id === seccionActiva)) seccionActiva = 'arenas';
             render();
             return;
@@ -39259,6 +39673,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         if (tabs) {
             const lista = [
                 { id: 'apariencia', nombre: 'Apariencia', icono: '👤' },
+                { id: 'historial', nombre: 'Historial', icono: '📜' },
                 { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
                 { id: 'detalles', nombre: 'Detalles', icono: '✏️' }
             ];
@@ -39310,6 +39725,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     }
 
     function renderMain() {
+        if (tabActiva === 'historial') return renderHistorial();
         if (tabActiva === 'insignias') return renderInsignias();
         if (tabActiva === 'detalles') return renderDetalles();
 
@@ -39402,6 +39818,80 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             </button>
         `).join('');
         return cabecera('Título', 'Se muestra debajo de tu nombre en el perfil.') + `<div class="perfil-title-grid">${cards}</div>`;
+    }
+
+    // ---------------- Historial de partidas ----------------
+    function renderHistorial() {
+        let lista = [];
+        let st = { total: 0, victorias: 0, top4: 0, pctVictorias: 0, pctTop4: 0 };
+        try {
+            if (window.HistorialPartidas) {
+                lista = window.HistorialPartidas.listar() || [];
+                st = window.HistorialPartidas.stats() || st;
+            }
+        } catch (e) { }
+
+        const statCard = (titulo, valor, icono) => `
+            <div class="perfil-hist-stat">
+                <div class="perfil-hist-stat-top"><span>${icono}</span><span>${titulo}</span></div>
+                <div class="perfil-hist-stat-val">${valor}</div>
+            </div>`;
+
+        const cab = cabecera('Historial', 'Tus últimas partidas: puesto, equipo y sinergias.')
+            + `<div class="perfil-hist-stats">
+                   ${statCard('Partidas', st.total, '🎮')}
+                   ${statCard('Victorias', st.pctVictorias + '%', '🏆')}
+                   ${statCard('Top 4', st.pctTop4 + '%', '🎯')}
+               </div>`;
+
+        if (!lista.length) {
+            return cab + `<div class="perfil-hist-vacio">Todavía no has terminado ninguna partida.<br>Cuando termine una, aparecerá aquí.</div>`;
+        }
+
+        const filas = lista.map((e, i) => {
+            const p = e.puesto || 8;
+            const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
+
+            const equipo = (e.equipo || []).map(u => {
+                // ✨ Shiny: misma imagen brillante que en el resto del juego
+                const esShinyU = u.esShiny === true
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(u.spriteId, u.nombre));
+                const spr = (typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '';
+                let estrellas = '';
+                for (let k = 0; k < Math.max(1, Math.min(3, u.nivel || 1)); k++) estrellas += '\u2605';
+                return `<div class="perfil-hist-unidad" title="${esc(u.nombre)}">
+                    ${spr ? `<img src="${spr}" alt="${esc(u.nombre)}" onerror="this.style.display='none'">` : ''}
+                    <span class="perfil-hist-estrellas">${estrellas}</span>
+                </div>`;
+            }).join('');
+
+            const chips = (e.sinergias || []).slice(0, 6).map(s => {
+                let icono = '';
+                if (s.esClase) {
+                    if (typeof getIconoClase === 'function') icono = getIconoClase(s.nombre);
+                } else if (typeof getIconoTipo === 'function') {
+                    icono = getIconoTipo(s.nombre);
+                }
+                return `<span class="perfil-hist-chip" title="${esc(s.nombre)} · nivel ${s.nivel}">
+                    <span class="perfil-hist-chip-ico">${icono}</span><b>${s.nivel}</b>
+                </span>`;
+            }).join('');
+
+            return `<div class="perfil-hist-item">
+                <div class="perfil-hist-fila">
+                    <div class="perfil-hist-puesto ${claseP}">${p}\u00BA</div>
+                    <div class="perfil-hist-info">
+                        <span class="perfil-hist-modo">TORNEO TFT · ${esc(e.modo || '1 jugador')}</span>
+                        <span class="perfil-hist-fecha">${esc(e.fecha || '')}${e.ronda ? ' · Ronda ' + e.ronda : ''}</span>
+                    </div>
+                    <div class="perfil-hist-equipo">${equipo || '<span class="perfil-hist-nada">—</span>'}</div>
+                    <div class="perfil-hist-chips">${chips}</div>
+                    <button type="button" class="perfil-hist-ver" data-hist-detalle="${i}" title="Ver equipos de esta partida">🔍</button>
+                </div>
+            </div>`;
+        }).join('');
+
+        return cab + `<div class="perfil-hist-lista">${filas}</div>`;
     }
 
     // ---------------- Insignias ----------------
@@ -39733,27 +40223,6 @@ function estaEnRangoEntreTableros(indiceJugador, indiceEnemigo, rango) {
     return (df + dc) <= rango;
 }
 
-// ✨ HOVER: resaltar las casillas EXACTAMENTE igual que al arrastrar el Pokémon,
-//    reutilizando la misma lógica de colores de dragDrop.js.
-function resaltarRangoHover(tipo, indice) {
-    if (typeof combatiendo !== 'undefined' && combatiendo) return;
-    if (typeof window.estaArrastrando === 'function' && window.estaArrastrando()) return;
-    let unidad = null;
-    if (tipo === 'tablero') unidad = tablero[indice];
-    else if (tipo === 'enemigo') unidad = enemyBoard[indice];
-    if (!unidad) return;
-    if (typeof window.aplicarColoresDeSeleccion === 'function') {
-        window.aplicarColoresDeSeleccion(tipo, indice, unidad, null, true);
-    }
-}
-
-function limpiarResaltadoRango() {
-    if (typeof window.estaArrastrando === 'function' && window.estaArrastrando()) return;
-    if (typeof window.limpiarColoresDeSeleccion === 'function') {
-        window.limpiarColoresDeSeleccion();
-    }
-}
-
 // ============================================================
 // 🎯 TOOLTIP DE OBJETOS (hover)
 // ============================================================
@@ -40004,6 +40473,25 @@ function intentarEngancharDrag(cell, tipo, indice, unidad) {
     engancharDrag(cell, tipo, indice);
 }
 
+// 🆕 Marca la casilla con la zona del movimiento y programa su limpieza.
+// Antes, si la casilla se repintaba con la zona activa (p. ej. al morir la
+// unidad y rehacerse la celda), la marca se quedaba para siempre porque el
+// temporizador vivía en el elemento antiguo.
+function _renderMarcarZona(cell, zona) {
+    if (!cell || !zona) return;
+    cell.classList.add('mov-zone-marcada', zona.clase);
+    if (zona.parpadeo) cell.classList.add('mov-zone-parpadeo');
+    if (cell._movZoneLimpieza) clearTimeout(cell._movZoneLimpieza);
+    const restante = Math.max(80, (typeof zona.fin === 'number' ? zona.fin : 0) - performance.now());
+    cell._movZoneLimpieza = setTimeout(function () {
+        if (!cell.isConnected) return;
+        Array.from(cell.classList).forEach(function (c) {
+            if (c.indexOf('mov-zone-') === 0) cell.classList.remove(c);
+        });
+        cell._movZoneLimpieza = null;
+    }, restante + 80);
+}
+
 function renderizarTableroJugador() {
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
@@ -40064,9 +40552,6 @@ function renderizarTableroJugador() {
                 if (tablero[i]) abrirCarta('tablero', i);
             });
 
-            // ✨ HOVER: resaltar el rango de ataque al pasar el ratón
-            cell.addEventListener('mouseenter', function () { resaltarRangoHover('tablero', i); });
-            cell.addEventListener('mouseleave', function () { limpiarResaltadoRango(); });
         } else {
             cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▢</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;';
@@ -40079,12 +40564,7 @@ function renderizarTableroJugador() {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, 'player');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -40200,12 +40680,7 @@ function renderizarTableroEnemigo() {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, 'enemy');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -40517,12 +40992,7 @@ function renderizarTablero(lado, unidades) {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, lado === 'player' ? 'player' : 'enemy');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -40644,22 +41114,13 @@ function actualizarObjetosVerticales(lado = 'jugador') {
                 slot.style.textAlign = 'center';
             }
             slot.dataset.objetoNombre = nombre;
+            // 🆕 Sin selección por clic (ni borde verde): así se pueden mover
+            // los Pokémon siempre. Para equipar, se arrastra el objeto al Pokémon.
             slot.onclick = function (e) {
                 e.stopPropagation();
                 if (combatiendo) { addConsoleMessage('⛔ No puedes equipar objetos durante el combate!', 'error'); return; }
-                const idx = parseInt(this.dataset.index);
-                const ladoObjeto = esEnemigo ? 'enemigo' : 'jugador';
-                if (objetoSeleccionado && objetoSeleccionado.index === idx && objetoSeleccionado.lado === ladoObjeto) {
-                    objetoSeleccionado = null;
-                    actualizarObjetosVerticales(lado);
-                    addConsoleMessage(`🔓 Objeto ${esEnemigo ? 'enemigo ' : ''}deseleccionado`, 'info');
-                    return;
-                }
-                objetoSeleccionado = { index: idx, nombre: lista[idx], lado: ladoObjeto };
-                actualizarObjetosVerticales(lado);
-                addConsoleMessage(`🔍 Seleccionado "${lista[idx]}" (${esEnemigo ? 'ENEMIGO' : 'JUGADOR'}). Haz clic en un Pokémon ${esEnemigo ? 'enemigo' : 'aliado'} para equiparlo.`, 'info');
+                addConsoleMessage(`💡 Arrastra "${nombre}" a un Pokémon para equiparlo.`, 'info');
             };
-            if (objetoSeleccionado && objetoSeleccionado.index === i && objetoSeleccionado.lado === (esEnemigo ? 'enemigo' : 'jugador')) slot.style.border = '3px solid #4ade80';
             if (typeof engancharDragObjeto === 'function') engancharDragObjeto(slot, nombre, lado, i);
         } else slot.innerHTML = '▢';
         grid.appendChild(slot);
@@ -41162,6 +41623,8 @@ window.renderIconoLlamarada = renderIconoLlamarada;
 let panelDatosCombateAbierto = false;
 let panelDatosCombateFiltro = 'damage';
 let panelDatosIntervalId = null;
+// Lado visible del panel: primero tus aliados, la flechita muestra al rival
+let panelDatosLado = 'jugador';
 
 // ============================================================
 // ABRIR / CERRAR
@@ -41195,6 +41658,10 @@ function abrirPanelDatosCombate() {
     panelDatosCombateAbierto = true;
     window.panelDatosCombateAbierto = true;
 
+    // Al abrir se muestran siempre tus aliados primero
+    panelDatosLado = 'jugador';
+    aplicarLadoPanelDatos();
+
     // 🆕 Modal centrado: click fuera cierra
     panel.onclick = function(e) {
         if (e.target === panel) {
@@ -41204,6 +41671,8 @@ function abrirPanelDatosCombate() {
 
     panel.style.display = 'flex';
     panel.style.animation = 'none';
+    // Mientras se ven los datos de combate, el ranking se oculta
+    document.body.classList.add('pd-abierto');
     void panel.offsetWidth;
 
     // El panel de sinergias (y el baúl) se quedan abiertos: la ventana de
@@ -41225,6 +41694,7 @@ function cerrarPanelDatosCombate() {
     window.panelDatosCombateAbierto = false;
     panel.style.display = 'none';
     panel.onclick = null;
+    document.body.classList.remove('pd-abierto');
 
     detenerAutoRefreshPanelDatos();
     actualizarDockDatos();
@@ -41259,6 +41729,43 @@ function abrirPanelDatosConFiltro(filtro) {
         renderizarPanelDatosCombate();
         actualizarDockDatos();
     }
+}
+
+// ============================================================
+// LADO VISIBLE (TÚ / RIVAL) — la flechita del panel
+// ============================================================
+
+function aplicarLadoPanelDatos() {
+    const ladoJ = document.getElementById('pdLadoJugador');
+    const ladoE = document.getElementById('pdLadoEnemigo');
+    const btn = document.getElementById('pdCambiarLado');
+    const esJugador = panelDatosLado !== 'enemigo';
+
+    if (ladoJ) ladoJ.style.display = esJugador ? '' : 'none';
+    if (ladoE) ladoE.style.display = esJugador ? 'none' : '';
+
+    if (btn) {
+        // En tu equipo el botón lleva al rival (‹) y en el rival vuelve al tuyo (›)
+        btn.textContent = esJugador ? '\u2039' : '\u203A';
+        btn.title = esJugador ? 'Ver equipo rival' : 'Ver tu equipo';
+        btn.setAttribute('aria-label', btn.title);
+    }
+}
+
+function alternarLadoPanelDatos() {
+    panelDatosLado = (panelDatosLado === 'enemigo') ? 'jugador' : 'enemigo';
+    aplicarLadoPanelDatos();
+
+    // Deslizamiento suave del contenido
+    const cuerpo = document.querySelector('#panelDatosCombate .pd-cuerpo');
+    if (cuerpo) {
+        cuerpo.classList.remove('pd-slide-der', 'pd-slide-izq');
+        void cuerpo.offsetWidth;
+        cuerpo.classList.add(panelDatosLado === 'enemigo' ? 'pd-slide-der' : 'pd-slide-izq');
+        cuerpo.scrollTop = 0;
+    }
+
+    if (typeof playButtonSound === 'function') playButtonSound();
 }
 
 // 🆕 Estado activo de los dos botones del dock derecho
@@ -41325,12 +41832,12 @@ function renderizarPanelDatosCombate() {
     if (!data) {
         const listaJ = document.getElementById('panelDatosListaJugador');
         const listaE = document.getElementById('panelDatosListaEnemigo');
-        if (listaJ) listaJ.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.7rem;padding:20px 0;">Sin datos todavía</div>';
-        if (listaE) listaE.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.7rem;padding:20px 0;">Sin datos todavía</div>';
+        if (listaJ) listaJ.innerHTML = '<div class="pd-vacio">Sin datos todavía</div>';
+        if (listaE) listaE.innerHTML = '<div class="pd-vacio">Sin datos todavía</div>';
         const totalJEl = document.getElementById('panelDatosTotalJugador');
         const totalEEl = document.getElementById('panelDatosTotalEnemigo');
-        if (totalJEl) totalJEl.textContent = 'Total: 0';
-        if (totalEEl) totalEEl.textContent = 'Total: 0';
+        if (totalJEl) totalJEl.textContent = '0';
+        if (totalEEl) totalEEl.textContent = '0';
         return;
     }
 
@@ -41504,8 +42011,9 @@ function renderizarPanelDatosCombate() {
 
     const totalJEl = document.getElementById('panelDatosTotalJugador');
     const totalEEl = document.getElementById('panelDatosTotalEnemigo');
-    if (totalJEl) totalJEl.textContent = `Total: ${sumaTotal(statsJugadores)}`;
-    if (totalEEl) totalEEl.textContent = `Total: ${sumaTotal(statsRivales)}`;
+    const fmt = function (n) { return Math.round(n).toLocaleString('es-ES'); };
+    if (totalJEl) totalJEl.textContent = fmt(sumaTotal(statsJugadores));
+    if (totalEEl) totalEEl.textContent = fmt(sumaTotal(statsRivales));
 }
 
 // ============================================================
@@ -41517,7 +42025,7 @@ function renderizarListaPanel(lista, contenedorId, maxValor) {
     if (!cont) return;
 
     if (lista.length === 0) {
-        cont.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.6rem;padding:10px 0;">Sin datos</div>';
+        cont.innerHTML = '<div class="pd-vacio">Sin datos</div>';
         return;
     }
 
@@ -41553,21 +42061,27 @@ function renderizarListaPanel(lista, contenedorId, maxValor) {
         // (aunque el número de texto seguirá mostrando el valor real)
         if (porcentaje > 100) porcentaje = 100;
 
+        // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+        const spriteId = s.spriteId || s.id;
+        const esShiny = s.esShiny === true
+            && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(spriteId, s.nombre));
         const spriteUrl = typeof getSpriteUrl === 'function'
-            ? getSpriteUrl(s.spriteId || s.id, s.nombre)
+            ? getSpriteUrl(spriteId, s.nombre, esShiny)
             : '';
 
+        const nivel = Math.max(1, Math.min(3, s.nivel || 1));
+        const estrellas = '\u2605'.repeat(nivel);
+
         html += `
-            <div class="panel-datos-item">
-                <div class="sprite">
+            <div class="pd-item${s.muerto ? ' muerto' : ''}${esShiny ? ' pd-shiny' : ''}">
+                <div class="pd-sprite">
                     <img src="${spriteUrl}" alt="${s.nombre}" onerror="this.style.display='none'">
+                    <span class="pd-stars">${estrellas}</span>
                 </div>
-                <div class="info">
-                    <div class="fila-superior">
-                        <span class="valor">${Math.round(valor)}</span>
-                    </div>
-                    <div class="barra-container">
-                        <div class="barra-fill ${claseBarra}" style="width:${porcentaje}%;"></div>
+                <div class="pd-info">
+                    <span class="pd-valor">${Math.round(valor)}</span>
+                    <div class="pd-bar">
+                        <i class="pd-fill ${claseBarra}" style="width:${porcentaje}%;"></i>
                     </div>
                 </div>
             </div>
@@ -41608,6 +42122,28 @@ function initPanelDatosCombate() {
             btnCerrar.addEventListener('click', cerrarPanelDatosCombate);
         }
 
+        // Un clic fuera del panel lo cierra (y el ranking vuelve a verse).
+        // Fase de captura: las casillas del tablero hacen stopPropagation().
+        document.addEventListener('click', function (e) {
+            if (!panelDatosCombateAbierto) return;
+            const t = e.target;
+            if (t && t.closest) {
+                if (t.closest('#panelDatosCombate .panel-datos-contenido')) return;
+                if (t.closest('#btnPostCombate, #btnDatosRecibido')) return;
+            }
+            cerrarPanelDatosCombate();
+        }, true);
+
+        // Flechita: alterna entre tu equipo y el del rival
+        const btnLado = document.getElementById('pdCambiarLado');
+        if (btnLado) {
+            btnLado.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                alternarLadoPanelDatos();
+            });
+        }
+
         conectarFiltrosPanelDatos();
 
         // 🆕 Botón 🛡️ del dock derecho: daño recibido
@@ -41645,6 +42181,8 @@ try {
     window.iniciarAutoRefreshPanelDatos = iniciarAutoRefreshPanelDatos;
     window.detenerAutoRefreshPanelDatos = detenerAutoRefreshPanelDatos;
     window.initPanelDatosCombate = initPanelDatosCombate;
+    window.alternarLadoPanelDatos = alternarLadoPanelDatos;
+    window.aplicarLadoPanelDatos = aplicarLadoPanelDatos;
 
     // Usar getters/setters para que panelDatosCombateAbierto esté sincronizado
     Object.defineProperty(window, 'panelDatosCombateAbierto', {
@@ -42202,7 +42740,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             return;
         }
 
-        if (typeof objetoSeleccionado !== 'undefined' && objetoSeleccionado) return;
+        // 🆕 Ya no se bloquea el arrastre de Pokémon porque haya un objeto
+        // "seleccionado" en el baúl: primero siempre se puede mover el equipo.
 
         const unidad = obtenerUnidadDe(tipo, indice);
         if (!unidad) return;
@@ -45705,6 +46244,29 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     // 🆕 FIX CRÍTICO: declarar rondaRecienTerminadaEsPvE ANTES de usarla.
     const rondaRecienTerminadaEsPvE = (!es2PFinRonda && esPvE === true);
 
+    // 🆕 Resolver los combates rival-vs-rival de la ronda que acaba de
+    // terminar ANTES de asignar el rival de la nueva ronda. Así:
+    //   · el rival nuevo siempre está vivo (no se pelea contra un eliminado)
+    //   · las parejas de la ronda no incluyen rivales que acaban de caer
+    //   · nadie queda marcado como eliminado y luego "revive" con 1 de vida
+    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && typeof simularCombatesRivales === 'function') {
+        try {
+            simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
+        } catch (e) {
+            console.error('❌ Error simulando combates entre rivales:', e);
+        }
+
+        // Si la simulación ha eliminado al último rival, se gana el torneo
+        // aquí mismo (sin asignar un rival nuevo que ya no existe).
+        if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
+            try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
+            try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
+            window._finRondaEnCurso = false;
+            if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
+            return;
+        }
+    }
+
 
     try {
         // 🆕 FIX: solapar overlay y bocadillo.
@@ -45855,13 +46417,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
                     }
                 }
             }
-        } else if (typeof simularCombatesRivales === 'function') {
-            // 🆕 FIX: la ronda que acaba de terminar es PvP, así que se
-            // simula SIEMPRE, aunque la siguiente ronda sea PvE. Antes se
-            // saltaba cuando `nuevaRondaEsPvE` era true y los rivales
-            // perdían una ronda entera de combate.
-            simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
         }
+        // (Los combates rival-vs-rival de la ronda terminada se simulan
+        //  arriba, antes de asignar el rival nuevo.)
 
                 // 🆕 FIX: NO limpiar los estados del ranking aquí.
         // Los ✔ / ✖ / -X se mantienen visibles durante varios segundos
@@ -45871,7 +46429,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // 🆕 Mantener las parejas visibles durante toda la ronda.
         // Se desactivarán al inicio de la SIGUIENTE ronda (cuando
         // asignarRivalAleatorioInmediato() recalcule las parejas).
-        // Así el ranking muestra "Tú vs Valerie / Erika vs Rojo / ..."
+        // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
 
@@ -46614,7 +47172,13 @@ function abrirCarta(tipo, indice) {
     // 1. Cabecera
     let estrellasHtml = `<img src="${getEstrellasUrl(nivelUnidad)}" alt="${nivelUnidad}★" draggable="false" style="height: 28px; vertical-align: middle; margin-left: 2px;">`;
     let nombreMostrar = (unidad.esShiny ? '✨ ' : '') + pokemon.nombre;
-    const costeNum = unidad.costeOriginal || pokemon.coste || 1;
+
+    // 💰 Valor de la unidad: coste base × copias (1★ ×1, 2★ ×3, 3★ ×9).
+    // Es el mismo número que da al venderla y el oro invertido en ella.
+    // Antes se mostraba solo el coste base (una fusión Trevenant 2★ salía "1").
+    const costeBaseCarta = unidad.costeOriginal || pokemon.coste || 1;
+    const multiplicadorValor = nivelUnidad >= 3 ? 9 : (nivelUnidad === 2 ? 3 : 1);
+    const costeNum = costeBaseCarta * multiplicadorValor;
 
     let html = `
         <div class="carta-header">
@@ -46623,7 +47187,7 @@ function abrirCarta(tipo, indice) {
                 ${estrellasHtml}
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <div class="carta-coste">
+                <div class="carta-coste" title="Valor: ${costeNum} oro (coste base ${costeBaseCarta} × ${multiplicadorValor} · ${nivelUnidad}★)">
                     <img src="assets/icons/moneda.png" alt="💰" draggable="false" style="width:24px;height:24px;object-fit:contain;">
                     ${costeNum}
                 </div>
@@ -46924,8 +47488,11 @@ function equiparObjetoDesdeBaul(indexBaul, tipoUnidad, idxUnidad) {
         renderizar();
         actualizarBadgeBaul();
 
-        // Al equipar, cerrar el baúl y volver al panel de sinergias.
-        if (typeof window.abrirBaulPanel === 'function') window.abrirBaulPanel(false);
+        // Al equipar: si aún quedan objetos en el baúl se queda abierto
+        // para seguir equipando; solo se cierra cuando ya no queda ninguno.
+        if (baulObjetos.length === 0 && typeof window.abrirBaulPanel === 'function') {
+            window.abrirBaulPanel(false);
+        }
     }
 }
 
@@ -47069,7 +47636,10 @@ function renderizarListasPostCombate(data, filtro) {
         let html = '';
         for (let p of items) {
             if (!p || !p.nombre) continue;
-            const spriteUrl = getSpriteUrl(p.spriteId || p.id, p.nombre);
+            // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+            const _sid = p.spriteId || p.id;
+            const _shiny = p.esShiny === true && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, p.nombre));
+            const spriteUrl = getSpriteUrl(_sid, p.nombre, _shiny);
             const valor = filtro === 'damage' ? (p.damageDealt || 0) : filtro === 'received' ? (p.damageTaken || 0) : (p.healingDone || 0);
             const valorBlocked = filtro === 'received' ? (p.damageBlocked || 0) : 0;
             const porcentaje = maxValor > 0 ? (valor / maxValor) * 100 : 0;
@@ -47169,7 +47739,11 @@ function gameOver() {
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
     
     setTimeout(() => {
-        if (typeof mostrarPantallaResultadosFinales === 'function') {
+        // 🏁 Primero el resumen de partida (puesto, equipo y sinergias);
+        // su botón "SIGUIENTE" abre la pantalla de resultados de siempre.
+        if (typeof mostrarResumenPartida === 'function') {
+            mostrarResumenPartida('derrota');
+        } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
     }, 2000);
@@ -47189,9 +47763,11 @@ function mostrarVictoriaJuego() {
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
     // 🏆 Si venimos del último combate del torneo, no dejar 2 s mostrando
-    // el tablero/baúl del rival: la pantalla de victoria sale casi ya.
+    // el tablero/baúl del rival: el resumen sale casi ya.
     setTimeout(() => {
-        if (typeof mostrarPantallaResultadosFinales === 'function') {
+        if (typeof mostrarResumenPartida === 'function') {
+            mostrarResumenPartida('victoria');
+        } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
     }, window._torneoTerminado ? 150 : 2000);
@@ -47245,7 +47821,10 @@ function renderizarEstadisticasFinales() {
         let html = '';
         for (let p of ordenados) {
             if (!p || !p.nombre) continue;
-            const spriteUrl = (typeof getSpriteUrl === 'function') ? getSpriteUrl(p.spriteId || p.id, p.nombre) : '';
+            // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+            const _sid = p.spriteId || p.id;
+            const _shiny = p.esShiny === true && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, p.nombre));
+            const spriteUrl = (typeof getSpriteUrl === 'function') ? getSpriteUrl(_sid, p.nombre, _shiny) : '';
             const estrellasImg = (typeof getEstrellasUrl === 'function') ? `<img class="estrellas-img" src="${getEstrellasUrl(p.nivel || 1)}" alt="${p.nivel || 1}★" draggable="false" style="height:20px;width:auto;object-fit:contain;display:inline-block;vertical-align:middle;margin-left:6px;">` : '';
             const equipo = p.equipo === 'jugador' ? '🛡️' : '🗡️';
             const porcentaje = maxDaño > 0 ? Math.min(100, ((p.damageDealt || 0) / maxDaño) * 100) : 0;
@@ -47629,9 +48208,17 @@ function darDiscoDefinitivo() {
     if (typeof playSonidoEvolucion === 'function') playSonidoEvolucion();
     if (typeof actualizarBadgeBaul === 'function') actualizarBadgeBaul();
     if (typeof actualizarObjetosVerticales === 'function') actualizarObjetosVerticales();
-    // 📱 En móvil, abrir la tira del baúl para ver el disco recién conseguido
-    //    (solo actúa en móvil; en escritorio no hace nada).
-    if (typeof avisarObjetosAlBaul === 'function') avisarObjetosAlBaul();
+    // Abrir el baúl para ver el disco recién conseguido (nivel 5 y nivel 8).
+    // En escritorio se abre el panel del baúl; en móvil, la tira.
+    // No se hace durante un combate (ahí no se puede equipar).
+    const enCombate = (typeof combatiendo !== 'undefined') && combatiendo;
+    if (!enCombate) {
+        if (window.innerWidth >= 761 && typeof window.abrirBaulPanel === 'function') {
+            setTimeout(() => window.abrirBaulPanel(true), 150);
+        } else if (typeof avisarObjetosAlBaul === 'function') {
+            avisarObjetosAlBaul();
+        }
+    }
     if (typeof renderizar === 'function') renderizar();
     return true;
 }
@@ -49106,6 +49693,12 @@ function restaurarEquipoRival(rival, motivo = '') {
             }
         } catch (e) { }
 
+        // 🧩 Paridad: si el equipo guardado viene con huecos, completarlo antes
+        // de colocar unidades (así el rival nunca entra con menos Pokémon).
+        if (typeof completarTableroRival === 'function') {
+            try { completarTableroRival(motivo); } catch (e) {}
+        }
+
         if (typeof enemyPosicionarUnidadesInteligente === 'function') {
             try { enemyPosicionarUnidadesInteligente(); } catch (e) {}
         }
@@ -49524,6 +50117,14 @@ function avanzarRivalUnTurno(rival) {
                     if (obj.efecto.damagePercent || obj.efecto.attackPercent || obj.efecto.spAttackPercent) score += 10;
                     if (obj.efecto.hpBonus || obj.efecto.defense || obj.efecto.spDefense) score += 8;
                     if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) score += 12;
+
+                    // 🧠 No comprar objetos de daño que nadie del equipo aproveche
+                    const soloEspecial = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+                    const soloFisico = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+                    if (soloEspecial || soloFisico) {
+                        const perfil = soloEspecial ? 'especial' : 'fisico';
+                        if (!_equipoTienePerfil([...tablero, ...banco], perfil)) score = -999;
+                    }
                 }
                 if (obj.requerido) {
                     const tieneTipo = [...tablero, ...banco].some(u =>
@@ -49555,20 +50156,30 @@ function avanzarRivalUnTurno(rival) {
         for (const u of unidades) { if (u) u._nivelEquipoRival = rival.nivel; }
         const maxDiscosRival = (typeof maxDiscosPorNivelEquipo === 'function') ? maxDiscosPorNivelEquipo(rival.nivel) : (rival.nivel >= 5 ? 1 : 0);
         let discosEquipadosRival = (typeof contarDiscosEnUnidades === 'function') ? contarDiscosEnUnidades(unidades) : 0;
-        while (rival.objetosAcumulados.length > 0 && unidades.length > 0) {
-            const obj = rival.objetosAcumulados.shift();
+        // 🧠 Elegimos el MEJOR portador para cada objeto (no el primero con
+        // hueco). Así la Cuchara Peculiar va al atacante especial (Cramorant)
+        // y no al físico (Trevenant).
+        const pendientes = rival.objetosAcumulados.slice();
+        const sobrantes = [];
+        for (const obj of pendientes) {
             const data = OBJETOS[obj];
             if (!data) continue;
             const esDisco = data.efecto && data.efecto.esDiscoUlti;
             if (esDisco && discosEquipadosRival >= maxDiscosRival) {
                 // Ya tiene el máximo de discos para su nivel: se queda guardado.
-                rival.objetosAcumulados.push(obj);
-                break;
+                sobrantes.push(obj);
+                continue;
             }
 
             let target = null;
+            let mejorPunt = -Infinity;
             for (const u of unidades) {
                 if (!u || u.esZacian || u.esArticuno || u.noEquiparObjetos) continue;
+
+                // 🧠 Solo unidades que puedan aprovechar el perfil del objeto
+                // (un físico no aprovecha Cuchara Peculiar / Gafas Especiales).
+                if (typeof _objetoEncajaConPerfil === 'function' && !_objetoEncajaConPerfil(u, obj)) continue;
+
                 const normales = (u.objetos || []).filter(o => {
                     const od = OBJETOS[o];
                     return !(od && od.efecto && od.efecto.esDiscoUlti);
@@ -49587,24 +50198,31 @@ function avanzarRivalUnTurno(rival) {
                     const tieneTipo = u.pokemon.tipos && u.pokemon.tipos.includes(data.requerido);
                     if (!tieneTipo) continue;
                 }
-                target = u;
-                break;
+
+                // Puntuación: tablero > banco, más nivel y más hueco primero
+                let punt = 0;
+                if (tablero.indexOf(u) !== -1) punt += 20;
+                punt += (u.nivel || 1) * 10;
+                punt += (esDisco ? (1 - discos.length) : (2 - normales.length)) * 5;
+                if (punt > mejorPunt) { mejorPunt = punt; target = u; }
             }
+
             if (!target) {
-                if (!rival.objetosAcumulados) rival.objetosAcumulados = [];
-                rival.objetosAcumulados.push(obj);
-                break;
+                // Nadie puede aprovecharlo (o no hay hueco): se queda guardado.
+                sobrantes.push(obj);
+                continue;
             }
+
             let aplicado = false;
             try { aplicado = (aplicarObjeto(target, obj) === true); } catch (e) { aplicado = false; }
             if (aplicado) {
                 if (esDisco) discosEquipadosRival++;
             } else {
                 // 🆕 FIX: si no se pudo equipar, NO perder el objeto.
-                rival.objetosAcumulados.push(obj);
-                break;
+                sobrantes.push(obj);
             }
         }
+        rival.objetosAcumulados = sobrantes;
     }
 
     // ============================================================
@@ -49719,6 +50337,21 @@ function avanzarRivalUnTurno(rival) {
             }
         }
 
+        // 🧹 Familias que ya tienen un 3★ (no se compran más copias)
+        const _familiasCon3 = function () {
+            const set = new Set();
+            for (const arr of [tablero, banco]) {
+                for (const u of arr) {
+                    if (!u || u.esZacian || u.nivel !== 3) continue;
+                    const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                        ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                        : u.pokemon.nombre;
+                    if (f) set.add(f);
+                }
+            }
+            return set;
+        };
+
         // Intento 2: comprar algo útil (con filtro de familia)
         if (!comproAlgo && (oroRival - RESERVA_MINIMA) >= 10) {
             const vivosTablero = tablero.filter(Boolean).length;
@@ -49734,14 +50367,23 @@ function avanzarRivalUnTurno(rival) {
 
             const enTienda = (typeof enemyTienda !== 'undefined') ? enemyTienda : [];
 
+            const _sin3Estrellas = function (p) {
+                const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                    ? getFamiliaEvolutivaEnemigo(p)
+                    : (p && p.nombre);
+                return !f || !_familiasCon3().has(f);
+            };
+
             const candidato = enTienda.find(p =>
                 p &&
                 getCopiasDisponibles(p) > 0 &&
                 oroRival >= p.coste &&
                 (tiposRivalLocal.length === 0 || (p.tipos && p.tipos.some(t => tiposRivalLocal.includes(t)))) &&
+                _sin3Estrellas(p) &&
                 _puedeComprarFamilia(p, familiasGasto)
             ) || enTienda.find(p =>
                 p && getCopiasDisponibles(p) > 0 && oroRival >= p.coste &&
+                _sin3Estrellas(p) &&
                 _puedeComprarFamilia(p, familiasGasto)
             );
 
@@ -49785,6 +50427,37 @@ function avanzarRivalUnTurno(rival) {
     }
 
     rival.oro = oroRival;
+
+    // ============================================================
+    // 🧹 Copias sobrantes de familias que ya tienen un 3★
+    // ============================================================
+    try {
+        const f3 = new Set();
+        for (const arr of [tablero, banco]) {
+            for (const u of arr) {
+                if (!u || u.esZacian || u.nivel !== 3) continue;
+                const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                    ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                    : u.pokemon.nombre;
+                if (f) f3.add(f);
+            }
+        }
+        if (f3.size > 0) {
+            for (const arr of [tablero, banco]) {
+                for (let i = 0; i < arr.length; i++) {
+                    const u = arr[i];
+                    if (!u || u.esZacian || u.nivel >= 3) continue;
+                    const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                        ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                        : u.pokemon.nombre;
+                    if (!f || !f3.has(f)) continue;
+                    if (typeof devolverAlPool === 'function') devolverAlPool(u.baseId, u.nivel === 2 ? 3 : 1);
+                    console.log(`🧹 [avanzarRivalUnTurno] ${rival.nombre} vende ${u.pokemon.nombre} (${u.nivel}★): ya tiene 3★ de su familia`);
+                    arr[i] = null;
+                }
+            }
+        }
+    } catch (e) { }
 
         // ============================================================
     // 🆕 FIX B (2/2): volver a subir banco por si quedó algo
@@ -50284,6 +50957,19 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
             else if (miembros.length === 1) solos.push(miembros[0]);
         }
 
+        // 🆕 Los que se han quedado sin pareja (su compañero murió o es el
+        // rival actual del jugador) se emparejan entre ellos. Antes ambos
+        // "descansaban" aunque pudieran pelear (p. ej. N y Rojo).
+        if (solos.length >= 2) {
+            const pendientes = solos.splice(0, solos.length);
+            for (let i = 0; i < pendientes.length - 1; i += 2) {
+                parejasSimulacion.push([pendientes[i], pendientes[i + 1]]);
+            }
+            if (pendientes.length % 2 === 1) {
+                solos.push(pendientes[pendientes.length - 1]);
+            }
+        }
+
         console.log(`🔗 [TORNEO] Parejas de la ronda terminada: ${parejasSimulacion.length} combate(s), ${solos.length} descanso(s)`);
     }
 
@@ -50736,15 +51422,17 @@ function abrirInspeccionRival(nombreRival) {
         cerrarEspia();
     }
 
-    if (window.rivalActual && window.rivalActual.nombre === nombreRival) {
+    const rivalData = window.torneoRivales.find(r => r.nombre === nombreRival);
+    if (!rivalData) return;
+
+    // Si es el rival de la ronda se avisa… salvo que esté ELIMINADO: en ese
+    // caso se permite espiarlo para ver el equipo con el que cayó.
+    if (window.rivalActual && window.rivalActual.nombre === nombreRival && !rivalData.eliminado) {
         if (typeof addConsoleMessage === 'function') {
             addConsoleMessage(`👀 ${nombreRival} ya está en el tablero enemigo`, 'info');
         }
         return;
     }
-
-    const rivalData = window.torneoRivales.find(r => r.nombre === nombreRival);
-    if (!rivalData) return;
 
     // 📖 Al espiar a un rival, sus Pokémon cuentan como vistos.
     if (typeof Pokedex !== 'undefined' && rivalData._equipoGuardado) {
@@ -51006,28 +51694,8 @@ window.obtenerRivalesVivos = obtenerRivalesVivos;
 // 🏆 PANTALLA DE RESULTADOS FINALES
 // ============================================================
 
-function mostrarPantallaResultadosFinales() {
-    // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
-    // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
-    if (window._modoOnline) return;
-
-    // 🔄 El botón de revancha es solo del torneo online: fuera en 1J
-    try { const rb = document.getElementById('btnRevanchaOnline'); if (rb) rb.remove(); } catch (e) { }
-
-    const overlay = document.getElementById('pantallaResultadosFinales');
-    const lista = document.getElementById('resultadosLista');
-    const titulo = document.getElementById('resultadosTitulo');
-    const tiempoEl = document.getElementById('resultadosTiempo');
-    
-    if (!overlay || !lista) return;
-
-    let tiempoTexto = "00:00";
-    if (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) {
-        const msTotal = performance.now() - partidaTimerInicio;
-        tiempoTexto = formatearTiempoPartida(msTotal);
-    }
-    if (tiempoEl) tiempoEl.innerHTML = `⏱️ ${tiempoTexto}`;
-
+// 🧱 Construye la lista final (jugador + rivales) con equipos y sinergias
+function construirJugadoresFinales() {
     let todosLosJugadores = [];
 
     try { _registrarEliminacionesPendientes(); } catch (e) { }
@@ -51035,6 +51703,7 @@ function mostrarPantallaResultadosFinales() {
     const tuEquipo = tablero.filter(u => u && !u.esArticuno).map(u => ({
         pokemon: u.pokemon,
         nivel: u.nivel,
+        esShiny: (u.esShiny === true || (u.pokemon && u.pokemon.shiny === true)),
         objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
     }));
 
@@ -51067,6 +51736,7 @@ function mostrarPantallaResultadosFinales() {
                 equipoRival = rival._equipoGuardado.tablero.filter(Boolean).map(u => ({
                     pokemon: u.pokemon,
                     nivel: u.nivel,
+                    esShiny: (u.esShiny === true || (u.pokemon && u.pokemon.shiny === true)),
                     objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
                 }));
             }
@@ -51104,17 +51774,114 @@ function mostrarPantallaResultadosFinales() {
         });
     }
 
+    return todosLosJugadores;
+}
+window.construirJugadoresFinales = construirJugadoresFinales;
+
+function mostrarPantallaResultadosFinales(datosFinales) {
+    // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
+    // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
+    if (window._modoOnline) return;
+
+    // 📜 Vista desde el historial: se pinta con los datos guardados de esa
+    // partida (todos los equipos a los que te enfrentaste).
+    // (también vale para entradas antiguas sin snapshot de rivales: tienen equipo)
+    const esHistorial = !!(datosFinales && typeof datosFinales === 'object' &&
+        (Array.isArray(datosFinales.jugadores) || Array.isArray(datosFinales.equipo)));
+
+    // 🔄 El botón de revancha es solo del torneo online: fuera en 1J
+    try { const rb = document.getElementById('btnRevanchaOnline'); if (rb) rb.remove(); } catch (e) { }
+
+    const overlay = document.getElementById('pantallaResultadosFinales');
+    const lista = document.getElementById('resultadosLista');
+    const titulo = document.getElementById('resultadosTitulo');
+    const tiempoEl = document.getElementById('resultadosTiempo');
+    
+    if (!overlay || !lista) return;
+
+    let tiempoTexto = "00:00";
+    if (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) {
+        const msTotal = performance.now() - partidaTimerInicio;
+        tiempoTexto = formatearTiempoPartida(msTotal);
+    }
+    if (tiempoEl) {
+        tiempoEl.innerHTML = esHistorial
+            ? ('📅 ' + (datosFinales.fecha || ''))
+            : `⏱️ ${tiempoTexto}`;
+    }
+
+    let todosLosJugadores = [];
+
+    if (esHistorial) {
+        // Datos planos guardados en el historial
+        todosLosJugadores = (datosFinales.jugadores || []).map(function (j) {
+            return {
+                esJugador: !!j.esJugador,
+                nombre: j.nombre || '?',
+                avatar: j.avatar || 'rival',
+                carpeta: j.carpeta || (j.esJugador ? 'jugador' : 'rivales'),
+                vida: (typeof j.vida === 'number') ? j.vida : null,
+                equipo: (j.equipo || []).map(function (u) {
+                    const poke = u.pokemon || { nombre: u.nombre, spriteId: u.spriteId };
+                    return {
+                        pokemon: {
+                            nombre: poke.nombre || '',
+                            spriteId: poke.spriteId || poke.id
+                        },
+                        nivel: u.nivel || 1,
+                        esShiny: u.esShiny === true || poke.shiny === true,
+                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                    };
+                }),
+                sinergias: j.sinergias || {}
+            };
+        });
+
+        // 🕰️ Entradas antiguas del historial (guardadas antes de esta función)
+        // no tienen snapshot de rivales: al menos mostramos tu equipo.
+        if (todosLosJugadores.length === 0) {
+            const sinMap = {};
+            (Array.isArray(datosFinales.sinergias) ? datosFinales.sinergias : []).forEach(function (s) {
+                if (s && s.nombre) sinMap[s.nombre] = { nivel: s.nivel || 1, esClase: !!s.esClase };
+            });
+            todosLosJugadores = [{
+                esJugador: true,
+                nombre: window.nombreJugador || 'Tú',
+                avatar: window.avatarJugador || 'rojo',
+                carpeta: 'jugador',
+                vida: null,
+                equipo: (datosFinales.equipo || []).map(function (u) {
+                    return {
+                        pokemon: { nombre: u.nombre || '', spriteId: u.spriteId },
+                        nivel: u.nivel || 1,
+                        esShiny: u.esShiny === true,
+                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                    };
+                }),
+                sinergias: sinMap
+            }];
+        }
+    } else {
+
+        todosLosJugadores = construirJugadoresFinales();
+
+    } // fin del bloque "live"
+
     // 🏅 POSICIONES FINALES por orden de eliminación (estilo TFT):
     //    1º el que queda vivo; después, el último en caer va 2º, etc.
-    todosLosJugadores.sort((a, b) => {
-        if (a.eliminado !== b.eliminado) return a.eliminado ? 1 : -1;
-        const oa = a.ordenEliminacion || 0;
-        const ob = b.ordenEliminacion || 0;
-        if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
-        return b.vida - a.vida;             // empate: más HP primero
-    });
+    if (!esHistorial) {
+        todosLosJugadores.sort((a, b) => {
+            if (a.eliminado !== b.eliminado) return a.eliminado ? 1 : -1;
+            const oa = a.ordenEliminacion || 0;
+            const ob = b.ordenEliminacion || 0;
+            if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
+            return b.vida - a.vida;             // empate: más HP primero
+        });
+    }
 
-    const miPosicion = todosLosJugadores.findIndex(j => j.esJugador) + 1;
+    const miPosicion = esHistorial
+        ? (Number(datosFinales.puesto) || 0)
+        : (todosLosJugadores.findIndex(j => j.esJugador) + 1);
     if (miPosicion === 1) {
         titulo.textContent = "🏆 ¡VICTORIA TOTAL!";
         titulo.style.color = "#fbbf24";
@@ -51140,7 +51907,10 @@ function mostrarPantallaResultadosFinales() {
             jugador.equipo.forEach(u => {
                 const p = u.pokemon;
                 const nivel = u.nivel || 1;
-                const spriteUrl = getSpriteUrl(p.spriteId, p.nombre);
+                // ✨ Shiny: sprite brillante si la unidad lo era
+                const esShinyF = u.esShiny === true
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(p.spriteId, p.nombre));
+                const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShinyF);
 
                 // 🎒 Objetos equipados (se ven también en el resumen final)
                 const objetos = Array.isArray(u.objetos) ? u.objetos : [];
@@ -51210,15 +51980,25 @@ function mostrarPantallaResultadosFinales() {
         if (typeof window.ocultarPanelesFinPartida === 'function') window.ocultarPanelesFinPartida();
     } catch (e) { }
 
+    // 📜 Desde el historial el panel tiene que quedar POR ENCIMA del perfil
+    overlay.style.zIndex = esHistorial ? '2147483000' : '';
     overlay.style.display = 'flex';
 
     const btnVolver = document.getElementById('btnResultadosVolverMenu');
     if (btnVolver) {
         const nuevoBtn = btnVolver.cloneNode(true);
         btnVolver.parentNode.replaceChild(nuevoBtn, btnVolver);
-        
+
+        if (esHistorial) {
+            nuevoBtn.textContent = '← VOLVER AL HISTORIAL';
+        }
+
         nuevoBtn.addEventListener('click', () => {
             overlay.style.display = 'none';
+            if (esHistorial) {
+                overlay.style.zIndex = '';
+                return;   // vuelve al perfil, que sigue abierto detrás
+            }
             if (typeof volverAlMenuDesdeAjustes === 'function') {
                 volverAlMenuDesdeAjustes();
             } else {
@@ -52972,9 +53752,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (document.body.classList.contains('mob-ranking-open')) {
             const rk = document.getElementById('rankingTorneo');
             const btn = document.getElementById('mobRankingBtn');
-            if (rk && !rk.contains(e.target) && !(btn && btn.contains(e.target))) {
+            const dockBtn = document.getElementById('btnDockRanking');
+            if (rk && !rk.contains(e.target) && !(btn && btn.contains(e.target)) &&
+                !(dockBtn && dockBtn.contains(e.target))) {
                 document.body.classList.remove('mob-ranking-open');
                 if (btn) btn.classList.remove('activo');
+                // 🆕 Sincronizar el botón del dock (nuevo layout)
+                if (dockBtn) dockBtn.classList.remove('activo');
             }
         }
         if (document.body.classList.contains('mob-traits-open')) {
@@ -53021,6 +53805,412 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     window.addEventListener('orientationchange', () => setTimeout(actualizarClases, 250));
 
     window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul };
+})();
+
+;
+
+/* ==================== js/ui/resumenPartida.js ==================== */
+// ============================================================
+// 🏁 RESUMEN DE PARTIDA (pantalla previa a los resultados)
+// ------------------------------------------------------------
+// Al terminar la partida (victoria o derrota) se muestra este resumen
+// con el puesto final, tu equipo (con estrellas y objetos) y las
+// sinergias activas. El botón "SIGUIENTE" lleva a la pantalla de
+// resultados / victoria total de siempre.
+// ============================================================
+(function () {
+    'use strict';
+
+    let _resultado = 'victoria';
+
+    function _vivosRivales() {
+        return (window.torneoRivales || []).filter(r => r && !r.eliminado).length;
+    }
+
+    function _posicion() {
+        if (_resultado === 'victoria' || window._torneoTerminado) return 1;
+        return Math.max(2, Math.min(8, _vivosRivales() + 1));
+    }
+
+    function _avatarJugador() {
+        const nombre = (window.avatarJugador && String(window.avatarJugador).trim())
+            ? String(window.avatarJugador).trim()
+            : 'rojo';
+        return 'assets/avatars/jugador/' + nombre + '.webp';
+    }
+
+    function _unidadesEquipo() {
+        const lista = [];
+        const tab = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero : [];
+        const ban = (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo : [];
+        for (let i = 0; i < tab.length; i++) {
+            if (tab[i]) lista.push(tab[i]);
+        }
+        for (let i = 0; i < ban.length && lista.length < 10; i++) {
+            if (ban[i]) lista.push(ban[i]);
+        }
+        return lista;
+    }
+
+    function _htmlEstrellas(nivel) {
+        const n = Math.max(1, Math.min(3, nivel || 1));
+        let s = '';
+        for (let i = 0; i < n; i++) s += '\u2605';
+        return s;
+    }
+
+    function _htmlObjetos(u) {
+        if (!u || !u.objetos || u.objetos.length === 0) return '';
+        return u.objetos.map(function (nombre) {
+            const o = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+            if (!o) return '';
+            const src = (o.emoji && String(o.emoji).includes('.png')) ? o.emoji : '';
+            if (!src) return '';
+            return '<img class="rp-objeto" src="' + src + '" alt="' + nombre + '" title="' + nombre + '">';
+        }).join('');
+    }
+
+    function _datosSinergias() {
+        if (typeof getSinergiasActivas !== 'function') return [];
+        const act = getSinergiasActivas() || { types: {}, classes: {} };
+        const chips = [];
+
+        Object.keys(act.types || {}).forEach(function (k) {
+            chips.push({ nombre: k, nivel: act.types[k].nivel, esClase: false });
+        });
+        Object.keys(act.classes || {}).forEach(function (k) {
+            chips.push({ nombre: k, nivel: act.classes[k].nivel, esClase: true });
+        });
+
+        chips.sort(function (a, b) { return b.nivel - a.nivel; });
+        return chips;
+    }
+
+    function _htmlSinergias() {
+        const chips = _datosSinergias();
+
+        if (chips.length === 0) {
+            return '<span class="rp-vacio">Sin sinergias activas</span>';
+        }
+
+        return chips.map(function (c) {
+            let icono = '';
+            if (c.esClase) {
+                if (typeof getIconoClase === 'function') icono = getIconoClase(c.nombre);
+            } else if (typeof getIconoTipo === 'function') {
+                icono = getIconoTipo(c.nombre);
+            }
+            return '<div class="rp-chip" title="' + c.nombre + ' · nivel ' + c.nivel + '">'
+                + '<span class="rp-chip-ico">' + icono + '</span>'
+                + '<b class="rp-chip-nivel">' + c.nivel + '</b>'
+                + '</div>';
+        }).join('');
+    }
+
+    function _crearOverlay() {
+        let ov = document.getElementById('resumenPartidaOverlay');
+        if (ov) return ov;
+
+        ov = document.createElement('div');
+        ov.id = 'resumenPartidaOverlay';
+        ov.className = 'rp-overlay';
+        ov.innerHTML = ''
+            + '<div class="rp-modal">'
+            + '  <div class="rp-cabecera">'
+            + '    <div class="rp-puesto-wrap">'
+            + '      <div class="rp-puesto-label">PUESTO FINAL</div>'
+            + '      <div class="rp-puesto" id="rpPuesto">1º</div>'
+            + '      <div class="rp-nombre" id="rpNombre">Entrenador</div>'
+            + '      <div class="rp-sub" id="rpSub"></div>'
+            + '    </div>'
+            + '    <div class="rp-avatar-wrap">'
+            + '      <img class="rp-avatar" id="rpAvatar" src="" alt="">'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="rp-seccion">'
+            + '    <div class="rp-seccion-titulo">TU EQUIPO</div>'
+            + '    <div class="rp-equipo" id="rpEquipo"></div>'
+            + '  </div>'
+            + '  <div class="rp-seccion">'
+            + '    <div class="rp-seccion-titulo">COMBINACIÓN</div>'
+            + '    <div class="rp-sinergias" id="rpSinergias"></div>'
+            + '  </div>'
+            + '  <div class="rp-footer">'
+            + '    <button type="button" class="rp-btn" id="rpSiguiente">SIGUIENTE \u25B6</button>'
+            + '  </div>'
+            + '</div>';
+
+        document.body.appendChild(ov);
+        ov.querySelector('#rpSiguiente').addEventListener('click', _siguiente);
+        return ov;
+    }
+
+    function _siguiente() {
+        const ov = document.getElementById('resumenPartidaOverlay');
+        if (ov) {
+            ov.classList.remove('visible');
+            ov.style.display = 'none';
+        }
+        if (typeof mostrarPantallaResultadosFinales === 'function') {
+            mostrarPantallaResultadosFinales();
+        }
+    }
+
+    function mostrarResumenPartida(resultado) {
+        _resultado = (resultado === 'derrota') ? 'derrota' : 'victoria';
+
+        try {
+            if (typeof cerrarComicBubble === 'function') cerrarComicBubble(true);
+        } catch (e) { }
+
+        const ov = _crearOverlay();
+        const puesto = _posicion();
+        const nombre = (window.nombreJugador && String(window.nombreJugador).trim())
+            ? String(window.nombreJugador).trim()
+            : 'Entrenador';
+
+        const puestoEl = ov.querySelector('#rpPuesto');
+        puestoEl.textContent = puesto + '\u00BA';
+        puestoEl.classList.toggle('campeon', puesto === 1);
+
+        ov.querySelector('#rpNombre').textContent = nombre;
+
+        const ronda = (typeof fase !== 'undefined') ? fase : '-';
+        ov.querySelector('#rpSub').textContent = (_resultado === 'victoria')
+            ? '\u00A1Has ganado el torneo!'
+            : ('Ronda ' + ronda + ' \u00B7 ' + (puesto) + '\u00BA de 8');
+
+        const av = ov.querySelector('#rpAvatar');
+        av.style.display = '';
+        av.onerror = function () { this.style.display = 'none'; };
+        av.src = _avatarJugador();
+
+        const cont = ov.querySelector('#rpEquipo');
+        const unidades = _unidadesEquipo();
+        if (unidades.length === 0) {
+            cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
+        } else {
+            cont.innerHTML = unidades.map(function (u) {
+                // ✨ Shiny: sprite brillante también en el resumen
+                const _sid = u.pokemon.spriteId || u.pokemon.id;
+                const _shiny = (u.esShiny === true || u.pokemon.shiny === true)
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, u.pokemon.nombre));
+                const sprite = (typeof getSpriteUrl === 'function')
+                    ? getSpriteUrl(_sid, u.pokemon.nombre, _shiny)
+                    : '';
+                return '<div class="rp-unidad" title="' + u.pokemon.nombre + '">'
+                    + (sprite ? '<img class="rp-sprite" src="' + sprite + '" alt="' + u.pokemon.nombre + '" onerror="this.style.display=\'none\'">' : '')
+                    + '<div class="rp-estrellas">' + _htmlEstrellas(u.nivel) + '</div>'
+                    + '<div class="rp-objetos">' + _htmlObjetos(u) + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        ov.querySelector('#rpSinergias').innerHTML = _htmlSinergias();
+
+        // 📜 Guardar la partida en el historial del Panel de Usuario
+        try {
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
+                // 🧑‍🤝‍🧑 Snapshot de TODOS los participantes (tú + rivales) con sus
+                // equipos, para poder abrir la "victoria total" desde el historial.
+                let jugadoresSnapshot = null;
+                try {
+                    if (typeof construirJugadoresFinales === 'function') {
+                        // 🏅 Ordenar igual que la pantalla de resultados para que
+                        // los puestos guardados en el historial sean correctos.
+                        const listaFinal = construirJugadoresFinales();
+                        listaFinal.sort(function (a, b) {
+                            if (!!a.eliminado !== !!b.eliminado) return a.eliminado ? 1 : -1;
+                            const oa = a.ordenEliminacion || 0;
+                            const ob = b.ordenEliminacion || 0;
+                            if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
+                            return (b.vida || 0) - (a.vida || 0);
+                        });
+                        jugadoresSnapshot = listaFinal.map(function (j) {
+                            return {
+                                esJugador: !!j.esJugador,
+                                nombre: j.nombre,
+                                avatar: j.avatar,
+                                carpeta: j.carpeta,
+                                vida: j.vida,
+                                sinergias: j.sinergias || {},
+                                equipo: (j.equipo || []).map(function (u) {
+                                    const poke = u.pokemon || {};
+                                    return {
+                                        nombre: poke.nombre,
+                                        spriteId: poke.spriteId || poke.id,
+                                        nivel: u.nivel,
+                                        esShiny: u.esShiny === true || poke.shiny === true,
+                                        objetos: (u.objetos || []).slice()
+                                    };
+                                })
+                            };
+                        });
+                    }
+                } catch (e2) { }
+
+                window.HistorialPartidas.registrar({
+                    puesto: puesto,
+                    total: 8,
+                    ronda: (typeof fase !== 'undefined') ? fase : 0,
+                    modo: '1 jugador',
+                    victoria: (_resultado === 'victoria'),
+                    nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
+                    equipo: unidades.map(function (u) {
+                        return {
+                            nombre: u.pokemon.nombre,
+                            spriteId: u.pokemon.spriteId || u.pokemon.id,
+                            nivel: u.nivel,
+                            esShiny: u.esShiny === true || u.pokemon.shiny === true,
+                            objetos: (u.objetos || []).slice()
+                        };
+                    }),
+                    sinergias: _datosSinergias(),
+                    jugadores: jugadoresSnapshot
+                });
+            }
+        } catch (e) { }
+
+        ov.style.display = 'flex';
+        requestAnimationFrame(function () { ov.classList.add('visible'); });
+    }
+
+    window.mostrarResumenPartida = mostrarResumenPartida;
+})();
+
+;
+
+/* ==================== js/ui/historialPartidas.js ==================== */
+// ============================================================
+// 📜 HISTORIAL DE PARTIDAS (localStorage)
+// ------------------------------------------------------------
+// Guarda un resumen de cada partida terminada (puesto, ronda,
+// equipo con estrellas/objetos y sinergias) para mostrarlo en el
+// Panel de Usuario → Historial.
+// ============================================================
+(function () {
+    'use strict';
+
+    const CLAVE = 'pktft_historial_v1';
+    const MAX = 30;
+
+    function _leer() {
+        try {
+            const raw = localStorage.getItem(CLAVE);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function _escribir(arr) {
+        try {
+            localStorage.setItem(CLAVE, JSON.stringify(arr.slice(0, MAX)));
+        } catch (e) { }
+    }
+
+    function _fechaTexto() {
+        try {
+            return new Date().toLocaleString('es-ES', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function registrar(datos) {
+        if (!datos) return false;
+
+        const equipo = Array.isArray(datos.equipo) ? datos.equipo.slice(0, 10).map(function (u) {
+            return {
+                nombre: u.nombre || '',
+                spriteId: u.spriteId,
+                nivel: Math.max(1, Math.min(3, u.nivel || 1)),
+                esShiny: u.esShiny === true,
+                objetos: Array.isArray(u.objetos) ? u.objetos.slice(0, 3) : []
+            };
+        }) : [];
+
+        const sinergias = Array.isArray(datos.sinergias) ? datos.sinergias.slice(0, 10).map(function (s) {
+            return { nombre: s.nombre || '', nivel: s.nivel || 1, esClase: !!s.esClase };
+        }) : [];
+
+        // 🧑‍🤝‍🧑 Equipos de todos los participantes de esa partida (para la
+        // pantalla de resultados finales al pulsar 🔍 en el historial).
+        const jugadores = Array.isArray(datos.jugadores) ? datos.jugadores.slice(0, 10).map(function (j) {
+            return {
+                esJugador: !!j.esJugador,
+                nombre: j.nombre || '',
+                avatar: j.avatar || '',
+                carpeta: j.carpeta || '',
+                vida: (typeof j.vida === 'number') ? j.vida : null,
+                sinergias: j.sinergias || {},
+                equipo: Array.isArray(j.equipo) ? j.equipo.slice(0, 10).map(function (u) {
+                    return {
+                        nombre: u.nombre || '',
+                        spriteId: u.spriteId,
+                        nivel: u.nivel || 1,
+                        esShiny: u.esShiny === true,
+                        objetos: Array.isArray(u.objetos) ? u.objetos.slice(0, 3) : []
+                    };
+                }) : []
+            };
+        }) : [];
+
+        const entrada = {
+            ts: Date.now(),
+            fecha: datos.fecha || _fechaTexto(),
+            puesto: Math.max(1, Math.min(8, Number(datos.puesto) || 8)),
+            total: Number(datos.total) || 8,
+            ronda: Number(datos.ronda) || 0,
+            modo: datos.modo || '1 jugador',
+            victoria: !!datos.victoria,
+            nivel: Number(datos.nivel) || 0,
+            equipo: equipo,
+            sinergias: sinergias,
+            jugadores: jugadores
+        };
+
+        const lista = _leer();
+        const ult = lista[0];
+        // Evitar registrar dos veces la misma partida (victoria + derrota)
+        if (ult && Math.abs(ult.ts - entrada.ts) < 15000 &&
+            ult.puesto === entrada.puesto && ult.ronda === entrada.ronda) {
+            return false;
+        }
+
+        lista.unshift(entrada);
+        _escribir(lista);
+        return true;
+    }
+
+    function stats() {
+        const lista = _leer();
+        const total = lista.length;
+        const victorias = lista.filter(function (e) { return e.puesto === 1; }).length;
+        const top4 = lista.filter(function (e) { return e.puesto <= 4; }).length;
+        return {
+            total: total,
+            victorias: victorias,
+            top4: top4,
+            pctVictorias: total ? Math.round((victorias * 1000) / total) / 10 : 0,
+            pctTop4: total ? Math.round((top4 * 1000) / total) / 10 : 0
+        };
+    }
+
+    function limpiar() {
+        try { localStorage.removeItem(CLAVE); } catch (e) { }
+    }
+
+    window.HistorialPartidas = {
+        registrar: registrar,
+        listar: _leer,
+        stats: stats,
+        limpiar: limpiar
+    };
 })();
 
 ;

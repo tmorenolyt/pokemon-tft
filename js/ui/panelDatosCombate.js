@@ -14,6 +14,8 @@
 let panelDatosCombateAbierto = false;
 let panelDatosCombateFiltro = 'damage';
 let panelDatosIntervalId = null;
+// Lado visible del panel: primero tus aliados, la flechita muestra al rival
+let panelDatosLado = 'jugador';
 
 // ============================================================
 // ABRIR / CERRAR
@@ -47,6 +49,10 @@ function abrirPanelDatosCombate() {
     panelDatosCombateAbierto = true;
     window.panelDatosCombateAbierto = true;
 
+    // Al abrir se muestran siempre tus aliados primero
+    panelDatosLado = 'jugador';
+    aplicarLadoPanelDatos();
+
     // 🆕 Modal centrado: click fuera cierra
     panel.onclick = function(e) {
         if (e.target === panel) {
@@ -56,6 +62,8 @@ function abrirPanelDatosCombate() {
 
     panel.style.display = 'flex';
     panel.style.animation = 'none';
+    // Mientras se ven los datos de combate, el ranking se oculta
+    document.body.classList.add('pd-abierto');
     void panel.offsetWidth;
 
     // El panel de sinergias (y el baúl) se quedan abiertos: la ventana de
@@ -77,6 +85,7 @@ function cerrarPanelDatosCombate() {
     window.panelDatosCombateAbierto = false;
     panel.style.display = 'none';
     panel.onclick = null;
+    document.body.classList.remove('pd-abierto');
 
     detenerAutoRefreshPanelDatos();
     actualizarDockDatos();
@@ -111,6 +120,43 @@ function abrirPanelDatosConFiltro(filtro) {
         renderizarPanelDatosCombate();
         actualizarDockDatos();
     }
+}
+
+// ============================================================
+// LADO VISIBLE (TÚ / RIVAL) — la flechita del panel
+// ============================================================
+
+function aplicarLadoPanelDatos() {
+    const ladoJ = document.getElementById('pdLadoJugador');
+    const ladoE = document.getElementById('pdLadoEnemigo');
+    const btn = document.getElementById('pdCambiarLado');
+    const esJugador = panelDatosLado !== 'enemigo';
+
+    if (ladoJ) ladoJ.style.display = esJugador ? '' : 'none';
+    if (ladoE) ladoE.style.display = esJugador ? 'none' : '';
+
+    if (btn) {
+        // En tu equipo el botón lleva al rival (‹) y en el rival vuelve al tuyo (›)
+        btn.textContent = esJugador ? '\u2039' : '\u203A';
+        btn.title = esJugador ? 'Ver equipo rival' : 'Ver tu equipo';
+        btn.setAttribute('aria-label', btn.title);
+    }
+}
+
+function alternarLadoPanelDatos() {
+    panelDatosLado = (panelDatosLado === 'enemigo') ? 'jugador' : 'enemigo';
+    aplicarLadoPanelDatos();
+
+    // Deslizamiento suave del contenido
+    const cuerpo = document.querySelector('#panelDatosCombate .pd-cuerpo');
+    if (cuerpo) {
+        cuerpo.classList.remove('pd-slide-der', 'pd-slide-izq');
+        void cuerpo.offsetWidth;
+        cuerpo.classList.add(panelDatosLado === 'enemigo' ? 'pd-slide-der' : 'pd-slide-izq');
+        cuerpo.scrollTop = 0;
+    }
+
+    if (typeof playButtonSound === 'function') playButtonSound();
 }
 
 // 🆕 Estado activo de los dos botones del dock derecho
@@ -177,12 +223,12 @@ function renderizarPanelDatosCombate() {
     if (!data) {
         const listaJ = document.getElementById('panelDatosListaJugador');
         const listaE = document.getElementById('panelDatosListaEnemigo');
-        if (listaJ) listaJ.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.7rem;padding:20px 0;">Sin datos todavía</div>';
-        if (listaE) listaE.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.7rem;padding:20px 0;">Sin datos todavía</div>';
+        if (listaJ) listaJ.innerHTML = '<div class="pd-vacio">Sin datos todavía</div>';
+        if (listaE) listaE.innerHTML = '<div class="pd-vacio">Sin datos todavía</div>';
         const totalJEl = document.getElementById('panelDatosTotalJugador');
         const totalEEl = document.getElementById('panelDatosTotalEnemigo');
-        if (totalJEl) totalJEl.textContent = 'Total: 0';
-        if (totalEEl) totalEEl.textContent = 'Total: 0';
+        if (totalJEl) totalJEl.textContent = '0';
+        if (totalEEl) totalEEl.textContent = '0';
         return;
     }
 
@@ -356,8 +402,9 @@ function renderizarPanelDatosCombate() {
 
     const totalJEl = document.getElementById('panelDatosTotalJugador');
     const totalEEl = document.getElementById('panelDatosTotalEnemigo');
-    if (totalJEl) totalJEl.textContent = `Total: ${sumaTotal(statsJugadores)}`;
-    if (totalEEl) totalEEl.textContent = `Total: ${sumaTotal(statsRivales)}`;
+    const fmt = function (n) { return Math.round(n).toLocaleString('es-ES'); };
+    if (totalJEl) totalJEl.textContent = fmt(sumaTotal(statsJugadores));
+    if (totalEEl) totalEEl.textContent = fmt(sumaTotal(statsRivales));
 }
 
 // ============================================================
@@ -369,7 +416,7 @@ function renderizarListaPanel(lista, contenedorId, maxValor) {
     if (!cont) return;
 
     if (lista.length === 0) {
-        cont.innerHTML = '<div style="text-align:center;color:#6b8aaa;font-size:0.6rem;padding:10px 0;">Sin datos</div>';
+        cont.innerHTML = '<div class="pd-vacio">Sin datos</div>';
         return;
     }
 
@@ -405,21 +452,27 @@ function renderizarListaPanel(lista, contenedorId, maxValor) {
         // (aunque el número de texto seguirá mostrando el valor real)
         if (porcentaje > 100) porcentaje = 100;
 
+        // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+        const spriteId = s.spriteId || s.id;
+        const esShiny = s.esShiny === true
+            && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(spriteId, s.nombre));
         const spriteUrl = typeof getSpriteUrl === 'function'
-            ? getSpriteUrl(s.spriteId || s.id, s.nombre)
+            ? getSpriteUrl(spriteId, s.nombre, esShiny)
             : '';
 
+        const nivel = Math.max(1, Math.min(3, s.nivel || 1));
+        const estrellas = '\u2605'.repeat(nivel);
+
         html += `
-            <div class="panel-datos-item">
-                <div class="sprite">
+            <div class="pd-item${s.muerto ? ' muerto' : ''}${esShiny ? ' pd-shiny' : ''}">
+                <div class="pd-sprite">
                     <img src="${spriteUrl}" alt="${s.nombre}" onerror="this.style.display='none'">
+                    <span class="pd-stars">${estrellas}</span>
                 </div>
-                <div class="info">
-                    <div class="fila-superior">
-                        <span class="valor">${Math.round(valor)}</span>
-                    </div>
-                    <div class="barra-container">
-                        <div class="barra-fill ${claseBarra}" style="width:${porcentaje}%;"></div>
+                <div class="pd-info">
+                    <span class="pd-valor">${Math.round(valor)}</span>
+                    <div class="pd-bar">
+                        <i class="pd-fill ${claseBarra}" style="width:${porcentaje}%;"></i>
                     </div>
                 </div>
             </div>
@@ -460,6 +513,28 @@ function initPanelDatosCombate() {
             btnCerrar.addEventListener('click', cerrarPanelDatosCombate);
         }
 
+        // Un clic fuera del panel lo cierra (y el ranking vuelve a verse).
+        // Fase de captura: las casillas del tablero hacen stopPropagation().
+        document.addEventListener('click', function (e) {
+            if (!panelDatosCombateAbierto) return;
+            const t = e.target;
+            if (t && t.closest) {
+                if (t.closest('#panelDatosCombate .panel-datos-contenido')) return;
+                if (t.closest('#btnPostCombate, #btnDatosRecibido')) return;
+            }
+            cerrarPanelDatosCombate();
+        }, true);
+
+        // Flechita: alterna entre tu equipo y el del rival
+        const btnLado = document.getElementById('pdCambiarLado');
+        if (btnLado) {
+            btnLado.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                alternarLadoPanelDatos();
+            });
+        }
+
         conectarFiltrosPanelDatos();
 
         // 🆕 Botón 🛡️ del dock derecho: daño recibido
@@ -497,6 +572,8 @@ try {
     window.iniciarAutoRefreshPanelDatos = iniciarAutoRefreshPanelDatos;
     window.detenerAutoRefreshPanelDatos = detenerAutoRefreshPanelDatos;
     window.initPanelDatosCombate = initPanelDatosCombate;
+    window.alternarLadoPanelDatos = alternarLadoPanelDatos;
+    window.aplicarLadoPanelDatos = aplicarLadoPanelDatos;
 
     // Usar getters/setters para que panelDatosCombateAbierto esté sincronizado
     Object.defineProperty(window, 'panelDatosCombateAbierto', {

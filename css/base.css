@@ -214,6 +214,11 @@ body::before {
     text-shadow: none !important;
 }
 
+/* 🎨 Color del nombre según quién habla (bocadillo claro) */
+.comic-bubble-name.rival   { color: #b45309 !important; opacity: 1 !important; }
+.comic-bubble-name.amigo   { color: #dc2626 !important; opacity: 1 !important; }
+.comic-bubble-name.jugador { color: #2563eb !important; opacity: 1 !important; }
+
 .comic-bubble-text {
     display: inline;              /* 🆕 inline, no block (para que el cursor quede al lado) */
     color: #1a1a1a !important;
@@ -385,7 +390,7 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
         pointer-events: auto !important;
     }
 
-    /* Nombre del que habla: verde, sin caja, arriba a la izquierda */
+    /* Nombre del que habla: sin caja, arriba a la izquierda */
     .comic-bubble-name {
         display: block !important;
         width: auto !important;
@@ -399,6 +404,22 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
         letter-spacing: 0.4px !important;
         text-transform: none !important;
         text-shadow: 0 0 14px rgba(142, 240, 58, 0.28) !important;
+    }
+
+    /* 🎨 Rival IA → amarillo · Otro jugador → rojo · Tú → azul */
+    .comic-bubble-name.rival {
+        color: #fbbf24 !important;
+        text-shadow: 0 0 16px rgba(251, 191, 36, 0.35) !important;
+    }
+
+    .comic-bubble-name.amigo {
+        color: #ef4444 !important;
+        text-shadow: 0 0 16px rgba(239, 68, 68, 0.4) !important;
+    }
+
+    .comic-bubble-name.jugador {
+        color: #38bdf8 !important;
+        text-shadow: 0 0 16px rgba(56, 189, 248, 0.35) !important;
     }
 
     /* Texto del diálogo: blanco, grande y legible */

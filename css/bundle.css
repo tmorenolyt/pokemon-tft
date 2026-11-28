@@ -216,6 +216,11 @@ body::before {
     text-shadow: none !important;
 }
 
+/* 🎨 Color del nombre según quién habla (bocadillo claro) */
+.comic-bubble-name.rival   { color: #b45309 !important; opacity: 1 !important; }
+.comic-bubble-name.amigo   { color: #dc2626 !important; opacity: 1 !important; }
+.comic-bubble-name.jugador { color: #2563eb !important; opacity: 1 !important; }
+
 .comic-bubble-text {
     display: inline;              /* 🆕 inline, no block (para que el cursor quede al lado) */
     color: #1a1a1a !important;
@@ -387,7 +392,7 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
         pointer-events: auto !important;
     }
 
-    /* Nombre del que habla: verde, sin caja, arriba a la izquierda */
+    /* Nombre del que habla: sin caja, arriba a la izquierda */
     .comic-bubble-name {
         display: block !important;
         width: auto !important;
@@ -401,6 +406,22 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
         letter-spacing: 0.4px !important;
         text-transform: none !important;
         text-shadow: 0 0 14px rgba(142, 240, 58, 0.28) !important;
+    }
+
+    /* 🎨 Rival IA → amarillo · Otro jugador → rojo · Tú → azul */
+    .comic-bubble-name.rival {
+        color: #fbbf24 !important;
+        text-shadow: 0 0 16px rgba(251, 191, 36, 0.35) !important;
+    }
+
+    .comic-bubble-name.amigo {
+        color: #ef4444 !important;
+        text-shadow: 0 0 16px rgba(239, 68, 68, 0.4) !important;
+    }
+
+    .comic-bubble-name.jugador {
+        color: #38bdf8 !important;
+        text-shadow: 0 0 16px rgba(56, 189, 248, 0.35) !important;
     }
 
     /* Texto del diálogo: blanco, grande y legible */
@@ -6961,410 +6982,394 @@ body.celebrando .btn-abrir-tienda {
 
 /* ==================== css/panel-datos.css ==================== */
 /* ============================================================
-   PANEL DE DATOS DE COMBATE - MODAL CENTRADO
+   PANEL DE DATOS DE COMBATE — PANEL LATERAL (estilo TFT)
    ============================================================
-   v3: Sprites y barras más grandes.
+   v5: Deja de ser un modal centrado. Ahora es una columna pegada
+   al borde derecho (como la lista "Damage Dealt" de TFT):
+     - cabecera con ‹ y el título del filtro
+     - grupos TÚ / RIVAL con el total a la derecha
+     - filas: retrato + estrellas, número y barra
+     - pestañas de filtro abajo (daño / recibido / curación)
+   El contenedor no captura clics (pointer-events:none): el tablero
+   sigue siendo usable con el panel abierto.
    ============================================================ */
 
 .panel-datos-combate {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: transparent;
+    inset: 0;
     z-index: 10000;
-    padding: 20px;
     display: none;
-    align-items: center;
-    justify-content: center;
-    overflow: auto;
-    box-sizing: border-box;
-}
-
-.panel-datos-combate[style*="display: block"],
-.panel-datos-combate[style*="display:block"] {
-    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
 }
 
 .panel-datos-contenido {
-    background: linear-gradient(145deg, #0f172a, #1a2236);
-    border-radius: 16px;
-    border: 2px solid #2a3a5a;
-    max-width: min(760px, 95vw);
-    width: 100%;
-    max-height: 88vh;
-    padding: 16px 18px 18px 18px;
-    overflow-y: auto;
+    pointer-events: auto;
+    width: 182px;
+    /* Se alinea con la zona del ranking (debajo de la tarjeta del rival) */
+    margin: 262px 10px 0 0;
+    max-height: calc(100vh - 354px);
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    box-shadow:
-        0 25px 60px rgba(0, 0, 0, 0.85),
-        0 0 40px rgba(77, 212, 247, 0.15);
-    animation: panelDatosModalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid rgba(77, 212, 247, 0.22);
+    background: linear-gradient(180deg, rgba(10, 18, 32, 0.97) 0%, rgba(6, 11, 22, 0.98) 100%);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62), 0 0 26px rgba(77, 212, 247, 0.07),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    /* Sin animación: abre/cierra al instante, como el baúl */
+    animation: none !important;
+    transition: none !important;
+}
+
+/* ===== CABECERA ===== */
+.pd-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 7px;
+    border-bottom: 1px solid rgba(77, 212, 247, 0.14);
+    background: linear-gradient(180deg, rgba(77, 212, 247, 0.07), rgba(77, 212, 247, 0));
+}
+
+.pd-cerrar {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 21px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(77, 212, 247, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    color: #8fb2d6;
+    font-size: 0.8rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s ease;
+}
+
+.pd-cerrar:hover {
+    color: #ffffff;
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.14);
+}
+
+/* Flechita: cambia entre tu equipo y el del rival */
+.pd-lado-btn {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 21px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0 2px 0;
+    border-radius: 8px;
+    border: 1px solid rgba(77, 212, 247, 0.28);
+    background: rgba(255, 255, 255, 0.05);
+    color: #9fc4e8;
+    font-size: 1.05rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s ease;
+}
+
+.pd-lado-btn:hover {
+    color: #ffffff;
+    border-color: rgba(251, 191, 36, 0.6);
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.pd-titulo {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #d4e8ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Mientras se consultan los datos de combate, el ranking se oculta
+   (vuelve al cerrar el panel). El banco del rival se mantiene. */
+body.pd-abierto #rankingTorneo {
+    visibility: hidden;
+}
+
+/* ===== CUERPO ===== */
+.pd-cuerpo {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 6px 6px 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+@keyframes pdSlideDer {
+    from { opacity: 0; transform: translateX(16px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pdSlideIzq {
+    from { opacity: 0; transform: translateX(-16px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+.pd-cuerpo.pd-slide-der { animation: pdSlideDer 0.18s ease; }
+.pd-cuerpo.pd-slide-izq { animation: pdSlideIzq 0.18s ease; }
+
+.pd-cuerpo::-webkit-scrollbar { width: 6px; }
+.pd-cuerpo::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 8px; }
+.pd-cuerpo::-webkit-scrollbar-thumb { background: rgba(77, 212, 247, 0.35); border-radius: 8px; }
+
+.pd-grupo-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 3px 3px 3px;
+    margin-top: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pd-grupo-head:first-child { margin-top: 0; }
+
+.pd-grupo-nombre {
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #7f9dc0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pd-grupo-head.yo .pd-grupo-nombre { color: #7ddcf7; }
+.pd-grupo-head.vs .pd-grupo-nombre { color: #f9a8a8; }
+
+/* Totales por equipo: no se muestran, solo el daño de cada Pokémon */
+.pd-grupo-total {
+    display: none !important;
+}
+
+.pd-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+/* ===== FILAS ===== */
+.pd-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 2px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.pd-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+.pd-sprite {
+    flex: 0 0 40px;
+    width: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.pd-sprite img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    border-radius: 8px;
+    border: 2px solid rgba(251, 191, 36, 0.42);
+    background: radial-gradient(circle at 50% 35%, rgba(77, 212, 247, 0.16), rgba(8, 14, 26, 0.9) 70%);
     box-sizing: border-box;
 }
 
-@keyframes panelDatosModalIn {
-    0%   { opacity: 0; transform: scale(0.92) translateY(10px); }
-    100% { opacity: 1; transform: scale(1) translateY(0); }
+/* ✨ Shiny: borde dorado brillante en los datos de combate */
+.pd-item.pd-shiny .pd-sprite img {
+    border-color: #fde047;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
 }
 
-.panel-datos-contenido::-webkit-scrollbar { width: 6px; }
-.panel-datos-contenido::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 10px; }
-.panel-datos-contenido::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
-
-/* ===== CABECERA VS ===== */
-.panel-datos-vs {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 12px;
-    border: 1px solid rgba(77, 212, 247, 0.2);
-    gap: 10px;
+.pd-stars {
+    height: 10px;
+    font-size: 9px;
+    line-height: 10px;
+    letter-spacing: 0.4px;
+    color: #fbbf24;
+    text-shadow: 0 0 5px rgba(251, 191, 36, 0.6);
 }
 
-.panel-datos-jugador {
+.pd-info {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    flex: 1;
-    min-width: 0;
+    gap: 3px;
 }
 
-.panel-datos-avatar {
-    width: 52px;
-    height: 52px;
-    min-width: 52px;
-    min-height: 52px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.5);
-    border: 2px solid rgba(74, 222, 128, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    font-size: 1.6rem;
-    color: #93c5fd;
-    box-shadow: 0 0 15px rgba(74, 222, 128, 0.2);
-}
-
-.panel-datos-avatar.enemy {
-    border-color: rgba(239, 68, 68, 0.5);
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
-}
-
-.panel-datos-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    display: block;
-}
-
-.panel-datos-nombre {
-    font-size: 0.8rem;
+.pd-valor {
+    font-size: 0.7rem;
     font-weight: 800;
     color: #ffffff;
-    text-align: center;
-    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.pd-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-    letter-spacing: 0.3px;
 }
 
-.panel-datos-vs-texto {
-    font-size: 1.3rem;
-    font-weight: 900;
-    color: #fbbf24;
-    text-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
-    flex-shrink: 0;
+.pd-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.55s ease;
 }
 
-/* ===== FILTROS ===== */
-.panel-datos-filtros {
+/* ===== COLORES DE BARRA ===== */
+.pd-fill.damage { background: linear-gradient(90deg, #f97316, #fbbf24); }
+.pd-fill.damage-especial { background: linear-gradient(90deg, #0ea5e9, #67e8f9); }
+.pd-fill.received { background: linear-gradient(90deg, #dc2626, #f87171); }
+.pd-fill.heal { background: linear-gradient(90deg, #16a34a, #4ade80); }
+
+.pd-vacio {
+    text-align: center;
+    color: #6b8aaa;
+    font-size: 0.62rem;
+    padding: 8px 0;
+}
+
+/* ===== PESTAÑAS (filtros) ===== */
+.pd-tabs {
     display: flex;
-    gap: 8px;
-    justify-content: center;
+    gap: 4px;
+    padding: 6px 6px 7px 6px;
+    border-top: 1px solid rgba(77, 212, 247, 0.14);
+    background: linear-gradient(0deg, rgba(77, 212, 247, 0.05), rgba(77, 212, 247, 0));
 }
 
 .panel-datos-filtro {
-    flex: 1;
-    max-width: 100px;
-    padding: 8px 12px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px solid #2a3a5a;
-    border-radius: 10px;
-    color: #6b8aaa;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    font-family: inherit;
+    flex: 1 1 0;
+    height: 27px;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(77, 212, 247, 0.2);
+    background: rgba(255, 255, 255, 0.04);
+    color: #8fb2d6;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s ease;
+}
+
+.panel-datos-filtro .filtro-icono {
+    font-size: 0.8rem;
+    line-height: 1;
+    filter: grayscale(0.55);
+    opacity: 0.8;
 }
 
 .panel-datos-filtro:hover:not(.activo) {
-    border-color: #4a6a8a;
-    color: #93c5fd;
-    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(77, 212, 247, 0.5);
+    background: rgba(77, 212, 247, 0.1);
 }
 
 .panel-datos-filtro.activo {
     border-color: #fbbf24;
-    color: #fbbf24;
-    background: rgba(251, 191, 36, 0.1);
-    box-shadow: 0 0 15px rgba(251, 191, 36, 0.15);
+    background: rgba(251, 191, 36, 0.13);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.22), inset 0 0 10px rgba(251, 191, 36, 0.08);
 }
 
-.panel-datos-filtro .filtro-icono {
-    font-size: 1.1rem;
-    line-height: 1;
-}
-
-.panel-datos-titulo-filtro {
-    text-align: center;
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: #93c5fd;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(77, 212, 247, 0.15);
-}
-
-/* ===== LISTAS ===== */
-.panel-datos-lista {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.panel-datos-columna {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-}
-
-.panel-datos-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    background: rgba(0, 0, 0, 0.25);
-    border-radius: 8px;
-    transition: all 0.25s ease;
-    border: 1px solid rgba(42, 58, 90, 0.3);
-}
-
-/* 🆕 Sprite más grande: 40px (antes 30px) */
-.panel-datos-item .sprite {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 6px;
-    padding: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(42, 58, 90, 0.4);
-}
-
-.panel-datos-item .sprite img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    image-rendering: pixelated;
-}
-
-.panel-datos-item .info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.panel-datos-item .info .fila-superior {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-}
-
-/* 🆕 Número más grande: 0.8rem (antes 0.7rem) */
-.panel-datos-item .valor {
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: #ffffff;
-    font-variant-numeric: tabular-nums;
-}
-
-/* 🆕 Barra más alta: 9px (antes 5px) */
-.panel-datos-item .barra-container {
-    width: 100%;
-    height: 9px;
-    background: #1a2236;
-    border-radius: 5px;
-    overflow: hidden;
-    border: 1px solid rgba(42, 58, 90, 0.5);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.panel-datos-item .barra-fill {
-    height: 100%;
-    border-radius: 5px;
-    transition: width 0.6s ease;
-}
-
-/* ============================================================
-   COLORES DE BARRAS POR TIPO DE DAÑO
-   ============================================================ */
-
-/* Daño FÍSICO - rojo/naranja */
-.panel-datos-item .barra-fill.damage {
-    background: linear-gradient(90deg, #ef4444, #f97316);
-    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
-}
-
-/* Daño ESPECIAL - azul */
-.panel-datos-item .barra-fill.damage-especial {
-    background: linear-gradient(90deg, #3b82f6, #60a5fa);
-    box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
-}
-
-/* Daño RECIBIDO - rojo oscuro */
-.panel-datos-item .barra-fill.received {
-    background: linear-gradient(90deg, #dc2626, #ef4444);
-    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
-}
-
-/* CURACIONES - verde */
-.panel-datos-item .barra-fill.heal {
-    background: linear-gradient(90deg, #22c55e, #4ade80);
-    box-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
-}
-
-/* ===== TOTALES ===== */
-.panel-datos-totales {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 14px;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 10px;
-    border: 1px solid rgba(77, 212, 247, 0.15);
-}
-
-.panel-datos-total {
-    font-size: 0.85rem;
-    font-weight: 800;
-    color: #ffffff;
-    font-variant-numeric: tabular-nums;
-}
-
-/* ===== BOTÓN CERRAR ===== */
-.panel-datos-cerrar {
-    width: 100%;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px solid #2a3a5a;
-    border-radius: 10px;
-    color: #93c5fd;
-    font-size: 0.8rem;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    font-family: inherit;
-    letter-spacing: 0.5px;
-}
-
-.panel-datos-cerrar:hover {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: #ef4444;
-    color: #ef4444;
+.panel-datos-filtro.activo .filtro-icono {
+    filter: none;
+    opacity: 1;
 }
 
 /* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
+    .panel-datos-contenido {
+        width: 178px;
+        margin-top: 240px;
+        max-height: calc(100vh - 328px);
+    }
+}
+
+@media (max-width: 760px) {
+    .panel-datos-contenido {
+        width: 168px;
+        margin: 212px 6px 0 0;
+        max-height: calc(100vh - 292px);
+    }
+    .pd-valor { font-size: 0.7rem; }
+    .pd-bar { height: 6px; }
+    .panel-datos-filtro { height: 28px; }
+}
+
+/* ============================================================
+   📱 MÓVIL (horizontal): el panel lateral pasa a modal centrado
+   ------------------------------------------------------------
+   En móvil no hay hueco a la derecha (el panel quedaría de 60px de
+   alto). Se muestra centrado, con fondo atenuado y scroll interno.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
     .panel-datos-combate {
-        padding: 10px;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        box-sizing: border-box;
+        background: rgba(6, 11, 22, 0.62);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        /* El modal sí captura clics (cerrar tocando fuera) */
+        pointer-events: auto;
     }
 
     .panel-datos-contenido {
-        max-width: 96vw;
-        max-height: 92vh;
-        padding: 12px 14px 14px 14px;
+        width: min(94vw, 420px);
+        margin: 0;
+        max-height: calc(100dvh - 16px);
         border-radius: 14px;
     }
 
-    .panel-datos-lista {
-        grid-template-columns: 1fr;
-    }
-
-    .panel-datos-avatar {
-        width: 44px;
-        height: 44px;
-        min-width: 44px;
-        min-height: 44px;
-        font-size: 1.3rem;
-    }
-
-    /* Sprites un poco más pequeños en móvil pero aún visibles */
-    .panel-datos-item .sprite {
-        width: 34px;
-        height: 34px;
-    }
-
-    .panel-datos-item .barra-container {
-        height: 7px;
-    }
-
-    .panel-datos-item .valor {
-        font-size: 0.75rem;
-    }
+    .pd-cabecera { padding: 6px 8px; gap: 6px; }
+    .pd-cuerpo { padding: 6px 7px; gap: 4px; }
+    .pd-item { padding: 4px 6px; gap: 8px; }
+    .pd-sprite { flex: 0 0 36px; width: 36px; }
+    .pd-sprite img { width: 36px; height: 36px; }
+    .pd-valor { font-size: 0.78rem; }
+    .pd-bar { height: 6px; }
+    .panel-datos-filtro { height: 30px; }
 }
 
-@media (max-width: 480px) {
-    .panel-datos-contenido {
-        max-width: 98vw;
-        padding: 10px 12px 12px 12px;
-    }
-
-    .panel-datos-avatar {
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
-        min-height: 38px;
-        font-size: 1.1rem;
-    }
-
-    .panel-datos-nombre {
-        font-size: 0.65rem;
-    }
-
-    .panel-datos-item .sprite {
-        width: 30px;
-        height: 30px;
-    }
-
-    .panel-datos-item .barra-container {
-        height: 6px;
-    }
-
-    .panel-datos-item .valor {
-        font-size: 0.7rem;
-    }
-}
 
 /* ==================== css/creative.css ==================== */
 /* ============================================================
@@ -9327,6 +9332,11 @@ body.modo-objetos #btnRerollObjetos {
 }
 
 .tienda-acciones .btn-reroll-tienda {
+    /* 🔄 Compacto: el botón ocupaba demasiado ancho con el padding general */
+    padding: 10px 16px;
+    gap: 7px;
+    font-size: 0.82rem;
+    white-space: nowrap;
     background: linear-gradient(135deg, #2d887a, #3daa99);
     border: 2px solid rgba(52, 211, 153, 0.55);
     color: white;
@@ -14653,7 +14663,10 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 .ranking-torneo .ranking-item.racha-alta::before {
     content: '🔥';
     position: absolute;
-    left: -10px;
+    /* Un pelín más a la izquierda y por encima del retrato para que
+       la imagen del rival no la tape. */
+    left: -4px;
+    z-index: 4;
     top: 50%;
     transform: translateY(-50%);
     font-size: 1rem;
@@ -14951,7 +14964,7 @@ body.modo-espia #playerBoard .board-cell {
    ============================================================ */
 @media (max-width: 2000px) {
     .ranking-torneo .ranking-item.racha-alta::before {
-        left: 0;
+        left: -4px;
     }
 }
 
@@ -15032,7 +15045,7 @@ body.modo-espia #playerBoard .board-cell {
 }
 
 .ranking-torneo .ranking-item.racha-alta::before {
-    left: 0;
+    left: -4px;
 }
 
 /* A anchos menores (zoom 100 % o menos) el ranking cede unos píxeles
@@ -15079,6 +15092,22 @@ body.modo-espia #playerBoard .board-cell {
     .ranking-torneo {
         width: 170px;
     }
+}
+
+/* Sin número de posición: el avatar va más a la izquierda y la barra de
+   vida puede ser más larga. */
+.ranking-torneo .ranking-pos {
+    display: none;
+}
+
+.ranking-torneo .ranking-hp-bar {
+    min-width: 50px;
+    max-width: 108px;
+}
+
+/* Sin título "🏆 RANKING" en la cabecera del panel */
+.ranking-torneo .ranking-header {
+    display: none !important;
 }
 
 
@@ -17173,6 +17202,317 @@ body.modo-espia #playerBoard .board-cell {
 }
 
 
+/* ==================== css/perfil-historial.css ==================== */
+/* ============================================================
+   📜 HISTORIAL DE PARTIDAS (Panel de Usuario)
+   ============================================================ */
+
+.perfil-hist-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.perfil-hist-stat {
+    border: 1px solid rgba(77, 212, 247, 0.22);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(11, 23, 43, 0.95) 0%, rgba(6, 13, 26, 0.95) 100%);
+    padding: 10px 14px 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.perfil-hist-stat-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #7f9dc0;
+}
+
+.perfil-hist-stat-val {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1.15;
+    text-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+}
+
+.perfil-hist-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+
+.perfil-hist-item {
+    border: 1px solid rgba(77, 212, 247, 0.2);
+    border-radius: 14px;
+    background: rgba(8, 18, 34, 0.86);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.perfil-hist-item:hover {
+    border-color: rgba(77, 212, 247, 0.5);
+    background: rgba(11, 24, 44, 0.92);
+}
+
+.perfil-hist-item.abierta {
+    border-color: rgba(251, 191, 36, 0.55);
+}
+
+.perfil-hist-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+}
+
+.perfil-hist-puesto {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #1a1206;
+    background: linear-gradient(180deg, #d9b45a, #a8812f);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.perfil-hist-puesto.oro {
+    background: linear-gradient(180deg, #ffe08a, #e0a92a);
+    color: #3b2a05;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.perfil-hist-puesto.plata {
+    background: linear-gradient(180deg, #d7e2ee, #93a7bb);
+    color: #1b2430;
+}
+
+.perfil-hist-puesto.bronce {
+    background: linear-gradient(180deg, #c58b5e, #8d5a34);
+    color: #1f1209;
+}
+
+.perfil-hist-info {
+    flex: 0 0 172px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.perfil-hist-modo {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #cfe6ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perfil-hist-fecha {
+    font-size: 0.62rem;
+    color: #7f9dc0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perfil-hist-equipo {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+}
+
+.perfil-hist-unidad {
+    width: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 3px 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.perfil-hist-unidad img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.perfil-hist-estrellas {
+    font-size: 0.52rem;
+    letter-spacing: 0.6px;
+    line-height: 1;
+    color: #fbbf24;
+    min-height: 7px;
+}
+
+.perfil-hist-chips {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 190px;
+}
+
+.perfil-hist-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 7px;
+    background: rgba(77, 212, 247, 0.09);
+    border: 1px solid rgba(77, 212, 247, 0.25);
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.perfil-hist-chip-ico img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    display: block;
+}
+
+.perfil-hist-ver {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(77, 212, 247, 0.28);
+    background: rgba(77, 212, 247, 0.08);
+    color: #9fc4e8;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.perfil-hist-ver:hover {
+    border-color: #fbbf24;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.perfil-hist-nada {
+    font-size: 0.7rem;
+    color: #6b8aaa;
+}
+
+/* Detalle desplegable */
+.perfil-hist-detalle {
+    border-top: 1px solid rgba(77, 212, 247, 0.16);
+    padding: 10px 12px 12px;
+}
+
+.perfil-hist-detalle-titulo {
+    font-size: 0.58rem;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: #7ddcf7;
+    text-transform: uppercase;
+    margin: 4px 0 7px;
+}
+
+.perfil-hist-detalle-lista {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.perfil-hist-detalle-unidad {
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.perfil-hist-detalle-unidad img {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.perfil-hist-detalle-nombre {
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: #e6f2ff;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perfil-hist-detalle-objs {
+    display: flex;
+    gap: 2px;
+    min-height: 12px;
+}
+
+.perfil-hist-obj {
+    width: 13px;
+    height: 13px;
+    object-fit: contain;
+}
+
+.perfil-hist-vacio {
+    padding: 30px 16px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #7f9dc0;
+    border: 1px dashed rgba(77, 212, 247, 0.25);
+    border-radius: 14px;
+    background: rgba(8, 18, 34, 0.5);
+    line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+    .perfil-hist-fila {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .perfil-hist-info {
+        flex: 1 1 auto;
+    }
+
+    .perfil-hist-chips {
+        max-width: none;
+    }
+
+    .perfil-hist-stat-val {
+        font-size: 1.3rem;
+    }
+}
+
+
 /* ==================== css/sinergias-panel.css ==================== */
 /* ============================================================
    PANEL DE SINERGIAS — LISTA + DETALLE
@@ -17270,6 +17610,8 @@ body.modo-espia #playerBoard .board-cell {
     letter-spacing: 1.6px;
     color: #fbbf24;
     font-weight: 900;
+    /* Se oculta el rótulo "SINERGIAS" (queda el icono y el subtítulo) */
+    display: none;
 }
 
 #panelSinergiasOverlay .spl-sub {
@@ -17329,7 +17671,7 @@ body.modo-espia #playerBoard .board-cell {
 
 #panelSinergiasOverlay .spl-row {
     display: grid;
-    grid-template-columns: 38px 1fr;
+    grid-template-columns: 42px 1fr;
     align-items: center;
     gap: 9px;
     /* Puntos y contador viven bajo el nombre (como antes “Clase/Tipo”),
@@ -17366,8 +17708,8 @@ body.modo-espia #playerBoard .board-cell {
 }
 
 #panelSinergiasOverlay .spl-row-ico {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     border-radius: 9px;
     display: flex;
     align-items: center;
@@ -17378,8 +17720,8 @@ body.modo-espia #playerBoard .board-cell {
 }
 
 #panelSinergiasOverlay .spl-row-ico img {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     object-fit: contain;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
 }
@@ -17425,7 +17767,8 @@ body.modo-espia #playerBoard .board-cell {
 
 #panelSinergiasOverlay .spl-row-count i {
     font-style: normal;
-    color: #5d7396;
+    /* El "/máximo" como los números del banco: en blanco */
+    color: #ffffff;
     font-weight: 700;
 }
 
@@ -17483,7 +17826,7 @@ body.modo-espia #playerBoard .board-cell {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     letter-spacing: 0.3px;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     flex: 0 0 auto;
 }
 
@@ -17824,12 +18167,17 @@ body.modo-espia #playerBoard .board-cell {
         left: 8px;
         top: 44px;
         bottom: 56px;
+        /* El ancho debe ajustarse al contenido: la lista en móvil mide
+           242px y con el ancho fijo de escritorio (180px) se cortaba. */
+        width: auto;
+        height: auto;
         gap: 8px;
         max-width: calc(100vw - 16px);
     }
     #panelSinergiasOverlay .spl-list {
         width: 242px;
         border-radius: 12px;
+        max-height: calc(100dvh - 100px);
     }
     #panelSinergiasOverlay .spl-head { padding: 8px 8px 7px 10px; gap: 7px; }
     #panelSinergiasOverlay .spl-head-ico { width: 24px; height: 24px; font-size: .8rem; border-radius: 7px; }
@@ -17837,9 +18185,9 @@ body.modo-espia #playerBoard .board-cell {
     #panelSinergiasOverlay .spl-sub { font-size: .46rem; }
     #panelSinergiasOverlay .spl-close { width: 22px; height: 22px; font-size: .6rem; }
     #panelSinergiasOverlay .spl-rows { padding: 5px; gap: 2px; }
-    #panelSinergiasOverlay .spl-row { padding: 3px 8px 3px 5px; gap: 7px; grid-template-columns: 30px 1fr; border-radius: 8px; }
-    #panelSinergiasOverlay .spl-row-ico { width: 28px; height: 28px; border-radius: 7px; }
-    #panelSinergiasOverlay .spl-row-ico img { width: 21px; height: 21px; }
+    #panelSinergiasOverlay .spl-row { padding: 3px 8px 3px 5px; gap: 7px; grid-template-columns: 34px 1fr; border-radius: 8px; }
+    #panelSinergiasOverlay .spl-row-ico { width: 32px; height: 32px; border-radius: 8px; }
+    #panelSinergiasOverlay .spl-row-ico img { width: 24px; height: 24px; }
     #panelSinergiasOverlay .spl-row-name { font-size: .68rem; }
     #panelSinergiasOverlay .spl-row-count { font-size: .7rem; }
     #panelSinergiasOverlay .spl-row-meta { gap: 5px; }
@@ -18094,12 +18442,12 @@ body.tft-layout #juegoContainer #bankCapsulePlayer {
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter {
-    font-size: 0.8rem !important;
+    font-size: 1.05rem !important;
     letter-spacing: 0 !important;
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max {
-    font-size: 0.6rem !important;
+    font-size: 0.82rem !important;
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid {
@@ -18180,12 +18528,12 @@ body.tft-layout #juegoContainer #bankCapsuleEnemy {
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
-    font-size: 0.8rem !important;
+    font-size: 1.05rem !important;
     letter-spacing: 0 !important;
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
-    font-size: 0.6rem !important;
+    font-size: 0.82rem !important;
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid {
@@ -18298,7 +18646,10 @@ body.tft-layout #juegoContainer .coin-panel {
 #juegoContainer .coin-panel-grid {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    /* Las casillas se reparten hasta el final del banco (alto lo fija el JS) */
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
 }
 
 #juegoContainer .coin-slot {
@@ -18315,8 +18666,8 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 #juegoContainer .coin-slot img {
-    width: 34px;
-    height: 34px;
+    width: 39px;
+    height: 39px;
     object-fit: contain;
     opacity: 0.34;
     filter: grayscale(0.85);
@@ -18324,14 +18675,16 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 #juegoContainer .coin-slot.on {
-    border-color: rgba(251, 191, 36, 0.45);
-    background: rgba(251, 191, 36, 0.10);
-    box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.12);
+    /* Casilla con moneda: borde oscuro marcado */
+    border: 2px solid #8a6a12;
+    background: rgba(251, 191, 36, 0.12);
+    box-shadow: 0 0 8px rgba(138, 106, 18, 0.45), inset 0 0 12px rgba(138, 106, 18, 0.18);
 }
 
 #juegoContainer .coin-slot.on img {
     opacity: 1;
-    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+    /* Sin brillo en la moneda */
+    filter: none;
     transform: scale(1.02);
 }
 
@@ -18369,6 +18722,83 @@ body.tft-layout #juegoContainer .coin-panel {
 
 @media (orientation: landscape) and (max-height: 560px) {
     #panelSinergiasOverlay .spl-nv { display: none !important; }
+}
+
+/* ============================================================
+   Cabecera y pie mínimos del panel de sinergias (petición):
+   sin icono de espadas, sin "N sinergias · N activas", sin contador
+   inferior y sin separador "INACTIVAS · N".
+   ============================================================ */
+#panelSinergiasOverlay .spl-head-ico,
+#panelSinergiasOverlay .spl-sub,
+#panelSinergiasOverlay .spl-foot,
+#panelSinergiasOverlay .spl-sep {
+    display: none !important;
+}
+
+/* En escritorio el cierre está oculto y la cabecera ya no tiene nada:
+   se quita también la franja vacía para que empiecen las filas. */
+@media (min-width: 761px) and (min-height: 620px) {
+    #panelSinergiasOverlay .spl-head { display: none; }
+}
+
+/* El panel de Semillas Revivir comparte el fondo azulado oscuro del
+   detalle de la sinergia (en vez del verde de la carta clásica). */
+#panelSinergiasOverlay #splNuevaVerde .nv-panel {
+    background: linear-gradient(180deg, rgba(9, 19, 42, 0.96) 0%, rgba(6, 12, 28, 0.97) 100%) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.34) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.66), 0 0 40px rgba(251, 191, 36, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+/* Título "SEMILLAS REVIVIR" con el mismo blanco del título de la
+   sinergia (Planta): misma familia (Inter) y peso fuerte. */
+#panelSinergiasOverlay #splNuevaVerde .nv-nombre {
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 0.82rem;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+#panelSinergiasOverlay #splNuevaVerde .nv-header {
+    border-bottom-color: rgba(251, 191, 36, 0.22);
+}
+
+/* Misma tipografía que el detalle de sinergias (Inter) en los paneles
+   auxiliares (Semillas / Aura). */
+#panelSinergiasOverlay .spl-nv {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#panelSinergiasOverlay .spl-nv .nv-panel {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Panel de monedas: sin cabecera (número y moneda). Solo las 5 casillas. */
+#juegoContainer .coin-panel-head {
+    display: none !important;
+}
+
+/* La barra/contenedor de monedas desaparece: solo quedan las casillas. */
+body.tft-layout #juegoContainer .coin-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* En pantallas <=2000px el hueco entre el banco del rival y el ranking
+   es de ~80px: el panel del rival se afina (mismas casillas de 62px)
+   para que tambien se vea al 100% de zoom. */
+@media (max-width: 2000px) {
+    #juegoContainer #panelMonedasRival {
+        width: 76px;
+        padding: 6px;
+    }
 }
 
 
@@ -18424,6 +18854,10 @@ body.tft-layout #juegoContainer .coin-panel {
     }
 
     #mobRankingBtn { display: inline-flex !important; }
+
+    /* Con el nuevo dock (⚔️ 📦 🏆) el botón 🏆 antiguo del header sobra:
+       el dock delega en él, así que se oculta para no tener dos copas. */
+    #juegoContainer .header-right #mobRankingBtn { display: none !important; }
 
     /* Panel del amistoso online: no tapar la barra de acciones */
     #amistosoPanel {
@@ -20348,5 +20782,264 @@ body.graficos-ligeros .character-image {
     #menuPrincipal.online-lobby #panelJ1 .panel-content {
         justify-content: center;
     }
+}
+
+
+/* ==================== css/resumen-partida.css ==================== */
+/* ============================================================
+   🏁 RESUMEN DE PARTIDA (pantalla previa a los resultados)
+   ============================================================ */
+
+.rp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000002;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: radial-gradient(circle at 50% 30%, rgba(20, 34, 60, 0.72) 0%, rgba(3, 6, 14, 0.88) 70%);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    box-sizing: border-box;
+}
+
+.rp-overlay.visible { opacity: 1; }
+
+.rp-modal {
+    width: min(960px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px 24px 18px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 1px solid rgba(77, 212, 247, 0.28);
+    background: linear-gradient(160deg, rgba(12, 20, 38, 0.985) 0%, rgba(6, 10, 22, 0.995) 100%);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(77, 212, 247, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transform: translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rp-overlay.visible .rp-modal { transform: translateY(0); }
+
+/* ===== CABECERA ===== */
+.rp-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.rp-puesto-wrap { flex: 1 1 auto; min-width: 0; }
+
+.rp-puesto-label {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #7f9dc0;
+    text-transform: uppercase;
+}
+
+.rp-puesto {
+    font-size: 3.6rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #fbbf24;
+    letter-spacing: -1px;
+    text-shadow: 0 0 26px rgba(251, 191, 36, 0.35);
+    margin: 2px 0 4px;
+}
+
+.rp-puesto.campeon {
+    color: #fde68a;
+    text-shadow: 0 0 30px rgba(251, 191, 36, 0.65), 0 0 60px rgba(251, 191, 36, 0.3);
+}
+
+.rp-nombre {
+    font-size: 1.22rem;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rp-sub {
+    margin-top: 3px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #8fb2d6;
+}
+
+.rp-avatar-wrap {
+    flex: 0 0 auto;
+    width: 132px;
+    height: 132px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid rgba(251, 191, 36, 0.55);
+    background: radial-gradient(circle at 50% 30%, rgba(77, 212, 247, 0.18), rgba(8, 14, 26, 0.95) 70%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 26px rgba(251, 191, 36, 0.12);
+}
+
+.rp-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* ===== SECCIONES ===== */
+.rp-seccion {
+    padding: 14px 0 4px;
+}
+
+.rp-seccion + .rp-seccion {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    margin-top: 8px;
+}
+
+.rp-seccion-titulo {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: #7ddcf7;
+    margin-bottom: 10px;
+}
+
+.rp-equipo {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rp-unidad {
+    width: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 5px 5px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(77, 212, 247, 0.18);
+    box-sizing: border-box;
+}
+
+.rp-sprite {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.rp-estrellas {
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    line-height: 1;
+    color: #fbbf24;
+    text-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+    min-height: 9px;
+}
+
+.rp-objetos {
+    display: flex;
+    gap: 2px;
+    min-height: 15px;
+    align-items: center;
+}
+
+.rp-objeto {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+}
+
+.rp-sinergias {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rp-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: rgba(77, 212, 247, 0.08);
+    border: 1px solid rgba(77, 212, 247, 0.24);
+}
+
+.rp-chip-ico img {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+    display: block;
+}
+
+.rp-chip-nivel {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.rp-vacio {
+    font-size: 0.76rem;
+    color: #6b8aaa;
+}
+
+/* ===== PIE ===== */
+.rp-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+    margin-top: 10px;
+    border-top: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.rp-btn {
+    padding: 12px 30px;
+    border-radius: 12px;
+    border: 2px solid #fbbf24;
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.08));
+    color: #ffe9a8;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.rp-btn:hover {
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.36), rgba(251, 191, 36, 0.14));
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.35);
+    transform: translateY(-1px);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 760px) {
+    .rp-modal { padding: 14px; }
+
+    .rp-cabecera { gap: 12px; }
+
+    .rp-puesto { font-size: 2.6rem; }
+
+    .rp-nombre { font-size: 1rem; }
+
+    .rp-avatar-wrap { width: 92px; height: 92px; }
+
+    .rp-unidad { width: 68px; }
+
+    .rp-sprite { width: 48px; height: 48px; }
+
+    .rp-btn { width: 100%; padding: 12px; }
 }
 

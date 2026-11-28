@@ -67,13 +67,19 @@
         if (p) p.style.display = 'none';
     }
 
-    function pintar(panelId, totalId, clave, total, x, y) {
+    function pintar(panelId, totalId, clave, total, x, y, alto) {
         const panel = document.getElementById(panelId);
         if (!panel) return;
 
         panel.style.display = 'flex';
         panel.style.left = Math.round(x) + 'px';
         panel.style.top = Math.round(y) + 'px';
+        // Mismo alto que el banco: las 5 casillas se reparten hasta abajo.
+        if (Number.isFinite(alto) && alto > 0) {
+            panel.style.height = Math.round(alto) + 'px';
+        } else {
+            panel.style.removeProperty('height');
+        }
 
         const totalEl = document.getElementById(totalId);
         if (totalEl) totalEl.textContent = total;
@@ -119,7 +125,7 @@
         const total = oroDe('playerGoldInfo');
         if (total === null) { ocultar(panelId); return; }
 
-        pintar(panelId, 'coinPanelTotal', 'jugador', total, izquierda, rb.top);
+        pintar(panelId, 'coinPanelTotal', 'jugador', total, izquierda, rb.top, rb.height);
     }
 
     // ---------------- RIVAL ----------------
@@ -164,7 +170,7 @@
 
         body.classList.add('enemy-coin-on');
         body.style.setProperty('--enemy-bank-shift', shiftRival + 'px');
-        pintar(panelId, 'coinPanelTotalRival', 'rival', total, originalLeft, rb.top);
+        pintar(panelId, 'coinPanelTotalRival', 'rival', total, originalLeft, rb.top, rb.height);
     }
 
     function actualizar() {

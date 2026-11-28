@@ -260,6 +260,7 @@ function actualizarStatsEnVivo(jugadores, rivales) {
         if (j.ataqueEspecial > j.ataque * 1.2) tipoAtaque = 'especial';
         statsJugadores.push({
             nombre: j.pokemon.nombre, spriteId: j.pokemon.spriteId || j.pokemon.id,
+            esShiny: (j.esShiny === true || j.pokemon.shiny === true),
             nivel: j.nivel || 1, damageDealt: j.damageDealt || 0, damageTaken: j.damageTaken || 0,
             healingDone: j.healingDone || 0, damageBlocked: j.damageBlocked || 0,
             maxHitDealt: j.maxHitDealt || 0, maxHitTaken: j.maxHitTaken || 0,
@@ -275,6 +276,7 @@ function actualizarStatsEnVivo(jugadores, rivales) {
         if (r.ataqueEspecial > r.ataque * 1.2) tipoAtaque = 'especial';
         statsRivales.push({
             nombre: r.pokemon.nombre, spriteId: r.pokemon.spriteId || r.pokemon.id,
+            esShiny: (r.esShiny === true || r.pokemon.shiny === true),
             nivel: r.nivel || 1, damageDealt: r.damageDealt || 0, damageTaken: r.damageTaken || 0,
             healingDone: r.healingDone || 0, damageBlocked: r.damageBlocked || 0,
             maxHitDealt: r.maxHitDealt || 0, maxHitTaken: r.maxHitTaken || 0,
@@ -300,6 +302,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             }
             statsJugadores.push({
                 nombre: j.pokemon.nombre, spriteId: j.pokemon.spriteId || j.pokemon.id,
+                esShiny: (j.esShiny === true || j.pokemon.shiny === true),
                 nivel: j.nivel || 1,
                 damageDealt: copiaActualizada ? copiaActualizada.damageDealt || 0 : j.damageDealt || 0,
                 damageTaken: copiaActualizada ? copiaActualizada.damageTaken || 0 : j.damageTaken || 0,
@@ -323,6 +326,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             }
             statsRivales.push({
                 nombre: r.pokemon.nombre, spriteId: r.pokemon.spriteId || r.pokemon.id,
+                esShiny: (r.esShiny === true || r.pokemon.shiny === true),
                 nivel: r.nivel || 1,
                 damageDealt: copiaActualizada ? copiaActualizada.damageDealt || 0 : r.damageDealt || 0,
                 damageTaken: copiaActualizada ? copiaActualizada.damageTaken || 0 : r.damageTaken || 0,
@@ -382,7 +386,7 @@ function registrarEstadisticasCombate(jugadores, rivales, victoria, duracion) {
             if ((s.nivel || 1) > (existente.nivel || 1)) existente.nivel = s.nivel || 1;
         } else {
             estadisticasGlobales.mejoresPokemon.push({
-                nombre: s.nombre, spriteId: s.spriteId, equipo: s.equipo,
+                nombre: s.nombre, spriteId: s.spriteId, esShiny: s.esShiny === true, equipo: s.equipo,
                 nivel: s.nivel || 1, damageDealt: s.damageDealt || 0, damageTaken: s.damageTaken || 0,
                 damageBlocked: s.damageBlocked || 0, healingDone: s.healingDone || 0, tipoAtaque: s.tipoAtaque || 'fisico'
             });

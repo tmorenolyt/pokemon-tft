@@ -349,9 +349,17 @@ function darDiscoDefinitivo() {
     if (typeof playSonidoEvolucion === 'function') playSonidoEvolucion();
     if (typeof actualizarBadgeBaul === 'function') actualizarBadgeBaul();
     if (typeof actualizarObjetosVerticales === 'function') actualizarObjetosVerticales();
-    // 📱 En móvil, abrir la tira del baúl para ver el disco recién conseguido
-    //    (solo actúa en móvil; en escritorio no hace nada).
-    if (typeof avisarObjetosAlBaul === 'function') avisarObjetosAlBaul();
+    // Abrir el baúl para ver el disco recién conseguido (nivel 5 y nivel 8).
+    // En escritorio se abre el panel del baúl; en móvil, la tira.
+    // No se hace durante un combate (ahí no se puede equipar).
+    const enCombate = (typeof combatiendo !== 'undefined') && combatiendo;
+    if (!enCombate) {
+        if (window.innerWidth >= 761 && typeof window.abrirBaulPanel === 'function') {
+            setTimeout(() => window.abrirBaulPanel(true), 150);
+        } else if (typeof avisarObjetosAlBaul === 'function') {
+            avisarObjetosAlBaul();
+        }
+    }
     if (typeof renderizar === 'function') renderizar();
     return true;
 }

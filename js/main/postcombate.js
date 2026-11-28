@@ -84,7 +84,10 @@ function renderizarListasPostCombate(data, filtro) {
         let html = '';
         for (let p of items) {
             if (!p || !p.nombre) continue;
-            const spriteUrl = getSpriteUrl(p.spriteId || p.id, p.nombre);
+            // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+            const _sid = p.spriteId || p.id;
+            const _shiny = p.esShiny === true && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, p.nombre));
+            const spriteUrl = getSpriteUrl(_sid, p.nombre, _shiny);
             const valor = filtro === 'damage' ? (p.damageDealt || 0) : filtro === 'received' ? (p.damageTaken || 0) : (p.healingDone || 0);
             const valorBlocked = filtro === 'received' ? (p.damageBlocked || 0) : 0;
             const porcentaje = maxValor > 0 ? (valor / maxValor) * 100 : 0;
@@ -184,7 +187,11 @@ function gameOver() {
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
     
     setTimeout(() => {
-        if (typeof mostrarPantallaResultadosFinales === 'function') {
+        // 🏁 Primero el resumen de partida (puesto, equipo y sinergias);
+        // su botón "SIGUIENTE" abre la pantalla de resultados de siempre.
+        if (typeof mostrarResumenPartida === 'function') {
+            mostrarResumenPartida('derrota');
+        } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
     }, 2000);
@@ -204,9 +211,11 @@ function mostrarVictoriaJuego() {
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
     // 🏆 Si venimos del último combate del torneo, no dejar 2 s mostrando
-    // el tablero/baúl del rival: la pantalla de victoria sale casi ya.
+    // el tablero/baúl del rival: el resumen sale casi ya.
     setTimeout(() => {
-        if (typeof mostrarPantallaResultadosFinales === 'function') {
+        if (typeof mostrarResumenPartida === 'function') {
+            mostrarResumenPartida('victoria');
+        } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
     }, window._torneoTerminado ? 150 : 2000);
@@ -260,7 +269,10 @@ function renderizarEstadisticasFinales() {
         let html = '';
         for (let p of ordenados) {
             if (!p || !p.nombre) continue;
-            const spriteUrl = (typeof getSpriteUrl === 'function') ? getSpriteUrl(p.spriteId || p.id, p.nombre) : '';
+            // ✨ Shiny: mismo sprite brillante que en el tablero (si existe)
+            const _sid = p.spriteId || p.id;
+            const _shiny = p.esShiny === true && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, p.nombre));
+            const spriteUrl = (typeof getSpriteUrl === 'function') ? getSpriteUrl(_sid, p.nombre, _shiny) : '';
             const estrellasImg = (typeof getEstrellasUrl === 'function') ? `<img class="estrellas-img" src="${getEstrellasUrl(p.nivel || 1)}" alt="${p.nivel || 1}★" draggable="false" style="height:20px;width:auto;object-fit:contain;display:inline-block;vertical-align:middle;margin-left:6px;">` : '';
             const equipo = p.equipo === 'jugador' ? '🛡️' : '🗡️';
             const porcentaje = maxDaño > 0 ? Math.min(100, ((p.damageDealt || 0) / maxDaño) * 100) : 0;

@@ -202,6 +202,46 @@ window.enemyCalcularReservaMinimaReroll = enemyCalcularReservaMinimaReroll;
 
 
 // ============================================================
+// HUECO DEL TABLERO RESPETANDO EL ROL
+// (melee delante E/F/G, ranged detrás H/G/F; nunca el primer hueco
+//  libre a ciegas, que metía al segundo melee en E1)
+// ============================================================
+function _huecoEnemigoPorRol(unidad) {
+    const esFront = (unidad && unidad.pokemon && typeof esPokemonFrontlineEnemigo === 'function')
+        ? esPokemonFrontlineEnemigo(unidad.pokemon)
+        : true;
+    const rol = esFront ? 'melee' : 'backline';
+    const columnas = esFront ? [4, 5, 6] : [7, 6, 5];
+
+    let ya = 0;
+    for (let i = 0; i < enemyBoard.length; i++) {
+        const u = enemyBoard[i];
+        if (!u || u.esZacian) continue;
+        const front = (typeof esPokemonFrontlineEnemigo === 'function')
+            ? esPokemonFrontlineEnemigo(u.pokemon)
+            : true;
+        if ((front ? 'melee' : 'backline') === rol) ya++;
+    }
+
+    if (typeof obtenerIndiceColocacionInicial === 'function') {
+        const idx = obtenerIndiceColocacionInicial('enemy', rol, ya);
+        if (idx !== -1 && idx !== null && idx < enemyBoard.length && enemyBoard[idx] === null) {
+            const colGlobal = (idx % 4) + 4;
+            if (columnas.includes(colGlobal)) return idx;
+        }
+    }
+
+    // Fallback: filas centrales primero para no acabar en E1/H1
+    for (const fila of [2, 3, 1, 4, 5]) {
+        for (const col of columnas) {
+            const idx = (fila - 1) * 4 + (col - 4);
+            if (enemyBoard[idx] === null) return idx;
+        }
+    }
+    return enemyBoard.findIndex(c => c === null);
+}
+
+// ============================================================
 // FUNCIÓN PRINCIPAL
 // ============================================================
 
@@ -621,6 +661,9 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
     enemyPosicionarUnidadesInteligente();
     enemyVerificarTodasLasFusiones();
 
+    // 🧹 Si acaba de salir un 3★, vender las copias sobrantes de su familia
+    enemyVenderDuplicadosDe3Estrellas();
+
     enemyDecidirQueVender();
     enemyLimpiarDuplicadosBanquillo();
 
@@ -732,6 +775,13 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
         }
     }
 
+    // 🧹 Última pasada: sin copias de familias que ya tienen 3★
+    enemyVenderDuplicadosDe3Estrellas();
+
+    // 🧩 Paridad: si tras comprar/subir del banco el tablero sigue
+    // incompleto, se rellena antes de guardar el equipo.
+    completarTableroRival('upgradeEnemyTeam');
+
             // 🆕 FIX: guardar el equipo del rival para que el Modo Espía lo muestre
     // y sincronizar nivel, oro, vida y racha en el ranking.
     if (window.rivalActual) {
@@ -765,7 +815,7 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
             const idxBanco = enemyBanquillo.findIndex(u => u !== null && !u.esZacian);
             if (idxBanco === -1) break;
 
-            const idxTablero = enemyBoard.findIndex(c => c === null);
+            const idxTablero = _huecoEnemigoPorRol(enemyBanquillo[idxBanco]);
             if (idxTablero === -1) break;
 
             enemyBoard[idxTablero] = enemyBanquillo[idxBanco];
@@ -785,7 +835,7 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
                 const nueva = new Unidad(p, 1, p.id, p.coste);
                 nueva.equipo = 'enemy';
 
-                const idxTablero = enemyBoard.findIndex(c => c === null);
+                const idxTablero = _huecoEnemigoPorRol(nueva);
                 if (idxTablero === -1) {
                     if (typeof devolverAlPool === 'function') devolverAlPool(p.id);
                     continue;
@@ -851,6 +901,152 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
 
     console.log(`✅ upgradeEnemyTeam() FINALIZADA | enemyGold=${enemyGold}, enemyLevel=${enemyLevel}`);
 }
+
+// ============================================================
+// 🧹 VENDER COPIAS SOBRANTES CUANDO YA HAY UN 3★ DE LA FAMILIA
+// ------------------------------------------------------------
+// Si el rival ya tiene un Pokémon 3★, no debe quedarse con más copias
+// de esa familia (ni 1★ ni 2★). Se venden, se devuelven al pool y, si
+// estaban en el tablero, se sube otro del banquillo al hueco.
+// ============================================================
+function enemyVenderDuplicadosDe3Estrellas() {
+    if (typeof enemyBoard === 'undefined' || typeof enemyBanquillo === 'undefined') return 0;
+    if (typeof getFamiliaEvolutivaEnemigo !== 'function') return 0;
+
+    const familias3 = new Set();
+    for (const u of enemyBoard) {
+        if (u && !u.esZacian && u.nivel === 3) {
+            const f = getFamiliaEvolutivaEnemigo(u.pokemon);
+            if (f) familias3.add(f);
+        }
+    }
+    for (const u of enemyBanquillo) {
+        if (u && !u.esZacian && u.nivel === 3) {
+            const f = getFamiliaEvolutivaEnemigo(u.pokemon);
+            if (f) familias3.add(f);
+        }
+    }
+    if (familias3.size === 0) return 0;
+
+    let vendidos = 0;
+    const tope = (typeof _TOPE_ORO_RIVAL === 'number') ? _TOPE_ORO_RIVAL : 65;
+
+    const vender = function (u) {
+        const valor = (u.costeOriginal || 1) * (u.nivel === 2 ? 3 : 1);
+        enemyGold = Math.min(tope, (enemyGold || 0) + valor);
+        try {
+            if (typeof _devolverObjetosAlBaulEnemigo === 'function') _devolverObjetosAlBaulEnemigo(u);
+            if (typeof devolverAlPool === 'function') devolverAlPool(u.baseId, u.nivel === 2 ? 3 : 1);
+        } catch (e) { }
+        console.log(`🧹 ${rivalNombre()}: vende ${u.pokemon.nombre} (${u.nivel}★) — ya tiene un 3★ de su familia`);
+        addConsoleMessage(`🧹 ${rivalNombre()} vendió ${u.pokemon.nombre} (${u.nivel}★): ya tiene 3★ de su familia`, 'enemy');
+        vendidos++;
+    };
+
+    // 1) Banco primero (no deja huecos en el tablero)
+    for (let i = 0; i < enemyBanquillo.length; i++) {
+        const u = enemyBanquillo[i];
+        if (!u || u.esZacian || u.nivel >= 3) continue;
+        if (!familias3.has(getFamiliaEvolutivaEnemigo(u.pokemon))) continue;
+        vender(u);
+        enemyBanquillo[i] = null;
+    }
+
+    // 2) Tablero (se rellena luego con el banco / el relleno automático)
+    for (let i = 0; i < enemyBoard.length; i++) {
+        const u = enemyBoard[i];
+        if (!u || u.esZacian || u.nivel >= 3) continue;
+        if (!familias3.has(getFamiliaEvolutivaEnemigo(u.pokemon))) continue;
+        vender(u);
+        enemyBoard[i] = null;
+    }
+
+    if (vendidos > 0 && typeof enemyMoverMejoresAlTablero === 'function') {
+        try { enemyMoverMejoresAlTablero(); } catch (e) { }
+    }
+    return vendidos;
+}
+window.enemyVenderDuplicadosDe3Estrellas = enemyVenderDuplicadosDe3Estrellas;
+
+// ============================================================
+// 🧩 COMPLETAR TABLERO DEL RIVAL (paridad con el jugador)
+// ------------------------------------------------------------
+// El rival puede acabar con huecos libres en el tablero (sin oro, tienda
+// sin opciones o banco vacío) y el jugador entra con ventaja de 1-2 unidades.
+// Aquí se rellena con unidades acordes a su estrategia hasta el máximo de su
+// nivel, para que SIEMPRE combata con el tablero completo.
+// Se salta en modo espía (no queremos regalar unidades por espiar).
+// ============================================================
+function completarTableroRival(motivo) {
+    if (window._modoOnline) return 0;
+    if (typeof enemyBoard === 'undefined' || !Array.isArray(enemyBoard)) return 0;
+    if (typeof Unidad !== 'function' || typeof POKEMONS === 'undefined') return 0;
+    if (motivo && /esp[ií]a/i.test(String(motivo))) return 0;
+
+    const nivel = (typeof enemyLevel === 'number' && enemyLevel > 0) ? enemyLevel : 1;
+    const maxSlot = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[nivel])
+        ? TABLA_MAX_UNIDADES[nivel]
+        : Math.min(6, 2 + Math.floor(nivel / 2));
+
+    const cuantas = function () {
+        return enemyBoard.filter(u => u && !u.esZacian && !u.esArticuno).length;
+    };
+
+    let faltan = maxSlot - cuantas();
+    if (faltan <= 0) return 0;
+
+    // Tipos de la estrategia del rival (para que el relleno tenga sentido)
+    const est = (typeof enemyEstrategia !== 'undefined' && enemyEstrategia)
+        ? enemyEstrategia
+        : (window.enemyEstrategia || null);
+    const tipos = (window.rivalActual && window.rivalActual.estrategia && window.rivalActual.estrategia.tipos)
+        ? window.rivalActual.estrategia.tipos
+        : ((est && est.tipos) ? est.tipos : []);
+
+    // Coste máximo del relleno según el nivel del rival
+    const costeMax = (nivel <= 2) ? 1 : (nivel <= 4 ? 2 : 3);
+
+    let pool = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p =>
+        p && p.base !== false && (p.coste || 1) <= costeMax
+    );
+    if (tipos.length > 0) {
+        const delTipo = pool.filter(p => p.tipos && p.tipos.some(t => tipos.includes(t)));
+        if (delTipo.length >= 2) pool = delTipo;
+    }
+    if (!pool.length) return 0;
+
+    let añadidos = 0;
+    let guardia = 0;
+    while (faltan > 0 && guardia < 8) {
+        guardia++;
+        const p = pool[Math.floor(Math.random() * pool.length)];
+        if (!p) break;
+
+        const nueva = new Unidad(p, 1, p.id, p.coste || 1);
+        nueva.equipo = 'enemy';
+        nueva._esRelleno = true;
+
+        let hueco = -1;
+        if (typeof _huecoEnemigoPorRol === 'function') {
+            try { hueco = _huecoEnemigoPorRol(nueva); } catch (e) { hueco = -1; }
+        }
+        if (hueco === -1 || (hueco !== -1 && enemyBoard[hueco])) {
+            hueco = enemyBoard.findIndex(c => c === null);
+        }
+        if (hueco === -1) break;
+
+        enemyBoard[hueco] = nueva;
+        faltan--;
+        añadidos++;
+    }
+
+    if (añadidos > 0) {
+        console.log(`🧩 ${rivalNombre()}: tablero completado con ${añadidos} unidad(es) (${cuantas()}/${maxSlot}) ${motivo || ''}`);
+        addConsoleMessage(`🧩 ${rivalNombre()}: completa el tablero (${cuantas()}/${maxSlot})`, 'enemy');
+    }
+    return añadidos;
+}
+window.completarTableroRival = completarTableroRival;
 
 // ============================================================
 // EXPONER GLOBALMENTE

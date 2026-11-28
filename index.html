@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=59b4d7504c" />
+    <link rel="stylesheet" href="css/bundle.css?v=be8624e3c9" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -924,21 +924,33 @@
         <div id="panelDatosCombate" class="panel-datos-combate" style="display:none;">
             <div class="panel-datos-contenido">
 
-                <div class="panel-datos-vs">
-                    <div class="panel-datos-jugador">
-                        <div class="panel-datos-avatar" id="panelDatosAvatarJugador">🧢</div>
-                        <div class="panel-datos-nombre" id="panelDatosNombreJugador">Jugador</div>
+                <div class="pd-cabecera">
+                    <button type="button" class="pd-lado-btn" id="pdCambiarLado" aria-label="Ver equipo rival" title="Ver equipo rival">›</button>
+                    <span class="pd-titulo" id="panelDatosTituloFiltro">Daño infligido</span>
+                    <button type="button" class="pd-cerrar" id="btnCerrarPanelDatos" aria-label="Cerrar datos de combate">✕</button>
+                </div>
+
+                <div class="pd-cuerpo">
+                    <div class="pd-lado" id="pdLadoJugador">
+                        <div class="pd-grupo-head yo">
+                            <span class="pd-grupo-nombre" id="panelDatosNombreJugador">Tú</span>
+                            <b class="pd-grupo-total" id="panelDatosTotalJugador">0</b>
+                        </div>
+                        <div class="pd-lista" id="panelDatosListaJugador"></div>
                     </div>
-                    <div class="panel-datos-vs-texto">VS</div>
-                    <div class="panel-datos-jugador">
-                        <div class="panel-datos-avatar enemy" id="panelDatosAvatarEnemigo">👤</div>
-                        <div class="panel-datos-nombre" id="panelDatosNombreEnemigo">Rival</div>
+
+                    <div class="pd-lado" id="pdLadoEnemigo" style="display:none;">
+                        <div class="pd-grupo-head vs">
+                            <span class="pd-grupo-nombre" id="panelDatosNombreEnemigo">Rival</span>
+                            <b class="pd-grupo-total" id="panelDatosTotalEnemigo">0</b>
+                        </div>
+                        <div class="pd-lista" id="panelDatosListaEnemigo"></div>
                     </div>
                 </div>
 
-                <div class="panel-datos-filtros">
+                <div class="pd-tabs">
                     <button class="panel-datos-filtro activo" data-filtro="damage" title="Daño infligido">
-                        <span class="filtro-icono">🎯</span>
+                        <span class="filtro-icono">⚔️</span>
                     </button>
                     <button class="panel-datos-filtro" data-filtro="received" title="Daño recibido">
                         <span class="filtro-icono">🛡️</span>
@@ -948,23 +960,8 @@
                     </button>
                 </div>
 
-                <div class="panel-datos-titulo-filtro" id="panelDatosTituloFiltro">Daño infligido</div>
-
-                <div class="panel-datos-lista">
-                    <div class="panel-datos-columna">
-                        <div id="panelDatosListaJugador"></div>
-                    </div>
-                    <div class="panel-datos-columna">
-                        <div id="panelDatosListaEnemigo"></div>
-                    </div>
-                </div>
-
-                <div class="panel-datos-totales">
-                    <div class="panel-datos-total" id="panelDatosTotalJugador">Total: 0</div>
-                    <div class="panel-datos-total" id="panelDatosTotalEnemigo">Total: 0</div>
-                </div>
-
-                </div>
+            </div>
+        </div>
 
         <div class="game-over-overlay" id="gameOverOverlay">
             <div class="game-over-modal">
@@ -1120,7 +1117,7 @@
                     <span class="lock-icon">🔓</span>
                 </button>
                 <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Reroll de tienda (R) - 2 oro">
-                    <img src="assets/icons/moneda.png" alt="💰" style="width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0; margin-right: 2px;">
+                    <img src="assets/icons/moneda.png" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">
                     2 REROLL
                     <span class="key-hint" title="Atajo: R">R</span>
                 </button>
@@ -1215,6 +1212,6 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=59b4d7504c"></script>
+    <script defer src="js/bundle.js?v=be8624e3c9"></script>
 </body>
 </html>

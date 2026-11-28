@@ -188,7 +188,7 @@
                         <button type="button" class="spl-close" aria-label="Cerrar sinergias">✕</button>
                     </div>
                     <div class="spl-rows"></div>
-                    <div class="spl-foot"><span>Pulsa una sinergia</span><span class="spl-foot-count"><b>0</b> sinergias</span></div>
+                    <div class="spl-foot"><span class="spl-foot-count"><b>0</b> sinergias</span></div>
                 </div>
                 <div class="spl-detail"></div>
                 <div class="spl-nv" id="splNuevaVerde"></div>
@@ -213,6 +213,19 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && ESTADO.abierto && !autoPanel()) cerrar();
         });
+
+        // Un clic fuera del panel (tablero, banco, tienda...) cierra solo el
+        // detalle de la sinergia; la lista sigue abierta como el ranking.
+        // Fase de captura: las casillas del tablero hacen stopPropagation().
+        document.addEventListener('click', function (e) {
+            if (!ESTADO.abierto || !ESTADO.seleccion) return;
+            const t = e.target;
+            if (t && t.closest) {
+                if (t.closest('#panelSinergiasOverlay')) return;
+                if (t.closest('#btnDockSinergias, #mobTraitsBtn')) return;
+            }
+            limpiarSeleccion();
+        }, true);
     }
 
     // ------------------------------------------------------------
@@ -479,17 +492,25 @@
     // ------------------------------------------------------------
     // SELECCIÓN / APERTURA / CIERRE
     // ------------------------------------------------------------
+    // Quita la selección y oculta el detalle (la lista sigue abierta).
+    function limpiarSeleccion() {
+        if (!ESTADO.seleccion) return;
+        ESTADO.seleccion = null;
+        if (ESTADO.el) {
+            Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (btn) {
+                btn.classList.remove('sel');
+            });
+        }
+        renderDetalle();
+    }
+
     function seleccionar(nombre, esClase) {
         // Si ya estaba seleccionada, el segundo clic cierra el detalle
         // (pero deja el panel de la lista abierto).
         if (ESTADO.seleccion &&
             ESTADO.seleccion.nombre === nombre &&
             ESTADO.seleccion.esClase === !!esClase) {
-            ESTADO.seleccion = null;
-            Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (btn) {
-                btn.classList.remove('sel');
-            });
-            renderDetalle();
+            limpiarSeleccion();
             return;
         }
 
@@ -625,6 +646,17 @@
     window.abrirPanelSinergias = abrir;
     window.cerrarPanelSinergias = cerrar;
 
+    // Cierra solo la sinergia seleccionada (detalle + paneles extra) y
+    // deja la lista abierta. Se usa al empezar un combate.
+    window.cerrarDetalleSinergias = function () {
+        if (!ESTADO.el || !ESTADO.seleccion) return;
+        ESTADO.seleccion = null;
+        Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (b) {
+            b.classList.remove('sel');
+        });
+        renderDetalle();
+    };
+
     // Oculta sinergias y baúl al mostrar la pantalla de fin de partida.
     window.ocultarPanelesFinPartida = function () {
         window._pantallaFinalAbierta = true;
@@ -738,16 +770,50 @@
             });
         }
 
-        // 🏆 Ranking: muestra u oculta el panel del torneo
+        // 🏆 Ranking: SIEMPRE visible en escritorio. El botón de la copa
+        // no lo oculta (antes hacía toggle); solo deja el ranking fijo.
+        // 📱 En móvil el ranking está oculto por CSS: la copa del dock lo
+        // despliega/oculta (antes el botón no hacía nada en móvil).
         const br = document.getElementById('btnDockRanking');
-        if (br && !br.dataset.splBound) {
-            br.dataset.splBound = '1';
-            br.classList.add('activo');
-            br.addEventListener('click', function (e) {
-                e.preventDefault();
-                const oculto = document.body.classList.toggle('ranking-oculto');
-                br.classList.toggle('activo', !oculto);
-            });
+        document.body.classList.remove('ranking-oculto');
+        if (br) {
+            // En escritorio el ranking está siempre visible (botón activo).
+            // En móvil empieza oculto: el botón arranca inactivo.
+            const esMovilInit = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+            br.classList.toggle('activo', !esMovilInit);
+            if (!br.dataset.splBound) {
+                br.dataset.splBound = '1';
+                br.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+                    if (esMovil) {
+                        // 📱 El ranking está oculto por CSS en móvil: la copa del
+                        // dock lo despliega/oculta. Se hace en el siguiente tick
+                        // para que no lo pise el cierre global de "clic fuera".
+                        e.stopPropagation();
+                        setTimeout(function () {
+                            // Se usa el estado del propio botón: el cierre global de
+                            // "clic fuera" puede quitar la clase del body en el mismo
+                            // clic y el toggle se volvería a abrir siempre.
+                            const abrir = !br.classList.contains('activo');
+                            if (abrir) {
+                                if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
+                                cerrarBaul();
+                                if (window.panelDatosCombateAbierto && typeof window.cerrarPanelDatosCombate === 'function') {
+                                    window.cerrarPanelDatosCombate();
+                                }
+                            }
+                            document.body.classList.toggle('mob-ranking-open', abrir);
+                            br.classList.toggle('activo', abrir);
+                        }, 0);
+                        return;
+                    }
+
+                    document.body.classList.remove('ranking-oculto');
+                    br.classList.add('activo');
+                });
+            }
         }
 
         observarBaul();

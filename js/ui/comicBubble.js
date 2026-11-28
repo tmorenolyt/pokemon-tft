@@ -79,11 +79,11 @@ const COMIC_FRASES_ELIMINADO_RIVAL = {
     "Agatha":   ["La oscuridad se desvanece...", "Buen combate, jovencito."],
     "Koga":     ["Mi veneno no fue suficiente...", "Has esquivado mi trampa."],
     "Erika":    ["Mi jardín ha sido arrasado...", "La naturaleza se rinde ante ti."],
-    "Valerie":  ["La magia feérica se apaga...", "Me has hechizado con tu fuerza."],
+    "Valeria":  ["La magia feérica se apaga...", "Me has hechizado con tu fuerza."],
     "Blaine":   ["Mi llama se ha apagado...", "Buen combate, entrenador."],
     "Karen":    ["La oscuridad también sabe perder...", "Me has sorprendido."],
     "Noa":      ["Mis Eeveelutions... han caído.", "La evolución no fue suficiente."],
-    "Winona":   ["Mis alas han caído...", "El cielo es tuyo."]
+    "Alana":    ["Mis alas han caído...", "El cielo es tuyo."]
 };
 
 // ===== OBTENER FRASE =====
@@ -148,7 +148,7 @@ function calcularSituacionComic(victoriaJugador) {
 // ===== MOSTRAR BOCADILLO - v4 con TYPING =====
 // ============================================================
 
-function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion = null, nombre = null) {
+function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion = null, nombre = null, tipoNombre = null) {
     if (!elementoPadre || !frase) return;
 
     // Si ya había uno, lo cerramos inmediatamente
@@ -177,7 +177,17 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
 
     if (nombre) {
         const nameEl = document.createElement('span');
-        nameEl.className = 'comic-bubble-name';
+        // 🎨 Rival IA → amarillo · otro jugador humano → rojo · tú → azul
+        let tipo = tipoNombre;
+        if (!tipo) {
+            const norm = String(nombre).trim().toLowerCase();
+            const yo = String(window.nombreJugador || '').trim().toLowerCase();
+            const amigo = (window._amigo && window._amigo.name) ? String(window._amigo.name).trim().toLowerCase() : '';
+            if (norm && yo && norm === yo) tipo = 'jugador';
+            else if (norm && amigo && norm === amigo) tipo = 'amigo';
+            else tipo = 'rival';
+        }
+        nameEl.className = 'comic-bubble-name ' + tipo;
         nameEl.textContent = nombre;
         bubble.appendChild(nameEl);
     }
@@ -377,7 +387,14 @@ function cerrarComicBubble(inmediato = false) {
 }
 
 // ===== NOMBRE DEL RIVAL PARA LA BARRA DE DIÁLOGO =====
-// Igual que el nombre del jugador: se muestra en verde encima del texto.
+// 🎨 Tipo de nombre para el color: contra un humano (online) es 'amigo'.
+function _tipoNombreComicRival() {
+    if (window._modoOnline && window._amigo && window._amigo.name) return 'amigo';
+    return 'rival';
+}
+window._tipoNombreComicRival = _tipoNombreComicRival;
+
+// Igual que el nombre del jugador: se muestra encima del texto.
 function _nombreRivalComic(rival = null) {
     const r = rival || window.rivalActual || null;
     const nombre = (r && r.nombre) ? String(r.nombre).trim() : '';
@@ -413,7 +430,7 @@ function mostrarReaccionEnemigo(victoriaJugador, rivalParaFrase = null) {
     const frase = obtenerFraseComic(situacion, { victoriaJugador, rival: rivalCapturado });
 
     // La despedida de eliminación dura un poco más que una reacción normal.
-    mostrarComicBubble(ancla, frase, situacion === 'eliminado' ? 4500 : 3500, situacion, _nombreRivalComic(rivalCapturado));
+    mostrarComicBubble(ancla, frase, situacion === 'eliminado' ? 4500 : 3500, situacion, _nombreRivalComic(rivalCapturado), _tipoNombreComicRival());
 }
 
 // ===== MOSTRAR REACCIÓN DEL JUGADOR =====
@@ -488,7 +505,7 @@ function mostrarConsejoJugadorPvE(frase, duracionMs = 6000) {
         ? String(window.nombreJugador).trim()
         : 'Entrenador';
 
-    mostrarComicBubble(ancla, frase, duracionMs, null, nombre);
+    mostrarComicBubble(ancla, frase, duracionMs, null, nombre, 'jugador');
 }
 
 // ===== REACCIÓN AL INICIO DEL COMBATE =====
@@ -499,7 +516,7 @@ function mostrarReaccionInicioCombate() {
 
     const ancla = panel.querySelector('.player-info-header') || panel;
     const frase = obtenerFraseComic('start');
-    mostrarComicBubble(ancla, frase, 3000, 'start', _nombreRivalComic());
+    mostrarComicBubble(ancla, frase, 3000, 'start', _nombreRivalComic(), _tipoNombreComicRival());
 }
 
 // ============================================================
@@ -516,7 +533,7 @@ function mostrarReaccionPensando(duracionMs = 2800) {
     const ancla = panel.querySelector('.player-info-header') || panel;
     const frase = obtenerFraseComic('thinking');
 
-    mostrarComicBubble(ancla, frase, duracionMs, 'thinking', _nombreRivalComic());
+    mostrarComicBubble(ancla, frase, duracionMs, 'thinking', _nombreRivalComic(), _tipoNombreComicRival());
 }
 
 // ===== EXPONER GLOBALMENTE =====

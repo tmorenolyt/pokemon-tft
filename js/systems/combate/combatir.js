@@ -24,6 +24,8 @@ async function combatir() {
 
     try {
         bloquearEstadoCombate();
+        // Cerrar la sinergia que estuviera abierta (detalle) al combatir.
+        if (typeof window.cerrarDetalleSinergias === 'function') window.cerrarDetalleSinergias();
         if (typeof resetCambioMovimientoRonda === 'function') resetCambioMovimientoRonda();
 
         // 📖 Pokédex: registrar los Pokémon del jugador como comprados y los
@@ -616,21 +618,21 @@ async function combatir() {
                 let dañoExtraMaxHp = 0;
                 let indiceMovimientoActivo = (at.unidad.movimientoActivo === 'secundario' && at.unidad.movSecundarioDesbloqueado) ? 1 : 0;
 
+                // 🆕 METRÓNOMO (fix): +4% daño de movimiento por ataque básico
+                // (máx. 20 stacks = +80%). Antes esta bonificación se multiplicaba
+                // sobre `bonusMoveDamage` en CADA básico, acumulándose de forma
+                // exponencial (llegaba a 22.844 de daño). Ahora solo se guarda el
+                // multiplicador en `metronomoBonus` y se aplica una vez en
+                // movAplicarDaño (sustituye, no acumula).
                 if (at.unidad.objetos && at.unidad.objetos.includes("Metrónomo") && !usarEspecial) {
                     metronomoGlobalStacks = Math.min(metronomoGlobalStacks + 1, METRONOMO_MAXIMO);
-                    let bonus = metronomoGlobalStacks * METRONOMO_BONUS_POR_ATAQUE;
-                    let aliados = at.lado === 'player' ? jugadores : rivales;
-                    for (let aliado of aliados) {
+                    const multiplicadorMetronomo = 1 + metronomoGlobalStacks * METRONOMO_BONUS_POR_ATAQUE;
+                    const aliados = at.lado === 'player' ? jugadores : rivales;
+                    for (const aliado of aliados) {
                         if (aliado && aliado.hp > 0 && !aliado.muerto) {
-                            aliado.metronomoBonus = 1 + bonus;
-                            aliado.bonusMoveDamage = (aliado.bonusMoveDamage || 1) * aliado.metronomoBonus;
-                            aliado.actualizarStats();
+                            aliado.metronomoBonus = multiplicadorMetronomo;
                         }
                     }
-                }
-                if (at.unidad.metronomoBonus > 1) {
-                    at.unidad.bonusMoveDamage = (at.unidad.bonusMoveDamage || 1) * at.unidad.metronomoBonus;
-                    at.unidad.actualizarStats();
                 }
 
                 if (at.unidad.dañoPorcentajeMaxHP > 0 && !usarEspecial) dañoExtraMaxHp = Math.floor(at.unidad.maxHp * at.unidad.dañoPorcentajeMaxHP);

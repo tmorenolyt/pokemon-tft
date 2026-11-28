@@ -146,10 +146,22 @@ function ocultarUnidadMuerta(elemento) {
         let traitsEl = elemento.querySelector('.unit-traits-left');
         if (traitsEl && traitsEl.style) traitsEl.style.opacity = '0';
         if (elemento.classList) elemento.classList.add('muerto');
+
+        // 🆕 Al morir la unidad se limpia también la marca de zona del último
+        // movimiento (borde de color): antes se quedaba pegada en la casilla
+        // hasta el final del combate.
+        if (elemento.classList) {
+            if (elemento._movZoneLimpieza) { clearTimeout(elemento._movZoneLimpieza); elemento._movZoneLimpieza = null; }
+            Array.from(elemento.classList).forEach(function (c) {
+                if (c.indexOf('mov-zone-') === 0) elemento.classList.remove(c);
+            });
+        }
+
         setTimeout(() => {
             if (!elemento || !elemento.isConnected) return;
             elemento.classList.remove('has-unit', 'team-player', 'team-enemy', 'muerto', 'casilla-veneno', 'casilla-quemadura');
             Array.from(elemento.classList).filter(c => c.startsWith('cost-')).forEach(c => elemento.classList.remove(c));
+            Array.from(elemento.classList).filter(c => c.startsWith('mov-zone-')).forEach(c => elemento.classList.remove(c));
             elemento.innerHTML = '';
             elemento.style.opacity = '';
             elemento.style.transform = '';

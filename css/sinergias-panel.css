@@ -94,6 +94,8 @@
     letter-spacing: 1.6px;
     color: #fbbf24;
     font-weight: 900;
+    /* Se oculta el rótulo "SINERGIAS" (queda el icono y el subtítulo) */
+    display: none;
 }
 
 #panelSinergiasOverlay .spl-sub {
@@ -153,7 +155,7 @@
 
 #panelSinergiasOverlay .spl-row {
     display: grid;
-    grid-template-columns: 38px 1fr;
+    grid-template-columns: 42px 1fr;
     align-items: center;
     gap: 9px;
     /* Puntos y contador viven bajo el nombre (como antes “Clase/Tipo”),
@@ -190,8 +192,8 @@
 }
 
 #panelSinergiasOverlay .spl-row-ico {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     border-radius: 9px;
     display: flex;
     align-items: center;
@@ -202,8 +204,8 @@
 }
 
 #panelSinergiasOverlay .spl-row-ico img {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     object-fit: contain;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
 }
@@ -249,7 +251,8 @@
 
 #panelSinergiasOverlay .spl-row-count i {
     font-style: normal;
-    color: #5d7396;
+    /* El "/máximo" como los números del banco: en blanco */
+    color: #ffffff;
     font-weight: 700;
 }
 
@@ -307,7 +310,7 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     letter-spacing: 0.3px;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     flex: 0 0 auto;
 }
 
@@ -648,12 +651,17 @@
         left: 8px;
         top: 44px;
         bottom: 56px;
+        /* El ancho debe ajustarse al contenido: la lista en móvil mide
+           242px y con el ancho fijo de escritorio (180px) se cortaba. */
+        width: auto;
+        height: auto;
         gap: 8px;
         max-width: calc(100vw - 16px);
     }
     #panelSinergiasOverlay .spl-list {
         width: 242px;
         border-radius: 12px;
+        max-height: calc(100dvh - 100px);
     }
     #panelSinergiasOverlay .spl-head { padding: 8px 8px 7px 10px; gap: 7px; }
     #panelSinergiasOverlay .spl-head-ico { width: 24px; height: 24px; font-size: .8rem; border-radius: 7px; }
@@ -661,9 +669,9 @@
     #panelSinergiasOverlay .spl-sub { font-size: .46rem; }
     #panelSinergiasOverlay .spl-close { width: 22px; height: 22px; font-size: .6rem; }
     #panelSinergiasOverlay .spl-rows { padding: 5px; gap: 2px; }
-    #panelSinergiasOverlay .spl-row { padding: 3px 8px 3px 5px; gap: 7px; grid-template-columns: 30px 1fr; border-radius: 8px; }
-    #panelSinergiasOverlay .spl-row-ico { width: 28px; height: 28px; border-radius: 7px; }
-    #panelSinergiasOverlay .spl-row-ico img { width: 21px; height: 21px; }
+    #panelSinergiasOverlay .spl-row { padding: 3px 8px 3px 5px; gap: 7px; grid-template-columns: 34px 1fr; border-radius: 8px; }
+    #panelSinergiasOverlay .spl-row-ico { width: 32px; height: 32px; border-radius: 8px; }
+    #panelSinergiasOverlay .spl-row-ico img { width: 24px; height: 24px; }
     #panelSinergiasOverlay .spl-row-name { font-size: .68rem; }
     #panelSinergiasOverlay .spl-row-count { font-size: .7rem; }
     #panelSinergiasOverlay .spl-row-meta { gap: 5px; }
@@ -918,12 +926,12 @@ body.tft-layout #juegoContainer #bankCapsulePlayer {
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter {
-    font-size: 0.8rem !important;
+    font-size: 1.05rem !important;
     letter-spacing: 0 !important;
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max {
-    font-size: 0.6rem !important;
+    font-size: 0.82rem !important;
 }
 
 body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid {
@@ -1004,12 +1012,12 @@ body.tft-layout #juegoContainer #bankCapsuleEnemy {
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
-    font-size: 0.8rem !important;
+    font-size: 1.05rem !important;
     letter-spacing: 0 !important;
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
-    font-size: 0.6rem !important;
+    font-size: 0.82rem !important;
 }
 
 body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid {
@@ -1122,7 +1130,10 @@ body.tft-layout #juegoContainer .coin-panel {
 #juegoContainer .coin-panel-grid {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    /* Las casillas se reparten hasta el final del banco (alto lo fija el JS) */
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
 }
 
 #juegoContainer .coin-slot {
@@ -1139,8 +1150,8 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 #juegoContainer .coin-slot img {
-    width: 34px;
-    height: 34px;
+    width: 39px;
+    height: 39px;
     object-fit: contain;
     opacity: 0.34;
     filter: grayscale(0.85);
@@ -1148,14 +1159,16 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 #juegoContainer .coin-slot.on {
-    border-color: rgba(251, 191, 36, 0.45);
-    background: rgba(251, 191, 36, 0.10);
-    box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.12);
+    /* Casilla con moneda: borde oscuro marcado */
+    border: 2px solid #8a6a12;
+    background: rgba(251, 191, 36, 0.12);
+    box-shadow: 0 0 8px rgba(138, 106, 18, 0.45), inset 0 0 12px rgba(138, 106, 18, 0.18);
 }
 
 #juegoContainer .coin-slot.on img {
     opacity: 1;
-    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+    /* Sin brillo en la moneda */
+    filter: none;
     transform: scale(1.02);
 }
 
@@ -1193,4 +1206,81 @@ body.tft-layout #juegoContainer .coin-panel {
 
 @media (orientation: landscape) and (max-height: 560px) {
     #panelSinergiasOverlay .spl-nv { display: none !important; }
+}
+
+/* ============================================================
+   Cabecera y pie mínimos del panel de sinergias (petición):
+   sin icono de espadas, sin "N sinergias · N activas", sin contador
+   inferior y sin separador "INACTIVAS · N".
+   ============================================================ */
+#panelSinergiasOverlay .spl-head-ico,
+#panelSinergiasOverlay .spl-sub,
+#panelSinergiasOverlay .spl-foot,
+#panelSinergiasOverlay .spl-sep {
+    display: none !important;
+}
+
+/* En escritorio el cierre está oculto y la cabecera ya no tiene nada:
+   se quita también la franja vacía para que empiecen las filas. */
+@media (min-width: 761px) and (min-height: 620px) {
+    #panelSinergiasOverlay .spl-head { display: none; }
+}
+
+/* El panel de Semillas Revivir comparte el fondo azulado oscuro del
+   detalle de la sinergia (en vez del verde de la carta clásica). */
+#panelSinergiasOverlay #splNuevaVerde .nv-panel {
+    background: linear-gradient(180deg, rgba(9, 19, 42, 0.96) 0%, rgba(6, 12, 28, 0.97) 100%) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.34) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.66), 0 0 40px rgba(251, 191, 36, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+/* Título "SEMILLAS REVIVIR" con el mismo blanco del título de la
+   sinergia (Planta): misma familia (Inter) y peso fuerte. */
+#panelSinergiasOverlay #splNuevaVerde .nv-nombre {
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 0.82rem;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+#panelSinergiasOverlay #splNuevaVerde .nv-header {
+    border-bottom-color: rgba(251, 191, 36, 0.22);
+}
+
+/* Misma tipografía que el detalle de sinergias (Inter) en los paneles
+   auxiliares (Semillas / Aura). */
+#panelSinergiasOverlay .spl-nv {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#panelSinergiasOverlay .spl-nv .nv-panel {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Panel de monedas: sin cabecera (número y moneda). Solo las 5 casillas. */
+#juegoContainer .coin-panel-head {
+    display: none !important;
+}
+
+/* La barra/contenedor de monedas desaparece: solo quedan las casillas. */
+body.tft-layout #juegoContainer .coin-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* En pantallas <=2000px el hueco entre el banco del rival y el ranking
+   es de ~80px: el panel del rival se afina (mismas casillas de 62px)
+   para que tambien se vea al 100% de zoom. */
+@media (max-width: 2000px) {
+    #juegoContainer #panelMonedasRival {
+        width: 76px;
+        padding: 6px;
+    }
 }

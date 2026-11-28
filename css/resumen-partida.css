@@ -1,0 +1,256 @@
+/* ============================================================
+   🏁 RESUMEN DE PARTIDA (pantalla previa a los resultados)
+   ============================================================ */
+
+.rp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000002;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: radial-gradient(circle at 50% 30%, rgba(20, 34, 60, 0.72) 0%, rgba(3, 6, 14, 0.88) 70%);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    box-sizing: border-box;
+}
+
+.rp-overlay.visible { opacity: 1; }
+
+.rp-modal {
+    width: min(960px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px 24px 18px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 1px solid rgba(77, 212, 247, 0.28);
+    background: linear-gradient(160deg, rgba(12, 20, 38, 0.985) 0%, rgba(6, 10, 22, 0.995) 100%);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(77, 212, 247, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transform: translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rp-overlay.visible .rp-modal { transform: translateY(0); }
+
+/* ===== CABECERA ===== */
+.rp-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.rp-puesto-wrap { flex: 1 1 auto; min-width: 0; }
+
+.rp-puesto-label {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #7f9dc0;
+    text-transform: uppercase;
+}
+
+.rp-puesto {
+    font-size: 3.6rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #fbbf24;
+    letter-spacing: -1px;
+    text-shadow: 0 0 26px rgba(251, 191, 36, 0.35);
+    margin: 2px 0 4px;
+}
+
+.rp-puesto.campeon {
+    color: #fde68a;
+    text-shadow: 0 0 30px rgba(251, 191, 36, 0.65), 0 0 60px rgba(251, 191, 36, 0.3);
+}
+
+.rp-nombre {
+    font-size: 1.22rem;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rp-sub {
+    margin-top: 3px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #8fb2d6;
+}
+
+.rp-avatar-wrap {
+    flex: 0 0 auto;
+    width: 132px;
+    height: 132px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid rgba(251, 191, 36, 0.55);
+    background: radial-gradient(circle at 50% 30%, rgba(77, 212, 247, 0.18), rgba(8, 14, 26, 0.95) 70%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 26px rgba(251, 191, 36, 0.12);
+}
+
+.rp-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* ===== SECCIONES ===== */
+.rp-seccion {
+    padding: 14px 0 4px;
+}
+
+.rp-seccion + .rp-seccion {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    margin-top: 8px;
+}
+
+.rp-seccion-titulo {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: #7ddcf7;
+    margin-bottom: 10px;
+}
+
+.rp-equipo {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rp-unidad {
+    width: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 5px 5px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(77, 212, 247, 0.18);
+    box-sizing: border-box;
+}
+
+.rp-sprite {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.rp-estrellas {
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    line-height: 1;
+    color: #fbbf24;
+    text-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+    min-height: 9px;
+}
+
+.rp-objetos {
+    display: flex;
+    gap: 2px;
+    min-height: 15px;
+    align-items: center;
+}
+
+.rp-objeto {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+}
+
+.rp-sinergias {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rp-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: rgba(77, 212, 247, 0.08);
+    border: 1px solid rgba(77, 212, 247, 0.24);
+}
+
+.rp-chip-ico img {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+    display: block;
+}
+
+.rp-chip-nivel {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.rp-vacio {
+    font-size: 0.76rem;
+    color: #6b8aaa;
+}
+
+/* ===== PIE ===== */
+.rp-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+    margin-top: 10px;
+    border-top: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.rp-btn {
+    padding: 12px 30px;
+    border-radius: 12px;
+    border: 2px solid #fbbf24;
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.08));
+    color: #ffe9a8;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.rp-btn:hover {
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.36), rgba(251, 191, 36, 0.14));
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.35);
+    transform: translateY(-1px);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 760px) {
+    .rp-modal { padding: 14px; }
+
+    .rp-cabecera { gap: 12px; }
+
+    .rp-puesto { font-size: 2.6rem; }
+
+    .rp-nombre { font-size: 1rem; }
+
+    .rp-avatar-wrap { width: 92px; height: 92px; }
+
+    .rp-unidad { width: 68px; }
+
+    .rp-sprite { width: 48px; height: 48px; }
+
+    .rp-btn { width: 100%; padding: 12px; }
+}

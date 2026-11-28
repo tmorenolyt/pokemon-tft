@@ -61,27 +61,6 @@ function estaEnRangoEntreTableros(indiceJugador, indiceEnemigo, rango) {
     return (df + dc) <= rango;
 }
 
-// ✨ HOVER: resaltar las casillas EXACTAMENTE igual que al arrastrar el Pokémon,
-//    reutilizando la misma lógica de colores de dragDrop.js.
-function resaltarRangoHover(tipo, indice) {
-    if (typeof combatiendo !== 'undefined' && combatiendo) return;
-    if (typeof window.estaArrastrando === 'function' && window.estaArrastrando()) return;
-    let unidad = null;
-    if (tipo === 'tablero') unidad = tablero[indice];
-    else if (tipo === 'enemigo') unidad = enemyBoard[indice];
-    if (!unidad) return;
-    if (typeof window.aplicarColoresDeSeleccion === 'function') {
-        window.aplicarColoresDeSeleccion(tipo, indice, unidad, null, true);
-    }
-}
-
-function limpiarResaltadoRango() {
-    if (typeof window.estaArrastrando === 'function' && window.estaArrastrando()) return;
-    if (typeof window.limpiarColoresDeSeleccion === 'function') {
-        window.limpiarColoresDeSeleccion();
-    }
-}
-
 // ============================================================
 // 🎯 TOOLTIP DE OBJETOS (hover)
 // ============================================================
@@ -332,6 +311,25 @@ function intentarEngancharDrag(cell, tipo, indice, unidad) {
     engancharDrag(cell, tipo, indice);
 }
 
+// 🆕 Marca la casilla con la zona del movimiento y programa su limpieza.
+// Antes, si la casilla se repintaba con la zona activa (p. ej. al morir la
+// unidad y rehacerse la celda), la marca se quedaba para siempre porque el
+// temporizador vivía en el elemento antiguo.
+function _renderMarcarZona(cell, zona) {
+    if (!cell || !zona) return;
+    cell.classList.add('mov-zone-marcada', zona.clase);
+    if (zona.parpadeo) cell.classList.add('mov-zone-parpadeo');
+    if (cell._movZoneLimpieza) clearTimeout(cell._movZoneLimpieza);
+    const restante = Math.max(80, (typeof zona.fin === 'number' ? zona.fin : 0) - performance.now());
+    cell._movZoneLimpieza = setTimeout(function () {
+        if (!cell.isConnected) return;
+        Array.from(cell.classList).forEach(function (c) {
+            if (c.indexOf('mov-zone-') === 0) cell.classList.remove(c);
+        });
+        cell._movZoneLimpieza = null;
+    }, restante + 80);
+}
+
 function renderizarTableroJugador() {
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
@@ -392,9 +390,6 @@ function renderizarTableroJugador() {
                 if (tablero[i]) abrirCarta('tablero', i);
             });
 
-            // ✨ HOVER: resaltar el rango de ataque al pasar el ratón
-            cell.addEventListener('mouseenter', function () { resaltarRangoHover('tablero', i); });
-            cell.addEventListener('mouseleave', function () { limpiarResaltadoRango(); });
         } else {
             cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▢</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;';
@@ -407,12 +402,7 @@ function renderizarTableroJugador() {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, 'player');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -528,12 +518,7 @@ function renderizarTableroEnemigo() {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, 'enemy');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -845,12 +830,7 @@ function renderizarTablero(lado, unidades) {
         if (typeof _zonaActivaEn === 'function') {
             const coords = coordsDesdeIndice(i, lado === 'player' ? 'player' : 'enemy');
             const zona = _zonaActivaEn(coords._filaGlobal, coords._colGlobal);
-            if (zona) {
-                cell.classList.add('mov-zone-marcada', zona.clase);
-                if (zona.parpadeo) {
-                    cell.classList.add('mov-zone-parpadeo');
-                }
-            }
+            if (zona) _renderMarcarZona(cell, zona);
         }
     }
 }
@@ -972,22 +952,13 @@ function actualizarObjetosVerticales(lado = 'jugador') {
                 slot.style.textAlign = 'center';
             }
             slot.dataset.objetoNombre = nombre;
+            // 🆕 Sin selección por clic (ni borde verde): así se pueden mover
+            // los Pokémon siempre. Para equipar, se arrastra el objeto al Pokémon.
             slot.onclick = function (e) {
                 e.stopPropagation();
                 if (combatiendo) { addConsoleMessage('⛔ No puedes equipar objetos durante el combate!', 'error'); return; }
-                const idx = parseInt(this.dataset.index);
-                const ladoObjeto = esEnemigo ? 'enemigo' : 'jugador';
-                if (objetoSeleccionado && objetoSeleccionado.index === idx && objetoSeleccionado.lado === ladoObjeto) {
-                    objetoSeleccionado = null;
-                    actualizarObjetosVerticales(lado);
-                    addConsoleMessage(`🔓 Objeto ${esEnemigo ? 'enemigo ' : ''}deseleccionado`, 'info');
-                    return;
-                }
-                objetoSeleccionado = { index: idx, nombre: lista[idx], lado: ladoObjeto };
-                actualizarObjetosVerticales(lado);
-                addConsoleMessage(`🔍 Seleccionado "${lista[idx]}" (${esEnemigo ? 'ENEMIGO' : 'JUGADOR'}). Haz clic en un Pokémon ${esEnemigo ? 'enemigo' : 'aliado'} para equiparlo.`, 'info');
+                addConsoleMessage(`💡 Arrastra "${nombre}" a un Pokémon para equiparlo.`, 'info');
             };
-            if (objetoSeleccionado && objetoSeleccionado.index === i && objetoSeleccionado.lado === (esEnemigo ? 'enemigo' : 'jugador')) slot.style.border = '3px solid #4ade80';
             if (typeof engancharDragObjeto === 'function') engancharDragObjeto(slot, nombre, lado, i);
         } else slot.innerHTML = '▢';
         grid.appendChild(slot);

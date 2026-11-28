@@ -223,6 +223,12 @@ function restaurarEquipoRival(rival, motivo = '') {
             }
         } catch (e) { }
 
+        // 🧩 Paridad: si el equipo guardado viene con huecos, completarlo antes
+        // de colocar unidades (así el rival nunca entra con menos Pokémon).
+        if (typeof completarTableroRival === 'function') {
+            try { completarTableroRival(motivo); } catch (e) {}
+        }
+
         if (typeof enemyPosicionarUnidadesInteligente === 'function') {
             try { enemyPosicionarUnidadesInteligente(); } catch (e) {}
         }
@@ -641,6 +647,14 @@ function avanzarRivalUnTurno(rival) {
                     if (obj.efecto.damagePercent || obj.efecto.attackPercent || obj.efecto.spAttackPercent) score += 10;
                     if (obj.efecto.hpBonus || obj.efecto.defense || obj.efecto.spDefense) score += 8;
                     if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) score += 12;
+
+                    // 🧠 No comprar objetos de daño que nadie del equipo aproveche
+                    const soloEspecial = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+                    const soloFisico = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+                    if (soloEspecial || soloFisico) {
+                        const perfil = soloEspecial ? 'especial' : 'fisico';
+                        if (!_equipoTienePerfil([...tablero, ...banco], perfil)) score = -999;
+                    }
                 }
                 if (obj.requerido) {
                     const tieneTipo = [...tablero, ...banco].some(u =>
@@ -672,20 +686,30 @@ function avanzarRivalUnTurno(rival) {
         for (const u of unidades) { if (u) u._nivelEquipoRival = rival.nivel; }
         const maxDiscosRival = (typeof maxDiscosPorNivelEquipo === 'function') ? maxDiscosPorNivelEquipo(rival.nivel) : (rival.nivel >= 5 ? 1 : 0);
         let discosEquipadosRival = (typeof contarDiscosEnUnidades === 'function') ? contarDiscosEnUnidades(unidades) : 0;
-        while (rival.objetosAcumulados.length > 0 && unidades.length > 0) {
-            const obj = rival.objetosAcumulados.shift();
+        // 🧠 Elegimos el MEJOR portador para cada objeto (no el primero con
+        // hueco). Así la Cuchara Peculiar va al atacante especial (Cramorant)
+        // y no al físico (Trevenant).
+        const pendientes = rival.objetosAcumulados.slice();
+        const sobrantes = [];
+        for (const obj of pendientes) {
             const data = OBJETOS[obj];
             if (!data) continue;
             const esDisco = data.efecto && data.efecto.esDiscoUlti;
             if (esDisco && discosEquipadosRival >= maxDiscosRival) {
                 // Ya tiene el máximo de discos para su nivel: se queda guardado.
-                rival.objetosAcumulados.push(obj);
-                break;
+                sobrantes.push(obj);
+                continue;
             }
 
             let target = null;
+            let mejorPunt = -Infinity;
             for (const u of unidades) {
                 if (!u || u.esZacian || u.esArticuno || u.noEquiparObjetos) continue;
+
+                // 🧠 Solo unidades que puedan aprovechar el perfil del objeto
+                // (un físico no aprovecha Cuchara Peculiar / Gafas Especiales).
+                if (typeof _objetoEncajaConPerfil === 'function' && !_objetoEncajaConPerfil(u, obj)) continue;
+
                 const normales = (u.objetos || []).filter(o => {
                     const od = OBJETOS[o];
                     return !(od && od.efecto && od.efecto.esDiscoUlti);
@@ -704,24 +728,31 @@ function avanzarRivalUnTurno(rival) {
                     const tieneTipo = u.pokemon.tipos && u.pokemon.tipos.includes(data.requerido);
                     if (!tieneTipo) continue;
                 }
-                target = u;
-                break;
+
+                // Puntuación: tablero > banco, más nivel y más hueco primero
+                let punt = 0;
+                if (tablero.indexOf(u) !== -1) punt += 20;
+                punt += (u.nivel || 1) * 10;
+                punt += (esDisco ? (1 - discos.length) : (2 - normales.length)) * 5;
+                if (punt > mejorPunt) { mejorPunt = punt; target = u; }
             }
+
             if (!target) {
-                if (!rival.objetosAcumulados) rival.objetosAcumulados = [];
-                rival.objetosAcumulados.push(obj);
-                break;
+                // Nadie puede aprovecharlo (o no hay hueco): se queda guardado.
+                sobrantes.push(obj);
+                continue;
             }
+
             let aplicado = false;
             try { aplicado = (aplicarObjeto(target, obj) === true); } catch (e) { aplicado = false; }
             if (aplicado) {
                 if (esDisco) discosEquipadosRival++;
             } else {
                 // 🆕 FIX: si no se pudo equipar, NO perder el objeto.
-                rival.objetosAcumulados.push(obj);
-                break;
+                sobrantes.push(obj);
             }
         }
+        rival.objetosAcumulados = sobrantes;
     }
 
     // ============================================================
@@ -836,6 +867,21 @@ function avanzarRivalUnTurno(rival) {
             }
         }
 
+        // 🧹 Familias que ya tienen un 3★ (no se compran más copias)
+        const _familiasCon3 = function () {
+            const set = new Set();
+            for (const arr of [tablero, banco]) {
+                for (const u of arr) {
+                    if (!u || u.esZacian || u.nivel !== 3) continue;
+                    const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                        ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                        : u.pokemon.nombre;
+                    if (f) set.add(f);
+                }
+            }
+            return set;
+        };
+
         // Intento 2: comprar algo útil (con filtro de familia)
         if (!comproAlgo && (oroRival - RESERVA_MINIMA) >= 10) {
             const vivosTablero = tablero.filter(Boolean).length;
@@ -851,14 +897,23 @@ function avanzarRivalUnTurno(rival) {
 
             const enTienda = (typeof enemyTienda !== 'undefined') ? enemyTienda : [];
 
+            const _sin3Estrellas = function (p) {
+                const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                    ? getFamiliaEvolutivaEnemigo(p)
+                    : (p && p.nombre);
+                return !f || !_familiasCon3().has(f);
+            };
+
             const candidato = enTienda.find(p =>
                 p &&
                 getCopiasDisponibles(p) > 0 &&
                 oroRival >= p.coste &&
                 (tiposRivalLocal.length === 0 || (p.tipos && p.tipos.some(t => tiposRivalLocal.includes(t)))) &&
+                _sin3Estrellas(p) &&
                 _puedeComprarFamilia(p, familiasGasto)
             ) || enTienda.find(p =>
                 p && getCopiasDisponibles(p) > 0 && oroRival >= p.coste &&
+                _sin3Estrellas(p) &&
                 _puedeComprarFamilia(p, familiasGasto)
             );
 
@@ -902,6 +957,37 @@ function avanzarRivalUnTurno(rival) {
     }
 
     rival.oro = oroRival;
+
+    // ============================================================
+    // 🧹 Copias sobrantes de familias que ya tienen un 3★
+    // ============================================================
+    try {
+        const f3 = new Set();
+        for (const arr of [tablero, banco]) {
+            for (const u of arr) {
+                if (!u || u.esZacian || u.nivel !== 3) continue;
+                const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                    ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                    : u.pokemon.nombre;
+                if (f) f3.add(f);
+            }
+        }
+        if (f3.size > 0) {
+            for (const arr of [tablero, banco]) {
+                for (let i = 0; i < arr.length; i++) {
+                    const u = arr[i];
+                    if (!u || u.esZacian || u.nivel >= 3) continue;
+                    const f = (typeof getFamiliaEvolutivaEnemigo === 'function')
+                        ? getFamiliaEvolutivaEnemigo(u.pokemon)
+                        : u.pokemon.nombre;
+                    if (!f || !f3.has(f)) continue;
+                    if (typeof devolverAlPool === 'function') devolverAlPool(u.baseId, u.nivel === 2 ? 3 : 1);
+                    console.log(`🧹 [avanzarRivalUnTurno] ${rival.nombre} vende ${u.pokemon.nombre} (${u.nivel}★): ya tiene 3★ de su familia`);
+                    arr[i] = null;
+                }
+            }
+        }
+    } catch (e) { }
 
         // ============================================================
     // 🆕 FIX B (2/2): volver a subir banco por si quedó algo
@@ -1401,6 +1487,19 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
             else if (miembros.length === 1) solos.push(miembros[0]);
         }
 
+        // 🆕 Los que se han quedado sin pareja (su compañero murió o es el
+        // rival actual del jugador) se emparejan entre ellos. Antes ambos
+        // "descansaban" aunque pudieran pelear (p. ej. N y Rojo).
+        if (solos.length >= 2) {
+            const pendientes = solos.splice(0, solos.length);
+            for (let i = 0; i < pendientes.length - 1; i += 2) {
+                parejasSimulacion.push([pendientes[i], pendientes[i + 1]]);
+            }
+            if (pendientes.length % 2 === 1) {
+                solos.push(pendientes[pendientes.length - 1]);
+            }
+        }
+
         console.log(`🔗 [TORNEO] Parejas de la ronda terminada: ${parejasSimulacion.length} combate(s), ${solos.length} descanso(s)`);
     }
 
@@ -1853,15 +1952,17 @@ function abrirInspeccionRival(nombreRival) {
         cerrarEspia();
     }
 
-    if (window.rivalActual && window.rivalActual.nombre === nombreRival) {
+    const rivalData = window.torneoRivales.find(r => r.nombre === nombreRival);
+    if (!rivalData) return;
+
+    // Si es el rival de la ronda se avisa… salvo que esté ELIMINADO: en ese
+    // caso se permite espiarlo para ver el equipo con el que cayó.
+    if (window.rivalActual && window.rivalActual.nombre === nombreRival && !rivalData.eliminado) {
         if (typeof addConsoleMessage === 'function') {
             addConsoleMessage(`👀 ${nombreRival} ya está en el tablero enemigo`, 'info');
         }
         return;
     }
-
-    const rivalData = window.torneoRivales.find(r => r.nombre === nombreRival);
-    if (!rivalData) return;
 
     // 📖 Al espiar a un rival, sus Pokémon cuentan como vistos.
     if (typeof Pokedex !== 'undefined' && rivalData._equipoGuardado) {
@@ -2123,28 +2224,8 @@ window.obtenerRivalesVivos = obtenerRivalesVivos;
 // 🏆 PANTALLA DE RESULTADOS FINALES
 // ============================================================
 
-function mostrarPantallaResultadosFinales() {
-    // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
-    // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
-    if (window._modoOnline) return;
-
-    // 🔄 El botón de revancha es solo del torneo online: fuera en 1J
-    try { const rb = document.getElementById('btnRevanchaOnline'); if (rb) rb.remove(); } catch (e) { }
-
-    const overlay = document.getElementById('pantallaResultadosFinales');
-    const lista = document.getElementById('resultadosLista');
-    const titulo = document.getElementById('resultadosTitulo');
-    const tiempoEl = document.getElementById('resultadosTiempo');
-    
-    if (!overlay || !lista) return;
-
-    let tiempoTexto = "00:00";
-    if (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) {
-        const msTotal = performance.now() - partidaTimerInicio;
-        tiempoTexto = formatearTiempoPartida(msTotal);
-    }
-    if (tiempoEl) tiempoEl.innerHTML = `⏱️ ${tiempoTexto}`;
-
+// 🧱 Construye la lista final (jugador + rivales) con equipos y sinergias
+function construirJugadoresFinales() {
     let todosLosJugadores = [];
 
     try { _registrarEliminacionesPendientes(); } catch (e) { }
@@ -2152,6 +2233,7 @@ function mostrarPantallaResultadosFinales() {
     const tuEquipo = tablero.filter(u => u && !u.esArticuno).map(u => ({
         pokemon: u.pokemon,
         nivel: u.nivel,
+        esShiny: (u.esShiny === true || (u.pokemon && u.pokemon.shiny === true)),
         objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
     }));
 
@@ -2184,6 +2266,7 @@ function mostrarPantallaResultadosFinales() {
                 equipoRival = rival._equipoGuardado.tablero.filter(Boolean).map(u => ({
                     pokemon: u.pokemon,
                     nivel: u.nivel,
+                    esShiny: (u.esShiny === true || (u.pokemon && u.pokemon.shiny === true)),
                     objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
                 }));
             }
@@ -2221,17 +2304,114 @@ function mostrarPantallaResultadosFinales() {
         });
     }
 
+    return todosLosJugadores;
+}
+window.construirJugadoresFinales = construirJugadoresFinales;
+
+function mostrarPantallaResultadosFinales(datosFinales) {
+    // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
+    // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
+    if (window._modoOnline) return;
+
+    // 📜 Vista desde el historial: se pinta con los datos guardados de esa
+    // partida (todos los equipos a los que te enfrentaste).
+    // (también vale para entradas antiguas sin snapshot de rivales: tienen equipo)
+    const esHistorial = !!(datosFinales && typeof datosFinales === 'object' &&
+        (Array.isArray(datosFinales.jugadores) || Array.isArray(datosFinales.equipo)));
+
+    // 🔄 El botón de revancha es solo del torneo online: fuera en 1J
+    try { const rb = document.getElementById('btnRevanchaOnline'); if (rb) rb.remove(); } catch (e) { }
+
+    const overlay = document.getElementById('pantallaResultadosFinales');
+    const lista = document.getElementById('resultadosLista');
+    const titulo = document.getElementById('resultadosTitulo');
+    const tiempoEl = document.getElementById('resultadosTiempo');
+    
+    if (!overlay || !lista) return;
+
+    let tiempoTexto = "00:00";
+    if (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) {
+        const msTotal = performance.now() - partidaTimerInicio;
+        tiempoTexto = formatearTiempoPartida(msTotal);
+    }
+    if (tiempoEl) {
+        tiempoEl.innerHTML = esHistorial
+            ? ('📅 ' + (datosFinales.fecha || ''))
+            : `⏱️ ${tiempoTexto}`;
+    }
+
+    let todosLosJugadores = [];
+
+    if (esHistorial) {
+        // Datos planos guardados en el historial
+        todosLosJugadores = (datosFinales.jugadores || []).map(function (j) {
+            return {
+                esJugador: !!j.esJugador,
+                nombre: j.nombre || '?',
+                avatar: j.avatar || 'rival',
+                carpeta: j.carpeta || (j.esJugador ? 'jugador' : 'rivales'),
+                vida: (typeof j.vida === 'number') ? j.vida : null,
+                equipo: (j.equipo || []).map(function (u) {
+                    const poke = u.pokemon || { nombre: u.nombre, spriteId: u.spriteId };
+                    return {
+                        pokemon: {
+                            nombre: poke.nombre || '',
+                            spriteId: poke.spriteId || poke.id
+                        },
+                        nivel: u.nivel || 1,
+                        esShiny: u.esShiny === true || poke.shiny === true,
+                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                    };
+                }),
+                sinergias: j.sinergias || {}
+            };
+        });
+
+        // 🕰️ Entradas antiguas del historial (guardadas antes de esta función)
+        // no tienen snapshot de rivales: al menos mostramos tu equipo.
+        if (todosLosJugadores.length === 0) {
+            const sinMap = {};
+            (Array.isArray(datosFinales.sinergias) ? datosFinales.sinergias : []).forEach(function (s) {
+                if (s && s.nombre) sinMap[s.nombre] = { nivel: s.nivel || 1, esClase: !!s.esClase };
+            });
+            todosLosJugadores = [{
+                esJugador: true,
+                nombre: window.nombreJugador || 'Tú',
+                avatar: window.avatarJugador || 'rojo',
+                carpeta: 'jugador',
+                vida: null,
+                equipo: (datosFinales.equipo || []).map(function (u) {
+                    return {
+                        pokemon: { nombre: u.nombre || '', spriteId: u.spriteId },
+                        nivel: u.nivel || 1,
+                        esShiny: u.esShiny === true,
+                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                    };
+                }),
+                sinergias: sinMap
+            }];
+        }
+    } else {
+
+        todosLosJugadores = construirJugadoresFinales();
+
+    } // fin del bloque "live"
+
     // 🏅 POSICIONES FINALES por orden de eliminación (estilo TFT):
     //    1º el que queda vivo; después, el último en caer va 2º, etc.
-    todosLosJugadores.sort((a, b) => {
-        if (a.eliminado !== b.eliminado) return a.eliminado ? 1 : -1;
-        const oa = a.ordenEliminacion || 0;
-        const ob = b.ordenEliminacion || 0;
-        if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
-        return b.vida - a.vida;             // empate: más HP primero
-    });
+    if (!esHistorial) {
+        todosLosJugadores.sort((a, b) => {
+            if (a.eliminado !== b.eliminado) return a.eliminado ? 1 : -1;
+            const oa = a.ordenEliminacion || 0;
+            const ob = b.ordenEliminacion || 0;
+            if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
+            return b.vida - a.vida;             // empate: más HP primero
+        });
+    }
 
-    const miPosicion = todosLosJugadores.findIndex(j => j.esJugador) + 1;
+    const miPosicion = esHistorial
+        ? (Number(datosFinales.puesto) || 0)
+        : (todosLosJugadores.findIndex(j => j.esJugador) + 1);
     if (miPosicion === 1) {
         titulo.textContent = "🏆 ¡VICTORIA TOTAL!";
         titulo.style.color = "#fbbf24";
@@ -2257,7 +2437,10 @@ function mostrarPantallaResultadosFinales() {
             jugador.equipo.forEach(u => {
                 const p = u.pokemon;
                 const nivel = u.nivel || 1;
-                const spriteUrl = getSpriteUrl(p.spriteId, p.nombre);
+                // ✨ Shiny: sprite brillante si la unidad lo era
+                const esShinyF = u.esShiny === true
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(p.spriteId, p.nombre));
+                const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShinyF);
 
                 // 🎒 Objetos equipados (se ven también en el resumen final)
                 const objetos = Array.isArray(u.objetos) ? u.objetos : [];
@@ -2327,15 +2510,25 @@ function mostrarPantallaResultadosFinales() {
         if (typeof window.ocultarPanelesFinPartida === 'function') window.ocultarPanelesFinPartida();
     } catch (e) { }
 
+    // 📜 Desde el historial el panel tiene que quedar POR ENCIMA del perfil
+    overlay.style.zIndex = esHistorial ? '2147483000' : '';
     overlay.style.display = 'flex';
 
     const btnVolver = document.getElementById('btnResultadosVolverMenu');
     if (btnVolver) {
         const nuevoBtn = btnVolver.cloneNode(true);
         btnVolver.parentNode.replaceChild(nuevoBtn, btnVolver);
-        
+
+        if (esHistorial) {
+            nuevoBtn.textContent = '← VOLVER AL HISTORIAL';
+        }
+
         nuevoBtn.addEventListener('click', () => {
             overlay.style.display = 'none';
+            if (esHistorial) {
+                overlay.style.zIndex = '';
+                return;   // vuelve al perfil, que sigue abierto detrás
+            }
             if (typeof volverAlMenuDesdeAjustes === 'function') {
                 volverAlMenuDesdeAjustes();
             } else {

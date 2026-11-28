@@ -379,8 +379,14 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     const factorEstrellas = (atacante._factorEstrellas && performance.now() < (atacante._factorHasta || 0))
         ? atacante._factorEstrellas : 1;
 
+    // 🆕 Metrónomo: +4% daño de movimiento por stack (máx. 20 → +80%).
+    // Se aplica como multiplicador independiente (no se acumula dentro de
+    // bonusMoveDamage, que antes crecía de forma exponencial).
+    const bonusMetronomo = (typeof atacante.metronomoBonus === 'number' && !isNaN(atacante.metronomoBonus) && atacante.metronomoBonus > 1)
+        ? atacante.metronomoBonus : 1;
+
     // Multiplicador total
-    const multiplicadorTotal = bonusMove * factorEstrellas;
+    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo;
 
     const dañoRaw = Math.floor(cantidad * multiplicadorTotal);
 
@@ -402,7 +408,8 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
             addConsoleMessage(
                 `💥 MOV ${atacante.pokemon.nombre} → ${objetivo.pokemon.nombre}: ` +
                 `${dañoRaw} raw → ${daño} real (def ${defObjetivo}${esEspecial ? ' esp' : ''})` +
-                ` [x${multiplicadorTotal.toFixed(2)}: move ${bonusMove.toFixed(2)}]` +
+                ` [x${multiplicadorTotal.toFixed(2)}: move ${bonusMove.toFixed(2)}` +
+                `${bonusMetronomo > 1 ? `, metrónomo ${bonusMetronomo.toFixed(2)}` : ''}]` +
                 ` (${objetivo.hp}/${objetivo.maxHp} HP)`,
                 'battle'
             );

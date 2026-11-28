@@ -309,7 +309,10 @@
 .ranking-torneo .ranking-item.racha-alta::before {
     content: '🔥';
     position: absolute;
-    left: -10px;
+    /* Un pelín más a la izquierda y por encima del retrato para que
+       la imagen del rival no la tape. */
+    left: -4px;
+    z-index: 4;
     top: 50%;
     transform: translateY(-50%);
     font-size: 1rem;
@@ -607,7 +610,7 @@ body.modo-espia #playerBoard .board-cell {
    ============================================================ */
 @media (max-width: 2000px) {
     .ranking-torneo .ranking-item.racha-alta::before {
-        left: 0;
+        left: -4px;
     }
 }
 
@@ -688,7 +691,7 @@ body.modo-espia #playerBoard .board-cell {
 }
 
 .ranking-torneo .ranking-item.racha-alta::before {
-    left: 0;
+    left: -4px;
 }
 
 /* A anchos menores (zoom 100 % o menos) el ranking cede unos píxeles
@@ -735,4 +738,20 @@ body.modo-espia #playerBoard .board-cell {
     .ranking-torneo {
         width: 170px;
     }
+}
+
+/* Sin número de posición: el avatar va más a la izquierda y la barra de
+   vida puede ser más larga. */
+.ranking-torneo .ranking-pos {
+    display: none;
+}
+
+.ranking-torneo .ranking-hp-bar {
+    min-width: 50px;
+    max-width: 108px;
+}
+
+/* Sin título "🏆 RANKING" en la cabecera del panel */
+.ranking-torneo .ranking-header {
+    display: none !important;
 }

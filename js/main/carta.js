@@ -97,7 +97,13 @@ function abrirCarta(tipo, indice) {
     // 1. Cabecera
     let estrellasHtml = `<img src="${getEstrellasUrl(nivelUnidad)}" alt="${nivelUnidad}★" draggable="false" style="height: 28px; vertical-align: middle; margin-left: 2px;">`;
     let nombreMostrar = (unidad.esShiny ? '✨ ' : '') + pokemon.nombre;
-    const costeNum = unidad.costeOriginal || pokemon.coste || 1;
+
+    // 💰 Valor de la unidad: coste base × copias (1★ ×1, 2★ ×3, 3★ ×9).
+    // Es el mismo número que da al venderla y el oro invertido en ella.
+    // Antes se mostraba solo el coste base (una fusión Trevenant 2★ salía "1").
+    const costeBaseCarta = unidad.costeOriginal || pokemon.coste || 1;
+    const multiplicadorValor = nivelUnidad >= 3 ? 9 : (nivelUnidad === 2 ? 3 : 1);
+    const costeNum = costeBaseCarta * multiplicadorValor;
 
     let html = `
         <div class="carta-header">
@@ -106,7 +112,7 @@ function abrirCarta(tipo, indice) {
                 ${estrellasHtml}
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <div class="carta-coste">
+                <div class="carta-coste" title="Valor: ${costeNum} oro (coste base ${costeBaseCarta} × ${multiplicadorValor} · ${nivelUnidad}★)">
                     <img src="assets/icons/moneda.png" alt="💰" draggable="false" style="width:24px;height:24px;object-fit:contain;">
                     ${costeNum}
                 </div>
@@ -407,8 +413,11 @@ function equiparObjetoDesdeBaul(indexBaul, tipoUnidad, idxUnidad) {
         renderizar();
         actualizarBadgeBaul();
 
-        // Al equipar, cerrar el baúl y volver al panel de sinergias.
-        if (typeof window.abrirBaulPanel === 'function') window.abrirBaulPanel(false);
+        // Al equipar: si aún quedan objetos en el baúl se queda abierto
+        // para seguir equipando; solo se cierra cuando ya no queda ninguno.
+        if (baulObjetos.length === 0 && typeof window.abrirBaulPanel === 'function') {
+            window.abrirBaulPanel(false);
+        }
     }
 }
 

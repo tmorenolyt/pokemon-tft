@@ -95,6 +95,29 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     // 🆕 FIX CRÍTICO: declarar rondaRecienTerminadaEsPvE ANTES de usarla.
     const rondaRecienTerminadaEsPvE = (!es2PFinRonda && esPvE === true);
 
+    // 🆕 Resolver los combates rival-vs-rival de la ronda que acaba de
+    // terminar ANTES de asignar el rival de la nueva ronda. Así:
+    //   · el rival nuevo siempre está vivo (no se pelea contra un eliminado)
+    //   · las parejas de la ronda no incluyen rivales que acaban de caer
+    //   · nadie queda marcado como eliminado y luego "revive" con 1 de vida
+    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && typeof simularCombatesRivales === 'function') {
+        try {
+            simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
+        } catch (e) {
+            console.error('❌ Error simulando combates entre rivales:', e);
+        }
+
+        // Si la simulación ha eliminado al último rival, se gana el torneo
+        // aquí mismo (sin asignar un rival nuevo que ya no existe).
+        if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
+            try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
+            try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
+            window._finRondaEnCurso = false;
+            if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
+            return;
+        }
+    }
+
 
     try {
         // 🆕 FIX: solapar overlay y bocadillo.
@@ -245,13 +268,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
                     }
                 }
             }
-        } else if (typeof simularCombatesRivales === 'function') {
-            // 🆕 FIX: la ronda que acaba de terminar es PvP, así que se
-            // simula SIEMPRE, aunque la siguiente ronda sea PvE. Antes se
-            // saltaba cuando `nuevaRondaEsPvE` era true y los rivales
-            // perdían una ronda entera de combate.
-            simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
         }
+        // (Los combates rival-vs-rival de la ronda terminada se simulan
+        //  arriba, antes de asignar el rival nuevo.)
 
                 // 🆕 FIX: NO limpiar los estados del ranking aquí.
         // Los ✔ / ✖ / -X se mantienen visibles durante varios segundos
@@ -261,7 +280,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // 🆕 Mantener las parejas visibles durante toda la ronda.
         // Se desactivarán al inicio de la SIGUIENTE ronda (cuando
         // asignarRivalAleatorioInmediato() recalcule las parejas).
-        // Así el ranking muestra "Tú vs Valerie / Erika vs Rojo / ..."
+        // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
 

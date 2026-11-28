@@ -1,0 +1,267 @@
+// ============================================================
+// 🏁 RESUMEN DE PARTIDA (pantalla previa a los resultados)
+// ------------------------------------------------------------
+// Al terminar la partida (victoria o derrota) se muestra este resumen
+// con el puesto final, tu equipo (con estrellas y objetos) y las
+// sinergias activas. El botón "SIGUIENTE" lleva a la pantalla de
+// resultados / victoria total de siempre.
+// ============================================================
+(function () {
+    'use strict';
+
+    let _resultado = 'victoria';
+
+    function _vivosRivales() {
+        return (window.torneoRivales || []).filter(r => r && !r.eliminado).length;
+    }
+
+    function _posicion() {
+        if (_resultado === 'victoria' || window._torneoTerminado) return 1;
+        return Math.max(2, Math.min(8, _vivosRivales() + 1));
+    }
+
+    function _avatarJugador() {
+        const nombre = (window.avatarJugador && String(window.avatarJugador).trim())
+            ? String(window.avatarJugador).trim()
+            : 'rojo';
+        return 'assets/avatars/jugador/' + nombre + '.webp';
+    }
+
+    function _unidadesEquipo() {
+        const lista = [];
+        const tab = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero : [];
+        const ban = (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo : [];
+        for (let i = 0; i < tab.length; i++) {
+            if (tab[i]) lista.push(tab[i]);
+        }
+        for (let i = 0; i < ban.length && lista.length < 10; i++) {
+            if (ban[i]) lista.push(ban[i]);
+        }
+        return lista;
+    }
+
+    function _htmlEstrellas(nivel) {
+        const n = Math.max(1, Math.min(3, nivel || 1));
+        let s = '';
+        for (let i = 0; i < n; i++) s += '\u2605';
+        return s;
+    }
+
+    function _htmlObjetos(u) {
+        if (!u || !u.objetos || u.objetos.length === 0) return '';
+        return u.objetos.map(function (nombre) {
+            const o = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+            if (!o) return '';
+            const src = (o.emoji && String(o.emoji).includes('.png')) ? o.emoji : '';
+            if (!src) return '';
+            return '<img class="rp-objeto" src="' + src + '" alt="' + nombre + '" title="' + nombre + '">';
+        }).join('');
+    }
+
+    function _datosSinergias() {
+        if (typeof getSinergiasActivas !== 'function') return [];
+        const act = getSinergiasActivas() || { types: {}, classes: {} };
+        const chips = [];
+
+        Object.keys(act.types || {}).forEach(function (k) {
+            chips.push({ nombre: k, nivel: act.types[k].nivel, esClase: false });
+        });
+        Object.keys(act.classes || {}).forEach(function (k) {
+            chips.push({ nombre: k, nivel: act.classes[k].nivel, esClase: true });
+        });
+
+        chips.sort(function (a, b) { return b.nivel - a.nivel; });
+        return chips;
+    }
+
+    function _htmlSinergias() {
+        const chips = _datosSinergias();
+
+        if (chips.length === 0) {
+            return '<span class="rp-vacio">Sin sinergias activas</span>';
+        }
+
+        return chips.map(function (c) {
+            let icono = '';
+            if (c.esClase) {
+                if (typeof getIconoClase === 'function') icono = getIconoClase(c.nombre);
+            } else if (typeof getIconoTipo === 'function') {
+                icono = getIconoTipo(c.nombre);
+            }
+            return '<div class="rp-chip" title="' + c.nombre + ' · nivel ' + c.nivel + '">'
+                + '<span class="rp-chip-ico">' + icono + '</span>'
+                + '<b class="rp-chip-nivel">' + c.nivel + '</b>'
+                + '</div>';
+        }).join('');
+    }
+
+    function _crearOverlay() {
+        let ov = document.getElementById('resumenPartidaOverlay');
+        if (ov) return ov;
+
+        ov = document.createElement('div');
+        ov.id = 'resumenPartidaOverlay';
+        ov.className = 'rp-overlay';
+        ov.innerHTML = ''
+            + '<div class="rp-modal">'
+            + '  <div class="rp-cabecera">'
+            + '    <div class="rp-puesto-wrap">'
+            + '      <div class="rp-puesto-label">PUESTO FINAL</div>'
+            + '      <div class="rp-puesto" id="rpPuesto">1º</div>'
+            + '      <div class="rp-nombre" id="rpNombre">Entrenador</div>'
+            + '      <div class="rp-sub" id="rpSub"></div>'
+            + '    </div>'
+            + '    <div class="rp-avatar-wrap">'
+            + '      <img class="rp-avatar" id="rpAvatar" src="" alt="">'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="rp-seccion">'
+            + '    <div class="rp-seccion-titulo">TU EQUIPO</div>'
+            + '    <div class="rp-equipo" id="rpEquipo"></div>'
+            + '  </div>'
+            + '  <div class="rp-seccion">'
+            + '    <div class="rp-seccion-titulo">COMBINACIÓN</div>'
+            + '    <div class="rp-sinergias" id="rpSinergias"></div>'
+            + '  </div>'
+            + '  <div class="rp-footer">'
+            + '    <button type="button" class="rp-btn" id="rpSiguiente">SIGUIENTE \u25B6</button>'
+            + '  </div>'
+            + '</div>';
+
+        document.body.appendChild(ov);
+        ov.querySelector('#rpSiguiente').addEventListener('click', _siguiente);
+        return ov;
+    }
+
+    function _siguiente() {
+        const ov = document.getElementById('resumenPartidaOverlay');
+        if (ov) {
+            ov.classList.remove('visible');
+            ov.style.display = 'none';
+        }
+        if (typeof mostrarPantallaResultadosFinales === 'function') {
+            mostrarPantallaResultadosFinales();
+        }
+    }
+
+    function mostrarResumenPartida(resultado) {
+        _resultado = (resultado === 'derrota') ? 'derrota' : 'victoria';
+
+        try {
+            if (typeof cerrarComicBubble === 'function') cerrarComicBubble(true);
+        } catch (e) { }
+
+        const ov = _crearOverlay();
+        const puesto = _posicion();
+        const nombre = (window.nombreJugador && String(window.nombreJugador).trim())
+            ? String(window.nombreJugador).trim()
+            : 'Entrenador';
+
+        const puestoEl = ov.querySelector('#rpPuesto');
+        puestoEl.textContent = puesto + '\u00BA';
+        puestoEl.classList.toggle('campeon', puesto === 1);
+
+        ov.querySelector('#rpNombre').textContent = nombre;
+
+        const ronda = (typeof fase !== 'undefined') ? fase : '-';
+        ov.querySelector('#rpSub').textContent = (_resultado === 'victoria')
+            ? '\u00A1Has ganado el torneo!'
+            : ('Ronda ' + ronda + ' \u00B7 ' + (puesto) + '\u00BA de 8');
+
+        const av = ov.querySelector('#rpAvatar');
+        av.style.display = '';
+        av.onerror = function () { this.style.display = 'none'; };
+        av.src = _avatarJugador();
+
+        const cont = ov.querySelector('#rpEquipo');
+        const unidades = _unidadesEquipo();
+        if (unidades.length === 0) {
+            cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
+        } else {
+            cont.innerHTML = unidades.map(function (u) {
+                // ✨ Shiny: sprite brillante también en el resumen
+                const _sid = u.pokemon.spriteId || u.pokemon.id;
+                const _shiny = (u.esShiny === true || u.pokemon.shiny === true)
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, u.pokemon.nombre));
+                const sprite = (typeof getSpriteUrl === 'function')
+                    ? getSpriteUrl(_sid, u.pokemon.nombre, _shiny)
+                    : '';
+                return '<div class="rp-unidad" title="' + u.pokemon.nombre + '">'
+                    + (sprite ? '<img class="rp-sprite" src="' + sprite + '" alt="' + u.pokemon.nombre + '" onerror="this.style.display=\'none\'">' : '')
+                    + '<div class="rp-estrellas">' + _htmlEstrellas(u.nivel) + '</div>'
+                    + '<div class="rp-objetos">' + _htmlObjetos(u) + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        ov.querySelector('#rpSinergias').innerHTML = _htmlSinergias();
+
+        // 📜 Guardar la partida en el historial del Panel de Usuario
+        try {
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
+                // 🧑‍🤝‍🧑 Snapshot de TODOS los participantes (tú + rivales) con sus
+                // equipos, para poder abrir la "victoria total" desde el historial.
+                let jugadoresSnapshot = null;
+                try {
+                    if (typeof construirJugadoresFinales === 'function') {
+                        // 🏅 Ordenar igual que la pantalla de resultados para que
+                        // los puestos guardados en el historial sean correctos.
+                        const listaFinal = construirJugadoresFinales();
+                        listaFinal.sort(function (a, b) {
+                            if (!!a.eliminado !== !!b.eliminado) return a.eliminado ? 1 : -1;
+                            const oa = a.ordenEliminacion || 0;
+                            const ob = b.ordenEliminacion || 0;
+                            if (oa !== ob) return ob - oa;      // más reciente = mejor puesto
+                            return (b.vida || 0) - (a.vida || 0);
+                        });
+                        jugadoresSnapshot = listaFinal.map(function (j) {
+                            return {
+                                esJugador: !!j.esJugador,
+                                nombre: j.nombre,
+                                avatar: j.avatar,
+                                carpeta: j.carpeta,
+                                vida: j.vida,
+                                sinergias: j.sinergias || {},
+                                equipo: (j.equipo || []).map(function (u) {
+                                    const poke = u.pokemon || {};
+                                    return {
+                                        nombre: poke.nombre,
+                                        spriteId: poke.spriteId || poke.id,
+                                        nivel: u.nivel,
+                                        esShiny: u.esShiny === true || poke.shiny === true,
+                                        objetos: (u.objetos || []).slice()
+                                    };
+                                })
+                            };
+                        });
+                    }
+                } catch (e2) { }
+
+                window.HistorialPartidas.registrar({
+                    puesto: puesto,
+                    total: 8,
+                    ronda: (typeof fase !== 'undefined') ? fase : 0,
+                    modo: '1 jugador',
+                    victoria: (_resultado === 'victoria'),
+                    nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
+                    equipo: unidades.map(function (u) {
+                        return {
+                            nombre: u.pokemon.nombre,
+                            spriteId: u.pokemon.spriteId || u.pokemon.id,
+                            nivel: u.nivel,
+                            esShiny: u.esShiny === true || u.pokemon.shiny === true,
+                            objetos: (u.objetos || []).slice()
+                        };
+                    }),
+                    sinergias: _datosSinergias(),
+                    jugadores: jugadoresSnapshot
+                });
+            }
+        } catch (e) { }
+
+        ov.style.display = 'flex';
+        requestAnimationFrame(function () { ov.classList.add('visible'); });
+    }
+
+    window.mostrarResumenPartida = mostrarResumenPartida;
+})();

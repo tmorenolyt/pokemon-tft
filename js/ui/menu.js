@@ -143,10 +143,10 @@ const RIVALES_INFO = [
         frases: { lose: ["¡Mis flores...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi jardín ha sido pisoteado!", "¡Buen combate, entrenador!"], win: ["¡La naturaleza siempre gana!", "¡Nadie derrota a Erika!", "¡Mis flores te han vencido!", "¡Aprende de la naturaleza!", "¡Mis Pokémon florecen con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡La naturaleza se regenera!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡La naturaleza me da fuerzas!"], start: ["¡Mis Pokémon de Planta te envolverán!", "¡Siente el poder de la naturaleza!", "¡Que empiece el combate!"], thinking: ["🤔 La naturaleza es paciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Erika!", "Mis flores me guían..."] }
     },
     {
-        nombre: "Valerie",
-        avatar: "valerie",
+        nombre: "Valeria",
+        avatar: "valeria",
         estrategia: { tipos: ["Hada"], clases: ["Auxiliar", "At. Especial", "Defensa"], prioridad: ["Marill", "Azumarill", "Mr. Mime", "Tinkatuff", "Tinkaton", "Clefable", "Sylveon", "Miraidon"], estilo: "equilibrado", dificultad: 4, descripcion: "Hada puro - Invoca a Zacian y domina con magia feérica" },
-        frases: { lose: ["¡Mis hadas...!", "¡No puede ser!", "¡Esto no queda así!", "¡La magia ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La magia feérica siempre gana!", "¡Nadie derrota a Valerie!", "¡Mis hadas te han hechizado!", "¡Aprende de la magia!", "¡Mis Pokémon brillan con luz feérica!"], lowHp: ["¡Casi me tienes!", "¡Mis hadas aguantan todo!", "¡La magia me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis hadas lucharán hasta el final!", "¡La magia me da fuerzas!"], start: ["¡Mis hadas te hechizarán!", "¡Siente el poder de la magia feérica!", "¡Que empiece el hechizo!"], thinking: ["🤔 La magia fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Valerie!", "Mis hadas me guían..."] }
+        frases: { lose: ["¡Mis hadas...!", "¡No puede ser!", "¡Esto no queda así!", "¡La magia ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La magia feérica siempre gana!", "¡Nadie derrota a Valeria!", "¡Mis hadas te han hechizado!", "¡Aprende de la magia!", "¡Mis Pokémon brillan con luz feérica!"], lowHp: ["¡Casi me tienes!", "¡Mis hadas aguantan todo!", "¡La magia me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis hadas lucharán hasta el final!", "¡La magia me da fuerzas!"], start: ["¡Mis hadas te hechizarán!", "¡Siente el poder de la magia feérica!", "¡Que empiece el hechizo!"], thinking: ["🤔 La magia fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Valeria!", "Mis hadas me guían..."] }
     },
     {
         nombre: "Blaine",
@@ -167,10 +167,10 @@ const RIVALES_INFO = [
         frases: { lose: ["¡Mis Eeveelutions...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi equipo ha fallado!", "¡Buen combate, entrenador!"], win: ["¡Las Eeveelutions siempre ganan!", "¡Nadie derrota a Noa!", "¡Mis Pokémon son los mejores!", "¡Aprende de las Eeveelutions!", "¡Mis Pokémon brillan con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Eeveelutions aguantan todo!", "¡La versatilidad me protege!"], lastStand: ["¡Como líder del Team Star, no me rindo!", "¡Mis Eeveelutions lucharán hasta el final!", "¡La amistad me da fuerzas!"], start: ["¡Mis Eeveelutions te mostrarán el poder de la evolución!", "¡Siente la versatilidad de mi equipo!", "¡Que empiece el combate!"], thinking: ["🤔 ¿Cuál es la mejor evolución...?", "Hmm...", "¿Y si...?", "¡Concéntrate, Noa!", "Mis Eeveelutions me guían..."] }
     },
     {
-        nombre: "Winona",
-        avatar: "winona",
+        nombre: "Alana",
+        avatar: "alana",
         estrategia: { tipos: ["Volador"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Zapdos", "Gyarados", "Dragonite", "Ho-Oh", "Mewtwo", "Miraidon"], estilo: "agresivo", dificultad: 4, descripcion: "Volador puro - Dominio aéreo y golpes desde el cielo" },
-        frases: { lose: ["¡Mis Pokémon Voladores...!", "¡No puede ser!", "¡Esto no queda así!", "¡El viento ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El cielo es mío!", "¡Nadie derrota a Winona!", "¡Dominio aéreo total!", "¡Aprende a volar!", "¡Mis Pokémon surcan los cielos!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El viento me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El cielo me da fuerzas!"], start: ["¡Mis Pokémon Voladores te dominarán!", "¡Siente el poder del viento!", "¡Que empiece el vuelo!"], thinking: ["🤔 El viento cambia...", "Hmm...", "¿Y si...?", "¡Concéntrate, Winona!", "Mis Pokémon me guían..."] }
+        frases: { lose: ["¡Mis Pokémon Voladores...!", "¡No puede ser!", "¡Esto no queda así!", "¡El viento ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El cielo es mío!", "¡Nadie derrota a Alana!", "¡Dominio aéreo total!", "¡Aprende a volar!", "¡Mis Pokémon surcan los cielos!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El viento me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El cielo me da fuerzas!"], start: ["¡Mis Pokémon Voladores te dominarán!", "¡Siente el poder del viento!", "¡Que empiece el vuelo!"], thinking: ["🤔 El viento cambia...", "Hmm...", "¿Y si...?", "¡Concéntrate, Alana!", "Mis Pokémon me guían..."] }
     }
 ];
 

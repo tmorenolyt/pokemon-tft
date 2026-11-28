@@ -3,6 +3,60 @@
 // Extraído de js/systems/enemigo.js (sin cambios de lógica).
 // ============================================================
 
+// ============================================================
+// 🧠 PERFIL DE DAÑO (FÍSICO / ESPECIAL)
+// ------------------------------------------------------------
+// Evita equipar objetos de At. Especial a Pokémon físicos (y
+// viceversa). Ej.: la Cuchara Peculiar debe ir a Cramorant, no a
+// Trevenant, que hace daño físico.
+// ============================================================
+
+function _perfilAtaqueUnidad(u) {
+    if (!u || !u.pokemon) return 'fisico';
+
+    let atk = Number(u.ataque);
+    let spa = Number(u.ataqueEspecial);
+
+    // Fallback: stats base del Pokémon en su nivel actual
+    // (también si las stats quedaron degeneradas a 1/1, p. ej. una evolución
+    //  consultada en un nivel que no existe en sus tablas de stats)
+    if (!isFinite(atk) || !isFinite(spa) || atk <= 0 || spa <= 0 || (atk <= 1 && spa <= 1)) {
+        const nv = Math.max(1, Math.min(3, u.nivel || 1));
+        const base = (v) => {
+            if (Array.isArray(v)) return Number(v[Math.min(nv - 1, v.length - 1)]) || 0;
+            if (v && typeof v === 'object') return Number(v[nv]) || Number(Object.values(v)[0]) || 0;
+            return Number(v) || 0;
+        };
+        atk = base(u.pokemon.ataque);
+        spa = base(u.pokemon.spAttack);
+    }
+
+    return spa > atk * 1.2 ? 'especial' : 'fisico';
+}
+
+// ¿El objeto aporta algo al perfil de daño de la unidad?
+// Los objetos que SOLO suben At. Especial no sirven a un físico (y viceversa).
+// Los objetos genéricos (daño, velocidad, defensa, curación…) valen para todos.
+function _objetoEncajaConPerfil(u, nombre) {
+    const obj = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+    if (!obj || !obj.efecto) return true;
+
+    const e = obj.efecto;
+    const soloEspecial = !!e.spAttackPercent && !e.attackPercent;
+    const soloFisico = !!e.attackPercent && !e.spAttackPercent;
+    if (!soloEspecial && !soloFisico) return true;
+
+    const perfil = _perfilAtaqueUnidad(u);
+    return soloEspecial ? (perfil === 'especial') : (perfil === 'fisico');
+}
+
+// ¿Hay alguna unidad del equipo con ese perfil de daño?
+function _equipoTienePerfil(unidades, perfil) {
+    return (unidades || []).some(u =>
+        u && !u.esZacian && !u.esArticuno && _perfilAtaqueUnidad(u) === perfil
+    );
+}
+
 function _devolverObjetosAlBaulEnemigo(unidad, contexto = '') {
     if (!unidad || !unidad.objetos || unidad.objetos.length === 0) return 0;
 
@@ -171,8 +225,15 @@ function enemyEquiparObjetos() {
                 });
                 if (objetosNormalesBueno.length >= 2) continue;
 
-                const obj = peor.unidad.objetos.shift();
-                if (!obj) break;
+                // 🧠 Solo mover objetos que el destino pueda aprovechar
+                // (no quitar la Cuchara a un especial para dársela a un físico).
+                const idxObj = peor.unidad.objetos.findIndex(function (o) {
+                    return _objetoEncajaConPerfil(bueno.unidad, o);
+                });
+                if (idxObj === -1) continue;
+
+                const obj = peor.unidad.objetos.splice(idxObj, 1)[0];
+                if (!obj) continue;
 
                 if (typeof aplicarObjeto === 'function' && aplicarObjeto(bueno.unidad, obj)) {
                     reasignaciones++;
@@ -279,6 +340,9 @@ function enemyEquiparObjetos() {
                         // 🆕 FIX: no equipar el mismo objeto 2 veces al mismo Pokémon
             if (u.objetos && u.objetos.includes(nombreRec)) continue;
 
+            // 🧠 No dar objetos de At. Especial a un físico (ni al contrario)
+            if (!_objetoEncajaConPerfil(u, nombreRec)) continue;
+
             if (aplicarObjeto(u, nombreRec)) {
                 enemyBaulObjetos.splice(idxBaul, 1);
                 addConsoleMessage(`🤖 ${rivalNombre()} equipó ${nombreRec} a ${u.pokemon.nombre} (recomendado)`, 'enemy');
@@ -331,6 +395,10 @@ function enemyEquiparObjetos() {
 
                                 // 🆕 FIX: no equipar el mismo objeto 2 veces al mismo Pokémon
                 if (u.objetos && u.objetos.includes(nombre)) continue;
+
+                // 🧠 Si nadie del tablero aprovecha el objeto (p. ej. Cuchara
+                // Peculiar con solo físicos), se queda guardado en el baúl.
+                if (!_objetoEncajaConPerfil(u, nombre)) continue;
 
                 if (aplicarObjeto(u, nombre)) {
                     enemyBaulObjetos.splice(j, 1);
@@ -407,6 +475,14 @@ function enemyComprarObjetoExperto() {
             if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) {
                 score += 12;
             }
+
+            // 🧠 No comprar objetos de daño que nadie del equipo aprovecha
+            const soloEspecial = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+            const soloFisico = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+            if (soloEspecial || soloFisico) {
+                const perfil = soloEspecial ? 'especial' : 'fisico';
+                if (!_equipoTienePerfil([...enemyBoard, ...enemyBanquillo], perfil)) score = -999;
+            }
         }
 
         return score;
@@ -426,6 +502,10 @@ function enemyComprarObjetoExperto() {
     for (let nombre of objetosPriorizados) {
         const obj = OBJETOS[nombre];
         if (!obj) continue;
+
+        // 🧠 Descartar objetos que nadie del equipo puede aprovechar
+        // (scoreObjeto ya devuelve -999 en esos casos).
+        if (scoreObjeto(nombre) <= -900) continue;
 
         const esChip = obj.efecto && obj.efecto.tipoBonus;
         if (esChip) {
@@ -550,6 +630,14 @@ function enemyComprarObjetoGarantizado() {
             if (obj.efecto.damagePercent || obj.efecto.attackPercent || obj.efecto.spAttackPercent) score += 10;
             if (obj.efecto.hpBonus || obj.efecto.defense || obj.efecto.spDefense) score += 8;
             if (obj.efecto.regenPorSegundo || obj.efecto.escudoPorcentaje) score += 12;
+
+            // 🧠 No comprar objetos de daño que nadie del equipo aprovecha
+            const soloEspecialG = !!obj.efecto.spAttackPercent && !obj.efecto.attackPercent;
+            const soloFisicoG = !!obj.efecto.attackPercent && !obj.efecto.spAttackPercent;
+            if (soloEspecialG || soloFisicoG) {
+                const perfilG = soloEspecialG ? 'especial' : 'fisico';
+                if (!_equipoTienePerfil([...enemyBoard, ...enemyBanquillo], perfilG)) score = -999;
+            }
         }
 
         if (obj.requerido) {

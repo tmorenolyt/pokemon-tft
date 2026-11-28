@@ -52,6 +52,7 @@
     let tabActiva = 'apariencia';
     let seccionActiva = 'arenas';
     let badgeDetalle = null;
+    let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
     let avisoTimer = null;
     let vistaPrevia = null;   // vista del menú a la que se vuelve ('menu' | 'seleccion')
@@ -359,9 +360,24 @@
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
 
+        const histBtn = e.target.closest('[data-hist-detalle]');
+        if (histBtn) {
+            // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
+            // partida, con todos los equipos a los que te enfrentaste.
+            const idx = parseInt(histBtn.getAttribute('data-hist-detalle'), 10);
+            let entradas = [];
+            try { entradas = (window.HistorialPartidas && window.HistorialPartidas.listar()) || []; } catch (err) { }
+            const entrada = entradas[idx];
+            if (entrada && typeof mostrarPantallaResultadosFinales === 'function') {
+                mostrarPantallaResultadosFinales(entrada);
+            }
+            return;
+        }
+
         const tabBtn = e.target.closest('[data-perfil-tab]');
         if (tabBtn) {
             tabActiva = tabBtn.getAttribute('data-perfil-tab');
+            histAbierto = null;
             if (tabActiva === 'apariencia' && !SECCIONES.some(s => s.id === seccionActiva)) seccionActiva = 'arenas';
             render();
             return;
@@ -517,6 +533,7 @@
         if (tabs) {
             const lista = [
                 { id: 'apariencia', nombre: 'Apariencia', icono: '👤' },
+                { id: 'historial', nombre: 'Historial', icono: '📜' },
                 { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
                 { id: 'detalles', nombre: 'Detalles', icono: '✏️' }
             ];
@@ -568,6 +585,7 @@
     }
 
     function renderMain() {
+        if (tabActiva === 'historial') return renderHistorial();
         if (tabActiva === 'insignias') return renderInsignias();
         if (tabActiva === 'detalles') return renderDetalles();
 
@@ -660,6 +678,80 @@
             </button>
         `).join('');
         return cabecera('Título', 'Se muestra debajo de tu nombre en el perfil.') + `<div class="perfil-title-grid">${cards}</div>`;
+    }
+
+    // ---------------- Historial de partidas ----------------
+    function renderHistorial() {
+        let lista = [];
+        let st = { total: 0, victorias: 0, top4: 0, pctVictorias: 0, pctTop4: 0 };
+        try {
+            if (window.HistorialPartidas) {
+                lista = window.HistorialPartidas.listar() || [];
+                st = window.HistorialPartidas.stats() || st;
+            }
+        } catch (e) { }
+
+        const statCard = (titulo, valor, icono) => `
+            <div class="perfil-hist-stat">
+                <div class="perfil-hist-stat-top"><span>${icono}</span><span>${titulo}</span></div>
+                <div class="perfil-hist-stat-val">${valor}</div>
+            </div>`;
+
+        const cab = cabecera('Historial', 'Tus últimas partidas: puesto, equipo y sinergias.')
+            + `<div class="perfil-hist-stats">
+                   ${statCard('Partidas', st.total, '🎮')}
+                   ${statCard('Victorias', st.pctVictorias + '%', '🏆')}
+                   ${statCard('Top 4', st.pctTop4 + '%', '🎯')}
+               </div>`;
+
+        if (!lista.length) {
+            return cab + `<div class="perfil-hist-vacio">Todavía no has terminado ninguna partida.<br>Cuando termine una, aparecerá aquí.</div>`;
+        }
+
+        const filas = lista.map((e, i) => {
+            const p = e.puesto || 8;
+            const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
+
+            const equipo = (e.equipo || []).map(u => {
+                // ✨ Shiny: misma imagen brillante que en el resto del juego
+                const esShinyU = u.esShiny === true
+                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(u.spriteId, u.nombre));
+                const spr = (typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '';
+                let estrellas = '';
+                for (let k = 0; k < Math.max(1, Math.min(3, u.nivel || 1)); k++) estrellas += '\u2605';
+                return `<div class="perfil-hist-unidad" title="${esc(u.nombre)}">
+                    ${spr ? `<img src="${spr}" alt="${esc(u.nombre)}" onerror="this.style.display='none'">` : ''}
+                    <span class="perfil-hist-estrellas">${estrellas}</span>
+                </div>`;
+            }).join('');
+
+            const chips = (e.sinergias || []).slice(0, 6).map(s => {
+                let icono = '';
+                if (s.esClase) {
+                    if (typeof getIconoClase === 'function') icono = getIconoClase(s.nombre);
+                } else if (typeof getIconoTipo === 'function') {
+                    icono = getIconoTipo(s.nombre);
+                }
+                return `<span class="perfil-hist-chip" title="${esc(s.nombre)} · nivel ${s.nivel}">
+                    <span class="perfil-hist-chip-ico">${icono}</span><b>${s.nivel}</b>
+                </span>`;
+            }).join('');
+
+            return `<div class="perfil-hist-item">
+                <div class="perfil-hist-fila">
+                    <div class="perfil-hist-puesto ${claseP}">${p}\u00BA</div>
+                    <div class="perfil-hist-info">
+                        <span class="perfil-hist-modo">TORNEO TFT · ${esc(e.modo || '1 jugador')}</span>
+                        <span class="perfil-hist-fecha">${esc(e.fecha || '')}${e.ronda ? ' · Ronda ' + e.ronda : ''}</span>
+                    </div>
+                    <div class="perfil-hist-equipo">${equipo || '<span class="perfil-hist-nada">—</span>'}</div>
+                    <div class="perfil-hist-chips">${chips}</div>
+                    <button type="button" class="perfil-hist-ver" data-hist-detalle="${i}" title="Ver equipos de esta partida">🔍</button>
+                </div>
+            </div>`;
+        }).join('');
+
+        return cab + `<div class="perfil-hist-lista">${filas}</div>`;
     }
 
     // ---------------- Insignias ----------------

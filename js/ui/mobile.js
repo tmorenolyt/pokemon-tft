@@ -189,9 +189,13 @@
         if (document.body.classList.contains('mob-ranking-open')) {
             const rk = document.getElementById('rankingTorneo');
             const btn = document.getElementById('mobRankingBtn');
-            if (rk && !rk.contains(e.target) && !(btn && btn.contains(e.target))) {
+            const dockBtn = document.getElementById('btnDockRanking');
+            if (rk && !rk.contains(e.target) && !(btn && btn.contains(e.target)) &&
+                !(dockBtn && dockBtn.contains(e.target))) {
                 document.body.classList.remove('mob-ranking-open');
                 if (btn) btn.classList.remove('activo');
+                // 🆕 Sincronizar el botón del dock (nuevo layout)
+                if (dockBtn) dockBtn.classList.remove('activo');
             }
         }
         if (document.body.classList.contains('mob-traits-open')) {

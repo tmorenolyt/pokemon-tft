@@ -530,7 +530,8 @@
             return;
         }
 
-        if (typeof objetoSeleccionado !== 'undefined' && objetoSeleccionado) return;
+        // 🆕 Ya no se bloquea el arrastre de Pokémon porque haya un objeto
+        // "seleccionado" en el baúl: primero siempre se puede mover el equipo.
 
         const unidad = obtenerUnidadDe(tipo, indice);
         if (!unidad) return;

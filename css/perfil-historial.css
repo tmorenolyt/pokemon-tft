@@ -1,0 +1,308 @@
+/* ============================================================
+   📜 HISTORIAL DE PARTIDAS (Panel de Usuario)
+   ============================================================ */
+
+.perfil-hist-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.perfil-hist-stat {
+    border: 1px solid rgba(77, 212, 247, 0.22);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(11, 23, 43, 0.95) 0%, rgba(6, 13, 26, 0.95) 100%);
+    padding: 10px 14px 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.perfil-hist-stat-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #7f9dc0;
+}
+
+.perfil-hist-stat-val {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1.15;
+    text-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+}
+
+.perfil-hist-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+
+.perfil-hist-item {
+    border: 1px solid rgba(77, 212, 247, 0.2);
+    border-radius: 14px;
+    background: rgba(8, 18, 34, 0.86);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.perfil-hist-item:hover {
+    border-color: rgba(77, 212, 247, 0.5);
+    background: rgba(11, 24, 44, 0.92);
+}
+
+.perfil-hist-item.abierta {
+    border-color: rgba(251, 191, 36, 0.55);
+}
+
+.perfil-hist-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+}
+
+.perfil-hist-puesto {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #1a1206;
+    background: linear-gradient(180deg, #d9b45a, #a8812f);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.perfil-hist-puesto.oro {
+    background: linear-gradient(180deg, #ffe08a, #e0a92a);
+    color: #3b2a05;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.perfil-hist-puesto.plata {
+    background: linear-gradient(180deg, #d7e2ee, #93a7bb);
+    color: #1b2430;
+}
+
+.perfil-hist-puesto.bronce {
+    background: linear-gradient(180deg, #c58b5e, #8d5a34);
+    color: #1f1209;
+}
+
+.perfil-hist-info {
+    flex: 0 0 172px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.perfil-hist-modo {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #cfe6ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perfil-hist-fecha {
+    font-size: 0.62rem;
+    color: #7f9dc0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perfil-hist-equipo {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+}
+
+.perfil-hist-unidad {
+    width: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 3px 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.perfil-hist-unidad img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.perfil-hist-estrellas {
+    font-size: 0.52rem;
+    letter-spacing: 0.6px;
+    line-height: 1;
+    color: #fbbf24;
+    min-height: 7px;
+}
+
+.perfil-hist-chips {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 190px;
+}
+
+.perfil-hist-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 7px;
+    background: rgba(77, 212, 247, 0.09);
+    border: 1px solid rgba(77, 212, 247, 0.25);
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.perfil-hist-chip-ico img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    display: block;
+}
+
+.perfil-hist-ver {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(77, 212, 247, 0.28);
+    background: rgba(77, 212, 247, 0.08);
+    color: #9fc4e8;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.perfil-hist-ver:hover {
+    border-color: #fbbf24;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.perfil-hist-nada {
+    font-size: 0.7rem;
+    color: #6b8aaa;
+}
+
+/* Detalle desplegable */
+.perfil-hist-detalle {
+    border-top: 1px solid rgba(77, 212, 247, 0.16);
+    padding: 10px 12px 12px;
+}
+
+.perfil-hist-detalle-titulo {
+    font-size: 0.58rem;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: #7ddcf7;
+    text-transform: uppercase;
+    margin: 4px 0 7px;
+}
+
+.perfil-hist-detalle-lista {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.perfil-hist-detalle-unidad {
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(77, 212, 247, 0.16);
+}
+
+.perfil-hist-detalle-unidad img {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.perfil-hist-detalle-nombre {
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: #e6f2ff;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perfil-hist-detalle-objs {
+    display: flex;
+    gap: 2px;
+    min-height: 12px;
+}
+
+.perfil-hist-obj {
+    width: 13px;
+    height: 13px;
+    object-fit: contain;
+}
+
+.perfil-hist-vacio {
+    padding: 30px 16px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #7f9dc0;
+    border: 1px dashed rgba(77, 212, 247, 0.25);
+    border-radius: 14px;
+    background: rgba(8, 18, 34, 0.5);
+    line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+    .perfil-hist-fila {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .perfil-hist-info {
+        flex: 1 1 auto;
+    }
+
+    .perfil-hist-chips {
+        max-width: none;
+    }
+
+    .perfil-hist-stat-val {
+        font-size: 1.3rem;
+    }
+}

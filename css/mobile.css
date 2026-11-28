@@ -50,6 +50,10 @@
 
     #mobRankingBtn { display: inline-flex !important; }
 
+    /* Con el nuevo dock (⚔️ 📦 🏆) el botón 🏆 antiguo del header sobra:
+       el dock delega en él, así que se oculta para no tener dos copas. */
+    #juegoContainer .header-right #mobRankingBtn { display: none !important; }
+
     /* Panel del amistoso online: no tapar la barra de acciones */
     #amistosoPanel {
         right: 4px !important;
