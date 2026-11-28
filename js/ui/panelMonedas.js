@@ -117,7 +117,10 @@
         const rboard = board ? board.getBoundingClientRect() : null;
         const izquierda = Math.round(rb.right) + 8;
 
-        if (rb.right <= 0 || (rboard && izquierda + 85 > rboard.left - 4)) {
+        // 📱 El panel es más estrecho en móvil: usa su ancho real.
+        const anchoPanel = Math.round(parseFloat(window.getComputedStyle(document.getElementById(panelId)).width)) || 85;
+
+        if (rb.right <= 0 || (rboard && izquierda + anchoPanel > rboard.left - 4)) {
             ocultar(panelId);
             return;
         }
@@ -162,8 +165,11 @@
         const panelW = Math.round(parseFloat(window.getComputedStyle(panel).width)) || 85;
         const shiftRival = panelW + 4;
         const originalLeft = Math.round(rc.left);
-        const huecoPanel = originalLeft >= Math.round(rboard.right) + 4;
-        const huecoBanco = (limiteDerecho - (originalLeft + 85 + shiftRival)) >= 2;
+        // 📱 En móvil la columna queda a solo 2 px del tablero: margen mínimo.
+        const separacionMin = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches ? 1 : 4;
+        const huecoPanel = originalLeft >= Math.round(rboard.right) + separacionMin;
+        const anchoBanco = Math.round(rb.width) || 85;
+        const huecoBanco = (limiteDerecho - (originalLeft + anchoBanco + shiftRival)) >= 2;
 
         const total = totalRival();
         if (total === null || !huecoPanel || !huecoBanco) { apagar(); return; }

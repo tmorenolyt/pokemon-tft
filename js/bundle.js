@@ -33303,7 +33303,12 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         // juego oculto en el menú, donde no afecta a nada porque todas las
         // reglas van dentro de #juegoContainer). Así, al darle a Jugar el
         // juego ya nace con la interfaz nueva: ni un frame de la antigua.
-        const on = autoPanel();
+        //
+        // 📱 En móvil horizontal también se aplica el layout nuevo (bancos
+        // verticales + barra de monedas + sinergias en el dock). Las medidas
+        // finas las ajusta css/mobile.css.
+        const esMovilHorizontal = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        const on = autoPanel() || esMovilHorizontal;
         document.body.classList.toggle('tft-layout', on);
         return on;
     }
@@ -34073,6 +34078,9 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                 // 1º la clase (aunque aún no haya medidas) para que no se
                 // vea ni un frame de la interfaz antigua.
                 if (!actualizarClaseLayout()) return;
+                // 📱 En móvil el panel de sinergias NO se abre solo: se abre
+                // con el botón ⚔️ del dock (como el baúl con 📦).
+                if (!autoPanel()) return;
                 // Pantalla de fin de partida: no reabrir el panel.
                 if (window._pantallaFinalAbierta) return;
                 // En el menú (juego oculto) no se toca ningún panel.
@@ -34212,7 +34220,10 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const rboard = board ? board.getBoundingClientRect() : null;
         const izquierda = Math.round(rb.right) + 8;
 
-        if (rb.right <= 0 || (rboard && izquierda + 85 > rboard.left - 4)) {
+        // 📱 El panel es más estrecho en móvil: usa su ancho real.
+        const anchoPanel = Math.round(parseFloat(window.getComputedStyle(document.getElementById(panelId)).width)) || 85;
+
+        if (rb.right <= 0 || (rboard && izquierda + anchoPanel > rboard.left - 4)) {
             ocultar(panelId);
             return;
         }
@@ -34257,8 +34268,11 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const panelW = Math.round(parseFloat(window.getComputedStyle(panel).width)) || 85;
         const shiftRival = panelW + 4;
         const originalLeft = Math.round(rc.left);
-        const huecoPanel = originalLeft >= Math.round(rboard.right) + 4;
-        const huecoBanco = (limiteDerecho - (originalLeft + 85 + shiftRival)) >= 2;
+        // 📱 En móvil la columna queda a solo 2 px del tablero: margen mínimo.
+        const separacionMin = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches ? 1 : 4;
+        const huecoPanel = originalLeft >= Math.round(rboard.right) + separacionMin;
+        const anchoBanco = Math.round(rb.width) || 85;
+        const huecoBanco = (limiteDerecho - (originalLeft + anchoBanco + shiftRival)) >= 2;
 
         const total = totalRival();
         if (total === null || !huecoPanel || !huecoBanco) { apagar(); return; }

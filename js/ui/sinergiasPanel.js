@@ -82,7 +82,12 @@
         // juego oculto en el menú, donde no afecta a nada porque todas las
         // reglas van dentro de #juegoContainer). Así, al darle a Jugar el
         // juego ya nace con la interfaz nueva: ni un frame de la antigua.
-        const on = autoPanel();
+        //
+        // 📱 En móvil horizontal también se aplica el layout nuevo (bancos
+        // verticales + barra de monedas + sinergias en el dock). Las medidas
+        // finas las ajusta css/mobile.css.
+        const esMovilHorizontal = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        const on = autoPanel() || esMovilHorizontal;
         document.body.classList.toggle('tft-layout', on);
         return on;
     }
@@ -852,6 +857,9 @@
                 // 1º la clase (aunque aún no haya medidas) para que no se
                 // vea ni un frame de la interfaz antigua.
                 if (!actualizarClaseLayout()) return;
+                // 📱 En móvil el panel de sinergias NO se abre solo: se abre
+                // con el botón ⚔️ del dock (como el baúl con 📦).
+                if (!autoPanel()) return;
                 // Pantalla de fin de partida: no reabrir el panel.
                 if (window._pantallaFinalAbierta) return;
                 // En el menú (juego oculto) no se toca ningún panel.

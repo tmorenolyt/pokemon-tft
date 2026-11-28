@@ -646,7 +646,7 @@
     #panelSinergiasOverlay .spl-d-label { margin: 10px 0 5px; }
 }
 
-@media (orientation: landscape) and (max-height: 560px) {
+@media (max-height: 700px) and (max-width: 1100px) {
     #panelSinergiasOverlay .spl-shell {
         left: 8px;
         top: 44px;
@@ -662,6 +662,10 @@
         width: 242px;
         border-radius: 12px;
         max-height: calc(100dvh - 100px);
+        /* En móvil el panel tapa la HUD/banco: fondo más opaco para leerlo */
+        background: rgba(6, 12, 24, 0.94);
+        border: 1px solid rgba(120, 150, 220, 0.22);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
     }
     #panelSinergiasOverlay .spl-head { padding: 8px 8px 7px 10px; gap: 7px; }
     #panelSinergiasOverlay .spl-head-ico { width: 24px; height: 24px; font-size: .8rem; border-radius: 7px; }
@@ -1173,7 +1177,9 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 @media (max-width: 1100px) {
-    #juegoContainer .coin-panel { display: none !important; }
+    /* El panel se oculta en pantallas estrechas SOLO si no se usa el layout
+       nuevo. En movil con layout TFT sí se muestra (versión compacta). */
+    body:not(.tft-layout) #juegoContainer .coin-panel { display: none !important; }
 }
 
 /* El panel del rival es idéntico al del jugador (85px, casillas de 62).
