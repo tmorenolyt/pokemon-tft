@@ -20805,6 +20805,7 @@ body.graficos-ligeros .character-image {
         width: 120px !important;
         min-width: 0 !important;
         max-width: 120px !important;
+        min-height: 0 !important;
         padding: 5px 6px !important;
         gap: 3px !important;
         overflow: hidden !important;
@@ -20855,12 +20856,53 @@ body.graficos-ligeros .character-image {
         font-size: 0.6rem !important;
     }
 
-    /* ---------- BANCO VERTICAL (1 columna, compacto) ---------- */
+    /* ---------- BANCO VERTICAL (como en PC, escalado) ---------- */
+    /* En móviles de baja altura la columna llega hasta el borde inferior
+       para que el banco tenga todo el alto posible (la barra de combate va
+       centrada y no estorba en esa zona). En pantallas más altas se deja
+       la altura natural para no desbordar el viewport. */
+    @media (max-height: 520px) {
+        /* Alto DEFINIDO con unidades de viewport (siempre resueltas, aunque
+           el contenedor padre no tenga altura fija). Así las 8 filas del
+           banco (1fr) se reparten y la 8ª casilla nunca se queda fuera. */
+        body.tft-layout #juegoContainer .side-column-player,
+        body.tft-layout #juegoContainer .side-column-enemy {
+            height: calc(100vh - 36px) !important;
+            height: calc(100dvh - 36px) !important;
+            overflow: visible !important;
+            /* Por encima de la barra de acciones (z-index 100001): si en una
+               pantalla muy estrecha la barra se acerca al banco, la casilla
+               del banco sigue viéndose por delante. */
+            position: relative !important;
+            z-index: 100002 !important;
+        }
+        /* Ancho fijo cómodo en móvil: casillas algo más anchas que altas */
+        body.tft-layout #juegoContainer .side-column-player .bank-container-player,
+        body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
+            width: 46px !important;
+        }
+        /* Un pelín de holgura abajo: así la 8ª casilla se ve entera aunque
+           el HUD o la barra del navegador recorten unos píxeles. */
+        body.tft-layout #juegoContainer #banquilloGrid,
+        body.tft-layout #juegoContainer #enemyBanquilloGrid {
+            padding-bottom: 16px !important;
+        }
+    }
+    /* En pantallas algo más altas (tablet) la columna se acota al alto
+       visible para que el banco no desborde por debajo del viewport. */
+    @media (min-height: 521px) {
+        body.tft-layout #juegoContainer .side-column-player,
+        body.tft-layout #juegoContainer .side-column-enemy {
+            height: calc(100vh - 202px) !important;
+            overflow: hidden !important;
+        }
+    }
     body.tft-layout #juegoContainer .side-column-player .bank-container-player,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
-        width: 56px !important;
-        min-width: 56px !important;
-        max-width: 56px !important;
+        /* Ancho proporcional al alto de las casillas (crece en pantallas altas) */
+        width: clamp(46px, calc((100vh - 326px) / 8 + 12px), 72px) !important;
+        min-width: 0 !important;
+        max-width: none !important;
         left: 0 !important;
         right: auto !important;
         top: auto !important;
@@ -20872,6 +20914,15 @@ body.graficos-ligeros .character-image {
         flex: 1 1 auto !important;
         min-height: 0 !important;
         overflow: hidden !important;
+        /* Panel sólido como la tarjeta del banco de PC */
+        background: rgba(8, 16, 32, 0.86) !important;
+        border: 1px solid rgba(74, 106, 138, 0.5) !important;
+        border-radius: 12px !important;
+        box-sizing: border-box !important;
+    }
+    /* Banco del jugador un pelín más a la derecha (a petición). */
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player {
+        left: 8px !important;
     }
     /* En el layout nuevo el banco del rival va a la izquierda de su
        columna: la barra de monedas ocupa el hueco de la izquierda. */
@@ -20883,49 +20934,91 @@ body.graficos-ligeros .character-image {
     body.tft-layout.enemy-coin-on #juegoContainer .side-column-enemy .bank-container-enemy {
         left: var(--enemy-bank-shift, 48px) !important;
     }
-    body.tft-layout #juegoContainer .bank-container .bank-header {
-        margin-bottom: 3px !important;
-        padding-bottom: 2px !important;
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
+        margin-bottom: 4px !important;
+        padding: 0 1px 3px 1px !important;
+        justify-content: center !important;
     }
-    body.tft-layout #juegoContainer .bank-container .big-counter {
-        font-size: 0.78rem !important;
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
+        font-size: 0.84rem !important;
         letter-spacing: 0 !important;
     }
-    body.tft-layout #juegoContainer .bank-container .big-counter .max {
-        font-size: 0.6rem !important;
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
+        font-size: 0.66rem !important;
     }
-    body.tft-layout #juegoContainer .bank-container .bank-grid {
+    /* Rejilla: UNA columna con 8 casillas que se reparten a lo alto.
+       OJO: esto anula la regla antigua 'repeat(2, 29px)' que dejaba las
+       filas a 29 px y hacía que las cartas de 50 px se solaparan. */
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
-        grid-auto-rows: 42px !important;
+        grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
+        grid-auto-rows: auto !important;
+        grid-auto-flow: row !important;
         gap: 2px !important;
         justify-items: center !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
+        align-content: stretch !important;
+        overflow: hidden !important;
         min-height: 0 !important;
         flex: 1 1 auto !important;
+        padding: 0 !important;
         scrollbar-width: none;
     }
-    body.tft-layout #juegoContainer .bank-container .bank-grid::-webkit-scrollbar {
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid::-webkit-scrollbar,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid::-webkit-scrollbar {
         width: 0; height: 0;
     }
-    body.tft-layout #juegoContainer .bank-container .bank-cell {
-        width: 42px !important;
-        height: 42px !important;
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-cell,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-cell {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
         min-height: 0 !important;
-        max-height: 42px !important;
+        max-height: none !important;
         aspect-ratio: auto !important;
-        border-radius: 8px !important;
+        border-radius: 6px !important;
+        border-width: 1.5px !important;
+        padding: 1px !important;
+    }
+    /* Casillas vacías: fondo más sólido para que no se vea la arena */
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell:not(.has-unit),
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell:not(.has-unit) {
+        background: rgba(12, 22, 44, 0.6) !important;
+        border-color: rgba(90, 122, 160, 0.45) !important;
     }
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
-        width: 30px !important;
-        height: 30px !important;
+        width: 78% !important;
+        height: 78% !important;
+        max-width: 78% !important;
+        max-height: 78% !important;
+        margin: -1px 0 0 0 !important;
+        object-fit: contain;
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(min(var(--sprite-scale, 1), 1.15)) !important;
     }
+    /* Con casillas pequeñas el nombre no cabe: solo se muestra si hay
+       altura de sobra (ver media query al final del archivo). */
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-name,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-name {
-        font-size: 0.34rem !important;
-        margin-top: 1px !important;
+        display: none !important;
+    }
+    /* Iconos de tipo/clase y pokéball acordes al tamaño de la casilla */
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .clase-icon,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .clase-icon {
+        width: 8px !important;
+        height: 8px !important;
+    }
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell:not(.has-unit)::after,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell:not(.has-unit)::after {
+        width: 16px !important;
+        height: 16px !important;
     }
 
     /* ---------- BARRA DE MONEDAS (compacta, junto al banco) ---------- */
@@ -20956,6 +21049,25 @@ body.graficos-ligeros .character-image {
         display: flex !important;
         visibility: visible !important;
         z-index: 120 !important;
+    }
+}
+
+/* ============================================================
+   📱 BANCO EN PANTALLAS MÁS ALTAS (tablet / móvil grande)
+   Cuando hay altura de sobra las casillas crecen y vuelve el nombre.
+   ============================================================ */
+@media (min-height: 520px) and (max-height: 700px) and (max-width: 1100px) {
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-name,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-name {
+        display: block !important;
+        font-size: 0.34rem !important;
+        line-height: 1 !important;
+        margin-top: -1px !important;
+    }
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
+        height: 66% !important;
+        max-height: 66% !important;
     }
 }
 

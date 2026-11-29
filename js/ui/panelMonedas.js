@@ -115,7 +115,9 @@
 
         const rb = bank.getBoundingClientRect();
         const rboard = board ? board.getBoundingClientRect() : null;
-        const izquierda = Math.round(rb.right) + 8;
+        // 📱 En móvil la barra va un pelín más separada del banco.
+        const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        const izquierda = Math.round(rb.right) + (esMovil ? 12 : 8);
 
         // 📱 El panel es más estrecho en móvil: usa su ancho real.
         const anchoPanel = Math.round(parseFloat(window.getComputedStyle(document.getElementById(panelId)).width)) || 85;

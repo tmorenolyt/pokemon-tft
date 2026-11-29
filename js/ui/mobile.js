@@ -17,6 +17,53 @@
         document.body.classList.toggle('is-mobile', movil);
         const paisaje = window.innerWidth > window.innerHeight;
         document.body.classList.toggle('mob-landscape', movil && paisaje && window.innerHeight <= 560);
+        ajustarAltoBancosMovil();
+    }
+
+    // ------------------------------------------------------------
+    // 📱 Alto exacto de los bancos en móvil
+    // En el navegador del móvil la barra superior/inferior no siempre
+    // se descuenta con vh/%, así que el banco podía quedarse corto y
+    // cortar la 8ª casilla. Aquí lo ajustamos al viewport REAL visible
+    // (visualViewport) para que SIEMPRE entren las 8 casillas.
+    // ------------------------------------------------------------
+    function ajustarAltoBancosMovil() {
+        const bajo = window.matchMedia('(max-height: 520px) and (max-width: 1100px)').matches;
+        const activo = document.body.classList.contains('tft-layout') && bajo;
+        const lados = ['player', 'enemy'];
+        for (let i = 0; i < lados.length; i++) {
+            const lado = lados[i];
+            const bank = document.querySelector('#juegoContainer .side-column-' + lado + ' .bank-container-' + lado);
+            if (!bank) continue;
+            if (!activo) {
+                bank.style.removeProperty('height');
+                bank.style.removeProperty('min-height');
+                bank.style.removeProperty('max-height');
+                bank.style.removeProperty('flex');
+                bank.removeAttribute('data-alto-banco');
+                continue;
+            }
+            const vv = window.visualViewport;
+            // Usamos el MAYOR de los altos disponibles: en algunos navegadores
+            // móviles visualViewport se queda corto y encogería de más el banco.
+            const vh = Math.round(Math.max(
+                (vv && vv.height) || 0,
+                document.documentElement.clientHeight || 0,
+                window.innerHeight || 0
+            ));
+            const top = Math.round(bank.getBoundingClientRect().top);
+            if (!top || !vh) continue;
+            // 8 px de margen inferior extra: la última casilla nunca se corta.
+            const alto = Math.max(120, vh - top - 8);
+            const firma = alto + '@' + top;
+            if (bank.getAttribute('data-alto-banco') === firma) continue;
+            bank.setAttribute('data-alto-banco', firma);
+            // Con 'important' para ganar a las reglas CSS que traen !important.
+            bank.style.setProperty('flex', '0 0 auto', 'important');
+            bank.style.setProperty('height', alto + 'px', 'important');
+            bank.style.setProperty('min-height', alto + 'px', 'important');
+            bank.style.setProperty('max-height', alto + 'px', 'important');
+        }
     }
 
     // ------------------------------------------------------------
@@ -226,6 +273,8 @@
         crearBotonRanking();
         crearBotonSinergias();
         crearBotonBaul();
+        // Reajustar cuando terminen de cargar fuentes/HUD y al entrar en partida
+        [200, 700, 1500, 2600].forEach(function (ms) { setTimeout(ajustarAltoBancosMovil, ms); });
     }
 
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
@@ -240,6 +289,11 @@
         t = setTimeout(actualizarClases, 180);
     });
     window.addEventListener('orientationchange', () => setTimeout(actualizarClases, 250));
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () { ajustarAltoBancosMovil(); });
+    }
+    // Red de seguridad: el HUD puede cambiar de alto tras pintar la partida.
+    setInterval(ajustarAltoBancosMovil, 600);
 
-    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul };
+    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul, ajustarAltoBancosMovil };
 })();
