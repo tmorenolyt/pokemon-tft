@@ -562,47 +562,6 @@ function renderizarBanquilloEnemigo() {
     }
 }
 
-function renderizarTienda() {
-    const grid = document.getElementById("tiendaGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    for (let idx = 0; idx < tienda.length; idx++) {
-        const p = tienda[idx];
-        if (!p) continue;
-        const card = document.createElement('div');
-        card.className = 'shop-card cost-' + p.coste;
-        const esShiny = p.shiny === true;
-        if (esShiny) card.classList.add('shiny-card');
-        const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShiny);
-        const escalaSprite = typeof getSpriteScale === 'function' ? getSpriteScale(p.spriteId) : 1;
-        const offsetXSprite = typeof getSpriteOffsetX === 'function' ? getSpriteOffsetX(p.spriteId) : '0px';
-
-        // 🔥 Solo cuentan las copias de NIVEL 1 (las que fusionan al comprar
-        //    otra de 1★). Antes se contaban por nombre y dos copias 2★
-        //    marcaban la carta como fusión sin serlo.
-        let copiasNivel1 = 0;
-        for (let i = 0; i < tablero.length; i++) {
-            const u = tablero[i];
-            if (u && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1++;
-        }
-        for (let i = 0; i < banquillo.length; i++) {
-            const u = banquillo[i];
-            if (u && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1++;
-        }
-        if (copiasNivel1 >= 2) card.classList.add('fusion-ready');
-
-        const monedaImg = `<img src="assets/icons/moneda.png" alt="💰" draggable="false" style="width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(251,191,36,0.3));display:inline-block;vertical-align:middle;">`;
-        card.innerHTML = `
-            <img decoding="async" class="unit-sprite ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" draggable="false" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="this.style.display='none'">
-            <div class="unit-cost">${monedaImg}<span class="cost-value">${p.coste}</span></div>
-            <div class="unit-name ${esShiny ? 'shiny-name' : ''}">${p.nombre}</div>
-            <div class="unit-traits-left">${renderTraitsHtml(p)}</div>
-            <span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(1)}" alt="1★" draggable="false"></span>
-        `;
-        card.addEventListener('click', function (e) { e.stopPropagation(); comprar(p, idx); });
-        grid.appendChild(card);
-    }
-}
 
 function renderizarTiendaObjetos() {
     const shopObjetos = document.getElementById("shopObjetos");
@@ -694,7 +653,6 @@ function renderizar() {
     renderizarTableroJugador();
     renderizarUnidadesVirtuales();
     renderizarBanquilloJugador();
-    renderizarTienda();
     renderizarTiendaObjetos();
     renderizarTableroEnemigo();
     renderizarBanquilloEnemigo();
@@ -1314,7 +1272,7 @@ function actualizarExpBar() {
 }
 
 function updateShopChances() {
-    let odds = SHOP_ODDS[nivelJugador] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     const porcentajes = { 1: Math.round(odds[1] * 100), 2: Math.round(odds[2] * 100), 3: Math.round(odds[3] * 100), 4: Math.round(odds[4] * 100), 5: Math.round(odds[5] * 100) };
     const chance1 = document.getElementById('tiendaChance1'); if (chance1) chance1.textContent = porcentajes[1] + '%';
     const chance2 = document.getElementById('tiendaChance2'); if (chance2) chance2.textContent = porcentajes[2] + '%';

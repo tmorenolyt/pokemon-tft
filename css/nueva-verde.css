@@ -62,6 +62,7 @@
     text-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
 }
 
+/* Usadas por el panel de Aura de Miedo (que sí tiene tope: 60 stacks) */
 .nv-contador-sep {
     color: #4a6a8a;
     font-size: 0.7rem;

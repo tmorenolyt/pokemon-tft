@@ -159,25 +159,63 @@ window.ocultarTimerCombate = ocultarTimerCombate;
 // ============================================================
 // 🔴 FIX GLOBAL: BOTÓN DATOS SIEMPRE VISIBLE Y ACTIVO
 // ============================================================
+// Antes había un `setInterval(forzar, 100)`: 10 veces por segundo, toda la
+// partida, reescribiendo 7 estilos en línea del botón. Eso fuerza recálculo
+// de estilo continuo aunque no cambie nada.
+// Ahora se aplica una vez y un MutationObserver solo reacciona si algo
+// cambia el botón (style / class / disabled). Converge en un ciclo: si
+// `forzar()` no necesita escribir nada, no genera mutación y no se repite.
 (function forzarBotonDatos() {
+    const ESTILOS = {
+        pointerEvents: 'auto',
+        display: 'flex',
+        visibility: 'visible',
+        opacity: '1',
+        zIndex: '99999',
+        position: 'relative'
+    };
+
+    let observador = null;
+    let aplicando = false;
+
     function forzar() {
         const btn = document.getElementById('btnPostCombate');
-        if (!btn) return;
-        btn.disabled = false;
-        btn.style.pointerEvents = 'auto';
-        btn.style.display = 'flex';
-        btn.style.visibility = 'visible';
-        btn.style.opacity = '1';
-        btn.style.zIndex = '99999';
-        btn.style.position = 'relative';
+        if (!btn) return false;
+
+        aplicando = true;
+        try {
+            if (btn.disabled) btn.disabled = false;
+            for (const prop in ESTILOS) {
+                if (btn.style[prop] !== ESTILOS[prop]) btn.style[prop] = ESTILOS[prop];
+            }
+        } finally {
+            aplicando = false;
+        }
+        return true;
     }
 
-    forzar();
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', forzar);
+    function init() {
+        const btn = document.getElementById('btnPostCombate');
+        if (!btn) return false;
+
+        forzar();
+
+        if (!observador && typeof MutationObserver === 'function') {
+            observador = new MutationObserver(function () {
+                if (!aplicando) forzar();
+            });
+            observador.observe(btn, {
+                attributes: true,
+                attributeFilter: ['style', 'class', 'disabled']
+            });
+        }
+        return true;
     }
-    setInterval(forzar, 100);
-    console.log('🔴 [main.js] Forzado global del botón DATOS activado');
+
+    if (!init()) {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+    console.log('🔴 [main.js] Forzado del botón DATOS activo (MutationObserver)');
 })();
 
 // ============================================================

@@ -4,6 +4,9 @@
   "private": true,
   "description": "Pokemon TFT - prototipo online 2 jugadores",
   "scripts": {
-    "start": "node servidor-online.js"
+    "start": "node servidor-online.js",
+    "build": "node tools/build-bundle.js",
+    "smoke": "node tools/smoke-test.js",
+    "test": "node tools/smoke-test.js"
   }
 }

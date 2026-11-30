@@ -5,7 +5,7 @@
 // No se "recupera" al fusionar: las copias compradas se gastan
 // para siempre (como en TFT real).
 //
-// - comprar() → consumirDelPool() → poolDisponible--
+// - comprarDesdeTiendaIndependiente() → consumirDelPool() → poolDisponible--
 // - fusionar() → NO toca el pool (ya se gastó al comprar)
 // - vender() → devolverAlPool() → poolDisponible++ (opcional)
 //
