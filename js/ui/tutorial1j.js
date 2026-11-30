@@ -44,18 +44,38 @@
             }
         },
         {
+            titulo: 'Tienda de objetos',
+            texto: 'En las rondas de objetos esta tienda sale primero: elige 1 objeto gratis. Puedes cambiar los 3 con "Reroll objetos" (una vez) y, al comprar, se abre sola la tienda de Pokémon.',
+            target: '#tiendaGridTienda',
+            alternativo: '#btnRerollObjetos',
+            esperar: function () {
+                return typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
+                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === true;
+            },
+            // Si por lo que sea se pasa de la ronda de objetos sin verlo, o ya
+            // había comprado el objeto, se salta en vez de quedarse esperando.
+            saltarSi: function () {
+                return (typeof fase !== 'undefined' && fase >= 4) ||
+                    (typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true);
+            },
+            condicion: function () {
+                return typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true;
+            }
+        },
+        {
             titulo: 'Reroll y candado',
-            texto: 'R hace reroll por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta rerollear siempre.',
+            texto: 'En la tienda de Pokémon, R hace reroll por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta rerollear siempre.',
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'arriba',
             // 🔒 El candado NO existe hasta la ronda 3 (toggleLockTienda
-            // bloquea fase <= 2), así que este paso espera a que empiece esa
-            // ronda Y esté la tienda abierta: si no, el resaltado apuntaría a
-            // un botón oculto y el globo saldría sin foco.
+            // bloquea fase <= 2) y este paso es de la tienda de Pokémon,
+            // no de la de objetos. Se espera a ronda 3 + tienda de Pokémon
+            // abierta para que el resaltado apunte a un botón visible.
             esperar: function () {
                 return typeof fase !== 'undefined' && fase >= 3 &&
-                    typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true;
+                    typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
+                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === false;
             }
         },
         {
@@ -208,6 +228,17 @@
         const tooltip = document.getElementById('tutorial1jTooltip');
         if (!tooltip) return;
 
+        // ⏭️ Paso que ya no aplica (p. ej. el de la tienda de objetos cuando
+        // la partida ya pasó esa ronda): se salta sin mostrarlo.
+        if (typeof paso.saltarSi === 'function') {
+            let saltar = false;
+            try { saltar = paso.saltarSi(); } catch (e) {}
+            if (saltar) {
+                avanzarTutorial();
+                return;
+            }
+        }
+
         // ⏳ Paso que todavía no toca: se oculta el globo y se reintenta cada
         // 400 ms hasta que `esperar()` devuelva true (p. ej. el candado, que no
         // está disponible hasta la ronda 3). Así el tutorial no explica algo
@@ -221,6 +252,15 @@
                 if (spotOculto) spotOculto.style.display = 'none';
                 tutorialInterval = setInterval(function () {
                     if (!tutorialActivo) return;
+                    if (typeof paso.saltarSi === 'function') {
+                        let saltar = false;
+                        try { saltar = paso.saltarSi(); } catch (e) {}
+                        if (saltar) {
+                            limpiarIntervalo();
+                            avanzarTutorial();
+                            return;
+                        }
+                    }
                     let ahora = false;
                     try { ahora = paso.esperar(); } catch (e) {}
                     if (!ahora) return;

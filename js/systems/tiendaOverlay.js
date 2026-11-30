@@ -686,17 +686,20 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
         // objetosEnTienda = [];              ← NO tocar
         // sonidoObjetosReproducido = false;  ← NO tocar
 
-        addConsoleMessage(`🛒 ¡Objeto comprado! Abre la tienda de Pokémon cuando quieras.`, 'shop');
+        addConsoleMessage(`🛒 ¡Objeto al baúl! Abriendo la tienda de Pokémon...`, 'shop');
         renderizar();
 
-        // 📱 En móvil, abrir solo la tira del baúl para que se vea el objeto
-        //    recién comprado sin tener que pulsar 📦.
-        //    En escritorio se abre directamente el panel del baúl.
-        if (window.innerWidth >= 761 && typeof window.abrirBaulPanel === 'function') {
-            setTimeout(() => window.abrirBaulPanel(true), 150);
-        } else if (typeof window.abrirBaulMovil === 'function') {
-            setTimeout(() => window.abrirBaulMovil(), 150);
-        }
+        // 🆕 Al comprar el objeto se abre AUTOMÁTICAMENTE la tienda de
+        // Pokémon. Antes solo se abría el baúl y el jugador tenía que abrir
+        // la tienda a mano. `abrirTienda()` sin argumentos detecta que ya hay
+        // objeto comprado (objetoCompradoEstaRonda) y entra en modo Pokémon.
+        setTimeout(() => {
+            if (typeof baulPanelAbierto !== 'undefined' && baulPanelAbierto &&
+                typeof cerrarBaulPanel === 'function') {
+                cerrarBaulPanel();
+            }
+            if (typeof abrirTienda === 'function') abrirTienda(false);
+        }, 300);
     }, 400);
 }
 
