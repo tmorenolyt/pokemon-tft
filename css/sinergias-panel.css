@@ -647,72 +647,36 @@
 }
 
 @media (max-height: 700px) and (max-width: 1100px) {
+    /* 🆕 En móvil el panel conserva el ASPECTO de PC: misma lista compacta y
+       translúcida, mismo ancho (180px) y mismos tamaños de fila. Lo único que
+       cambia es la POSICIÓN, que la calcula el JS: --spl-top lo deja bajo el
+       panel del entrenador y --spl-left a la derecha del banco para no taparlo.
+       Se sigue abriendo con el botón ⚔️ del dock. */
     #panelSinergiasOverlay .spl-shell {
-        /* 🆕 La posición la calcula el JS (--spl-top/--spl-left/--spl-h):
-           antes se fijaba top:44px y el panel se montaba encima del panel del
-           entrenador y de las primeras casillas del banco. */
         left: var(--spl-left, 8px);
         top: var(--spl-top, 44px);
         bottom: auto;
         max-height: var(--spl-h, calc(100dvh - 100px));
-        /* El ancho debe ajustarse al contenido: la lista en móvil mide
-           242px y con el ancho fijo de escritorio (180px) se cortaba. */
-        width: auto;
+        width: 180px;
         height: auto;
         gap: 8px;
         max-width: calc(100vw - var(--spl-left, 8px) - 8px);
     }
     #panelSinergiasOverlay .spl-list {
-        width: 242px;
-        border-radius: 12px;
         max-height: var(--spl-h, calc(100dvh - 100px));
-        /* En móvil el panel tapa la HUD/banco: fondo más opaco para leerlo */
-        background: rgba(6, 12, 24, 0.94);
-        border: 1px solid rgba(120, 150, 220, 0.22);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
     }
-    #panelSinergiasOverlay .spl-head { padding: 8px 8px 7px 10px; gap: 7px; }
-    #panelSinergiasOverlay .spl-head-ico { width: 24px; height: 24px; font-size: .8rem; border-radius: 7px; }
-    #panelSinergiasOverlay .spl-title b { font-size: .6rem; letter-spacing: 1.2px; }
-    #panelSinergiasOverlay .spl-sub { font-size: .46rem; }
-    #panelSinergiasOverlay .spl-close { width: 22px; height: 22px; font-size: .6rem; }
-    #panelSinergiasOverlay .spl-rows { padding: 5px; gap: 2px; }
-    #panelSinergiasOverlay .spl-row { padding: 3px 8px 3px 5px; gap: 7px; grid-template-columns: 34px 1fr; border-radius: 8px; }
-    #panelSinergiasOverlay .spl-row-ico { width: 32px; height: 32px; border-radius: 8px; }
-    #panelSinergiasOverlay .spl-row-ico img { width: 24px; height: 24px; }
-    #panelSinergiasOverlay .spl-row-name { font-size: .68rem; }
-    #panelSinergiasOverlay .spl-row-count { font-size: .7rem; }
-    #panelSinergiasOverlay .spl-row-meta { gap: 5px; }
-    #panelSinergiasOverlay .spl-row-dots s { width: 7px; height: 7px; }
-    #panelSinergiasOverlay .spl-sep { padding: 6px 6px 2px; font-size: .42rem; }
-    #panelSinergiasOverlay .spl-foot { padding: 5px 10px 6px; font-size: .44rem; }
+    /* Al abrir el detalle se coloca a la derecha de la lista, sin salirse. */
     #panelSinergiasOverlay .spl-detail {
-        width: min(440px, calc(100vw - 262px));
-        /* En paisaje el alto útil es 100dvh - (top 44 + bottom 56) */
-        max-height: calc(100dvh - 100px);
-        padding: 10px 11px 9px;
-        border-radius: 12px;
+        width: min(430px, calc(100vw - var(--spl-left, 8px) - 200px));
+        max-height: var(--spl-h, calc(100dvh - 100px));
     }
-    #panelSinergiasOverlay .spl-detail::before { display: none; }
-    #panelSinergiasOverlay .spl-d-head { gap: 8px; padding-bottom: 8px; }
-    #panelSinergiasOverlay .spl-d-ico { width: 36px; height: 36px; border-radius: 9px; }
-    #panelSinergiasOverlay .spl-d-ico img { width: 26px; height: 26px; }
-    #panelSinergiasOverlay .spl-d-title b { font-size: .86rem; }
-    #panelSinergiasOverlay .spl-tag { font-size: .42rem; padding: 2px 5px; }
-    #panelSinergiasOverlay .spl-d-now b { font-size: .72rem; }
-    #panelSinergiasOverlay .spl-d-desc { margin-top: 8px; padding: 7px 9px; font-size: .62rem; }
-    #panelSinergiasOverlay .spl-d-label { margin: 8px 0 4px; font-size: .42rem; }
-    #panelSinergiasOverlay .spl-tier { padding: 4px 7px; grid-template-columns: 40px 1fr auto; border-radius: 6px; }
-    #panelSinergiasOverlay .spl-tier-n { font-size: .54rem; }
-    #panelSinergiasOverlay .spl-tier-d { font-size: .5rem; }
-    #panelSinergiasOverlay .spl-tier-p { font-size: .38rem; padding: 1px 5px; }
-    #panelSinergiasOverlay .spl-champ { width: 38px; height: 38px; border-radius: 8px; }
-    #panelSinergiasOverlay .spl-champ img { width: 33px; height: 33px; }
-    #panelSinergiasOverlay .spl-d-foot { margin-top: 8px; font-size: .44rem; }
 }
 
 @media (max-width: 760px) {
-    #panelSinergiasOverlay .spl-shell {
+    /* 🆕 Solo cuando NO está activo el layout TFT (p. ej. móvil en vertical,
+       que además está bloqueado con el aviso de girar). Con tft-layout manda
+       el bloque de arriba, que reproduce el panel de PC. */
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-shell {
         left: 8px;
         right: 8px;
         top: 46px;
@@ -724,13 +688,13 @@
         align-items: stretch;
         gap: 8px;
     }
-    #panelSinergiasOverlay .spl-list {
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-list {
         width: 100%;
         height: 42%;
         min-height: 150px;
         border-radius: 12px;
     }
-    #panelSinergiasOverlay .spl-detail {
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-detail {
         width: 100%;
         flex: 1 1 auto;
         min-height: 0;
@@ -738,17 +702,17 @@
         margin-top: 0 !important;
         border-radius: 12px;
     }
-    #panelSinergiasOverlay .spl-detail::before { display: none; }
-    #panelSinergiasOverlay .spl-row { padding: 4px 10px 4px 7px; }
-    #panelSinergiasOverlay .spl-row-name { font-size: .72rem; }
-    #panelSinergiasOverlay .spl-row-count { font-size: .62rem; }
-    #panelSinergiasOverlay .spl-d-ico { width: 38px; height: 38px; }
-    #panelSinergiasOverlay .spl-d-ico img { width: 28px; height: 28px; }
-    #panelSinergiasOverlay .spl-d-title b { font-size: .9rem; }
-    #panelSinergiasOverlay .spl-d-desc { font-size: .66rem; }
-    #panelSinergiasOverlay .spl-tier-d { font-size: .54rem; }
-    #panelSinergiasOverlay .spl-champ { width: 40px; height: 40px; }
-    #panelSinergiasOverlay .spl-champ img { width: 35px; height: 35px; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-detail::before { display: none; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-row { padding: 4px 10px 4px 7px; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-row-name { font-size: .72rem; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-row-count { font-size: .62rem; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-d-ico { width: 38px; height: 38px; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-d-ico img { width: 28px; height: 28px; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-d-title b { font-size: .9rem; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-d-desc { font-size: .66rem; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-tier-d { font-size: .54rem; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-champ { width: 40px; height: 40px; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-champ img { width: 35px; height: 35px; }
 }
 
 /* ============================================================

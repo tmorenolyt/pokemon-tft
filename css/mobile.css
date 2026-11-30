@@ -18,25 +18,26 @@
     /* Las sinergias verticales son enormes en móvil */
     .traits-vertical { display: none !important; }
 
-    /* Ranking desplegable con el botón 🏆 del header.
-       En móvil va en 2 columnas: caben los 8 rivales sin hacer scroll. */
+    /* Ranking desplegable con el botón 🏆 del dock.
+       🆕 Mismo formato que en PC: lista VERTICAL de filas con avatar y barra
+       de vida (antes era una cuadrícula de 2 columnas distinta a la de PC).
+       Se ancla a la derecha, como en escritorio, y hace scroll si no cabe. */
     body.mob-ranking-open #rankingTorneo {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        align-content: start !important;
-        gap: 2px 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
         position: fixed !important;
         top: 44px !important;
-        left: 8px !important;
         right: 8px !important;
+        left: auto !important;
         bottom: auto !important;
-        width: auto !important;
-        max-width: 620px !important;
-        max-height: calc(100dvh - 116px) !important;
-        margin: 0 auto !important;
-        padding: 10px !important;
+        width: 214px !important;
+        max-width: calc(100vw - 16px) !important;
+        max-height: calc(100dvh - 100px) !important;
+        margin: 0 !important;
+        padding: 8px !important;
         overflow-y: auto !important;
-        background: rgba(8, 14, 26, 0.97) !important;
+        background: rgba(8, 14, 26, 0.95) !important;
         border: 1px solid #2a4066 !important;
         border-radius: 14px !important;
         z-index: 150000 !important;
@@ -44,7 +45,6 @@
     }
 
     body.mob-ranking-open #rankingTorneo .ranking-header {
-        grid-column: 1 / -1 !important;
         text-align: center !important;
     }
 
