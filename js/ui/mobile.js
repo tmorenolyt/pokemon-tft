@@ -23,12 +23,14 @@
     // ------------------------------------------------------------
     // 📱 Alto exacto de los bancos en móvil
     // En el navegador del móvil la barra superior/inferior no siempre
-    // se descuenta con vh/%, así que el banco podía quedarse corto y
-    // cortar la 8ª casilla. Aquí lo ajustamos al viewport REAL visible
-    // (visualViewport) para que SIEMPRE entren las 8 casillas.
+    // se descuenta con vh/%, así que el banco podía quedarse corto.
+    // ⚠️ El alto se limita al borde de la FILA de la arena
+    // (.arena-row), no solo al viewport: .vs-section recorta por abajo
+    // y si el banco se estiraba hasta el fondo, la 8ª casilla caía
+    // fuera del recorte y solo se veían 7.
     // ------------------------------------------------------------
     function ajustarAltoBancosMovil() {
-        const bajo = window.matchMedia('(max-height: 520px) and (max-width: 1100px)').matches;
+        const bajo = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const activo = document.body.classList.contains('tft-layout') && bajo;
         const lados = ['player', 'enemy'];
         for (let i = 0; i < lados.length; i++) {
@@ -53,8 +55,15 @@
             ));
             const top = Math.round(bank.getBoundingClientRect().top);
             if (!top || !vh) continue;
+
+            // 🆕 Borde inferior real disponible: lo que antes llegue, el final
+            // de la fila de la arena o el borde visible de la ventana.
+            const fila = document.querySelector('#juegoContainer .arena-row');
+            const finFila = fila ? Math.round(fila.getBoundingClientRect().bottom) : vh;
+            const fin = Math.max(top + 120, Math.min(vh, finFila));
+
             // 8 px de margen inferior extra: la última casilla nunca se corta.
-            const alto = Math.max(120, vh - top - 8);
+            const alto = Math.max(120, fin - top - 8);
             const firma = alto + '@' + top;
             if (bank.getAttribute('data-alto-banco') === firma) continue;
             bank.setAttribute('data-alto-banco', firma);

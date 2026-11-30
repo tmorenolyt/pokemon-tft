@@ -32626,6 +32626,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const quitar = function () {
             body.style.removeProperty('--spl-top');
             body.style.removeProperty('--spl-h');
+            body.style.removeProperty('--spl-left');
         };
 
         // Clase estable de layout: no depende de si el panel de sinergias
@@ -32657,6 +32658,15 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
+
+        // 🆕 En móvil el panel se coloca a la DERECHA del banco: si no, lo
+        // tapa y no se pueden arrastrar unidades desde él. En escritorio se
+        // queda pegado al borde izquierdo (8px).
+        const banco = col.querySelector('.bank-container-player');
+        const rb = banco ? banco.getBoundingClientRect() : null;
+        const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
+        body.style.setProperty('--spl-left', izquierda + 'px');
     }
 
     // Mantiene el panel abierto mientras se juega en escritorio.
@@ -36538,6 +36548,25 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
                     // 💻 En PC tapa la barra de acciones igual que en móvil
                     //    (deja solo 2 px de la barra asomando abajo).
                     bubble.style.bottom = Math.max(0, Math.round(window.innerHeight - rb.bottom + 2)) + 'px';
+                }
+
+                // 🆕 El bocadillo no debe tapar el banco del jugador. En el
+                //    estilo "Persona" el CSS lo centra con
+                //    `left:50% + translateX(-50%) !important`, así que moverlo
+                //    con `left` no sirve: se limita su ANCHO para que, al
+                //    quedar centrado, su borde izquierdo no invada el banco.
+                if (window.matchMedia('(max-width: 1100px)').matches) {
+                    const banco = document.querySelector('#juegoContainer .side-column-player .bank-container-player');
+                    const rbBanco = banco ? banco.getBoundingClientRect() : null;
+                    if (rbBanco && rbBanco.width > 0) {
+                        const izquierdaMin = Math.round(rbBanco.right + 8);
+                        const maxAncho = Math.max(200, window.innerWidth - 2 * izquierdaMin);
+                        const anchoActual = bubble.offsetWidth || parseInt(bubble.style.width, 10) || 0;
+                        if (anchoActual > maxAncho) {
+                            bubble.style.setProperty('width', maxAncho + 'px', 'important');
+                            bubble.style.setProperty('max-width', maxAncho + 'px', 'important');
+                        }
+                    }
                 }
             }
         }
@@ -53264,12 +53293,14 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // ------------------------------------------------------------
     // 📱 Alto exacto de los bancos en móvil
     // En el navegador del móvil la barra superior/inferior no siempre
-    // se descuenta con vh/%, así que el banco podía quedarse corto y
-    // cortar la 8ª casilla. Aquí lo ajustamos al viewport REAL visible
-    // (visualViewport) para que SIEMPRE entren las 8 casillas.
+    // se descuenta con vh/%, así que el banco podía quedarse corto.
+    // ⚠️ El alto se limita al borde de la FILA de la arena
+    // (.arena-row), no solo al viewport: .vs-section recorta por abajo
+    // y si el banco se estiraba hasta el fondo, la 8ª casilla caía
+    // fuera del recorte y solo se veían 7.
     // ------------------------------------------------------------
     function ajustarAltoBancosMovil() {
-        const bajo = window.matchMedia('(max-height: 520px) and (max-width: 1100px)').matches;
+        const bajo = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const activo = document.body.classList.contains('tft-layout') && bajo;
         const lados = ['player', 'enemy'];
         for (let i = 0; i < lados.length; i++) {
@@ -53294,8 +53325,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             ));
             const top = Math.round(bank.getBoundingClientRect().top);
             if (!top || !vh) continue;
+
+            // 🆕 Borde inferior real disponible: lo que antes llegue, el final
+            // de la fila de la arena o el borde visible de la ventana.
+            const fila = document.querySelector('#juegoContainer .arena-row');
+            const finFila = fila ? Math.round(fila.getBoundingClientRect().bottom) : vh;
+            const fin = Math.max(top + 120, Math.min(vh, finFila));
+
             // 8 px de margen inferior extra: la última casilla nunca se corta.
-            const alto = Math.max(120, vh - top - 8);
+            const alto = Math.max(120, fin - top - 8);
             const firma = alto + '@' + top;
             if (bank.getAttribute('data-alto-banco') === firma) continue;
             bank.setAttribute('data-alto-banco', firma);

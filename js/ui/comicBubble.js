@@ -304,6 +304,25 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
                     //    (deja solo 2 px de la barra asomando abajo).
                     bubble.style.bottom = Math.max(0, Math.round(window.innerHeight - rb.bottom + 2)) + 'px';
                 }
+
+                // 🆕 El bocadillo no debe tapar el banco del jugador. En el
+                //    estilo "Persona" el CSS lo centra con
+                //    `left:50% + translateX(-50%) !important`, así que moverlo
+                //    con `left` no sirve: se limita su ANCHO para que, al
+                //    quedar centrado, su borde izquierdo no invada el banco.
+                if (window.matchMedia('(max-width: 1100px)').matches) {
+                    const banco = document.querySelector('#juegoContainer .side-column-player .bank-container-player');
+                    const rbBanco = banco ? banco.getBoundingClientRect() : null;
+                    if (rbBanco && rbBanco.width > 0) {
+                        const izquierdaMin = Math.round(rbBanco.right + 8);
+                        const maxAncho = Math.max(200, window.innerWidth - 2 * izquierdaMin);
+                        const anchoActual = bubble.offsetWidth || parseInt(bubble.style.width, 10) || 0;
+                        if (anchoActual > maxAncho) {
+                            bubble.style.setProperty('width', maxAncho + 'px', 'important');
+                            bubble.style.setProperty('max-width', maxAncho + 'px', 'important');
+                        }
+                    }
+                }
             }
         }
     } catch (e) { /* sin barra de acciones */ }

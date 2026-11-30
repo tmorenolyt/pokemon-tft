@@ -648,20 +648,24 @@
 
 @media (max-height: 700px) and (max-width: 1100px) {
     #panelSinergiasOverlay .spl-shell {
-        left: 8px;
-        top: 44px;
-        bottom: 56px;
+        /* 🆕 La posición la calcula el JS (--spl-top/--spl-left/--spl-h):
+           antes se fijaba top:44px y el panel se montaba encima del panel del
+           entrenador y de las primeras casillas del banco. */
+        left: var(--spl-left, 8px);
+        top: var(--spl-top, 44px);
+        bottom: auto;
+        max-height: var(--spl-h, calc(100dvh - 100px));
         /* El ancho debe ajustarse al contenido: la lista en móvil mide
            242px y con el ancho fijo de escritorio (180px) se cortaba. */
         width: auto;
         height: auto;
         gap: 8px;
-        max-width: calc(100vw - 16px);
+        max-width: calc(100vw - var(--spl-left, 8px) - 8px);
     }
     #panelSinergiasOverlay .spl-list {
         width: 242px;
         border-radius: 12px;
-        max-height: calc(100dvh - 100px);
+        max-height: var(--spl-h, calc(100dvh - 100px));
         /* En móvil el panel tapa la HUD/banco: fondo más opaco para leerlo */
         background: rgba(6, 12, 24, 0.94);
         border: 1px solid rgba(120, 150, 220, 0.22);

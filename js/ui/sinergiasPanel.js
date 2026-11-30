@@ -100,6 +100,7 @@
         const quitar = function () {
             body.style.removeProperty('--spl-top');
             body.style.removeProperty('--spl-h');
+            body.style.removeProperty('--spl-left');
         };
 
         // Clase estable de layout: no depende de si el panel de sinergias
@@ -131,6 +132,15 @@
 
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
+
+        // 🆕 En móvil el panel se coloca a la DERECHA del banco: si no, lo
+        // tapa y no se pueden arrastrar unidades desde él. En escritorio se
+        // queda pegado al borde izquierdo (8px).
+        const banco = col.querySelector('.bank-container-player');
+        const rb = banco ? banco.getBoundingClientRect() : null;
+        const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
+        body.style.setProperty('--spl-left', izquierda + 'px');
     }
 
     // Mantiene el panel abierto mientras se juega en escritorio.

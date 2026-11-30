@@ -2053,13 +2053,14 @@ body.graficos-ligeros .character-image {
        centrada y no estorba en esa zona). En pantallas más altas se deja
        la altura natural para no desbordar el viewport. */
     @media (max-height: 520px) {
-        /* Alto DEFINIDO con unidades de viewport (siempre resueltas, aunque
-           el contenedor padre no tenga altura fija). Así las 8 filas del
-           banco (1fr) se reparten y la 8ª casilla nunca se queda fuera. */
+        /* 🆕 La columna se ajusta a la fila (.arena-row) en vez de calcularse
+           con 100dvh: .vs-section recorta por abajo y la columna (100dvh-36px)
+           quedaba más alta que su fila, así que la 8ª casilla del banco caía
+           fuera del recorte y desaparecía. */
         body.tft-layout #juegoContainer .side-column-player,
         body.tft-layout #juegoContainer .side-column-enemy {
-            height: calc(100vh - 36px) !important;
-            height: calc(100dvh - 36px) !important;
+            height: auto !important;
+            max-height: 100% !important;
             overflow: visible !important;
             /* Por encima de la barra de acciones (z-index 100001): si en una
                pantalla muy estrecha la barra se acerca al banco, la casilla
@@ -2084,7 +2085,9 @@ body.graficos-ligeros .character-image {
     @media (min-height: 521px) {
         body.tft-layout #juegoContainer .side-column-player,
         body.tft-layout #juegoContainer .side-column-enemy {
-            height: calc(100vh - 202px) !important;
+            /* Igual que arriba: la altura la manda la fila, no el viewport. */
+            height: auto !important;
+            max-height: 100% !important;
             overflow: hidden !important;
         }
     }
