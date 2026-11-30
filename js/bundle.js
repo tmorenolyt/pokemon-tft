@@ -320,6 +320,23 @@ const SHOP_ODDS = {
     8: {1:0.10, 2:0.20, 3:0.40, 4:0.26, 5:0.04}
 };
 
+// 🆕 FIX: probabilidades de tienda NORMALIZADAS.
+// La fila del nivel 7 sumaba 1.02 (24+36+30+10+2), así que el tramo de coste 5
+// (0,02) quedaba fuera del rango de Math.random() [0,1): los Pokémon de 5 de
+// coste eran IMPOSIBLES a nivel 7, y el 4-cost recibía menos peso del mostrado.
+// Normalizar mantiene los pesos relativos y garantiza suma 1 aunque la tabla se
+// edite a mano en el futuro.
+function getShopOdds(nivel) {
+    const base = SHOP_ODDS[nivel] || SHOP_ODDS[8];
+    let total = 0;
+    for (let coste = 1; coste <= 5; coste++) total += (base[coste] || 0);
+    if (!(total > 0) || Math.abs(total - 1) < 1e-9) return base;
+    const out = {};
+    for (let coste = 1; coste <= 5; coste++) out[coste] = (base[coste] || 0) / total;
+    return out;
+}
+window.getShopOdds = getShopOdds;
+
 window.DEBUG_SINERGIAS = false;
 window.DEBUG_COMBATE = false;
 
@@ -5209,6 +5226,13 @@ class Unidad {
         // Sinergias
         this.fearAura = false;
         this.fearAuraAttackBonus = 0;
+        // 🆕 Aura de Miedo ENEMIGA: penalización que el rival impone a esta
+        // unidad. Se guarda como valor y se aplica en actualizarStats(), así
+        // recalcular sinergias N veces no acumula la reducción.
+        this.fearReductionAtk = 0;
+        this.fearReductionSpAtk = 0;
+        this.fearReductionDefPct = 0;
+        this.fearReductionDefFlat = 0;
         this.shockStacks = 0;
         this.shockStacksBonus = 0;
         this.shockDamageMultiplier = 1;
@@ -5473,6 +5497,9 @@ class Unidad {
         if (typeof spAtkStat !== 'number' || isNaN(spAtkStat)) spAtkStat = ataqueStat;
 
         let fearAttackBonus = this.fearAura ? this.fearAuraAttackBonus : 0;
+        // 🆕 Aura de Miedo del RIVAL sobre esta unidad (ver aplicarSinergiasEnemigo)
+        const auraAtkMul = Math.max(0, 1 - (this.fearReductionAtk || 0));
+        const auraSpAtkMul = Math.max(0, 1 - (this.fearReductionSpAtk || 0));
         let hpBase = hpStat;
         if (typeof this.bonusHpFijo === 'number' && !isNaN(this.bonusHpFijo) && this.bonusHpFijo > 0) {
             hpBase += this.bonusHpFijo;
@@ -5543,8 +5570,8 @@ class Unidad {
         const bonusDamageValido = (typeof this.bonusDamage === 'number' && !isNaN(this.bonusDamage)) ? this.bonusDamage : 1;
         const bonusAttackSpeedValido = (typeof this.bonusAttackSpeed === 'number' && !isNaN(this.bonusAttackSpeed) && this.bonusAttackSpeed > 0) ? this.bonusAttackSpeed : 1;
 
-        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus));
-        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus));
+        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus) * auraAtkMul);
+        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus) * auraSpAtkMul);
 
         this.ataque = (!isNaN(ataqueCalculado) && isFinite(ataqueCalculado)) ? ataqueCalculado : 1;
         this.ataqueEspecial = (!isNaN(spAtkCalculado) && isFinite(spAtkCalculado)) ? spAtkCalculado : 1;
@@ -5556,8 +5583,13 @@ class Unidad {
         const bonusDefValido = (typeof this.bonusDefense === 'number' && !isNaN(this.bonusDefense)) ? this.bonusDefense : 0;
         const bonusSpDefValido = (typeof this.bonusSpDefense === 'number' && !isNaN(this.bonusSpDefense)) ? this.bonusSpDefense : 0;
 
-        this.defensa = Math.max(0, defBase + bonusDefValido + telDef);
-        this.defensaEspecial = Math.max(0, spDefBase + bonusSpDefValido + telSpDef);
+        // 🆕 Penalización de Def/DefEsp del Aura de Miedo rival (porcentaje + plano)
+        const auraDefMul = Math.max(0, 1 - Math.min(1, this.fearReductionDefPct || 0));
+        const auraDefFlat = (typeof this.fearReductionDefFlat === 'number' && !isNaN(this.fearReductionDefFlat))
+            ? this.fearReductionDefFlat : 0;
+
+        this.defensa = Math.max(0, (defBase + bonusDefValido + telDef) * auraDefMul - auraDefFlat);
+        this.defensaEspecial = Math.max(0, (spDefBase + bonusSpDefValido + telSpDef) * auraDefMul - auraDefFlat);
 
         const attackSpeedBase = (typeof this.pokemon.attackSpeed === 'number' && !isNaN(this.pokemon.attackSpeed)) ? this.pokemon.attackSpeed : 0.8;
         const velCalculada = attackSpeedBase * bonusAttackSpeedValido * telVel;
@@ -6025,7 +6057,7 @@ window.buscarHoOhGiroFuego = buscarHoOhGiroFuego;
 // No se "recupera" al fusionar: las copias compradas se gastan
 // para siempre (como en TFT real).
 //
-// - comprar() → consumirDelPool() → poolDisponible--
+// - comprarDesdeTiendaIndependiente() → consumirDelPool() → poolDisponible--
 // - fusionar() → NO toca el pool (ya se gastó al comprar)
 // - vender() → devolverAlPool() → poolDisponible++ (opcional)
 //
@@ -6144,8 +6176,8 @@ window.contarCopiasEnJuego = contarCopiasEnJuego;
 // 🆕 v7: FIX — `colocarEnPrimerEspacioLibre` coloca primero
 //        en el BANCO y, si el banco está lleno, en el TABLERO.
 // ✨ v8: SHINY — getRandomPokemonPorNivel tira dado shiny.
-// ✨ v9: SHINY — comprar() también fuerza esShiny al crear
-//        la Unidad.
+// ✨ v9: SHINY — la compra fuerza esShiny al crear la Unidad
+//        (hoy vive en tiendaOverlay.comprarDesdeTiendaIndependiente).
 // 🔊 v10.1: SHINY — el sonido ya NO se reproduce aquí.
 // 🆕 v10.2: FIX OBJETOS EN FUSIÓN — al comprar y fusionar,
 //        se separan objetos normales de Discos Definitivos.
@@ -6189,7 +6221,7 @@ function pokemonBloqueadoPor3Estrellas(pokemon) {
 // ============================================================
 
 function getRandomPokemonPorNivel() {
-    let odds = SHOP_ODDS[nivelJugador] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     let intentos = 0;
     while (intentos < 100) {
         let rand = Math.random();
@@ -6241,7 +6273,7 @@ function getRandomPokemonPorNivel() {
 }
 
 function getRandomPokemonPorNivelEnemigo() {
-    let odds = SHOP_ODDS[enemyLevel] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(enemyLevel) : (SHOP_ODDS[enemyLevel] || SHOP_ODDS[8]);
     let intentos = 0;
     while (intentos < 100) {
         let rand = Math.random();
@@ -6617,346 +6649,6 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
     addConsoleMessage(`🎯 ${unidad.pokemon.nombre} ahora usa ${nombreMov} (${nuevoActivo})`, 'success');
 
     return true;
-}
-
-function comprar(pokemon, idx) {
-    if (!puedeInteractuar()) return;
-
-    if (oro < pokemon.coste) {
-        addConsoleMessage(`💰 Oro insuficiente! Necesitas ${pokemon.coste}💰`, 'error');
-        return;
-    }
-
-    if (pokemonBloqueadoPor3Estrellas(pokemon)) {
-        addConsoleMessage(`❌ ${pokemon.nombre} ya no está disponible`, 'error');
-        return;
-    }
-
-    if (pokemon.evolucion) {
-        let evolucionData = getPokemonPorNombre(pokemon.evolucion);
-        if (evolucionData && pokemonEn3Estrellas(evolucionData)) {
-            addConsoleMessage(`❌ Ya tienes ${evolucionData.nombre} 3★!`, 'error');
-            return;
-        }
-    }
-
-    if (pokemonEn3Estrellas(pokemon)) {
-        addConsoleMessage(`❌ Ya tienes ${pokemon.nombre} 3★!`, 'error');
-        return;
-    }
-
-    let copiasDisponibles = getCopiasDisponibles(pokemon);
-    if (copiasDisponibles <= 0) {
-        addConsoleMessage(`❌ No quedan copias de ${pokemon.nombre}!`, 'error');
-        return;
-    }
-
-    const esShinyCompra = pokemon.shiny === true;
-
-    let copiasExistentes = contarCopiasPokemon(pokemon.nombre);
-    let copiasNivel1 = copiasExistentes.filter(c => c.unidad.nivel === 1);
-    let copiasNivel2 = copiasExistentes.filter(c => c.unidad.nivel === 2);
-
-    let esFusion = false;
-    let nivelFusion = 0;
-    let copiasParaFusion = [];
-
-    if (copiasNivel1.length >= 2) {
-        esFusion = true;
-        nivelFusion = 1;
-        copiasParaFusion = copiasNivel1.slice(0, 2);
-        addConsoleMessage(`🔀 Detectada fusión: ${pokemon.nombre} 1★ x${copiasNivel1.length + 1} → ${pokemon.evolucion || pokemon.nombre} 2★`, 'info');
-    }
-
-    if (esFusion) {
-        if (!consumirDelPool(pokemon.id)) {
-            addConsoleMessage(`❌ No hay copias disponibles de ${pokemon.nombre} en el pool`, 'error');
-            return;
-        }
-
-        let primeraCopia = copiasParaFusion[0];
-        let original = primeraCopia.unidad;
-        let nombreOriginal = original.pokemon.nombre;
-        let evol = original.pokemon.evolucion;
-        let nuevoNivel = nivelFusion + 1;
-        let baseId = original.baseId;
-        let costeOriginal = original.costeOriginal;
-
-        let movimientoActivoOriginal = original.movimientoActivo || 'principal';
-
-        const eraShiny = copiasParaFusion.some(c => c.unidad.esShiny === true) || esShinyCompra;
-
-        let objetosFusion = [];
-        for (let item of copiasParaFusion) {
-            if (item.unidad.objetos && item.unidad.objetos.length > 0) {
-                for (let obj of item.unidad.objetos) {
-                    if (!objetosFusion.includes(obj)) objetosFusion.push(obj);
-                }
-            }
-        }
-
-        let evolucionData = null;
-        if (evol) evolucionData = getPokemonPorNombre(evol);
-        if (!evolucionData) evolucionData = getPokemonPorNombre(nombreOriginal);
-
-        if (!evolucionData) {
-            addConsoleMessage(`❌ Error al obtener datos de evolución para ${nombreOriginal}`, 'error');
-            devolverAlPool(pokemon.id);
-            return;
-        }
-
-        let nuevaUnidadFusionada = new Unidad(evolucionData, nuevoNivel, baseId, costeOriginal);
-
-        let copiasTotales = copiasParaFusion.reduce((sum, item) => {
-            return sum + (item.unidad.copiasConsumidas || 1);
-        }, 0) + 1;
-        nuevaUnidadFusionada.copiasConsumidas = copiasTotales;
-
-        if (nuevoNivel >= 2) {
-            nuevaUnidadFusionada.movSecundarioDesbloqueado = true;
-        }
-
-        nuevaUnidadFusionada.movimientoActivo = movimientoActivoOriginal;
-
-        if (eraShiny) {
-            nuevaUnidadFusionada.esShiny = true;
-            nuevaUnidadFusionada.pokemon.shiny = true;
-            nuevaUnidadFusionada.actualizarStats();
-            addConsoleMessage(`✨ ¡${evolucionData.nombre} ${nuevoNivel}★ es SHINY! ✨`, 'success');
-        }
-
-        if (objetosFusion.length > 0) {
-            // 🆕 FIX v10.2: separar objetos normales de discos
-            const normalesFusion = [];
-            const discosFusion = [];
-            for (let obj of objetosFusion) {
-                const data = OBJETOS[obj];
-                if (!data) continue;
-                if (data.efecto && data.efecto.esDiscoUlti) discosFusion.push(obj);
-                else normalesFusion.push(obj);
-            }
-
-            let equipadosNormales = 0;
-            for (let obj of normalesFusion) {
-                if (equipadosNormales >= 2) break;
-                if (!nuevaUnidadFusionada.objetos.includes(obj)) {
-                    if (aplicarObjeto(nuevaUnidadFusionada, obj)) equipadosNormales++;
-                }
-            }
-
-            for (let obj of discosFusion) {
-                if (!nuevaUnidadFusionada.objetos.includes(obj)) {
-                    aplicarObjeto(nuevaUnidadFusionada, obj);
-                }
-            }
-        }
-
-        let primerIndice = primeraCopia.indice;
-        let primerUbicacion = primeraCopia.ubicacion;
-
-        for (let item of copiasParaFusion) {
-            if (item.ubicacion === 'tablero') tablero[item.indice] = null;
-            else if (item.ubicacion === 'banquillo') banquillo[item.indice] = null;
-        }
-
-        if (primerUbicacion === 'tablero') {
-            tablero[primerIndice] = nuevaUnidadFusionada;
-        } else {
-            banquillo[primerIndice] = nuevaUnidadFusionada;
-        }
-
-        oro -= pokemon.coste;
-        tienda.splice(idx, 1);
-        if (typeof Pokedex !== 'undefined') Pokedex.registrarCompra(pokemon.nombre, esShinyCompra);
-
-        if (evolucionData && evolucionData.id) {
-            playPokemonCry(evolucionData.id);
-        } else {
-            playSonidoEvolucion();
-        }
-
-        const esAutoReferencia = (evol === nombreOriginal);
-        const esEvolucionReal = evol && !esAutoReferencia && evolucionData && evolucionData.nombre !== nombreOriginal;
-
-        let mensaje = '';
-        if (esEvolucionReal) {
-            mensaje = `✅ EVOLUCIÓN: 2 ${nombreOriginal} (${nivelFusion}★) + 1 nueva → ${evolucionData.nombre} (${nuevoNivel}★)`;
-        } else {
-            mensaje = `✅ MEJORA: 2 ${nombreOriginal} (${nivelFusion}★) + 1 nueva → ${nombreOriginal} (${nuevoNivel}★)`;
-        }
-        if (eraShiny) {
-            mensaje += ' ✨ SHINY';
-        }
-        addConsoleMessage(mensaje, 'fusion');
-        playFusionSound();
-
-        if (nuevoNivel === 3 && typeof mostrarFlash3EstrellasJugador === 'function') {
-            mostrarFlash3EstrellasJugador(evolucionData.nombre || nombreOriginal);
-        }
-
-        verificarTodasLasFusiones();
-
-        if (typeof procesarUnidadesPendientes === 'function') {
-            procesarUnidadesPendientes();
-        }
-
-        renderizar();
-
-        if (primerUbicacion === 'tablero' && typeof mostrarAnimacionSubidaEstrella === 'function') {
-            setTimeout(() => {
-                const cellFinal = document.querySelector(`#playerBoard .board-cell:nth-child(${primerIndice + 1})`);
-                if (cellFinal && cellFinal.querySelector('.unit-sprite')) {
-                    mostrarAnimacionSubidaEstrella(cellFinal, esEvolucionReal ? 'evolucion' : 'mejora');
-                }
-            }, 50);
-        }
-
-        if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
-            renderizarTiendaIndependiente();
-        }
-        return;
-    }
-
-    let espacio = contarEspacioDisponible();
-
-    if (espacio.totalLibre <= 0) {
-        let vaAFusionar = (copiasNivel1.length >= 2) || (copiasNivel2.length >= 2);
-
-        if (!vaAFusionar && pokemon.evolucion) {
-            let copiasEvo = contarCopiasPokemon(pokemon.evolucion);
-            let copiasEvoNivel1 = copiasEvo.filter(c => c.unidad.nivel === 1);
-            let copiasEvoNivel2 = copiasEvo.filter(c => c.unidad.nivel === 2);
-            if (copiasEvoNivel1.length >= 2 || copiasEvoNivel2.length >= 2) {
-                vaAFusionar = true;
-            }
-        }
-
-        if (!vaAFusionar) {
-            let copiasMismoNivel1 = 0;
-            let copiasMismoNivel2 = 0;
-            for (let c of copiasExistentes) {
-                if (c.unidad.nivel === 1) copiasMismoNivel1++;
-                else if (c.unidad.nivel === 2) copiasMismoNivel2++;
-            }
-            if (copiasMismoNivel1 >= 2 || copiasMismoNivel2 >= 2) {
-                vaAFusionar = true;
-            }
-        }
-
-        if (!vaAFusionar) {
-            addConsoleMessage(`❌ No hay espacio en tablero ni banquillo para ${pokemon.nombre}!`, 'error');
-            return;
-        }
-
-        if (!consumirDelPool(pokemon.id)) {
-            addConsoleMessage(`❌ No hay copias disponibles de ${pokemon.nombre} en el pool`, 'error');
-            return;
-        }
-
-        let nuevaPendiente = new Unidad(pokemon, 1, pokemon.id, pokemon.coste);
-
-        if (esShinyCompra) {
-            nuevaPendiente.esShiny = true;
-            nuevaPendiente.pokemon.shiny = true;
-            nuevaPendiente.actualizarStats();
-        }
-
-        if (!window.unidadesPendientes) window.unidadesPendientes = [];
-        window.unidadesPendientes.push(nuevaPendiente);
-        unidadesPendientes = window.unidadesPendientes;
-
-        oro -= pokemon.coste;
-        tienda.splice(idx, 1);
-        if (typeof Pokedex !== 'undefined') Pokedex.registrarCompra(pokemon.nombre, esShinyCompra);
-
-        if (pokemon && pokemon.id) {
-            playPokemonCry(pokemon.id);
-        } else {
-            playBuySound();
-        }
-
-        addConsoleMessage(`🔀 ${pokemon.nombre} comprado y guardado como pendiente (fusión en curso)`, 'info');
-
-        verificarTodasLasFusiones();
-
-        if (typeof procesarUnidadesPendientes === 'function') {
-            procesarUnidadesPendientes();
-        }
-
-        renderizar();
-        if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
-            renderizarTiendaIndependiente();
-        }
-        return;
-    }
-
-    if (!consumirDelPool(pokemon.id)) {
-        addConsoleMessage(`❌ No hay copias disponibles de ${pokemon.nombre} en el pool`, 'error');
-        return;
-    }
-
-    let nueva = new Unidad(pokemon, 1, pokemon.id, pokemon.coste);
-
-    if (esShinyCompra) {
-        nueva.esShiny = true;
-        nueva.pokemon.shiny = true;
-        nueva.actualizarStats();
-    }
-
-    let colocado = colocarEnPrimerEspacioLibre(nueva);
-
-    if (colocado) {
-        oro -= pokemon.coste;
-        tienda.splice(idx, 1);
-        if (typeof Pokedex !== 'undefined') Pokedex.registrarCompra(pokemon.nombre, esShinyCompra);
-
-        if (pokemon && pokemon.id) {
-            playPokemonCry(pokemon.id);
-        } else {
-            playBuySound();
-        }
-
-        if (esShinyCompra) {
-            addConsoleMessage(`✨ ¡${pokemon.nombre} SHINY comprado! ✨`, 'success');
-        } else {
-            addConsoleMessage(`🛒 ${pokemon.nombre} comprado! (${pokemon.coste}💰)`, 'buy');
-        }
-
-        verificarTodasLasFusiones();
-        if (!primerCombateRealizado && tablero.some(u => u !== null)) {
-            primerCombateRealizado = true;
-            addConsoleMessage("✅ ¡Pokémon seleccionado! Ahora puedes combatir.", 'success');
-        }
-        renderizar();
-        if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
-            renderizarTiendaIndependiente();
-        }
-    } else {
-        devolverAlPool(pokemon.id);
-        addConsoleMessage(`❌ No hay espacio!`, 'error');
-    }
-}
-
-function refrescarTienda() {
-    if (!puedeInteractuar()) return;
-
-    if (tiendaBloqueada) {
-        addConsoleMessage(`🔒 Tienda BLOQUEADA! Desbloquéala para hacer reroll`, 'info');
-        return;
-    }
-
-    if (oro >= 2) {
-        oro -= 2;
-        generarTienda();
-        playButtonSound();
-        addConsoleMessage(`🔄 Tienda actualizada! -2💰`, 'shop');
-        renderizar();
-        if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
-            renderizarTiendaIndependiente();
-        }
-    } else {
-        addConsoleMessage(`💰 Oro insuficiente! Necesitas 2💰`, 'error');
-    }
 }
 
 function toggleLockTienda() {
@@ -7926,6 +7618,43 @@ function _restaurarBonusObjetos(unidad, guardado) {
 }
 
 // ============================================================
+// 🆕 AURA DE MIEDO: aplica (o limpia) la penalización del rival
+// ------------------------------------------------------------
+// `reductionBonus` es el `bonus` de la sinergia Siniestro del lado que
+// ataca, o null para limpiar. Solo escribe los campos fearReduction* de
+// cada unidad y recalcula: es IDEMPOTENTE, así que llamar a
+// aplicarSinergias/aplicarSinergiasEnemigo muchas veces no acumula nada.
+// ============================================================
+function _aplicarAuraMiedoSobreUnidades(unidades, reductionBonus) {
+    let atk = 0, spAtk = 0, defPct = 0, defFlat = 0;
+    if (reductionBonus) {
+        atk = reductionBonus.attackPercent || 0;
+        spAtk = reductionBonus.spAttackPercent || 0;
+        if (typeof reductionBonus.defenseReduction === 'number') {
+            if (reductionBonus.defenseReduction < 1) defPct = reductionBonus.defenseReduction;
+            else defFlat += reductionBonus.defenseReduction;
+        }
+        defFlat += reductionBonus.defenseReductionFlat || 0;
+    }
+    for (const u of (unidades || [])) {
+        if (!u) continue;
+        // Si ya tiene exactamente estos valores, no hace falta recalcular
+        // (esta función se llama en cada render).
+        if (u.fearReductionAtk === atk &&
+            u.fearReductionSpAtk === spAtk &&
+            u.fearReductionDefPct === defPct &&
+            u.fearReductionDefFlat === defFlat) {
+            continue;
+        }
+        u.fearReductionAtk = atk;
+        u.fearReductionSpAtk = spAtk;
+        u.fearReductionDefPct = defPct;
+        u.fearReductionDefFlat = defFlat;
+        u.actualizarStats();
+    }
+}
+
+// ============================================================
 // APLICAR SINERGIAS - JUGADOR
 // ============================================================
 function aplicarSinergias() {
@@ -8455,13 +8184,21 @@ function aplicarSinergias() {
             for (let tipo of unit.pokemon.tipos) {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
-                    unit.aplicarBonus(bonus);
+                    // ⚠️ Siniestro NO da bonus propios: sus attackPercent /
+                    // defenseReduction son la PENALIZACIÓN al rival, no un buff.
+                    // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
+                    // tus propios Siniestro) además de restarse al enemigo.
+                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
 
                     if (tipo === "Siniestro" && nivelSiniestro >= 2) {
+                        // ⚠️ El bonus de Aura de Miedo se guarda SOLO en
+                        // `fearAuraAttackBonus`: `Unidad.actualizarStats()` ya lo
+                        // aplica multiplicando por (1 + fearAttackBonus).
+                        // Antes se multiplicaba además `bonusAttack`/`bonusSpAttack`
+                        // aquí, así que el bonus se aplicaba DOS veces (con 60%
+                        // de stacks el aumento real era +156% en vez de +60%).
                         unit.fearAura = true;
                         unit.fearAuraAttackBonus = fearBonus;
-                        unit.bonusAttack *= (1 + fearBonus);
-                        unit.bonusSpAttack *= (1 + fearBonus);
                     }
                     if (tipo === "Eléctrico" && bonus.shockStacks) {
                         unit.shockStacksBonus = bonus.shockStacks;
@@ -8501,63 +8238,25 @@ function aplicarSinergias() {
 
     // ============================================================
     // AURA DE MIEDO (Siniestro) sobre enemigos
-    // 🆕 v13 FIX: sincronización real y reset si no hay Siniestro.
+    // 🆕 v14: la penalización se guarda en campos de la unidad
+    // (fearReduction*) y la aplica Unidad.actualizarStats(). Antes se
+    // mutaba bonusAttack/Defense y se "restauraba" con un _ataqueOriginal
+    // que se quedaba obsoleto al cambiar objetos, y que además se perdía
+    // en cada aplicarSinergiasEnemigo posterior.
     // ============================================================
     if (nivelSiniestro >= 2) {
-        let reductionBonus = sinergias.types["Siniestro"].bonus;
-
         // 🆕 FIX v13: sincronizar AMBOS stacks con el panel
         window.fearAuraStacks = (typeof fearAuraStacks === 'number') ? fearAuraStacks : 0;
         window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number') ? window.enemyFearAuraStacks : 0;
 
-        for (let enemy of enemyBoard) {
-            if (enemy) {
-                if (enemy._ataqueOriginal === undefined) {
-                    enemy._ataqueOriginal = enemy.bonusAttack;
-                    enemy._spAtaqueOriginal = enemy.bonusSpAttack;
-                    enemy._defensaOriginal = enemy.bonusDefense;
-                    enemy._spDefensaOriginal = enemy.bonusSpDefense;
-                }
-
-                enemy.bonusAttack = enemy._ataqueOriginal;
-                enemy.bonusSpAttack = enemy._spAtaqueOriginal;
-                enemy.bonusDefense = enemy._defensaOriginal;
-                enemy.bonusSpDefense = enemy._spDefensaOriginal;
-
-                if (reductionBonus.attackPercent) {
-                    enemy.bonusAttack *= (1 - reductionBonus.attackPercent);
-                }
-                if (reductionBonus.spAttackPercent) {
-                    enemy.bonusSpAttack *= (1 - reductionBonus.spAttackPercent);
-                }
-                if (reductionBonus.defenseReduction) {
-                    if (typeof reductionBonus.defenseReduction === 'number' && reductionBonus.defenseReduction < 1) {
-                        enemy.bonusDefense -= reductionBonus.defenseReduction * enemy.pokemon.defense;
-                    } else {
-                        enemy.bonusDefense -= reductionBonus.defenseReduction;
-                    }
-                    if (reductionBonus.defenseReductionFlat) {
-                        enemy.bonusDefense -= reductionBonus.defenseReductionFlat;
-                    }
-                }
-                if (reductionBonus.spDefenseReduction) {
-                    if (typeof reductionBonus.spDefenseReduction === 'number' && reductionBonus.spDefenseReduction < 1) {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReduction * enemy.pokemon.spDefense;
-                    } else {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReduction;
-                    }
-                    if (reductionBonus.spDefenseReductionFlat) {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReductionFlat;
-                    }
-                }
-                enemy.actualizarStats();
-            }
-        }
+        _aplicarAuraMiedoSobreUnidades(enemyBoard, sinergias.types["Siniestro"].bonus);
     } else {
         // 🆕 FIX v13: si el jugador NO tiene Siniestro ≥ 2, resetear AMBOS
         // contadores (esto es lo que faltaba: el panel se quedaba congelado)
         fearAuraStacks = 0;
         window.fearAuraStacks = 0;
+        // 🆕 y quitar la penalización que el Aura pudiera haber dejado puesta
+        _aplicarAuraMiedoSobreUnidades(enemyBoard, null);
     }
 
     // ============================================================
@@ -8674,6 +8373,15 @@ function getSinergiasActivasEnemigo() {
 // ============================================================
 function aplicarSinergiasEnemigo() {
     let sinergias = getSinergiasActivasEnemigo();
+
+    // 🆕 Nivel de Siniestro del rival y bonus por sus stacks de Aura de Miedo.
+    // Antes el Aura del rival no hacía nada: no daba bonus a sus Pokémon
+    // Siniestro ni penalizaba a los del jugador.
+    const nivelSiniestroEnemigo = (sinergias.types && sinergias.types["Siniestro"])
+        ? sinergias.types["Siniestro"].nivel : 0;
+    const fearBonusEnemigo = (nivelSiniestroEnemigo >= 2 && typeof calcularFearAuraBonus === 'function')
+        ? calcularFearAuraBonus(window.enemyFearAuraStacks || 0)
+        : 0;
 
     for (let unit of enemyBoard) {
         if (!unit) continue;
@@ -8864,8 +8572,16 @@ function aplicarSinergiasEnemigo() {
             for (let tipo of unit.pokemon.tipos) {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
-                    unit.aplicarBonus(bonus);
+                    // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
+                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
 
+                    if (tipo === "Siniestro" && nivelSiniestroEnemigo >= 2) {
+                        // 🆕 El rival también recibe su propio bonus de Aura de
+                        // Miedo. Se guarda en fearAuraAttackBonus y lo aplica
+                        // Unidad.actualizarStats() (no multiplicar bonusAttack).
+                        unit.fearAura = true;
+                        unit.fearAuraAttackBonus = fearBonusEnemigo;
+                    }
                     if (tipo === "Eléctrico" && bonus.shockStacks) {
                         unit.shockStacksBonus = bonus.shockStacks;
                         unit.shockDamageMultiplier = bonus.shockDamageMultiplier || 1;
@@ -8900,6 +8616,20 @@ function aplicarSinergiasEnemigo() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // ============================================================
+    // 🆕 AURA DE MIEDO DEL RIVAL sobre las unidades del jugador
+    // (espejo de la que el jugador aplica al rival en aplicarSinergias)
+    // ============================================================
+    if (nivelSiniestroEnemigo >= 2) {
+        _aplicarAuraMiedoSobreUnidades(tablero, sinergias.types["Siniestro"].bonus);
+        window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number')
+            ? window.enemyFearAuraStacks : 0;
+    } else {
+        window.enemyFearAuraStacks = 0;
+        // Limpiar penalizaciones que el Aura rival pudiera haber dejado puestas
+        _aplicarAuraMiedoSobreUnidades(tablero, null);
     }
 
     // ============================================================
@@ -9159,17 +8889,8 @@ function aplicarSinergiasEnemigo() {
         }
     }
 
-    // 🆕 FIX v13: Sincronizar el Aura de Miedo del ENEMIGO con el panel
-    const nivelSiniestroEnemigo = (sinergias.types && sinergias.types["Siniestro"])
-        ? sinergias.types["Siniestro"].nivel : 0;
-
-    if (nivelSiniestroEnemigo >= 2) {
-        window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number')
-            ? window.enemyFearAuraStacks : 0;
-    } else {
-        window.enemyFearAuraStacks = 0;
-    }
-
+    // 🆕 El Aura de Miedo del ENEMIGO ya se sincronizó arriba (con el panel
+    // y con las penalizaciones sobre el jugador). Aquí solo se refresca el HUD.
     mostrarSinergiasConChips('enemySinergiasTitulo');
     return sinergias;
 }
@@ -12116,7 +11837,15 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 playSonidoMovimiento('Látigo Cepa', 0.4);
             }
 
-            if (typeof movMostrarLineaProyectil === 'function') {
+            // 🌿 Bulbasaur: animación por frames y daño al conectar
+            const esBulbasaurVfx = atacante && atacante.pokemon && atacante.pokemon.nombre === 'Bulbasaur';
+            let vfxLanzado = false;
+            if (esBulbasaurVfx && typeof reproducirVfxLatigoCepa === 'function') {
+                vfxLanzado = reproducirVfxLatigoCepa(atacante, principal, {
+                    onImpact: () => movAplicarDaño(atacante, principal, dañoFinal, false)
+                });
+            }
+            if (!vfxLanzado && typeof movMostrarLineaProyectil === 'function') {
                 movMostrarLineaProyectil(atacante, principal, 'rgba(74, 222, 128, 0.9)', 500);
             }
 
@@ -12139,7 +11868,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 }
             }, 250);
 
-            movAplicarDaño(atacante, principal, dañoFinal, false);
+            if (!vfxLanzado) movAplicarDaño(atacante, principal, dañoFinal, false);
 
             // Slow a los enemigos intermedios
             const enemigosAfectadosPorSlow = [];
@@ -15193,498 +14922,6 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         }
     },
 
-    "luz-lunar": {
-        nombre: "Luz Lunar",
-        tipo: MOV_TIPO.AREA,
-        alcance: 1,
-        area: 1,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Luz Lunar",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PINK, shape: null, icono: 'mov:Luz Lunar', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.PINK, icono: 'mov:Luz Lunar', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🌙 ${atacante.pokemon.nombre} usa LUZ LUNAR!`);
-            const aliadosVivos = (contexto.aliados || []).filter(a => a && a.hp > 0 && !a.muerto);
-            const origen = movObtenerPosicionGlobal(atacante);
-            const curacionTotal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.80));
-            const aliadosCercanos = [];
-            if (origen) {
-                const casillasArea = movCasillasEnArea(origen, 1);
-                for (let c of casillasArea) {
-                    const u = movUnidadEnPosicion(c, aliadosVivos);
-                    if (u && !aliadosCercanos.includes(u)) aliadosCercanos.push(u);
-                }
-            }
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Luz Lunar', 0.4);
-            const objetivos = [...aliadosCercanos];
-            if (!objetivos.includes(atacante)) objetivos.push(atacante);
-            const NUM_TICKS = 3;
-            const curaPorTick = Math.max(1, Math.floor(curacionTotal / NUM_TICKS));
-            for (let i = 0; i < NUM_TICKS; i++) {
-                setTimeout(() => {
-                    for (let u of objetivos) {
-                        if (u.hp <= 0 || u.muerto) continue;
-                        if (typeof movCurar === 'function') movCurar(u, curaPorTick);
-                        else u.hp = Math.min(u.maxHp, u.hp + curaPorTick);
-                    }
-                    if (i === 0 && typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PINK, icono: 'mov:Luz Lunar', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500 });
-                    }
-                }, i * 1000);
-            }
-            return true;
-        }
-    },
-
-    "canto-mortal": {
-        nombre: "Canto Mortal",
-        tipo: MOV_TIPO.AREA,
-        alcance: 1,
-        area: 1,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Canto Mortal",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.BLUE, shape: null, icono: 'mov:Canto Mortal', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.CYAN, icono: 'mov:Canto Mortal', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🎵 ${atacante.pokemon.nombre} usa CANTO MORTAL!`);
-            const defBase = atacante.defensa || 0;
-            const spDefBase = atacante.defensaEspecial || 0;
-            atacante.defensa = defBase + 2200;
-            atacante.defensaEspecial = spDefBase + 2200;
-            atacante.actualizarStats();
-            setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.defensa = defBase; atacante.defensaEspecial = spDefBase; atacante.actualizarStats(); }, 6000);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            const origen = movObtenerPosicionGlobal(atacante);
-            const enemigosCercanos = [];
-            if (origen) {
-                const casillasArea = movCasillasEnArea(origen, 1);
-                for (let c of casillasArea) {
-                    const u = movUnidadEnPosicion(c, enemigosVivos);
-                    if (u && !enemigosCercanos.includes(u)) enemigosCercanos.push(u);
-                }
-            }
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.60));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Canto Mortal', 0.4);
-            for (let i = 0; i < 3; i++) {
-                setTimeout(() => {
-                    for (let enemigo of enemigosCercanos) {
-                        if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                        if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.BLUE, icono: 'mov:Canto Mortal', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
-                        movAplicarDaño(atacante, enemigo, dañoFinal, false);
-                    }
-                }, i * 300);
-            }
-            enemigosCercanos.forEach((enemigo) => {
-                if (enemigo.hp <= 0 || enemigo.muerto) return;
-                enemigo._silenciadoHasta = performance.now() + 4000;
-                setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.CYAN, icono: 'mov:Canto Mortal', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-poison' }); }, 300);
-            });
-            return true;
-        }
-    },
-
-    "rayo-carga-zapdos": {
-        nombre: "Rayo Carga",
-        tipo: MOV_TIPO.AREA,
-        alcance: 3,
-        area: 1,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Rayo Carga",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Rayo Carga', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Rayo Carga', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`⚡ ${atacante.pokemon.nombre} usa RAYO CARGA!`);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            if (enemigosVivos.length === 0) return false;
-            const esJugador = atacante.equipo === 'player';
-            const posAtk = movObtenerPosicionGlobal(atacante);
-            const candidatos = enemigosVivos.filter(e => {
-                if (movDistanciaChebyshev(atacante, e) > 3) return false;
-                if (!posAtk) return true;
-                const pe = movObtenerPosicionGlobal(e);
-                if (!pe) return false;
-                const dCol = esJugador ? (pe.col - posAtk.col) : (posAtk.col - pe.col);
-                return dCol >= 0;
-            });
-            if (candidatos.length === 0) return false;
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 2.20));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Rayo Carga', 0.4);
-            candidatos.forEach((enemigo, idx) => {
-                setTimeout(() => {
-                    if (enemigo.hp <= 0 || enemigo.muerto) return;
-                    if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, enemigo, 'rgba(250, 204, 21, 0.95)', 350);
-                    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Rayo Carga', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
-                    movAplicarDaño(atacante, enemigo, dañoFinal, false);
-                    if (enemigo.hp > 0 && !enemigo.muerto) {
-                        if (enemigo._spDefBaseRayo === undefined) enemigo._spDefBaseRayo = enemigo.defensaEspecial || 0;
-                        enemigo._rayoCargaStacks = Math.min(4, (enemigo._rayoCargaStacks || 0) + 1);
-                        enemigo.defensaEspecial = Math.max(0, Math.floor(enemigo._spDefBaseRayo * (1 - 0.20 * enemigo._rayoCargaStacks)));
-                        enemigo.actualizarStats();
-                        if (enemigo._rayoCargaResetTimer) clearTimeout(enemigo._rayoCargaResetTimer);
-                        enemigo._rayoCargaResetTimer = setTimeout(() => {
-                            if (enemigo.hp <= 0 || enemigo.muerto) return;
-                            enemigo.defensaEspecial = enemigo._spDefBaseRayo;
-                            enemigo._rayoCargaStacks = 0;
-                            delete enemigo._spDefBaseRayo;
-                            enemigo.actualizarStats();
-                        }, 5000);
-                    }
-                }, idx * 100);
-            });
-            return true;
-        }
-    },
-
-    // ============================================================
-    // MOVIMIENTOS COSTE 4 - SECUNDARIOS
-    // ============================================================
-
-    "enfado": {
-        nombre: "Enfado",
-        tipo: MOV_TIPO.GLOBAL,
-        alcance: 3,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Enfado",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PURPLE, shape: null, icono: 'mov:Enfado', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.RED, icono: 'mov:Enfado', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🐉 ${atacante.pokemon.nombre} usa ENFADO!`);
-            const DURACION = 8;
-            const velOriginal = atacante.bonusAttackSpeed || 1;
-            atacante.bonusAttackSpeed = velOriginal * 1.40;
-            const atkOriginal = atacante.bonusAttack || 1;
-            atacante.bonusAttack = atkOriginal * 1.80;
-            atacante.actualizarStats();
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Enfado', 0.4);
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Enfado', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 100);
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.RED, icono: 'mov:Enfado', intensidad: 'soft', sizeIcono: 'small', duracionMs: DURACION * 1000, persistente: true, pulso: true }); }, 400);
-            setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusAttackSpeed = velOriginal; atacante.bonusAttack = atkOriginal; atacante.actualizarStats(); }, DURACION * 1000);
-            return true;
-        }
-    },
-
-    "acua-cola": {
-        nombre: "Acua Cola",
-        tipo: MOV_TIPO.LINEAL,
-        alcance: 3,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Acua Cola",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.BLUE, shape: null, icono: 'mov:Acua Cola', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.CYAN, icono: 'mov:Acua Cola', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`💧 ${atacante.pokemon.nombre} usa ACUA COLA!`);
-            const esJugador = atacante.equipo === 'player';
-            const dir = esJugador ? 'derecha' : 'izquierda';
-            const origen = movObtenerPosicionGlobal(atacante);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            const enemigosEnCamino = [];
-            if (origen) {
-                const casillasLinea = movCasillasEnLinea(origen, dir, 8);
-                for (const c of casillasLinea) {
-                    const u = movUnidadEnPosicion(c, enemigosVivos);
-                    if (u && !enemigosEnCamino.includes(u)) enemigosEnCamino.push(u);
-                }
-            }
-            if (enemigosEnCamino.length === 0) {
-                const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 3);
-                if (candidatos.length > 0) {
-                    candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-                    enemigosEnCamino.push(candidatos[0]);
-                }
-            }
-            if (enemigosEnCamino.length === 0) return false;
-            const dañoGolpe = Math.max(1, Math.floor((atacante.ataque || 0) * 1.60));
-            const curacion = Math.max(1, Math.floor((atacante.ataque || 0) * 1.80));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Acua Cola', 0.4);
-            for (let i = 0; i < 3; i++) {
-                setTimeout(() => {
-                    if (atacante.hp <= 0 || atacante.muerto) return;
-                    for (const enemigo of enemigosEnCamino) {
-                        if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                        if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.BLUE, icono: 'mov:Acua Cola', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 500 });
-                        movAplicarDaño(atacante, enemigo, dañoGolpe, false);
-                    }
-                    if (typeof movCurar === 'function') movCurar(atacante, curacion);
-                }, i * 250);
-            }
-            return true;
-        }
-    },
-
-    "bola-sombra": {
-        nombre: "Bola Sombra",
-        tipo: MOV_TIPO.PROYECTIL,
-        alcance: 3,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Bola Sombra",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PURPLE, shape: null, icono: 'mov:Bola Sombra', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.PURPLE, icono: 'mov:Bola Sombra', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🌑 ${atacante.pokemon.nombre} usa BOLA SOMBRA!`);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            if (enemigosVivos.length === 0) return false;
-            const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 3);
-            if (candidatos.length === 0) return false;
-            let obj = null;
-            if (objetivo && candidatos.includes(objetivo)) obj = objetivo;
-            else { candidatos.sort((a, b) => movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)); obj = candidatos[0]; }
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.00));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bola Sombra', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, obj, 'rgba(126, 34, 206, 0.95)', 400);
-            setTimeout(() => {
-                if (obj.hp <= 0 || obj.muerto) return;
-                if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(obj, { color: MOV_COLOR.PURPLE, icono: 'mov:Bola Sombra', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
-                movAplicarDaño(atacante, obj, dañoFinal, false);
-                if (obj.hp > 0 && !obj.muerto) {
-                    const now = performance.now();
-                    obj._curacionBloqueadaHasta = now + 4000;
-                    obj._dañoAmplificadoHasta = now + 4000;
-                    setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(obj, { color: MOV_COLOR.PURPLE, icono: 'mov:Bola Sombra', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true }); }, 300);
-                }
-            }, 250);
-            return true;
-        }
-    },
-
-    "bostezo": {
-        nombre: "Bostezo",
-        tipo: MOV_TIPO.AREA,
-        alcance: 2,
-        area: 2,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Bostezo",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PINK, shape: null, icono: 'mov:Bostezo', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.PINK, icono: 'mov:Bostezo', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`💤 ${atacante.pokemon.nombre} usa BOSTEZO!`);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            if (enemigosVivos.length === 0) return false;
-            const origen = movObtenerPosicionGlobal(atacante);
-            const enemigosCercanos = [];
-            if (origen) {
-                for (const c of movCasillasEnArea(origen, 2)) {
-                    const u = movUnidadEnPosicion(c, enemigosVivos);
-                    if (u && !enemigosCercanos.includes(u)) enemigosCercanos.push(u);
-                }
-            }
-            if (enemigosCercanos.length === 0) {
-                const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 2);
-                if (candidatos.length > 0) {
-                    candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-                    enemigosCercanos.push(candidatos[0]);
-                } else return false;
-            }
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bostezo', 0.4);
-            enemigosCercanos.forEach((enemigo, idx) => {
-                setTimeout(() => {
-                    if (enemigo.hp <= 0 || enemigo.muerto || enemigo.inmuneImpedimentos) return;
-                    movAplicarSlow(enemigo, 1.00, 3.5, '(Dormido por Bostezo)');
-                    setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.PINK, icono: 'mov:Bostezo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3500, persistente: true, pulso: true }); }, 300);
-                }, idx * 100);
-            });
-            return true;
-        }
-    },
-
-    "vozarron": {
-        nombre: "Vozarrón",
-        tipo: MOV_TIPO.AREA,
-        alcance: 3,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Vozarrón",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PINK, shape: null, icono: 'mov:Vozarrón', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.PINK, icono: 'mov:Vozarrón', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`📢 ${atacante.pokemon.nombre} usa VOZARRÓN!`);
-            if (typeof atacante._vozarronUsos !== 'number') atacante._vozarronUsos = 0;
-            atacante._vozarronUsos += 1;
-            const duracion = Math.min(1.5 + (atacante._vozarronUsos - 1) * 0.5, 2.5);
-            const esJugador = atacante.equipo === 'player';
-            const deltaCol = esJugador ? 1 : -1;
-            const origen = movObtenerPosicionGlobal(atacante);
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.25));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Vozarrón', 0.4);
-            function enemigosEnCono() {
-                const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-                const res = [];
-                if (!origen) return res;
-                for (let d = 1; d <= 3; d++) {
-                    const col = origen.col + deltaCol * d;
-                    for (const fila of [origen.fila - 1, origen.fila, origen.fila + 1]) {
-                        const u = movUnidadEnPosicion({ fila, col }, enemigosVivos);
-                        if (u && !res.includes(u)) res.push(u);
-                    }
-                }
-                return res;
-            }
-            const numTicks = Math.max(1, Math.round(duracion / 0.5));
-            for (let i = 0; i < numTicks; i++) {
-                setTimeout(() => {
-                    if (atacante.hp <= 0 || atacante.muerto) return;
-                    for (const enemigo of enemigosEnCono()) {
-                        if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                        if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.PINK, icono: 'mov:Vozarrón', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
-                        movAplicarDaño(atacante, enemigo, dañoFinal, false);
-                    }
-                }, i * 500);
-            }
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PINK, icono: 'mov:Vozarrón', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 100);
-            return true;
-        }
-    },
-
-    "tormenta-de-arena": {
-        nombre: "Tormenta de Arena",
-        tipo: MOV_TIPO.AREA,
-        alcance: 1,
-        area: 1,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Tormenta de Arena",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.GRAY, shape: null, icono: 'mov:Tormenta de Arena', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.GRAY, icono: 'mov:Tormenta de Arena', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🏜️ ${atacante.pokemon.nombre} usa TORMENTA DE ARENA!`);
-            const DURACION = 3;
-            const lsOriginal = atacante.lifesteal || 0;
-            atacante.lifesteal = lsOriginal + 0.50;
-            setTimeout(() => { if (atacante) atacante.lifesteal = lsOriginal; }, DURACION * 1000);
-            const dañoTotal = Math.max(1, Math.floor((atacante.ataque || 0) * 0.65));
-            const dañoPorTick = Math.max(1, Math.floor(dañoTotal / DURACION));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Tormenta de Arena', 0.4);
-            for (let i = 0; i < DURACION; i++) {
-                setTimeout(() => {
-                    if (atacante.hp <= 0 || atacante.muerto) return;
-                    const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-                    const enemigosCercanos = [];
-                    const or = movObtenerPosicionGlobal(atacante);
-                    if (or) {
-                        for (const c of movCasillasEnArea(or, 1)) {
-                            const u = movUnidadEnPosicion(c, enemigosVivos);
-                            if (u && !enemigosCercanos.includes(u)) enemigosCercanos.push(u);
-                        }
-                    }
-                    for (const enemigo of enemigosCercanos) {
-                        if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                        if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.GRAY, icono: 'mov:Tormenta de Arena', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
-                        movAplicarDaño(atacante, enemigo, dañoPorTick, false);
-                    }
-                }, i * 1000);
-            }
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GRAY, icono: 'mov:Tormenta de Arena', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 100);
-            return true;
-        }
-    },
-
-    // ============================================================
-    // MOVIMIENTOS COSTE 5 - SECUNDARIOS
-    // ============================================================
-
-"psicoonda": {
-        nombre: "Psicoonda",
-        tipo: MOV_TIPO.PROYECTIL,
-        alcance: 8,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.ALEATORIO,
-        sonido: "Psicoonda",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.PURPLE, shape: null, icono: 'mov:Psicoonda', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.PURPLE, icono: 'mov:Psicoonda', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`🔮 ${atacante.pokemon.nombre} usa PSICOONDA!`);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            if (enemigosVivos.length === 0) return false;
-            const objetivoPrincipal = enemigosVivos[Math.floor(Math.random() * enemigosVivos.length)];
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.50));
-            const dmgOrig = objetivoPrincipal.bonusDamage || 1;
-            objetivoPrincipal.bonusDamage = dmgOrig * 0.80;
-            objetivoPrincipal.actualizarStats();
-            atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) * 0.40;
-            atacante.spriteIdAlternativo = "mega-mewtwo-x";
-            atacante._teletransporteAtkBonus = 1.30;
-            atacante._teletransporteSpAtkBonus = 1.30;
-            atacante._teletransporteVelBonus = 2.00;
-            atacante._teletransporteDefBonus = 400;
-            atacante._teletransporteSpDefBonus = 400;
-            atacante.actualizarStats();
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Psicoonda', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(168, 85, 247, 0.95)', 450);
-            setTimeout(() => {
-                if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
-                if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PURPLE, icono: 'mov:Psicoonda', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
-                movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
-            }, 250);
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Psicoonda', intensidad: 'strong', sizeIcono: 'large', duracionMs: 1200, persistente: false }); }, 100);
-            return true;
-        }
-    },
-
-    "rayo-carga-miraidon": {
-        nombre: "Rayo Carga",
-        tipo: MOV_TIPO.LINEAL,
-        alcance: 4,
-        area: 0,
-        prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Rayo Carga",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Rayo Carga', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Rayo Carga', intensidad: 'soft', sizeIcono: 'small' },
-        ejecutar: function(atacante, objetivo, contexto) {
-            const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`⚡ ${atacante.pokemon.nombre} usa RAYO CARGA!`);
-            const esJugador = atacante.equipo === 'player';
-            const dir = esJugador ? 'derecha' : 'izquierda';
-            const origen = movObtenerPosicionGlobal(atacante);
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            const enemigosEnLinea = [];
-            if (origen) {
-                for (const c of movCasillasEnLinea(origen, dir, 4)) {
-                    const u = movUnidadEnPosicion(c, enemigosVivos);
-                    if (u && !enemigosEnLinea.includes(u)) enemigosEnLinea.push(u);
-                }
-            }
-            if (enemigosEnLinea.length === 0) return false;
-            enemigosEnLinea.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoActual = enemigosEnLinea[0];
-            const dañoGolpe = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.35));
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Rayo Carga', 0.4);
-            function disparar() {
-                if (atacante.hp <= 0 || atacante.muerto) return;
-                if (objetivoActual.hp <= 0 || objetivoActual.muerto) return;
-                for (const enemigo of enemigosEnLinea) {
-                    if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                    if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, enemigo, 'rgba(250, 204, 21, 0.95)', 300);
-                    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Rayo Carga', intensidad: 'soft', sizeIcono: 'small', duracionMs: 400 });
-                    movAplicarDaño(atacante, enemigo, dañoGolpe, false);
-                }
-                setTimeout(disparar, 400);
-            }
-            disparar();
-            return true;
-        }
-    }
 });
 
 ;
@@ -22747,8 +21984,29 @@ function contarPokemonsEnRecompensas(tramo) {
     return count;
 }
 
+function contarObjetosEnRecompensas(tramo) {
+    let count = 0;
+    for (let r of tramo.recompensas) {
+        if (r.tipo === 'objeto') count += r.cantidad;
+    }
+    return count;
+}
+
+// 🆕 FIX: los tramos de 120 y 180 incluyen un objeto. Antes solo se comprobaba
+// el espacio de tablero/banquillo, así que con el baúl lleno se cobraban las
+// semillas y el objeto se perdía (darObjetoAleatorio devolvía null).
+function hayHuecosEnBaul(necesarios) {
+    if (!necesarios || necesarios <= 0) return true;
+    if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return false;
+    const maxBaul = (typeof CONFIG !== 'undefined' && typeof CONFIG.MAX_BAUL === 'number')
+        ? CONFIG.MAX_BAUL
+        : 9;
+    return (baulObjetos.length + necesarios) <= maxBaul;
+}
+
 function hayEspacioParaRecompensas(tramo) {
-    return contarHuecosLibres() >= contarPokemonsEnRecompensas(tramo);
+    if (contarHuecosLibres() < contarPokemonsEnRecompensas(tramo)) return false;
+    return hayHuecosEnBaul(contarObjetosEnRecompensas(tramo));
 }
 
 // ============================================================
@@ -22777,11 +22035,19 @@ function canjearTramoNuevaVerde(semillasTramo) {
     if (!hayEspacioParaRecompensas(tramo)) {
         const necesarios = contarPokemonsEnRecompensas(tramo);
         const disponibles = contarHuecosLibres();
+        const objetosNecesarios = contarObjetosEnRecompensas(tramo);
         if (typeof addConsoleMessage === 'function') {
-            addConsoleMessage(
-                `🌱 Necesitas ${necesarios} hueco(s) libre(s) pero tienes ${disponibles}`,
-                'error'
-            );
+            if (disponibles < necesarios) {
+                addConsoleMessage(
+                    `🌱 Necesitas ${necesarios} hueco(s) libre(s) pero tienes ${disponibles}`,
+                    'error'
+                );
+            } else {
+                addConsoleMessage(
+                    `🌱 El baúl no tiene sitio para ${objetosNecesarios} objeto(s). Vacíalo antes de canjear.`,
+                    'error'
+                );
+            }
         }
         return false;
     }
@@ -22789,23 +22055,43 @@ function canjearTramoNuevaVerde(semillasTramo) {
     window.semillasNuevaVerde -= tramo.semillas;
 
     let mensajesRecompensa = [];
+    let recompensasPedidas = 0;
+    let recompensasEntregadas = 0;
 
     for (let recompensa of tramo.recompensas) {
         if (recompensa.tipo === 'pokemon') {
             for (let i = 0; i < recompensa.cantidad; i++) {
+                recompensasPedidas++;
                 const pokemon = darPokemonAleatorio(recompensa.coste, recompensa.nivel);
                 if (pokemon) {
+                    recompensasEntregadas++;
                     mensajesRecompensa.push(`${pokemon.nombre} ${recompensa.nivel}★`);
                 }
             }
         } else if (recompensa.tipo === 'objeto') {
             for (let i = 0; i < recompensa.cantidad; i++) {
+                recompensasPedidas++;
                 const objeto = darObjetoAleatorio();
                 if (objeto) {
+                    recompensasEntregadas++;
                     mensajesRecompensa.push(`📦 ${objeto}`);
                 }
             }
         }
+    }
+
+    // 🆕 FIX: si no se pudo entregar NADA, se devuelven las semillas.
+    // Antes se cobraban igualmente (p. ej. pool agotado o baúl lleno).
+    if (recompensasEntregadas === 0 && recompensasPedidas > 0) {
+        window.semillasNuevaVerde += tramo.semillas;
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage(
+                `🌱 No se pudo entregar ninguna recompensa. Se devuelven ${tramo.semillas} semillas.`,
+                'error'
+            );
+        }
+        if (typeof refrescarPanelNuevaVerde === 'function') refrescarPanelNuevaVerde();
+        return false;
     }
 
     if (typeof addConsoleMessage === 'function') {
@@ -22831,12 +22117,21 @@ function darPokemonAleatorio(coste, nivel) {
     if (typeof POKEMONS === 'undefined') return null;
     if (typeof Unidad === 'undefined') return null;
 
+    // 🆕 FIX: una unidad de nivel N consume 3^(N-1) copias del pool, igual que
+    // si se hubiera fusionado. Antes una 2★ gastaba 1 sola copia, así que las
+    // Semillas regalaban hasta 3 veces más unidades de las que permite el pool.
+    const nivelFinal = Math.max(1, Math.min(3, Math.floor(Number(nivel) || 1)));
+    const copiasNecesarias = Math.pow(3, nivelFinal - 1);
+    const poolOk = (p) => (typeof getCopiasDisponibles === 'function')
+        ? getCopiasDisponibles(p) >= copiasNecesarias
+        : true;
+
     let candidatos = POKEMONS.filter(p =>
         p.coste === coste &&
         p.base !== false &&
         !p.esEspecial &&
         p.id !== 999 &&
-        (typeof getCopiasDisponibles === 'function' ? getCopiasDisponibles(p) > 0 : true)
+        poolOk(p)
     );
 
     let costeActual = coste;
@@ -22847,27 +22142,29 @@ function darPokemonAleatorio(coste, nivel) {
             p.base !== false &&
             !p.esEspecial &&
             p.id !== 999 &&
-            (typeof getCopiasDisponibles === 'function' ? getCopiasDisponibles(p) > 0 : true)
+            poolOk(p)
         );
     }
 
     if (candidatos.length === 0) {
-        candidatos = POKEMONS.filter(p => p.base !== false && !p.esEspecial && p.id !== 999);
+        candidatos = POKEMONS.filter(p =>
+            p.base !== false && !p.esEspecial && p.id !== 999 && poolOk(p)
+        );
     }
     if (candidatos.length === 0) return null;
 
     const elegido = candidatos[Math.floor(Math.random() * candidatos.length)];
 
     if (typeof consumirDelPool === 'function') {
-        if (!consumirDelPool(elegido.id)) return null;
+        if (!consumirDelPool(elegido.id, copiasNecesarias)) return null;
     }
 
     let nuevaUnidad;
     try {
-        nuevaUnidad = new Unidad(elegido, nivel, elegido.id, elegido.coste);
+        nuevaUnidad = new Unidad(elegido, nivelFinal, elegido.id, elegido.coste);
     } catch (e) {
         console.error('🌱 Error creando unidad de Semillas Revivir:', e);
-        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id);
+        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id, copiasNecesarias);
         return null;
     }
 
@@ -22898,7 +22195,7 @@ function darPokemonAleatorio(coste, nivel) {
     }
 
     if (!colocado) {
-        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id);
+        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id, copiasNecesarias);
         return null;
     }
 
@@ -22955,7 +22252,6 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
     const semillas = (lado === 'enemy')
         ? (window.semillasEnemigoNuevaVerde || 0)
         : (window.semillasNuevaVerde || 0);
-    const semillasMaximas = 180;
 
     let tramosHtml = '';
     for (let tramo of TRAMOS_NUEVA_VERDE) {
@@ -22976,7 +22272,7 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                 <button class="nv-btn-canjear-tramo"
                         onclick="canjearTramoNuevaVerde(${tramo.semillas})"
                         ${puedeCanjearPorEspacio ? '' : 'disabled'}
-                        title="${puedeCanjearPorEspacio ? 'Canjear este tramo' : (puedeCanjear ? 'No hay espacio en tablero/banquillo' : 'Semillas insuficientes')}">
+                        title="${puedeCanjearPorEspacio ? 'Canjear este tramo' : (puedeCanjear ? 'No hay espacio en tablero, banquillo o baúl' : 'Semillas insuficientes')}">
                     🎁
                 </button>
             </div>
@@ -22990,10 +22286,8 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                     <span class="nv-icono">🌱</span>
                     <span class="nv-nombre">SEMILLAS REVIVIR</span>
                 </div>
-                <div class="nv-contador">
+                <div class="nv-contador" title="Semillas acumuladas (no tienen tope)">
                     <span class="nv-contador-base">${semillas}</span>
-                    <span class="nv-contador-sep">/</span>
-                    <span class="nv-contador-max">${semillasMaximas}</span>
                 </div>
             </div>
             <div class="nv-tramos">
@@ -25453,15 +24747,23 @@ async function combatir() {
                     actualizarCopiaEstadisticas(at.unidad, 'healingDone', curacion);
                     actualizarBarrasZacian();
                 }
-                                                if (murio && at.unidad.fearAura) {
-                    fearAuraStacks++;
-                    window.fearAuraStacks = fearAuraStacks;
-                    
+                if (murio && at.unidad.fearAura) {
+                    // Cada lado acumula SU PROPIO contador de Aura de Miedo.
+                    // Antes solo se incrementaba el del jugador activo, así que
+                    // el Aura del rival (y la del otro humano en 2P) se quedaba
+                    // siempre a 0 stacks.
+                    if (at.lado === 'enemy') {
+                        window.enemyFearAuraStacks = (window.enemyFearAuraStacks || 0) + 1;
+                    } else {
+                        fearAuraStacks++;
+                        window.fearAuraStacks = fearAuraStacks;
+                    }
+
                     // 🆕 FIX: log de diagnóstico para verificar que sube
                     if (window.DEBUG_COMBATE) {
-                        console.log(`😨 fearAuraStacks++ → ${fearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
+                        console.log(`😨 Aura de Miedo (${at.lado}) → jugador=${fearAuraStacks}, rival=${window.enemyFearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
                     }
-                    
+
                     if (typeof actualizarCartaSinergia === 'function') {
                         setTimeout(() => actualizarCartaSinergia(), 100);
                     }
@@ -31595,7 +30897,7 @@ function actualizarInfoTienda() {
 }
 
 function actualizarPorcentajesTienda() {
-    let odds = SHOP_ODDS[nivelJugador] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     const porcentajes = {
         1: Math.round(odds[1] * 100),
         2: Math.round(odds[2] * 100),
@@ -36165,6 +35467,277 @@ window.animarKnockbackGolpe = animarKnockbackGolpe;
 window.screenShake = screenShake;
 window.efectoFaintDesaparicion = efectoFaintDesaparicion;
 window.efectoRecogidaPokeball = efectoRecogidaPokeball;
+
+;
+
+/* ==================== js/ui/vfxLatigoCepa.js ==================== */
+// ============================================================
+// VFX · LÁTIGO CEPA (BULBASAUR) — animación por frames
+// ------------------------------------------------------------
+// Reproduce la animación de Bulbasaur usando una hoja de frames
+// (assets/sprites/efectos/bulbasaur-latigo-sheet.png) mediante
+// canvas, con velocidad, rango de frames e impacto controlables.
+//
+// Uso desde un movimiento:
+//   reproducirVfxLatigoCepa(atacanteUnidad, objetivoUnidad, {
+//       onImpact: () => movAplicarDaño(...)
+//   });
+//
+// Devuelve true si arrancó el VFX (y por tanto el movimiento NO debe
+// aplicar el daño por su cuenta: se aplica en `onImpact`).
+// Devuelve false si no puede (imagen sin cargar, sin celda, etc.) para
+// que el movimiento haga su comportamiento normal.
+// ============================================================
+(function () {
+    'use strict';
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var SHEET_SRC = 'assets/sprites/efectos/bulbasaur-latigo-sheet.png';
+    var COLS = 8, FW = 192, FH = 192;
+
+    // Centro del cuerpo dentro del frame 192x192 (el resto es aire para las lianas)
+    var BODY_X = 0.505, BODY_Y = 0.716;
+
+    // Ajustes por defecto (se pueden sobrescribir desde opts).
+    // El GIF original tiene 51 frames de 30 ms. Se reproduce desde el inicio
+    // (wind-up incluido) hasta que las lianas terminan de recogerse y vuelven
+    // a la pose de reposo (frame 37). Los frames 38-50 son una repetición
+    // estática del reposo y solo alargaban el efecto sin aportar animación.
+    var F_INI = 0, F_FIN = 37, F_IMPACTO = 23, FPS = 1000 / 30;
+
+    var LEAF_D = 'M0 0 C 7 -9 19 -11 28 -4 C 20 5 8 9 0 3 Z';
+
+    var img = new Image();
+    var listo = false;
+    img.onload = function () { listo = true; };
+    img.onerror = function () { listo = false; };
+    img.src = SHEET_SRC;
+
+    var estiloInyectado = false;
+    function inyectarEstilo() {
+        if (estiloInyectado || document.getElementById('vfxLatigoCepaStyle')) { estiloInyectado = true; return; }
+        var s = document.createElement('style');
+        s.id = 'vfxLatigoCepaStyle';
+        s.textContent =
+            '.vfx-latigo-canvas{position:fixed;pointer-events:none;z-index:99990;image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(0,0,0,.8)) drop-shadow(0 3px 6px rgba(0,0,0,.45));}' +
+            '.vfx-latigo-svg{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99991;overflow:visible;}' +
+            // Solo se oculta el sprite (el GIF lo sustituye); el nombre debe seguir visible.
+            '.board-cell.vfx-latigo-casting .unit-sprite{opacity:0 !important;transition:opacity .08s linear;}';
+        document.head.appendChild(s);
+        estiloInyectado = true;
+    }
+
+    function celdaDe(unidad) {
+        if (typeof obtenerPosicionUnidadActual !== 'function') return null;
+        var p = obtenerPosicionUnidadActual(unidad);
+        return p && p.elemento ? p.elemento : null;
+    }
+    function spriteRect(cell) {
+        var sp = cell ? cell.querySelector('.unit-sprite') : null;
+        return (sp || cell).getBoundingClientRect();
+    }
+
+    function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
+    function reproducirVfxLatigoCepa(atacante, objetivo, opts) {
+        opts = opts || {};
+        if (!listo || !img.naturalWidth) return false;
+        var cell = celdaDe(atacante);
+        if (!cell || !cell.getBoundingClientRect) return false;
+
+        inyectarEstilo();
+
+        var dpr = window.devicePixelRatio || 1;
+        var fIni = opts.frameInicio != null ? opts.frameInicio : F_INI;
+        var fFin = opts.frameFin != null ? opts.frameFin : F_FIN;
+        var fImpacto = opts.impactoFrame != null ? opts.impactoFrame : F_IMPACTO;
+        var fps = opts.fps || FPS;
+        var impactoMs = Math.max(0, (fImpacto - fIni) / fps * 1000);
+
+        // ---- canvas sobre el atacante ----
+        var canvas = document.createElement('canvas');
+        canvas.className = 'vfx-latigo-canvas';
+        var ctx = canvas.getContext('2d');
+        document.body.appendChild(canvas);
+
+        // ---- svg para partículas (coords de viewport) ----
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'vfx-latigo-svg');
+        document.body.appendChild(svg);
+
+        var particulas = [], extras = [];
+        var impactoHecho = false;
+        var terminado = false;
+        var animacionTerminada = false;
+        var mirror = false; // el GIF mira a la izquierda: se voltea si ataca a la derecha
+
+        var ra = spriteRect(cell);
+        // El cuerpo del GIF ocupa ~25% del frame 192x192: escalamos para que
+        // el Bulbasaur del frame quede ~1x el tamaño del sprite de la carta.
+        var W = Math.min(380, Math.max(120, ra.width * 4.2));
+        canvas.style.width = W + 'px';
+        canvas.style.height = W + 'px';
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(W * dpr);
+        canvas.style.left = (ra.left + ra.width / 2 - BODY_X * W) + 'px';
+        canvas.style.top = (ra.top + ra.height / 2 - BODY_Y * W) + 'px';
+
+        cell.classList.add('vfx-latigo-casting');
+        var celdaActual = cell;
+
+        function posicionar() {
+            var c = celdaDe(atacante);
+            if (c && c !== celdaActual) {
+                if (celdaActual) celdaActual.classList.remove('vfx-latigo-casting');
+                celdaActual = c;
+                c.classList.add('vfx-latigo-casting');
+            }
+            var r = spriteRect(celdaActual || cell);
+            var w = Math.min(380, Math.max(120, r.width * 4.2));
+            if (Math.abs(w - W) > 0.5) {
+                W = w;
+                canvas.style.width = W + 'px';
+                canvas.style.height = W + 'px';
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(W * dpr);
+            }
+            // Orientación: el GIF de Bulbasaur mira a la IZQUIERDA de forma nativa.
+            // El tablero del jugador ocupa la mitad izquierda y el del rival la
+            // derecha, así que se decide por la mitad de pantalla del atacante:
+            //   · Jugador (mitad izquierda) → se voltea y mira a la DERECHA.
+            //   · Rival   (mitad derecha)   → se deja tal cual, mira a la IZQUIERDA.
+            // No se usa la posición del objetivo para que el resultado no dependa
+            // de que su celda se resuelva correctamente en cada frame.
+            mirror = (r.left + r.width / 2) < (window.innerWidth / 2);
+
+            canvas.style.left = (r.left + r.width / 2 - BODY_X * W) + 'px';
+            canvas.style.top = (r.top + r.height / 2 - BODY_Y * W) + 'px';
+        }
+
+        function crearEstallido(pt) {
+            var c = document.createElementNS(NS, 'circle');
+            c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('r', '4');
+            c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#bbf7d0'); c.setAttribute('stroke-width', '3');
+            svg.appendChild(c);
+            extras.push({ el: c, t: 0, max: 0.28 });
+        }
+        function crearHoja(pt) {
+            var el = document.createElementNS(NS, 'path');
+            el.setAttribute('d', LEAF_D);
+            el.setAttribute('fill', Math.random() < 0.5 ? '#4ade80' : '#22c55e');
+            el.setAttribute('stroke', 'rgba(0,0,0,.22)'); el.setAttribute('stroke-width', '.8');
+            svg.appendChild(el);
+            var ang = Math.random() * Math.PI * 2, spd = 40 + Math.random() * 110;
+            particulas.push({
+                el: el,
+                x: pt.x + (Math.random() - 0.5) * 8,
+                y: pt.y + (Math.random() - 0.5) * 8,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 70,
+                rot: Math.random() * 360,
+                vrot: (Math.random() - 0.5) * 720,
+                life: 0.8 + Math.random() * 0.4,
+                scale: 0.35 + Math.random() * 0.4
+            });
+        }
+
+        function impactar() {
+            if (impactoHecho || terminado) return;
+            impactoHecho = true;
+            if (safety) { clearTimeout(safety); safety = null; }
+
+            var p = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(objetivo) : null;
+            var pt = p && typeof p.x === 'number'
+                ? { x: p.x, y: p.y }
+                : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+            crearEstallido(pt);
+            for (var i = 0; i < 5; i++) crearHoja(pt);
+
+            if (typeof opts.onImpact === 'function') {
+                try { opts.onImpact(); } catch (e) { console.error('[VFX Látigo Cepa] onImpact:', e); }
+            }
+        }
+
+        // Red de seguridad: si algo falla, el daño se aplica igualmente.
+        var safety = setTimeout(function () { if (!impactoHecho) impactar(); }, impactoMs + 700);
+
+        var inicio = performance.now();
+        var ultimo = 0;
+
+        function limpiar() {
+            // ⚠️ El impacto debe resolverse ANTES de marcar `terminado`:
+            // `impactar()` sale de inmediato si `terminado` ya es true, así que
+            // el orden anterior podía terminar la animación sin aplicar el daño
+            // (p. ej. si `impactoFrame` cae más allá de `frameFin`).
+            if (!impactoHecho) impactar();
+            terminado = true;
+            if (celdaActual) celdaActual.classList.remove('vfx-latigo-casting');
+            canvas.remove();
+            svg.remove();
+        }
+
+        function frame(now) {
+            var t = now - inicio;
+            var idx = fIni + Math.floor(t / 1000 * fps);
+
+            if (!impactoHecho && idx >= fImpacto) impactar();
+
+            if (!animacionTerminada) {
+                if (idx <= fFin) {
+                    posicionar();
+                    if (img.complete && img.naturalWidth) {
+                        var dib = idx;
+                        var sx = (dib % COLS) * FW;
+                        var sy = Math.floor(dib / COLS) * FH;
+                        ctx.setTransform(1, 0, 0, 1, 0, 0);
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+                        ctx.drawImage(img, sx, sy, FW, FH, 0, 0, W, W);
+                    }
+                } else {
+                    // Último frame reproducido (pose de reposo): el canvas se retira
+                    // ya y el sprite real de la celda recupera el protagonismo, así
+                    // no se queda un Bulbasaur congelado mientras caen las hojas.
+                    animacionTerminada = true;
+                    if (celdaActual) celdaActual.classList.remove('vfx-latigo-casting');
+                    canvas.remove();
+                }
+            }
+
+            var dt = Math.min(0.05, (now - (ultimo || now)) / 1000);
+            ultimo = now;
+
+            for (var i = particulas.length - 1; i >= 0; i--) {
+                var pa = particulas[i];
+                pa.vy += 900 * dt; pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.rot += pa.vrot * dt; pa.life -= dt;
+                pa.el.setAttribute('transform', 'translate(' + pa.x.toFixed(2) + ' ' + pa.y.toFixed(2) + ') rotate(' + pa.rot.toFixed(1) + ') scale(' + pa.scale + ')');
+                pa.el.style.opacity = String(Math.max(0, Math.min(1, pa.life / 0.35)));
+                if (pa.life <= 0) { pa.el.remove(); particulas.splice(i, 1); }
+            }
+            for (var j = extras.length - 1; j >= 0; j--) {
+                var e = extras[j]; e.t += dt; var k = Math.min(1, e.t / e.max);
+                e.el.setAttribute('r', (4 + 40 * easeOutCubic(k)).toFixed(1));
+                e.el.style.opacity = String(1 - k);
+                if (k >= 1) { e.el.remove(); extras.splice(j, 1); }
+            }
+
+            if (!animacionTerminada || particulas.length || extras.length) {
+                requestAnimationFrame(frame);
+            } else {
+                limpiar();
+            }
+        }
+
+        requestAnimationFrame(frame);
+        return true;
+    }
+
+    window.reproducirVfxLatigoCepa = reproducirVfxLatigoCepa;
+    window.vfxLatigoCepaListo = function () { return listo; };
+})();
 
 ;
 
@@ -40740,47 +40313,6 @@ function renderizarBanquilloEnemigo() {
     }
 }
 
-function renderizarTienda() {
-    const grid = document.getElementById("tiendaGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    for (let idx = 0; idx < tienda.length; idx++) {
-        const p = tienda[idx];
-        if (!p) continue;
-        const card = document.createElement('div');
-        card.className = 'shop-card cost-' + p.coste;
-        const esShiny = p.shiny === true;
-        if (esShiny) card.classList.add('shiny-card');
-        const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShiny);
-        const escalaSprite = typeof getSpriteScale === 'function' ? getSpriteScale(p.spriteId) : 1;
-        const offsetXSprite = typeof getSpriteOffsetX === 'function' ? getSpriteOffsetX(p.spriteId) : '0px';
-
-        // 🔥 Solo cuentan las copias de NIVEL 1 (las que fusionan al comprar
-        //    otra de 1★). Antes se contaban por nombre y dos copias 2★
-        //    marcaban la carta como fusión sin serlo.
-        let copiasNivel1 = 0;
-        for (let i = 0; i < tablero.length; i++) {
-            const u = tablero[i];
-            if (u && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1++;
-        }
-        for (let i = 0; i < banquillo.length; i++) {
-            const u = banquillo[i];
-            if (u && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1++;
-        }
-        if (copiasNivel1 >= 2) card.classList.add('fusion-ready');
-
-        const monedaImg = `<img src="assets/icons/moneda.png" alt="💰" draggable="false" style="width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(251,191,36,0.3));display:inline-block;vertical-align:middle;">`;
-        card.innerHTML = `
-            <img decoding="async" class="unit-sprite ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" draggable="false" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="this.style.display='none'">
-            <div class="unit-cost">${monedaImg}<span class="cost-value">${p.coste}</span></div>
-            <div class="unit-name ${esShiny ? 'shiny-name' : ''}">${p.nombre}</div>
-            <div class="unit-traits-left">${renderTraitsHtml(p)}</div>
-            <span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(1)}" alt="1★" draggable="false"></span>
-        `;
-        card.addEventListener('click', function (e) { e.stopPropagation(); comprar(p, idx); });
-        grid.appendChild(card);
-    }
-}
 
 function renderizarTiendaObjetos() {
     const shopObjetos = document.getElementById("shopObjetos");
@@ -40872,7 +40404,6 @@ function renderizar() {
     renderizarTableroJugador();
     renderizarUnidadesVirtuales();
     renderizarBanquilloJugador();
-    renderizarTienda();
     renderizarTiendaObjetos();
     renderizarTableroEnemigo();
     renderizarBanquilloEnemigo();
@@ -41492,7 +41023,7 @@ function actualizarExpBar() {
 }
 
 function updateShopChances() {
-    let odds = SHOP_ODDS[nivelJugador] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     const porcentajes = { 1: Math.round(odds[1] * 100), 2: Math.round(odds[2] * 100), 3: Math.round(odds[3] * 100), 4: Math.round(odds[4] * 100), 5: Math.round(odds[5] * 100) };
     const chance1 = document.getElementById('tiendaChance1'); if (chance1) chance1.textContent = porcentajes[1] + '%';
     const chance2 = document.getElementById('tiendaChance2'); if (chance2) chance2.textContent = porcentajes[2] + '%';
@@ -48034,25 +47565,63 @@ window.ocultarTimerCombate = ocultarTimerCombate;
 // ============================================================
 // 🔴 FIX GLOBAL: BOTÓN DATOS SIEMPRE VISIBLE Y ACTIVO
 // ============================================================
+// Antes había un `setInterval(forzar, 100)`: 10 veces por segundo, toda la
+// partida, reescribiendo 7 estilos en línea del botón. Eso fuerza recálculo
+// de estilo continuo aunque no cambie nada.
+// Ahora se aplica una vez y un MutationObserver solo reacciona si algo
+// cambia el botón (style / class / disabled). Converge en un ciclo: si
+// `forzar()` no necesita escribir nada, no genera mutación y no se repite.
 (function forzarBotonDatos() {
+    const ESTILOS = {
+        pointerEvents: 'auto',
+        display: 'flex',
+        visibility: 'visible',
+        opacity: '1',
+        zIndex: '99999',
+        position: 'relative'
+    };
+
+    let observador = null;
+    let aplicando = false;
+
     function forzar() {
         const btn = document.getElementById('btnPostCombate');
-        if (!btn) return;
-        btn.disabled = false;
-        btn.style.pointerEvents = 'auto';
-        btn.style.display = 'flex';
-        btn.style.visibility = 'visible';
-        btn.style.opacity = '1';
-        btn.style.zIndex = '99999';
-        btn.style.position = 'relative';
+        if (!btn) return false;
+
+        aplicando = true;
+        try {
+            if (btn.disabled) btn.disabled = false;
+            for (const prop in ESTILOS) {
+                if (btn.style[prop] !== ESTILOS[prop]) btn.style[prop] = ESTILOS[prop];
+            }
+        } finally {
+            aplicando = false;
+        }
+        return true;
     }
 
-    forzar();
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', forzar);
+    function init() {
+        const btn = document.getElementById('btnPostCombate');
+        if (!btn) return false;
+
+        forzar();
+
+        if (!observador && typeof MutationObserver === 'function') {
+            observador = new MutationObserver(function () {
+                if (!aplicando) forzar();
+            });
+            observador.observe(btn, {
+                attributes: true,
+                attributeFilter: ['style', 'class', 'disabled']
+            });
+        }
+        return true;
     }
-    setInterval(forzar, 100);
-    console.log('🔴 [main.js] Forzado global del botón DATOS activado');
+
+    if (!init()) {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+    console.log('🔴 [main.js] Forzado del botón DATOS activo (MutationObserver)');
 })();
 
 // ============================================================
@@ -49124,6 +48693,17 @@ function _swapEstado() {
     const semillasInactivo = (typeof window.semillasEnemigoNuevaVerde === 'number') ? window.semillasEnemigoNuevaVerde : 0;
     window.semillasNuevaVerde = semillasInactivo;
     window.semillasEnemigoNuevaVerde = semillasActivo;
+
+    // 🆕 SWAP DE AURA DE MIEDO (Siniestro)
+    // Al cambiar de turno, los stacks deben viajar CON su jugador. Antes no se
+    // intercambiaban: el jugador 2 heredaba los stacks acumulados por el 1 y,
+    // como con Siniestro activo no se resetean, arrastraba el bonus toda la
+    // partida (y el del jugador 1 se quedaba "pegado" en el rival).
+    const fearActivo = (typeof fearAuraStacks === 'number') ? fearAuraStacks : (window.fearAuraStacks || 0);
+    const fearInactivo = (window.enemyFearAuraStacks || 0);
+    try { fearAuraStacks = fearInactivo; } catch (e) { /* noop */ }
+    window.fearAuraStacks = fearInactivo;
+    window.enemyFearAuraStacks = fearActivo;
 
     // 🆕 FIX: marcador de ronda de la tienda de objetos POR JUGADOR.
     // Antes `window._rondaObjetosGenerada` era un global único, así que
@@ -52350,9 +51930,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // Estrellas según el nivel (como las fusiones del 1J).
         const nivelUnidad = (nivel >= 7) ? 3 : ((nivel >= 4) ? 2 : 1);
         // Costes según las PROBABILIDADES DE TIENDA del nivel, no por ronda.
-        const odds = (typeof SHOP_ODDS !== 'undefined')
-            ? (SHOP_ODDS[Math.min(8, Math.max(1, nivel || 1))] || SHOP_ODDS[8])
-            : { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 };
+        const odds = (typeof getShopOdds === 'function')
+            ? getShopOdds(Math.min(8, Math.max(1, nivel || 1)))
+            : (typeof SHOP_ODDS !== 'undefined'
+                ? (SHOP_ODDS[Math.min(8, Math.max(1, nivel || 1))] || SHOP_ODDS[8])
+                : { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 });
         // Objetos del EQUIPO: cada ronda de objetos (3, 7, 9, 13, 15, 19…)
         // da uno, igual que al jugador. En ronda 7 → 2 objetos.
         let numObjetosEquipo = 0;

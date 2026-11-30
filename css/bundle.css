@@ -5393,10 +5393,12 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     height: 100vh !important;
     background: transparent !important;
     z-index: 99998 !important;
-    padding: 20px !important;
+    /* 📌 La carta se abre en la ZONA IZQUIERDA (donde está el panel de
+       sinergias) en vez de centrada, tanto en PC como en móvil. */
+    padding: 72px 20px 20px 20px !important;
     display: none;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
     overflow: auto;
     box-sizing: border-box;
 }
@@ -5414,7 +5416,7 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     border: 2px solid #2a3a5a;
     max-width: 380px;
     width: 100%;
-    max-height: 92vh;
+    max-height: calc(100vh - 92px);
     padding: 16px;
     overflow-y: auto;
     display: flex;
@@ -5756,6 +5758,7 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
         max-height: 95vh;
     }
 }
+
 
 /* ==================== css/combate.css ==================== */
 /* ============================================================
@@ -11024,6 +11027,7 @@ body.tienda-abierta .action-bar {
     text-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
 }
 
+/* Usadas por el panel de Aura de Miedo (que sí tiene tope: 60 stacks) */
 .nv-contador-sep {
     color: #4a6a8a;
     font-size: 0.7rem;
@@ -20289,18 +20293,20 @@ body.tft-layout #juegoContainer .coin-panel {
 
     /* ---------- DATOS DE UN POKÉMON ---------- */
     #cartaPanel {
-        padding: 10px !important;
-        align-items: center !important;
-        justify-content: center !important;
+        /* 📌 Se abre en la ZONA IZQUIERDA (donde aparece el panel de
+           sinergias) en vez de centrada, para no tapar el tablero. */
+        padding: 58px 8px 8px 8px !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
         -webkit-overflow-scrolling: touch;
     }
 
-    /* Tarjeta centrada: ni a pantalla completa ni pegada a los bordes */
+    /* Tarjeta pegada a la izquierda, compacta para que quepa en el hueco */
     #cartaPanel .carta-contenido {
-        width: min(600px, calc(100vw - 56px)) !important;
-        max-width: 600px !important;
-        max-height: calc(100dvh - 20px) !important;
-        margin: auto !important;
+        width: min(380px, calc(100vw - 16px)) !important;
+        max-width: 380px !important;
+        max-height: calc(100dvh - 66px) !important;
+        margin: 0 !important;
         padding: 10px 14px !important;
         gap: 7px !important;
         border-radius: 16px !important;

@@ -104,7 +104,15 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 playSonidoMovimiento('Látigo Cepa', 0.4);
             }
 
-            if (typeof movMostrarLineaProyectil === 'function') {
+            // 🌿 Bulbasaur: animación por frames y daño al conectar
+            const esBulbasaurVfx = atacante && atacante.pokemon && atacante.pokemon.nombre === 'Bulbasaur';
+            let vfxLanzado = false;
+            if (esBulbasaurVfx && typeof reproducirVfxLatigoCepa === 'function') {
+                vfxLanzado = reproducirVfxLatigoCepa(atacante, principal, {
+                    onImpact: () => movAplicarDaño(atacante, principal, dañoFinal, false)
+                });
+            }
+            if (!vfxLanzado && typeof movMostrarLineaProyectil === 'function') {
                 movMostrarLineaProyectil(atacante, principal, 'rgba(74, 222, 128, 0.9)', 500);
             }
 
@@ -127,7 +135,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 }
             }, 250);
 
-            movAplicarDaño(atacante, principal, dañoFinal, false);
+            if (!vfxLanzado) movAplicarDaño(atacante, principal, dañoFinal, false);
 
             // Slow a los enemigos intermedios
             const enemigosAfectadosPorSlow = [];

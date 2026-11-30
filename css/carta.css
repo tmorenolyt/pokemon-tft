@@ -10,10 +10,12 @@
     height: 100vh !important;
     background: transparent !important;
     z-index: 99998 !important;
-    padding: 20px !important;
+    /* 📌 La carta se abre en la ZONA IZQUIERDA (donde está el panel de
+       sinergias) en vez de centrada, tanto en PC como en móvil. */
+    padding: 72px 20px 20px 20px !important;
     display: none;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
     overflow: auto;
     box-sizing: border-box;
 }
@@ -31,7 +33,7 @@
     border: 2px solid #2a3a5a;
     max-width: 380px;
     width: 100%;
-    max-height: 92vh;
+    max-height: calc(100vh - 92px);
     padding: 16px;
     overflow-y: auto;
     display: flex;

@@ -48,6 +48,7 @@
         "js/ui/sinergiasPanel.js",
         "js/ui/panelMonedas.js",
         "js/ui/animaciones.js",
+        "js/ui/vfxLatigoCepa.js",
         "js/ui/animacionShiny.js",
         "js/ui/sonidosShiny.js",
         "js/ui/comicBubble.js",

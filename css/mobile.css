@@ -1478,18 +1478,20 @@
 
     /* ---------- DATOS DE UN POKÉMON ---------- */
     #cartaPanel {
-        padding: 10px !important;
-        align-items: center !important;
-        justify-content: center !important;
+        /* 📌 Se abre en la ZONA IZQUIERDA (donde aparece el panel de
+           sinergias) en vez de centrada, para no tapar el tablero. */
+        padding: 58px 8px 8px 8px !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
         -webkit-overflow-scrolling: touch;
     }
 
-    /* Tarjeta centrada: ni a pantalla completa ni pegada a los bordes */
+    /* Tarjeta pegada a la izquierda, compacta para que quepa en el hueco */
     #cartaPanel .carta-contenido {
-        width: min(600px, calc(100vw - 56px)) !important;
-        max-width: 600px !important;
-        max-height: calc(100dvh - 20px) !important;
-        margin: auto !important;
+        width: min(380px, calc(100vw - 16px)) !important;
+        max-width: 380px !important;
+        max-height: calc(100dvh - 66px) !important;
+        margin: 0 !important;
         padding: 10px 14px !important;
         gap: 7px !important;
         border-radius: 16px !important;
