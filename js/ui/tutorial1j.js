@@ -48,7 +48,15 @@
             texto: 'R hace reroll por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta rerollear siempre.',
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
-            posicion: 'arriba'
+            posicion: 'arriba',
+            // 🔒 El candado NO existe hasta la ronda 3 (toggleLockTienda
+            // bloquea fase <= 2), así que este paso espera a que empiece esa
+            // ronda Y esté la tienda abierta: si no, el resaltado apuntaría a
+            // un botón oculto y el globo saldría sin foco.
+            esperar: function () {
+                return typeof fase !== 'undefined' && fase >= 3 &&
+                    typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true;
+            }
         },
         {
             titulo: 'Objetos y baúl',
@@ -200,6 +208,28 @@
         const tooltip = document.getElementById('tutorial1jTooltip');
         if (!tooltip) return;
 
+        // ⏳ Paso que todavía no toca: se oculta el globo y se reintenta cada
+        // 400 ms hasta que `esperar()` devuelva true (p. ej. el candado, que no
+        // está disponible hasta la ronda 3). Así el tutorial no explica algo
+        // que el jugador aún no puede usar.
+        if (typeof paso.esperar === 'function') {
+            let listo = false;
+            try { listo = paso.esperar(); } catch (e) {}
+            if (!listo) {
+                tooltip.style.display = 'none';
+                const spotOculto = document.getElementById('tutorial1jSpotlight');
+                if (spotOculto) spotOculto.style.display = 'none';
+                tutorialInterval = setInterval(function () {
+                    if (!tutorialActivo) return;
+                    let ahora = false;
+                    try { ahora = paso.esperar(); } catch (e) {}
+                    if (!ahora) return;
+                    limpiarIntervalo();
+                    mostrarPaso(indice);
+                }, 400);
+                return;
+            }
+        }
         tooltip.classList.remove('done');
         tooltip.querySelector('h3').textContent = paso.titulo;
         tooltip.querySelector('p').textContent = paso.texto;
