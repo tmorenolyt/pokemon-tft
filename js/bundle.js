@@ -33533,14 +33533,17 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         const rb = bank.getBoundingClientRect();
         const rboard = board ? board.getBoundingClientRect() : null;
-        // 📱 En móvil la barra va un pelín más separada del banco.
+        // 📱 En móvil el hueco entre banco y tablero es mínimo (a veces 4-5 px),
+        // así que la barra va casi pegada al banco y se permite un pequeño
+        // solape con el tablero: es informativa y tiene pointer-events: none.
         const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-        const izquierda = Math.round(rb.right) + (esMovil ? 12 : 8);
+        const izquierda = Math.round(rb.right) + (esMovil ? 2 : 8);
 
         // 📱 El panel es más estrecho en móvil: usa su ancho real.
         const anchoPanel = Math.round(parseFloat(window.getComputedStyle(document.getElementById(panelId)).width)) || 85;
 
-        if (rb.right <= 0 || (rboard && izquierda + anchoPanel > rboard.left - 4)) {
+        const margenDerecho = esMovil ? 10 : 4;
+        if (rb.right <= 0 || (rboard && izquierda + anchoPanel > rboard.left + margenDerecho)) {
             ocultar(panelId);
             return;
         }
