@@ -413,7 +413,7 @@ function actualizarInfoTienda() {
 }
 
 function actualizarPorcentajesTienda() {
-    let odds = SHOP_ODDS[nivelJugador] || SHOP_ODDS[8];
+    let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     const porcentajes = {
         1: Math.round(odds[1] * 100),
         2: Math.round(odds[2] * 100),

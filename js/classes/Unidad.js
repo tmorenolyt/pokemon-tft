@@ -121,6 +121,13 @@ class Unidad {
         // Sinergias
         this.fearAura = false;
         this.fearAuraAttackBonus = 0;
+        // 🆕 Aura de Miedo ENEMIGA: penalización que el rival impone a esta
+        // unidad. Se guarda como valor y se aplica en actualizarStats(), así
+        // recalcular sinergias N veces no acumula la reducción.
+        this.fearReductionAtk = 0;
+        this.fearReductionSpAtk = 0;
+        this.fearReductionDefPct = 0;
+        this.fearReductionDefFlat = 0;
         this.shockStacks = 0;
         this.shockStacksBonus = 0;
         this.shockDamageMultiplier = 1;
@@ -385,6 +392,9 @@ class Unidad {
         if (typeof spAtkStat !== 'number' || isNaN(spAtkStat)) spAtkStat = ataqueStat;
 
         let fearAttackBonus = this.fearAura ? this.fearAuraAttackBonus : 0;
+        // 🆕 Aura de Miedo del RIVAL sobre esta unidad (ver aplicarSinergiasEnemigo)
+        const auraAtkMul = Math.max(0, 1 - (this.fearReductionAtk || 0));
+        const auraSpAtkMul = Math.max(0, 1 - (this.fearReductionSpAtk || 0));
         let hpBase = hpStat;
         if (typeof this.bonusHpFijo === 'number' && !isNaN(this.bonusHpFijo) && this.bonusHpFijo > 0) {
             hpBase += this.bonusHpFijo;
@@ -455,8 +465,8 @@ class Unidad {
         const bonusDamageValido = (typeof this.bonusDamage === 'number' && !isNaN(this.bonusDamage)) ? this.bonusDamage : 1;
         const bonusAttackSpeedValido = (typeof this.bonusAttackSpeed === 'number' && !isNaN(this.bonusAttackSpeed) && this.bonusAttackSpeed > 0) ? this.bonusAttackSpeed : 1;
 
-        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus));
-        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus));
+        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus) * auraAtkMul);
+        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus) * auraSpAtkMul);
 
         this.ataque = (!isNaN(ataqueCalculado) && isFinite(ataqueCalculado)) ? ataqueCalculado : 1;
         this.ataqueEspecial = (!isNaN(spAtkCalculado) && isFinite(spAtkCalculado)) ? spAtkCalculado : 1;
@@ -468,8 +478,13 @@ class Unidad {
         const bonusDefValido = (typeof this.bonusDefense === 'number' && !isNaN(this.bonusDefense)) ? this.bonusDefense : 0;
         const bonusSpDefValido = (typeof this.bonusSpDefense === 'number' && !isNaN(this.bonusSpDefense)) ? this.bonusSpDefense : 0;
 
-        this.defensa = Math.max(0, defBase + bonusDefValido + telDef);
-        this.defensaEspecial = Math.max(0, spDefBase + bonusSpDefValido + telSpDef);
+        // 🆕 Penalización de Def/DefEsp del Aura de Miedo rival (porcentaje + plano)
+        const auraDefMul = Math.max(0, 1 - Math.min(1, this.fearReductionDefPct || 0));
+        const auraDefFlat = (typeof this.fearReductionDefFlat === 'number' && !isNaN(this.fearReductionDefFlat))
+            ? this.fearReductionDefFlat : 0;
+
+        this.defensa = Math.max(0, (defBase + bonusDefValido + telDef) * auraDefMul - auraDefFlat);
+        this.defensaEspecial = Math.max(0, (spDefBase + bonusSpDefValido + telSpDef) * auraDefMul - auraDefFlat);
 
         const attackSpeedBase = (typeof this.pokemon.attackSpeed === 'number' && !isNaN(this.pokemon.attackSpeed)) ? this.pokemon.attackSpeed : 0.8;
         const velCalculada = attackSpeedBase * bonusAttackSpeedValido * telVel;

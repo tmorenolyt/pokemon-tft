@@ -166,8 +166,29 @@ function contarPokemonsEnRecompensas(tramo) {
     return count;
 }
 
+function contarObjetosEnRecompensas(tramo) {
+    let count = 0;
+    for (let r of tramo.recompensas) {
+        if (r.tipo === 'objeto') count += r.cantidad;
+    }
+    return count;
+}
+
+// 🆕 FIX: los tramos de 120 y 180 incluyen un objeto. Antes solo se comprobaba
+// el espacio de tablero/banquillo, así que con el baúl lleno se cobraban las
+// semillas y el objeto se perdía (darObjetoAleatorio devolvía null).
+function hayHuecosEnBaul(necesarios) {
+    if (!necesarios || necesarios <= 0) return true;
+    if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return false;
+    const maxBaul = (typeof CONFIG !== 'undefined' && typeof CONFIG.MAX_BAUL === 'number')
+        ? CONFIG.MAX_BAUL
+        : 9;
+    return (baulObjetos.length + necesarios) <= maxBaul;
+}
+
 function hayEspacioParaRecompensas(tramo) {
-    return contarHuecosLibres() >= contarPokemonsEnRecompensas(tramo);
+    if (contarHuecosLibres() < contarPokemonsEnRecompensas(tramo)) return false;
+    return hayHuecosEnBaul(contarObjetosEnRecompensas(tramo));
 }
 
 // ============================================================
@@ -196,11 +217,19 @@ function canjearTramoNuevaVerde(semillasTramo) {
     if (!hayEspacioParaRecompensas(tramo)) {
         const necesarios = contarPokemonsEnRecompensas(tramo);
         const disponibles = contarHuecosLibres();
+        const objetosNecesarios = contarObjetosEnRecompensas(tramo);
         if (typeof addConsoleMessage === 'function') {
-            addConsoleMessage(
-                `🌱 Necesitas ${necesarios} hueco(s) libre(s) pero tienes ${disponibles}`,
-                'error'
-            );
+            if (disponibles < necesarios) {
+                addConsoleMessage(
+                    `🌱 Necesitas ${necesarios} hueco(s) libre(s) pero tienes ${disponibles}`,
+                    'error'
+                );
+            } else {
+                addConsoleMessage(
+                    `🌱 El baúl no tiene sitio para ${objetosNecesarios} objeto(s). Vacíalo antes de canjear.`,
+                    'error'
+                );
+            }
         }
         return false;
     }
@@ -208,23 +237,43 @@ function canjearTramoNuevaVerde(semillasTramo) {
     window.semillasNuevaVerde -= tramo.semillas;
 
     let mensajesRecompensa = [];
+    let recompensasPedidas = 0;
+    let recompensasEntregadas = 0;
 
     for (let recompensa of tramo.recompensas) {
         if (recompensa.tipo === 'pokemon') {
             for (let i = 0; i < recompensa.cantidad; i++) {
+                recompensasPedidas++;
                 const pokemon = darPokemonAleatorio(recompensa.coste, recompensa.nivel);
                 if (pokemon) {
+                    recompensasEntregadas++;
                     mensajesRecompensa.push(`${pokemon.nombre} ${recompensa.nivel}★`);
                 }
             }
         } else if (recompensa.tipo === 'objeto') {
             for (let i = 0; i < recompensa.cantidad; i++) {
+                recompensasPedidas++;
                 const objeto = darObjetoAleatorio();
                 if (objeto) {
+                    recompensasEntregadas++;
                     mensajesRecompensa.push(`📦 ${objeto}`);
                 }
             }
         }
+    }
+
+    // 🆕 FIX: si no se pudo entregar NADA, se devuelven las semillas.
+    // Antes se cobraban igualmente (p. ej. pool agotado o baúl lleno).
+    if (recompensasEntregadas === 0 && recompensasPedidas > 0) {
+        window.semillasNuevaVerde += tramo.semillas;
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage(
+                `🌱 No se pudo entregar ninguna recompensa. Se devuelven ${tramo.semillas} semillas.`,
+                'error'
+            );
+        }
+        if (typeof refrescarPanelNuevaVerde === 'function') refrescarPanelNuevaVerde();
+        return false;
     }
 
     if (typeof addConsoleMessage === 'function') {
@@ -250,12 +299,21 @@ function darPokemonAleatorio(coste, nivel) {
     if (typeof POKEMONS === 'undefined') return null;
     if (typeof Unidad === 'undefined') return null;
 
+    // 🆕 FIX: una unidad de nivel N consume 3^(N-1) copias del pool, igual que
+    // si se hubiera fusionado. Antes una 2★ gastaba 1 sola copia, así que las
+    // Semillas regalaban hasta 3 veces más unidades de las que permite el pool.
+    const nivelFinal = Math.max(1, Math.min(3, Math.floor(Number(nivel) || 1)));
+    const copiasNecesarias = Math.pow(3, nivelFinal - 1);
+    const poolOk = (p) => (typeof getCopiasDisponibles === 'function')
+        ? getCopiasDisponibles(p) >= copiasNecesarias
+        : true;
+
     let candidatos = POKEMONS.filter(p =>
         p.coste === coste &&
         p.base !== false &&
         !p.esEspecial &&
         p.id !== 999 &&
-        (typeof getCopiasDisponibles === 'function' ? getCopiasDisponibles(p) > 0 : true)
+        poolOk(p)
     );
 
     let costeActual = coste;
@@ -266,27 +324,29 @@ function darPokemonAleatorio(coste, nivel) {
             p.base !== false &&
             !p.esEspecial &&
             p.id !== 999 &&
-            (typeof getCopiasDisponibles === 'function' ? getCopiasDisponibles(p) > 0 : true)
+            poolOk(p)
         );
     }
 
     if (candidatos.length === 0) {
-        candidatos = POKEMONS.filter(p => p.base !== false && !p.esEspecial && p.id !== 999);
+        candidatos = POKEMONS.filter(p =>
+            p.base !== false && !p.esEspecial && p.id !== 999 && poolOk(p)
+        );
     }
     if (candidatos.length === 0) return null;
 
     const elegido = candidatos[Math.floor(Math.random() * candidatos.length)];
 
     if (typeof consumirDelPool === 'function') {
-        if (!consumirDelPool(elegido.id)) return null;
+        if (!consumirDelPool(elegido.id, copiasNecesarias)) return null;
     }
 
     let nuevaUnidad;
     try {
-        nuevaUnidad = new Unidad(elegido, nivel, elegido.id, elegido.coste);
+        nuevaUnidad = new Unidad(elegido, nivelFinal, elegido.id, elegido.coste);
     } catch (e) {
         console.error('🌱 Error creando unidad de Semillas Revivir:', e);
-        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id);
+        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id, copiasNecesarias);
         return null;
     }
 
@@ -317,7 +377,7 @@ function darPokemonAleatorio(coste, nivel) {
     }
 
     if (!colocado) {
-        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id);
+        if (typeof devolverAlPool === 'function') devolverAlPool(elegido.id, copiasNecesarias);
         return null;
     }
 
@@ -374,7 +434,6 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
     const semillas = (lado === 'enemy')
         ? (window.semillasEnemigoNuevaVerde || 0)
         : (window.semillasNuevaVerde || 0);
-    const semillasMaximas = 180;
 
     let tramosHtml = '';
     for (let tramo of TRAMOS_NUEVA_VERDE) {
@@ -395,7 +454,7 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                 <button class="nv-btn-canjear-tramo"
                         onclick="canjearTramoNuevaVerde(${tramo.semillas})"
                         ${puedeCanjearPorEspacio ? '' : 'disabled'}
-                        title="${puedeCanjearPorEspacio ? 'Canjear este tramo' : (puedeCanjear ? 'No hay espacio en tablero/banquillo' : 'Semillas insuficientes')}">
+                        title="${puedeCanjearPorEspacio ? 'Canjear este tramo' : (puedeCanjear ? 'No hay espacio en tablero, banquillo o baúl' : 'Semillas insuficientes')}">
                     🎁
                 </button>
             </div>
@@ -409,10 +468,8 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                     <span class="nv-icono">🌱</span>
                     <span class="nv-nombre">SEMILLAS REVIVIR</span>
                 </div>
-                <div class="nv-contador">
+                <div class="nv-contador" title="Semillas acumuladas (no tienen tope)">
                     <span class="nv-contador-base">${semillas}</span>
-                    <span class="nv-contador-sep">/</span>
-                    <span class="nv-contador-max">${semillasMaximas}</span>
                 </div>
             </div>
             <div class="nv-tramos">

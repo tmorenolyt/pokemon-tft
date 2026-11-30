@@ -320,9 +320,11 @@
         // Estrellas según el nivel (como las fusiones del 1J).
         const nivelUnidad = (nivel >= 7) ? 3 : ((nivel >= 4) ? 2 : 1);
         // Costes según las PROBABILIDADES DE TIENDA del nivel, no por ronda.
-        const odds = (typeof SHOP_ODDS !== 'undefined')
-            ? (SHOP_ODDS[Math.min(8, Math.max(1, nivel || 1))] || SHOP_ODDS[8])
-            : { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 };
+        const odds = (typeof getShopOdds === 'function')
+            ? getShopOdds(Math.min(8, Math.max(1, nivel || 1)))
+            : (typeof SHOP_ODDS !== 'undefined'
+                ? (SHOP_ODDS[Math.min(8, Math.max(1, nivel || 1))] || SHOP_ODDS[8])
+                : { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 });
         // Objetos del EQUIPO: cada ronda de objetos (3, 7, 9, 13, 15, 19…)
         // da uno, igual que al jugador. En ronda 7 → 2 objetos.
         let numObjetosEquipo = 0;

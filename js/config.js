@@ -48,6 +48,23 @@ const SHOP_ODDS = {
     8: {1:0.10, 2:0.20, 3:0.40, 4:0.26, 5:0.04}
 };
 
+// 🆕 FIX: probabilidades de tienda NORMALIZADAS.
+// La fila del nivel 7 sumaba 1.02 (24+36+30+10+2), así que el tramo de coste 5
+// (0,02) quedaba fuera del rango de Math.random() [0,1): los Pokémon de 5 de
+// coste eran IMPOSIBLES a nivel 7, y el 4-cost recibía menos peso del mostrado.
+// Normalizar mantiene los pesos relativos y garantiza suma 1 aunque la tabla se
+// edite a mano en el futuro.
+function getShopOdds(nivel) {
+    const base = SHOP_ODDS[nivel] || SHOP_ODDS[8];
+    let total = 0;
+    for (let coste = 1; coste <= 5; coste++) total += (base[coste] || 0);
+    if (!(total > 0) || Math.abs(total - 1) < 1e-9) return base;
+    const out = {};
+    for (let coste = 1; coste <= 5; coste++) out[coste] = (base[coste] || 0) / total;
+    return out;
+}
+window.getShopOdds = getShopOdds;
+
 window.DEBUG_SINERGIAS = false;
 window.DEBUG_COMBATE = false;
 

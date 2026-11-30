@@ -888,15 +888,23 @@ async function combatir() {
                     actualizarCopiaEstadisticas(at.unidad, 'healingDone', curacion);
                     actualizarBarrasZacian();
                 }
-                                                if (murio && at.unidad.fearAura) {
-                    fearAuraStacks++;
-                    window.fearAuraStacks = fearAuraStacks;
-                    
+                if (murio && at.unidad.fearAura) {
+                    // Cada lado acumula SU PROPIO contador de Aura de Miedo.
+                    // Antes solo se incrementaba el del jugador activo, así que
+                    // el Aura del rival (y la del otro humano en 2P) se quedaba
+                    // siempre a 0 stacks.
+                    if (at.lado === 'enemy') {
+                        window.enemyFearAuraStacks = (window.enemyFearAuraStacks || 0) + 1;
+                    } else {
+                        fearAuraStacks++;
+                        window.fearAuraStacks = fearAuraStacks;
+                    }
+
                     // 🆕 FIX: log de diagnóstico para verificar que sube
                     if (window.DEBUG_COMBATE) {
-                        console.log(`😨 fearAuraStacks++ → ${fearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
+                        console.log(`😨 Aura de Miedo (${at.lado}) → jugador=${fearAuraStacks}, rival=${window.enemyFearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
                     }
-                    
+
                     if (typeof actualizarCartaSinergia === 'function') {
                         setTimeout(() => actualizarCartaSinergia(), 100);
                     }

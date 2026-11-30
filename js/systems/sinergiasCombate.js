@@ -220,6 +220,43 @@ function _restaurarBonusObjetos(unidad, guardado) {
 }
 
 // ============================================================
+// 🆕 AURA DE MIEDO: aplica (o limpia) la penalización del rival
+// ------------------------------------------------------------
+// `reductionBonus` es el `bonus` de la sinergia Siniestro del lado que
+// ataca, o null para limpiar. Solo escribe los campos fearReduction* de
+// cada unidad y recalcula: es IDEMPOTENTE, así que llamar a
+// aplicarSinergias/aplicarSinergiasEnemigo muchas veces no acumula nada.
+// ============================================================
+function _aplicarAuraMiedoSobreUnidades(unidades, reductionBonus) {
+    let atk = 0, spAtk = 0, defPct = 0, defFlat = 0;
+    if (reductionBonus) {
+        atk = reductionBonus.attackPercent || 0;
+        spAtk = reductionBonus.spAttackPercent || 0;
+        if (typeof reductionBonus.defenseReduction === 'number') {
+            if (reductionBonus.defenseReduction < 1) defPct = reductionBonus.defenseReduction;
+            else defFlat += reductionBonus.defenseReduction;
+        }
+        defFlat += reductionBonus.defenseReductionFlat || 0;
+    }
+    for (const u of (unidades || [])) {
+        if (!u) continue;
+        // Si ya tiene exactamente estos valores, no hace falta recalcular
+        // (esta función se llama en cada render).
+        if (u.fearReductionAtk === atk &&
+            u.fearReductionSpAtk === spAtk &&
+            u.fearReductionDefPct === defPct &&
+            u.fearReductionDefFlat === defFlat) {
+            continue;
+        }
+        u.fearReductionAtk = atk;
+        u.fearReductionSpAtk = spAtk;
+        u.fearReductionDefPct = defPct;
+        u.fearReductionDefFlat = defFlat;
+        u.actualizarStats();
+    }
+}
+
+// ============================================================
 // APLICAR SINERGIAS - JUGADOR
 // ============================================================
 function aplicarSinergias() {
@@ -749,13 +786,21 @@ function aplicarSinergias() {
             for (let tipo of unit.pokemon.tipos) {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
-                    unit.aplicarBonus(bonus);
+                    // ⚠️ Siniestro NO da bonus propios: sus attackPercent /
+                    // defenseReduction son la PENALIZACIÓN al rival, no un buff.
+                    // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
+                    // tus propios Siniestro) además de restarse al enemigo.
+                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
 
                     if (tipo === "Siniestro" && nivelSiniestro >= 2) {
+                        // ⚠️ El bonus de Aura de Miedo se guarda SOLO en
+                        // `fearAuraAttackBonus`: `Unidad.actualizarStats()` ya lo
+                        // aplica multiplicando por (1 + fearAttackBonus).
+                        // Antes se multiplicaba además `bonusAttack`/`bonusSpAttack`
+                        // aquí, así que el bonus se aplicaba DOS veces (con 60%
+                        // de stacks el aumento real era +156% en vez de +60%).
                         unit.fearAura = true;
                         unit.fearAuraAttackBonus = fearBonus;
-                        unit.bonusAttack *= (1 + fearBonus);
-                        unit.bonusSpAttack *= (1 + fearBonus);
                     }
                     if (tipo === "Eléctrico" && bonus.shockStacks) {
                         unit.shockStacksBonus = bonus.shockStacks;
@@ -795,63 +840,25 @@ function aplicarSinergias() {
 
     // ============================================================
     // AURA DE MIEDO (Siniestro) sobre enemigos
-    // 🆕 v13 FIX: sincronización real y reset si no hay Siniestro.
+    // 🆕 v14: la penalización se guarda en campos de la unidad
+    // (fearReduction*) y la aplica Unidad.actualizarStats(). Antes se
+    // mutaba bonusAttack/Defense y se "restauraba" con un _ataqueOriginal
+    // que se quedaba obsoleto al cambiar objetos, y que además se perdía
+    // en cada aplicarSinergiasEnemigo posterior.
     // ============================================================
     if (nivelSiniestro >= 2) {
-        let reductionBonus = sinergias.types["Siniestro"].bonus;
-
         // 🆕 FIX v13: sincronizar AMBOS stacks con el panel
         window.fearAuraStacks = (typeof fearAuraStacks === 'number') ? fearAuraStacks : 0;
         window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number') ? window.enemyFearAuraStacks : 0;
 
-        for (let enemy of enemyBoard) {
-            if (enemy) {
-                if (enemy._ataqueOriginal === undefined) {
-                    enemy._ataqueOriginal = enemy.bonusAttack;
-                    enemy._spAtaqueOriginal = enemy.bonusSpAttack;
-                    enemy._defensaOriginal = enemy.bonusDefense;
-                    enemy._spDefensaOriginal = enemy.bonusSpDefense;
-                }
-
-                enemy.bonusAttack = enemy._ataqueOriginal;
-                enemy.bonusSpAttack = enemy._spAtaqueOriginal;
-                enemy.bonusDefense = enemy._defensaOriginal;
-                enemy.bonusSpDefense = enemy._spDefensaOriginal;
-
-                if (reductionBonus.attackPercent) {
-                    enemy.bonusAttack *= (1 - reductionBonus.attackPercent);
-                }
-                if (reductionBonus.spAttackPercent) {
-                    enemy.bonusSpAttack *= (1 - reductionBonus.spAttackPercent);
-                }
-                if (reductionBonus.defenseReduction) {
-                    if (typeof reductionBonus.defenseReduction === 'number' && reductionBonus.defenseReduction < 1) {
-                        enemy.bonusDefense -= reductionBonus.defenseReduction * enemy.pokemon.defense;
-                    } else {
-                        enemy.bonusDefense -= reductionBonus.defenseReduction;
-                    }
-                    if (reductionBonus.defenseReductionFlat) {
-                        enemy.bonusDefense -= reductionBonus.defenseReductionFlat;
-                    }
-                }
-                if (reductionBonus.spDefenseReduction) {
-                    if (typeof reductionBonus.spDefenseReduction === 'number' && reductionBonus.spDefenseReduction < 1) {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReduction * enemy.pokemon.spDefense;
-                    } else {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReduction;
-                    }
-                    if (reductionBonus.spDefenseReductionFlat) {
-                        enemy.bonusSpDefense -= reductionBonus.spDefenseReductionFlat;
-                    }
-                }
-                enemy.actualizarStats();
-            }
-        }
+        _aplicarAuraMiedoSobreUnidades(enemyBoard, sinergias.types["Siniestro"].bonus);
     } else {
         // 🆕 FIX v13: si el jugador NO tiene Siniestro ≥ 2, resetear AMBOS
         // contadores (esto es lo que faltaba: el panel se quedaba congelado)
         fearAuraStacks = 0;
         window.fearAuraStacks = 0;
+        // 🆕 y quitar la penalización que el Aura pudiera haber dejado puesta
+        _aplicarAuraMiedoSobreUnidades(enemyBoard, null);
     }
 
     // ============================================================
@@ -968,6 +975,15 @@ function getSinergiasActivasEnemigo() {
 // ============================================================
 function aplicarSinergiasEnemigo() {
     let sinergias = getSinergiasActivasEnemigo();
+
+    // 🆕 Nivel de Siniestro del rival y bonus por sus stacks de Aura de Miedo.
+    // Antes el Aura del rival no hacía nada: no daba bonus a sus Pokémon
+    // Siniestro ni penalizaba a los del jugador.
+    const nivelSiniestroEnemigo = (sinergias.types && sinergias.types["Siniestro"])
+        ? sinergias.types["Siniestro"].nivel : 0;
+    const fearBonusEnemigo = (nivelSiniestroEnemigo >= 2 && typeof calcularFearAuraBonus === 'function')
+        ? calcularFearAuraBonus(window.enemyFearAuraStacks || 0)
+        : 0;
 
     for (let unit of enemyBoard) {
         if (!unit) continue;
@@ -1158,8 +1174,16 @@ function aplicarSinergiasEnemigo() {
             for (let tipo of unit.pokemon.tipos) {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
-                    unit.aplicarBonus(bonus);
+                    // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
+                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
 
+                    if (tipo === "Siniestro" && nivelSiniestroEnemigo >= 2) {
+                        // 🆕 El rival también recibe su propio bonus de Aura de
+                        // Miedo. Se guarda en fearAuraAttackBonus y lo aplica
+                        // Unidad.actualizarStats() (no multiplicar bonusAttack).
+                        unit.fearAura = true;
+                        unit.fearAuraAttackBonus = fearBonusEnemigo;
+                    }
                     if (tipo === "Eléctrico" && bonus.shockStacks) {
                         unit.shockStacksBonus = bonus.shockStacks;
                         unit.shockDamageMultiplier = bonus.shockDamageMultiplier || 1;
@@ -1194,6 +1218,20 @@ function aplicarSinergiasEnemigo() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // ============================================================
+    // 🆕 AURA DE MIEDO DEL RIVAL sobre las unidades del jugador
+    // (espejo de la que el jugador aplica al rival en aplicarSinergias)
+    // ============================================================
+    if (nivelSiniestroEnemigo >= 2) {
+        _aplicarAuraMiedoSobreUnidades(tablero, sinergias.types["Siniestro"].bonus);
+        window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number')
+            ? window.enemyFearAuraStacks : 0;
+    } else {
+        window.enemyFearAuraStacks = 0;
+        // Limpiar penalizaciones que el Aura rival pudiera haber dejado puestas
+        _aplicarAuraMiedoSobreUnidades(tablero, null);
     }
 
     // ============================================================
@@ -1453,17 +1491,8 @@ function aplicarSinergiasEnemigo() {
         }
     }
 
-    // 🆕 FIX v13: Sincronizar el Aura de Miedo del ENEMIGO con el panel
-    const nivelSiniestroEnemigo = (sinergias.types && sinergias.types["Siniestro"])
-        ? sinergias.types["Siniestro"].nivel : 0;
-
-    if (nivelSiniestroEnemigo >= 2) {
-        window.enemyFearAuraStacks = (typeof window.enemyFearAuraStacks === 'number')
-            ? window.enemyFearAuraStacks : 0;
-    } else {
-        window.enemyFearAuraStacks = 0;
-    }
-
+    // 🆕 El Aura de Miedo del ENEMIGO ya se sincronizó arriba (con el panel
+    // y con las penalizaciones sobre el jugador). Aquí solo se refresca el HUD.
     mostrarSinergiasConChips('enemySinergiasTitulo');
     return sinergias;
 }

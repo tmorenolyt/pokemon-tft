@@ -84,6 +84,17 @@ function _swapEstado() {
     window.semillasNuevaVerde = semillasInactivo;
     window.semillasEnemigoNuevaVerde = semillasActivo;
 
+    // 🆕 SWAP DE AURA DE MIEDO (Siniestro)
+    // Al cambiar de turno, los stacks deben viajar CON su jugador. Antes no se
+    // intercambiaban: el jugador 2 heredaba los stacks acumulados por el 1 y,
+    // como con Siniestro activo no se resetean, arrastraba el bonus toda la
+    // partida (y el del jugador 1 se quedaba "pegado" en el rival).
+    const fearActivo = (typeof fearAuraStacks === 'number') ? fearAuraStacks : (window.fearAuraStacks || 0);
+    const fearInactivo = (window.enemyFearAuraStacks || 0);
+    try { fearAuraStacks = fearInactivo; } catch (e) { /* noop */ }
+    window.fearAuraStacks = fearInactivo;
+    window.enemyFearAuraStacks = fearActivo;
+
     // 🆕 FIX: marcador de ronda de la tienda de objetos POR JUGADOR.
     // Antes `window._rondaObjetosGenerada` era un global único, así que
     // cuando el J1 generaba sus 3 objetos en una ronda, el J2 (misma ronda)
