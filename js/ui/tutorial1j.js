@@ -16,8 +16,9 @@
     const PASOS = [
         {
             titulo: 'Coloca tu Pokémon',
-            texto: 'Tienes un Pokémon en el banco. Arrástralo a una casilla de tu lado del tablero (A-D). Las casillas azules son tuyas.',
-            target: '#banquilloGrid',
+            texto: 'Tienes un Pokémon en el banco. Arrástralo a una casilla de tu lado del tablero (las azules). El contador de arriba marca cuántas unidades llevas al combate: empieza en 1 y sube al subir de nivel. El banco tiene 8 huecos.',
+            target: '.bank-container-player',
+            alternativo: '#banquilloGrid',
             posicion: 'centro',
             condicion: function () {
                 return typeof tablero !== 'undefined' && tablero.some(Boolean);
@@ -34,7 +35,7 @@
         },
         {
             titulo: 'Compra tu primer Pokémon',
-            texto: 'La tienda se abre al terminar la ronda. Ábrela con B y compra un Pokémon; en la ronda 2 es obligatorio antes de combatir.',
+            texto: 'La tienda se abre sola al terminar la ronda (también con B). Compra un Pokémon; en la ronda 2 es obligatorio antes de combatir.',
             target: '#tiendaGridTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'centro',
@@ -48,6 +49,12 @@
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'arriba'
+        },
+        {
+            titulo: 'Objetos y baúl',
+            texto: 'Los objetos que compres se guardan en el baúl (📦 del dock de arriba). Arrástralos sobre un Pokémon para equiparlos: caben 2 por Pokémon, más un Disco Definitivo aparte.',
+            target: '#btnDockBaul',
+            alternativo: '#objetosVerticalContainer'
         },
         {
             titulo: 'Activa sinergias',
