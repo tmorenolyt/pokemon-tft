@@ -191,10 +191,10 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         if (btnRerollObj) {
             if (rerollObjetosRonda3Usado) {
                 btnRerollObj.disabled = true;
-                btnRerollObj.textContent = 'Reroll 0/1';
+                btnRerollObj.textContent = 'Cambiar 0/1';
             } else {
                 btnRerollObj.disabled = false;
-                btnRerollObj.textContent = 'Reroll 1/1';
+                btnRerollObj.textContent = 'Cambiar 1/1';
             }
         }
 
@@ -591,26 +591,26 @@ function actualizarBotonCandado() {
 }
 
 // ============================================================
-// ===== REROLL DE OBJETOS =====
+// ===== CAMBIAR OBJETOS (antes "reroll de objetos") =====
 // ============================================================
 
 function rerollObjetosGratis() {
-    // 🆕 Reroll de objetos: SOLO en rondas PvP con tienda de objetos.
-    //    En rondas PvE nunca hay reroll gratis.
+    // 🆕 Cambiar objetos: SOLO en rondas PvP con tienda de objetos.
+    //    En rondas PvE nunca hay cambio gratis.
     const esRondaPvEActual = (typeof esRondaPvE === 'function' && esRondaPvE(ronda));
     if (esRondaPvEActual) {
-        addConsoleMessage(`❌ El reroll de objetos no está disponible en rondas PvE`, 'error');
+        addConsoleMessage(`❌ Cambiar objetos no está disponible en rondas PvE`, 'error');
         return;
     }
 
     const esRondaObjetos = (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(ronda));
     if (!esRondaObjetos) {
-        addConsoleMessage(`❌ El reroll de objetos solo está disponible en rondas con tienda de objetos`, 'error');
+        addConsoleMessage(`❌ Cambiar objetos solo está disponible en rondas con tienda de objetos`, 'error');
         return;
     }
 
     if (rerollObjetosRonda3Usado) {
-        addConsoleMessage(`❌ Ya usaste el reroll gratuito de objetos`, 'error');
+        addConsoleMessage(`❌ Ya cambiaste los objetos: solo hay un cambio por partida`, 'error');
         return;
     }
 
@@ -623,7 +623,7 @@ function rerollObjetosGratis() {
     rerollObjetosRonda3Usado = true;
 
     playButtonSound();
-    addConsoleMessage(`🔄 ¡Objetos renovados!`, 'shop-objetos');
+    addConsoleMessage(`🔄 ¡Objetos cambiados!`, 'shop-objetos');
 
     abrirTienda(true);
 }

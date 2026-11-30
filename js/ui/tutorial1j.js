@@ -45,7 +45,7 @@
         },
         {
             titulo: 'Tienda de objetos',
-            texto: 'En las rondas de objetos esta tienda sale primero: elige 1 objeto gratis. Puedes cambiar los 3 con "Reroll objetos" (una vez) y, al comprar, se abre sola la tienda de Pokémon.',
+            texto: 'En las rondas de objetos esta tienda sale primero: elige 1 objeto gratis. Puedes cambiar los 3 una vez con "Cambiar objetos" y, al comprar, se abre sola la tienda de Pokémon.',
             target: '#tiendaGridTienda',
             alternativo: '#btnRerollObjetos',
             esperar: function () {
