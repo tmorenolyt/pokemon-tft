@@ -4908,6 +4908,16 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     }
 }
 
+/* El indicador de tipo de ronda va CENTRADO en la cabecera: necesita
+   pointer-events para el tooltip y un poco de aire junto al reloj de combate. */
+.header-center {
+    gap: 8px;
+}
+
+.header-center .round-tipo {
+    pointer-events: auto;
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
