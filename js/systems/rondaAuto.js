@@ -137,3 +137,28 @@ window.actualizarBotonCombatir = actualizarBotonCombatir;
 window.iniciarPrepAuto = iniciarPrepAuto;
 window.pararPrepAuto = pararPrepAuto;
 window.lanzarCombateAuto = lanzarCombateAuto;
+
+// ============================================================
+// VIGILANTE DEL MODO CREATIVO
+// Si por cualquier via el juego vuelve a montar un monstruo PvE
+// o cambia el fondo, se corrige solo mientras modoCreativo sea true.
+// ============================================================
+(function () {
+    setInterval(function () {
+        if (window.modoCreativo !== true) return;
+        try {
+            if (window.monstruoActual || window.enRondaPvE === true) {
+                window.monstruoActual = null;
+                window.enRondaPvE = false;
+                if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
+                if (typeof renderizar === 'function') renderizar();
+                if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+            }
+            const t = window.getComputedStyle(document.body).getPropertyValue('--terreno-actual') || '';
+            if (t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
+                window.aplicarTerrenoActual(window.rivalActual);
+            }
+            if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+        } catch (e) { }
+    }, 800);
+})();
