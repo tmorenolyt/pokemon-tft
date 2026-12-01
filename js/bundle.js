@@ -25541,6 +25541,9 @@ ronda = fase;
             const _t0pv = performance.now();
             const _pintarPvE = () => {
                 const v = document.getElementById('combateTimerValor');
+                const h = document.getElementById('combateTimerHeader');
+                // La cuenta atras sigue visible aunque se abra la tienda.
+                if (h) h.style.display = 'inline-flex';
                 if (v) v.textContent = Math.max(0, Math.ceil((_restanteMs - (performance.now() - _t0pv)) / 1000)) + 's';
             };
             _pintarPvE();
