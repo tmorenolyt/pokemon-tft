@@ -15467,6 +15467,22 @@ body.modo-espia #playerBoard .board-cell {
     filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.5)) !important;
 }
 
+/* ============================================================
+   BADGE -X DEL RANKING: no recortar el de la primera fila
+   (top: -8px lo sacaba del panel y se cortaba el numero)
+   ============================================================ */
+.ranking-torneo {
+    overflow: visible !important;
+}
+
+.ranking-torneo .ranking-item:first-child .ranking-dano {
+    top: 2px !important;
+}
+
+#juegoContainer .ranking-torneo .ranking-item:first-child .ranking-dano {
+    top: 2px !important;
+}
+
 
 /* ==================== css/tutorial.css ==================== */
 /* ============================================================
