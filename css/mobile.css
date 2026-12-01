@@ -2310,13 +2310,13 @@ body.graficos-ligeros .character-image {
     body.tft-layout #panelSinergiasOverlay .spl-head { padding: 5px 5px 4px 6px !important; gap: 4px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-head-ico { width: 18px !important; height: 18px !important; font-size: .62rem !important; border-radius: 5px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-close { width: 17px !important; height: 17px !important; font-size: .5rem !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-rows { padding: 3px !important; gap: 1px !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row { padding: 2px 4px 2px 2px !important; gap: 4px !important; grid-template-columns: 22px 1fr !important; border-radius: 6px !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-ico { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-ico img { width: 17px !important; height: 17px !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-name { font-size: .53rem !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-count { font-size: .55rem !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 5px !important; height: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-rows { padding: 2px !important; gap: 0 !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row { padding: 1px 4px 1px 2px !important; gap: 3px !important; grid-template-columns: 18px 1fr !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-ico { width: 18px !important; height: 18px !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-ico img { width: 14px !important; height: 14px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-name { font-size: .47rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-count { font-size: .49rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; height: 4px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-sep { padding: 3px 3px 1px !important; font-size: .38rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-foot { padding: 2px 5px 3px !important; font-size: .4rem !important; }
 
@@ -2345,7 +2345,10 @@ body.graficos-ligeros .character-image {
     body.tft-layout #rankingTorneo .ranking-avatar { width: 22px !important; height: 22px !important; }
     body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 22px !important; height: 22px !important; }
     body.tft-layout #rankingTorneo .ranking-nombre { font-size: .46rem !important; margin-bottom: 1px !important; }
-    body.tft-layout #rankingTorneo .ranking-hp-row { gap: 3px !important; }
+    body.tft-layout #rankingTorneo .ranking-hp-row { gap: 2px !important; }
+    /* Tick y "-X" un poco mas a la derecha y el dano mas pequeno */
+    body.tft-layout #rankingTorneo .ranking-estado { width: 16px !important; margin-right: -3px !important; font-size: .8rem !important; }
+    body.tft-layout #rankingTorneo .ranking-dano { font-size: .55rem !important; right: 1px !important; top: -7px !important; padding: 0 3px !important; }
     /* El nivel tapaba la cara del rival: mas pequeno y en la esquina inferior. */
     body.tft-layout #rankingTorneo .ranking-nivel {
         width: 13px !important;
@@ -2355,9 +2358,9 @@ body.graficos-ligeros .character-image {
         bottom: -4px !important;
         right: -4px !important;
     }
-    body.tft-layout #rankingTorneo .ranking-hp-valor { font-size: .48rem !important; min-width: 13px !important; }
+    body.tft-layout #rankingTorneo .ranking-hp-valor { font-size: .48rem !important; min-width: 11px !important; }
     /* Barras de vida mas cortas y finas: con 70x10 se salian del panel. */
-    body.tft-layout #rankingTorneo .ranking-hp-bar { width: 34px !important; min-width: 34px !important; flex: 0 0 34px !important; height: 6px !important; border-radius: 3px !important; }
+    body.tft-layout #rankingTorneo .ranking-hp-bar { width: 30px !important; min-width: 30px !important; flex: 0 0 30px !important; height: 6px !important; border-radius: 3px !important; }
     body.tft-layout #rankingTorneo .ranking-hp,
     body.tft-layout #rankingTorneo .ranking-hp-bar { font-size: .48rem !important; }
 }
