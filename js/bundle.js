@@ -22286,8 +22286,10 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                     <span class="nv-icono">🌱</span>
                     <span class="nv-nombre">SEMILLAS REVIVIR</span>
                 </div>
-                <div class="nv-contador" title="Semillas acumuladas (no tienen tope)">
+                <div class="nv-contador" title="Semillas acumuladas. 180 es el precio del tramo más caro: las semillas no tienen tope.">
                     <span class="nv-contador-base">${semillas}</span>
+                    <span class="nv-contador-sep">/</span>
+                    <span class="nv-contador-max">180</span>
                 </div>
             </div>
             <div class="nv-tramos">

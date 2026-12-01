@@ -18864,7 +18864,11 @@ body.tft-layout #juegoContainer .coin-panel {
     #panelSinergiasOverlay .spl-nv .nv-header { padding: 3px 4px; gap: 3px; }
     #panelSinergiasOverlay .spl-nv .nv-titulo { gap: 2px; }
     #panelSinergiasOverlay .spl-nv .nv-icono { font-size: 0.62rem; }
-    #panelSinergiasOverlay .spl-nv .nv-nombre { font-size: 0.42rem; letter-spacing: 0; }
+    #panelSinergiasOverlay .spl-nv .nv-nombre { font-size: 0.5rem; letter-spacing: 0; }
+    /* El título de Semillas tiene una regla propia con doble id (0.82rem):
+       hay que igualar la especificidad para poder reducirlo. */
+    #panelSinergiasOverlay #splNuevaVerde .nv-nombre,
+    #panelSinergiasOverlay #splAuraMiedo .nv-nombre { font-size: 0.5rem; letter-spacing: 0.2px; }
     #panelSinergiasOverlay .spl-nv .nv-contador { padding: 1px 3px; border-radius: 5px; }
     #panelSinergiasOverlay .spl-nv .nv-contador-base { font-size: 0.52rem; }
     #panelSinergiasOverlay .spl-nv .nv-contador-sep,
