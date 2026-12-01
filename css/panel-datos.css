@@ -378,16 +378,23 @@ body.pd-abierto #rankingTorneo {
         border-radius: 10px;
     }
 
-    .pd-cabecera { padding: 4px 5px; gap: 3px; }
-    .pd-cerrar { width: 17px; height: 17px; flex: 0 0 17px; border-radius: 6px; }
-    .pd-cuerpo { padding: 4px; gap: 3px; }
-    .pd-item { padding: 3px 4px; gap: 4px; }
-    .pd-sprite { flex: 0 0 24px; width: 24px; }
-    .pd-sprite img { width: 24px; height: 24px; }
-    .pd-valor { font-size: 0.6rem; }
-    .pd-bar { height: 4px; }
-    .panel-datos-filtro { height: 22px; }
-    .pd-titulo { font-size: 0.45rem; letter-spacing: 0 !important; }
+    /* 🆕 Contenido compacto: el panel mide 108 px, así que dentro todo va un
+       punto más pequeño (botones, rótulos, filas, barras) para que se lea. */
+    .pd-cabecera { padding: 3px 4px; gap: 2px; }
+    .pd-lado-btn { width: 16px; height: 16px; flex: 0 0 16px; font-size: 0.58rem; padding: 0; }
+    .pd-cerrar { width: 14px; height: 14px; flex: 0 0 14px; font-size: 0.48rem; border-radius: 5px; }
+    .pd-titulo { font-size: 0.38rem; letter-spacing: 0 !important; }
+    .pd-cuerpo { padding: 3px; gap: 2px; }
+    .pd-grupo-head { padding: 4px 2px 2px; margin-top: 2px; gap: 3px; }
+    .pd-grupo-nombre { font-size: 0.42rem; letter-spacing: 0.3px; }
+    .pd-item { padding: 2px; gap: 3px; border-radius: 6px; }
+    .pd-sprite { flex: 0 0 20px; width: 20px; }
+    .pd-sprite img { width: 20px; height: 20px; }
+    .pd-stars { height: 8px; font-size: 7px; line-height: 8px; letter-spacing: 0; }
+    .pd-info { gap: 2px; }
+    .pd-valor { font-size: 0.55rem; }
+    .pd-bar { height: 3px; }
+    .panel-datos-filtro { height: 18px; font-size: 0.5rem; }
 }
 
 /* En pantallas estrechas (<770 px) no hay hueco lateral para la tarjeta:
