@@ -12207,6 +12207,37 @@ body.dragging-active .board-cell:hover .unit-sprite {
     outline: 2px dashed rgba(74, 222, 128, 0.8) !important;
     outline-offset: 2px !important;
 }
+/* ============================================================
+   CARTA DEL ARRASTRE MAS LIMPIA
+   ------------------------------------------------------------
+   El sprite va en una caja CUADRADA (aspect-ratio 1/1) con
+   object-fit contain, asi no se deforma al cambiar el tamano
+   del fantasma (banco pequeno <-> casilla grande).
+   ============================================================ */
+.drag-ghost .ghost-sprite {
+    width: 68%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: 92px;
+    max-height: 64%;
+    flex: 0 0 auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+    margin: 0 auto;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.55));
+}
+
+.drag-ghost .ghost-name {
+    font-size: 0.56rem;
+    letter-spacing: 0.35px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #f5f9ff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    max-width: calc(100% - 10px);
+}
 
 
 /* ==================== css/arena-horizontal.css ==================== */
