@@ -92,8 +92,8 @@ function lanzarCombateAuto() {
 function iniciarPrepAuto() {
     pararPrepAuto();
     if (window._finPartidaMostrada) return;
-    // Solo en partida normal de 1 jugador (2P y creativo tienen su propio flujo)
-    if (window.modoDosJugadores === true || window.modoCreativo === true) return;
+    // Creativo mantiene su propio flujo; en 2 jugadores tambien hay cuentas atras.
+    if (window.modoCreativo === true) return;
     // 🆕 La ronda 1 (PvE) solo da 4 s para colocar el Pokémon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
     const total = esRonda1 ? 4 : RONDA_AUTO_PREP;
