@@ -21188,21 +21188,17 @@ body.graficos-ligeros .character-image {
         width: 88px !important;
         max-width: 88px !important;
     }
-    /* Banco estrecho: barra vertical de 8 casillas altas */
+    /* Banco un poco más ancho que antes (34 -> 40) */
     body.tft-layout #juegoContainer .side-column-player .bank-container-player,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
-        width: 34px !important;
-        max-width: 34px !important;
+        width: 40px !important;
+        max-width: 40px !important;
     }
-    /* 🆕 El banco puede bajar hasta el borde inferior sin que lo recorte la
-       fila de la arena (así las 8 casillas salen más altas). La barra de
-       monedas, en cambio, se queda a la altura del tablero: más abajo se
-       cruzaría con el cuadro del entrenador. */
-    body.tft-layout #juegoContainer .vs-section {
-        overflow: visible !important;
-    }
-    body.tft-layout #juegoContainer .coin-panel {
-        max-height: calc(100dvh - var(--spl-top, 38px) - 56px) !important;
+    /* El panel del jugador se sale de su columna y tapaba las casillas del
+       tablero: se desplaza a la izquierda para que acabe justo en el borde. */
+    body.tft-layout #juegoContainer .player-info-panel {
+        position: relative !important;
+        left: -32px !important;
     }
 
     /* ?? SINERGIAS: fijas a la izquierda */
