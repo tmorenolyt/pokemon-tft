@@ -21920,6 +21920,18 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Las cartas de Pokemon tienen que verse como las de objetos: esquinas
+       mas redondeadas, algo de padding y borde visible */
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        border-radius: 13px !important;
+        padding: 7px 5px 6px !important;
+        border: 1.5px solid rgba(120, 150, 220, 0.35) !important;
+        aspect-ratio: 4 / 5 !important;
+        min-height: 138px !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
