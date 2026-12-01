@@ -2,6 +2,74 @@
 // ENEMIGO · COMPRAS
 // Extraído de js/systems/enemigo.js (sin cambios de lógica).
 // ============================================================
+function enemyEliminarCopiasBaseSiEvolucion3Estrellas() {
+    // ?? Si el rival ya tiene un 3? de una familia, no debe quedarse con
+    //    copias base sueltas de esa misma familia en tablero ni banquillo.
+    let cambios = false;
+    const _fam = (p) => (typeof getFamiliaEvolutiva === 'function') ? getFamiliaEvolutiva(p) : null;
+    const _vender = (u) => {
+        if (!u) return;
+        try {
+            const valor = (u.costeOriginal || (u.pokemon && u.pokemon.coste) || 1) *
+                (u.nivel === 3 ? 9 : (u.nivel === 2 ? 3 : 1));
+            enemyGold = Math.max(0, (enemyGold || 0) + valor);
+            if (typeof devolverAlPool === 'function') {
+                devolverAlPool(u.baseId, u.nivel === 3 ? 9 : (u.nivel === 2 ? 3 : 1));
+            }
+            if (typeof _devolverObjetosAlBaulEnemigo === 'function') {
+                try { _devolverObjetosAlBaulEnemigo(u); } catch (e0) { }
+            }
+        } catch (e1) { }
+    };
+
+    const _limpiarLista = (lista) => {
+        if (!Array.isArray(lista)) return;
+        for (let i = 0; i < lista.length; i++) {
+            const u = lista[i];
+            if (!u || u.esZacian || u.nivel !== 3) continue;
+            const fam3 = _fam(u.pokemon);
+            for (let j = 0; j < lista.length; j++) {
+                const otro = lista[j];
+                if (!otro || otro === u || otro.esZacian) continue;
+                if (otro.pokemon.nombre === u.pokemon.nombre && otro.nivel === 3) continue;
+                const _mismaFam = (otro.pokemon && u.pokemon && otro.pokemon.nombre === u.pokemon.nombre) || (!!fam3 && _fam(otro.pokemon) === fam3);
+                if (!_mismaFam) continue;
+                _vender(otro);
+                lista[j] = null;
+                cambios = true;
+            }
+            // Tambien hay que limpiar la OTRA lista (tablero <-> banquillo).
+        }
+    };
+
+    _limpiarLista(enemyBoard);
+    _limpiarLista(enemyBanquillo);
+
+    // Cruzado: un 3? en el tablero elimina copias del banquillo y viceversa.
+    const _cruzar = (origen, destino) => {
+        if (!Array.isArray(origen) || !Array.isArray(destino)) return;
+        for (let i = 0; i < origen.length; i++) {
+            const u = origen[i];
+            if (!u || u.esZacian || u.nivel !== 3) continue;
+            const fam3 = _fam(u.pokemon);
+            for (let j = 0; j < destino.length; j++) {
+                const otro = destino[j];
+                if (!otro || otro.esZacian) continue;
+                if (otro.pokemon.nombre === u.pokemon.nombre && otro.nivel === 3) continue;
+                const _mismaFam = (otro.pokemon && u.pokemon && otro.pokemon.nombre === u.pokemon.nombre) || (!!fam3 && _fam(otro.pokemon) === fam3);
+                if (!_mismaFam) continue;
+                _vender(otro);
+                destino[j] = null;
+                cambios = true;
+            }
+        }
+    };
+    _cruzar(enemyBoard, enemyBanquillo);
+    _cruzar(enemyBanquillo, enemyBoard);
+
+    return cambios;
+}
+
 
 function enemyVerificarTodasLasFusiones() {
     // 🆕 FIX PvE: los monstruos nunca fusionan
@@ -16,6 +84,9 @@ function enemyVerificarTodasLasFusiones() {
         return false;
     }
 
+
+    // ?? Si ya hay un 3? de una familia, fuera las copias base sueltas.
+    try { enemyEliminarCopiasBaseSiEvolucion3Estrellas(); } catch (e3s) { }
     let fusionRealizada = false;
     let maxIter = 25;
 
