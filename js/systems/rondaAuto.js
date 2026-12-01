@@ -40,6 +40,26 @@ function lanzarCombateAuto() {
         if (window._finPartidaMostrada) return;
         const overlay = document.getElementById('combatOverlay');
         if (overlay && overlay.classList.contains('active')) return;
+
+        // 🆕 Si el jugador no ha colocado nada, al acabar la cuenta atrás se
+        //    sube al tablero la primera unidad del banco (como TFT). Así el
+        //    combate nunca se queda bloqueado con el tablero vacío.
+        try {
+            const hayTablero = (typeof tablero !== 'undefined' && Array.isArray(tablero));
+            const hayBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo));
+            if (hayTablero && hayBanco && !tablero.some(function (u) { return !!u; })) {
+                const idxB = banquillo.findIndex(function (u) { return !!u; });
+                if (idxB !== -1) {
+                    const idxT = tablero.findIndex(function (c) { return !c; });
+                    if (idxT !== -1) {
+                        tablero[idxT] = banquillo[idxB];
+                        banquillo[idxB] = null;
+                        if (typeof renderizar === 'function') renderizar();
+                    }
+                }
+            }
+        } catch (e2) { }
+
         // Si la tienda sigue abierta, se cierra al empezar el combate.
         if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof cerrarTienda === 'function') {
             cerrarTienda();

@@ -25151,15 +25151,19 @@ async function combatir() {
 
         let ganancia = 5 + interes + (victoria ? 1 : 0) + rachaBonus;
         let gananciaReal = ganancia;
+        // PvE: derrotar al monstruo no da oro (ni rachas ni fanfarria).
+        const _pveSinFanfarria = (esPvE === true && fase > 1);
         if (fase <= 1) {
             gananciaReal = 0;
-            addConsoleMessage(`💰 Ronda 1: sin recompensa de oro (fase de arranque)`, 'info');
+            addConsoleMessage('\u{1F4B0} Ronda 1: sin recompensa de oro (fase de arranque)', 'info');
+        } else if (_pveSinFanfarria) {
+            gananciaReal = 0;
         }
         if (victoria && fase > 1) {
             for (let j of jugadores) {
                 if (j.monedaExtra > 0 && !j.muerto) {
                     gananciaReal += j.monedaExtra;
-                    addConsoleMessage(`💎 ${j.pokemon.nombre} gana ${j.monedaExtra} moneda extra!`, 'buy');
+                    addConsoleMessage('\u{1F48E} ' + j.pokemon.nombre + ' gana ' + j.monedaExtra + ' moneda extra!', 'buy');
                 }
             }
         }
@@ -25259,15 +25263,19 @@ async function combatir() {
             }
         } catch (e) {}
 
+        // PvE: sin letrero de resultado al derrotar al monstruo.
+        if (!_pveSinFanfarria) {
         mostrarResultadoCombate(victoria, gananciaReal, daño, racha, function() {
             debugLogCombate("Overlay de combate cerrado");
         }, _esSandbox);
+        }
 
         if (window.modoDosJugadores) {
             // 👥 En 2P SIEMPRE hay un ganador visible → sonido de victoria.
             playVictoriaSound();
         } else if (victoria) {
-            if (enemyHealth > 0) playVictoriaSound();
+            // PvE: al vencer al monstruo no suena la música de victoria.
+            if (enemyHealth > 0 && !_pveSinFanfarria) playVictoriaSound();
         } else {
             if (vidaJugador > 0) playDerrotaSound();
         }
@@ -25551,6 +25559,11 @@ ronda = fase;
             await new Promise(r => setTimeout(r, _restanteMs));
             clearInterval(_ivPvE);
             window._pvEventanaObjetos = false;
+            // Al terminar la cuenta atrás del PvE vuelve la música de preparación.
+            try {
+                if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();
+                else if (typeof iniciarFondoPreparacion === 'function') iniciarFondoPreparacion();
+            } catch (e) { }
         } else {
             // Si el torneo ha terminado se mantiene la celebración completa
             // para ver al rival y a los Pokémon celebrando antes del resumen.
@@ -25872,6 +25885,26 @@ function lanzarCombateAuto() {
         if (window._finPartidaMostrada) return;
         const overlay = document.getElementById('combatOverlay');
         if (overlay && overlay.classList.contains('active')) return;
+
+        // 🆕 Si el jugador no ha colocado nada, al acabar la cuenta atrás se
+        //    sube al tablero la primera unidad del banco (como TFT). Así el
+        //    combate nunca se queda bloqueado con el tablero vacío.
+        try {
+            const hayTablero = (typeof tablero !== 'undefined' && Array.isArray(tablero));
+            const hayBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo));
+            if (hayTablero && hayBanco && !tablero.some(function (u) { return !!u; })) {
+                const idxB = banquillo.findIndex(function (u) { return !!u; });
+                if (idxB !== -1) {
+                    const idxT = tablero.findIndex(function (c) { return !c; });
+                    if (idxT !== -1) {
+                        tablero[idxT] = banquillo[idxB];
+                        banquillo[idxB] = null;
+                        if (typeof renderizar === 'function') renderizar();
+                    }
+                }
+            }
+        } catch (e2) { }
+
         // Si la tienda sigue abierta, se cierra al empezar el combate.
         if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof cerrarTienda === 'function') {
             cerrarTienda();
