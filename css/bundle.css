@@ -5038,6 +5038,48 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-item.actual::after { border-bottom-width: 6px; bottom: -7px; }
 }
 
+/* Ajustes del tracker: etiqueta "Ronda N", iconos algo mayores y la flecha
+   un poco mas baja para que no toque el icono. */
+.rt-ronda {
+    font-size: 0.82rem;
+}
+
+.rt-item {
+    width: 27px;
+    height: 27px;
+    font-size: 1.05rem;
+}
+
+.rt-item.actual {
+    width: 31px;
+    height: 31px;
+    font-size: 1.25rem;
+}
+
+.rt-item.actual::after {
+    bottom: -13px;
+    border-bottom-width: 8px;
+    border-left-width: 6px;
+    border-right-width: 6px;
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rt-ronda { font-size: 0.62rem; }
+    .rt-item { width: 21px; height: 21px; font-size: 0.82rem; }
+    .rt-item.actual { width: 25px; height: 25px; font-size: 1rem; }
+    .rt-item.actual::after { bottom: -10px; border-bottom-width: 6px; border-left-width: 5px; border-right-width: 5px; }
+}
+
+/* Movil: el tracker comparte fila con el reloj y el grupo izquierdo, asi que
+   se aprieta un poco para no tocarlo. */
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rondas-tracker { gap: 3px; padding-bottom: 8px; }
+    .rt-ronda { font-size: 0.55rem; margin-right: 2px; }
+    .rt-item { width: 19px; height: 19px; font-size: 0.75rem; }
+    .rt-item.actual { width: 23px; height: 23px; font-size: 0.9rem; }
+    .rt-item.actual::after { bottom: -8px; border-bottom-width: 6px; border-left-width: 5px; border-right-width: 5px; }
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================

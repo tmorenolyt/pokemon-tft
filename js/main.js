@@ -327,7 +327,7 @@ function renderizarTrackerRondas() {
         hasta = Math.max(TOTAL_RONDAS_TRACKER, actual + 3);
     }
 
-    let html = '<span class="rt-ronda" title="Ronda actual">R' + actual + '</span>';
+    let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         // Las futuras se predicen con CONFIG.RONDAS_PVE (1, 6, 12, ...)
