@@ -592,10 +592,19 @@ function reiniciarJuego() {
                 if (consumirDelPool(pokemonInicial.id)) {
                     const rolInicial = rolColocacionDesdePokemonData(pokemonInicial);
                     const posicionInicial = obtenerIndiceColocacionInicial('player', rolInicial, 0);
-                    tablero[posicionInicial] = new Unidad(pokemonInicial, 1, pokemonInicial.id, pokemonInicial.coste);
+                    const unidadInicial = new Unidad(pokemonInicial, 1, pokemonInicial.id, pokemonInicial.coste);
+                    // 🆕 El Pokémon inicial aparece en el BANCO: el jugador lo
+                    //    coloca a mano en el tablero (igual que en el tutorial).
+                    const huecoBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo))
+                        ? banquillo.findIndex(u => !u) : -1;
+                    if (huecoBanco !== -1) {
+                        banquillo[huecoBanco] = unidadInicial;
+                    } else {
+                        tablero[posicionInicial] = unidadInicial;
+                    }
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
-                    addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} colocado gratis`, 'info');
+                    addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
                 }
             }
         }
@@ -816,10 +825,19 @@ function init() {
                 if (consumirDelPool(pokemonInicial.id)) {
                     const rolInicial = rolColocacionDesdePokemonData(pokemonInicial);
                     const posicionInicial = obtenerIndiceColocacionInicial('player', rolInicial, 0);
-                    tablero[posicionInicial] = new Unidad(pokemonInicial, 1, pokemonInicial.id, pokemonInicial.coste);
+                    const unidadInicial = new Unidad(pokemonInicial, 1, pokemonInicial.id, pokemonInicial.coste);
+                    // 🆕 El Pokémon inicial aparece en el BANCO: el jugador lo
+                    //    coloca a mano en el tablero (igual que en el tutorial).
+                    const huecoBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo))
+                        ? banquillo.findIndex(u => !u) : -1;
+                    if (huecoBanco !== -1) {
+                        banquillo[huecoBanco] = unidadInicial;
+                    } else {
+                        tablero[posicionInicial] = unidadInicial;
+                    }
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
-                    addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} colocado gratis`, 'info');
+                    addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
                 }
             }
         }
