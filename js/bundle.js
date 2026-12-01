@@ -53320,6 +53320,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 bank.style.removeProperty('max-height');
                 bank.style.removeProperty('flex');
                 bank.removeAttribute('data-alto-banco');
+                document.body.style.removeProperty('--bank-top');
+                document.body.style.removeProperty('--bank-h');
                 continue;
             }
             const vv = window.visualViewport;
@@ -53341,6 +53343,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
             // 8 px de margen inferior extra: la última casilla nunca se corta.
             const alto = Math.max(120, fin - top - 8);
+            // 🆕 Posición real del banco del jugador, para que el baúl y los
+            //    paneles se coloquen exactamente a su altura (como en PC),
+            //    sin depender de que el panel de sinergias ya se haya medido.
+            if (lado === 'player') {
+                document.body.style.setProperty('--bank-top', top + 'px');
+                document.body.style.setProperty('--bank-h', alto + 'px');
+            }
             const firma = alto + '@' + top;
             if (bank.getAttribute('data-alto-banco') === firma) continue;
             bank.setAttribute('data-alto-banco', firma);
