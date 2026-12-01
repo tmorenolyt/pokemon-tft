@@ -2773,3 +2773,47 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         max-height: 52px !important;
     }
 }
+
+/* ============================================================
+   TIENDA SOBRE LA ZONA DEL TABLERO (estilo PC)
+   ------------------------------------------------------------
+   En PC el modal no ocupa toda la pantalla: se queda centrado
+   sobre el tablero y deja ver los paneles laterales. Aqui igual.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    #tiendaOverlay {
+        padding: 4px !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    #tiendaOverlay .tienda-modal {
+        width: 520px !important;
+        max-width: 520px !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: 94dvh !important;
+        padding: 6px !important;
+        border-radius: 12px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+        margin: 4px 0 !important;
+        justify-content: stretch !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        max-width: none !important;
+        aspect-ratio: 4 / 5 !important;
+        padding: 4px 5px 5px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        width: 42px !important;
+        height: 42px !important;
+        max-width: 42px !important;
+        max-height: 42px !important;
+        margin: 3px auto 1px !important;
+        transform: none !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-name { font-size: 0.55rem !important; }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-cost .cost-value { font-size: 0.55rem !important; }
+}
