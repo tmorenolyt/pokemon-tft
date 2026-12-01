@@ -12171,6 +12171,21 @@ body.dragging-active .board-cell::before {
     animation: none !important;
 }
 
+/* ============================================================
+   SIN ZOOM DEL SPRITE MIENTRAS SE ARRASTRA
+   ------------------------------------------------------------
+   Al pasar por encima con una carta, el sprite de la casilla
+   crecia un 10% y tapaba en parte el texto de la coordenada
+   (parecia que el numero se movia). Durante el drag se mantiene
+   el tamano normal.
+   ============================================================ */
+body.dragging-active .board-cell .unit-sprite,
+body.dragging-active .board-cell:hover .unit-sprite {
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
+               scaleX(var(--sprite-flip, 1))
+               scale(var(--sprite-scale, 1)) !important;
+}
+
 
 /* ==================== css/arena-horizontal.css ==================== */
 /* ============================================================
