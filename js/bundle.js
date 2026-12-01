@@ -44496,7 +44496,9 @@ function accionNivelMaximo() {
 function accionAvanzarRonda() {
     fase++;
     ronda = fase;
-    document.getElementById('faseStats').innerHTML = `Ronda ${fase}`;
+    // El badge viejo "Ronda N" ya no existe (ahora lo pinta el tracker)
+    const badgeRonda = document.getElementById('faseStats');
+    if (badgeRonda) badgeRonda.innerHTML = `Ronda ${fase}`;
     
     if (!tiendaBloqueada) {
         generarTienda();
