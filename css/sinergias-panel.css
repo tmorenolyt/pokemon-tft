@@ -1175,11 +1175,13 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 @media (max-width: 900px) {
-    #panelSinergiasOverlay .spl-nv { display: none !important; }
+    /* En el layout TFT móvil los paneles extra SÍ se muestran (los controla
+       el JS con display inline); solo se ocultan en el resto de móviles. */
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-nv { display: none !important; }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-    #panelSinergiasOverlay .spl-nv { display: none !important; }
+    body:not(.tft-layout) #panelSinergiasOverlay .spl-nv { display: none !important; }
 }
 
 /* ============================================================
@@ -1257,4 +1259,55 @@ body.tft-layout #juegoContainer .coin-panel {
         width: 76px;
         padding: 6px;
     }
+}
+
+/* ============================================================
+   ?? MÓVIL ANCHO: detalle al tamaño del móvil y paneles extra visibles
+   ------------------------------------------------------------
+   El detalle usaba el ancho de PC (430 px). Aquí se ajusta al hueco y
+   vuelven a mostrarse los paneles adicionales de Planta (Semillas
+   Revivir) y Siniestro (Aura de Miedo), que estaban ocultos en móvil.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    #panelSinergiasOverlay .spl-detail {
+        width: 320px;
+        padding: 9px 10px 8px;
+        border-radius: 12px;
+    }
+    #panelSinergiasOverlay .spl-d-head { gap: 7px; padding-bottom: 6px; }
+    #panelSinergiasOverlay .spl-d-ico { width: 34px; height: 34px; border-radius: 8px; }
+    #panelSinergiasOverlay .spl-d-ico img { width: 26px; height: 26px; }
+    #panelSinergiasOverlay .spl-d-title b { font-size: 0.78rem; }
+    #panelSinergiasOverlay .spl-tag { font-size: 0.42rem; padding: 2px 5px; }
+    #panelSinergiasOverlay .spl-d-now b { font-size: 0.66rem; }
+    #panelSinergiasOverlay .spl-d-desc { margin-top: 6px; padding: 6px 8px; font-size: 0.58rem; }
+    #panelSinergiasOverlay .spl-d-label { margin: 7px 0 3px; font-size: 0.42rem; }
+    #panelSinergiasOverlay .spl-tier { padding: 3px 6px; grid-template-columns: 34px 1fr auto; border-radius: 5px; }
+    #panelSinergiasOverlay .spl-tier-n { font-size: 0.5rem; }
+    #panelSinergiasOverlay .spl-tier-d { font-size: 0.46rem; }
+    #panelSinergiasOverlay .spl-tier-p { font-size: 0.36rem; padding: 1px 4px; }
+    #panelSinergiasOverlay .spl-champ { width: 32px; height: 32px; border-radius: 7px; }
+    #panelSinergiasOverlay .spl-champ img { width: 28px; height: 28px; }
+    #panelSinergiasOverlay .spl-d-foot { margin-top: 6px; font-size: 0.42rem; }
+
+    /* Paneles extra: Planta (Semillas Revivir) y Siniestro (Aura de Miedo) */
+    #panelSinergiasOverlay .spl-nv {
+        width: 150px;
+        max-height: var(--spl-h, calc(100dvh - 100px));
+    }
+    #panelSinergiasOverlay .spl-nv .nv-panel { padding: 6px; gap: 4px; }
+    #panelSinergiasOverlay .spl-nv .nv-header { padding: 4px 5px; gap: 4px; }
+    #panelSinergiasOverlay .spl-nv .nv-titulo { gap: 3px; }
+    #panelSinergiasOverlay .spl-nv .nv-icono { font-size: 0.7rem; }
+    #panelSinergiasOverlay .spl-nv .nv-nombre { font-size: 0.48rem; letter-spacing: 0; }
+    #panelSinergiasOverlay .spl-nv .nv-contador { padding: 1px 4px; border-radius: 6px; }
+    #panelSinergiasOverlay .spl-nv .nv-contador-base { font-size: 0.6rem; }
+    #panelSinergiasOverlay .spl-nv .nv-contador-sep,
+    #panelSinergiasOverlay .spl-nv .nv-contador-max { font-size: 0.42rem; }
+    #panelSinergiasOverlay .spl-nv .nv-tramos { gap: 3px; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo { padding: 3px 4px; gap: 3px; border-radius: 6px; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo-icono,
+    #panelSinergiasOverlay .spl-nv .nv-tramo-semillas { font-size: 0.42rem; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo-texto { font-size: 0.4rem; }
+    #panelSinergiasOverlay .spl-nv .nv-btn-canjear-tramo { width: 16px; height: 16px; font-size: 0.5rem; }
 }
