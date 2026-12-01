@@ -5131,6 +5131,17 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-ronda { transform: translateY(3px); }
 }
 
+/* Las monedas de ahorro se marcan de ABAJO hacia ARRIBA */
+#juegoContainer .coin-panel-grid {
+    flex-direction: column-reverse;
+}
+
+/* Refuerzo: gana a cualquier otra regla de flex-direction */
+#juegoContainer .coin-panel-grid,
+body.tft-layout #juegoContainer .coin-panel-grid {
+    flex-direction: column-reverse !important;
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
