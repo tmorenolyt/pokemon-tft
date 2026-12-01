@@ -25556,14 +25556,17 @@ ronda = fase;
         if (_esPvEVictoria) {
             document.body.classList.remove('celebrando');
             document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
-            // Se abre la tienda de OBJETOS al instante y se marca la
-            //    ventana para que, al comprar el objeto, NO se abra la de
-            //    Pokemon hasta la preparacion de 29 s.
-            window._pvEventanaObjetos = true;
-            if (typeof abrirTienda === 'function') { try { abrirTienda(true); } catch (e) { } }
-
             // La cuenta atras sigue viva hasta agotar los 44 s de la ronda.
             const _restanteMs = Math.max(0, LIMITE_COMBATE_SEG * 1000 - (performance.now() - tiempoInicioCombate));
+
+            // Primero el mensaje del rival/monstruo y luego la tienda:
+            //    se abre con retraso para que de tiempo a leerlo.
+            window._pvEventanaObjetos = true;
+            const _retrasoTiendaPvE = Math.min(3000, Math.max(600, _restanteMs - 1500));
+            setTimeout(function () {
+                if (window._pvEventanaObjetos !== true) return;
+                try { if (typeof abrirTienda === 'function') abrirTienda(true); } catch (e) { }
+            }, _retrasoTiendaPvE);
             const _t0pv = performance.now();
             const _pintarPvE = () => {
                 const v = document.getElementById('combateTimerValor');
