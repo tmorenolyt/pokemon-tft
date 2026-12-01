@@ -712,7 +712,16 @@
             const p = e.puesto || 8;
             const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
 
-            const equipo = (e.equipo || []).map(u => {
+            // 🆕 El equipo se toma del snapshot de participantes (que guarda
+            // SOLO los Pokémon del tablero) cuando existe. Asi tambien las
+            // entradas antiguas, guardadas con el banquillo, se muestran bien.
+            let equipoEntrada = e.equipo || [];
+            try {
+                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && j.equipo.length > 0)[0];
+                if (yo) equipoEntrada = yo.equipo;
+            } catch (err) { }
+
+            const equipo = equipoEntrada.map(u => {
                 // ✨ Shiny: misma imagen brillante que en el resto del juego
                 const esShinyU = u.esShiny === true
                     && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(u.spriteId, u.nombre));
