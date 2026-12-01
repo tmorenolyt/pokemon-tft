@@ -2062,3 +2062,12 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-item.actual { width: 23px; height: 23px; font-size: 0.9rem; }
     .rt-item.actual::after { bottom: -8px; border-bottom-width: 6px; border-left-width: 5px; border-right-width: 5px; }
 }
+
+/* La flecha queda justo sobre el borde inferior de la barra superior */
+.rt-item.actual::after {
+    bottom: -18px;
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rt-item.actual::after { bottom: -8px; }
+}
