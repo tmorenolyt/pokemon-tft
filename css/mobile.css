@@ -2315,6 +2315,27 @@ body.graficos-ligeros .character-image {
         position: relative !important;
         left: -32px !important;
     }
+    /* Lo mismo con el del rival: se desplaza a la derecha para no pisar la
+       columna H del tablero enemigo. */
+    body.tft-layout #juegoContainer .enemy-info-panel {
+        position: relative !important;
+        left: 32px !important;
+    }
+    /* La rejilla no repartía todo el alto: dejaba ~16 px muertos abajo y las
+       casillas salían achatadas. Con filas implícitas 1fr ocupan el 100%. */
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid {
+        grid-template-rows: none !important;
+        grid-auto-rows: 1fr !important;
+        padding: 0 !important;
+        border: 0 !important;
+    }
+    /* Ese hueco muerto venía de un padding-bottom de 16 px con dos ids. */
+    body.tft-layout #juegoContainer #banquilloGrid,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid {
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+    }
 
     /* ?? SINERGIAS: fijas a la izquierda */
     body.tft-layout #panelSinergiasOverlay .spl-shell {
