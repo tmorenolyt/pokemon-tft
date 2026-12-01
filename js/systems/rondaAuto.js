@@ -75,7 +75,10 @@ function iniciarPrepAuto() {
     if (window._finPartidaMostrada) return;
     // Solo en partida normal de 1 jugador (2P y creativo tienen su propio flujo)
     if (window.modoDosJugadores === true || window.modoCreativo === true) return;
-    _raPrepFin = performance.now() + RONDA_AUTO_PREP * 1000;
+    // 🆕 La ronda 1 (PvE) solo da 4 s para colocar el Pokémon inicial.
+    const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
+    const total = esRonda1 ? 4 : RONDA_AUTO_PREP;
+    _raPrepFin = performance.now() + total * 1000;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
         _raPintarPrep(restante);
