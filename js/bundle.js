@@ -48179,6 +48179,16 @@ function renderizarTrackerRondas() {
         hasta = Math.max(TOTAL_RONDAS_TRACKER, actual + 3);
     }
 
+    // ?? Nombre del rival de cada ronda (para el tooltip del tracker):
+    //    en cuanto se conoce el rival/monstruo se guarda para esa ronda.
+    if (!window._nombresRondas) window._nombresRondas = {};
+    try {
+        const nomActual = (window.rivalActual && window.rivalActual.nombre)
+            ? window.rivalActual.nombre
+            : ((window.monstruoActual && window.monstruoActual.nombre) ? window.monstruoActual.nombre : null);
+        if (nomActual) window._nombresRondas[actual] = nomActual;
+    } catch (eNom) { }
+
     let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
@@ -48189,7 +48199,12 @@ function renderizarTrackerRondas() {
         let clase = 'rt-item ' + tipo;
         if (r === actual) clase += ' actual';
         else if (esFutura) clase += ' futura';
-        const etiqueta = tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)';
+        // Tooltip: si ya se sabe contra quien es, se pone su nombre.
+        let etiqueta = tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)';
+        const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
+        if (!esFutura && nomRonda) {
+            etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + nomRonda + ')';
+        }
         const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '');
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
@@ -48207,6 +48222,7 @@ function iniciarCronometroPartida() {
     // 🆕 Nueva partida: se borra el historial de rondas del tracker
     window.historialRondas = {};
     // 🏠 Nace "en casa": el primer combate usa tu fondo.
+    window._nombresRondas = {};
     window._yaJugueEnCasa = false;
     const tracker = document.getElementById('rondasTracker');
     if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
