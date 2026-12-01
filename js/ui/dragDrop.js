@@ -508,10 +508,12 @@
         if (tipoDestino === dragState.tipoOrigen && indiceDestino === dragState.indiceOrigen) {
             return;
         }
-
         if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
             cell.classList.add('drag-over-valida');
+            // La carta se encoge un poco al encajar sobre una casilla valida
+            if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
         } else {
+            if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
             cell.classList.add('drag-over-invalida');
         }
     }

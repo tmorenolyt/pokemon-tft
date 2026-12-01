@@ -656,3 +656,29 @@ body.dragging-active .board-cell:hover .unit-sprite {
                scaleX(var(--sprite-flip, 1))
                scale(var(--sprite-scale, 1)) !important;
 }
+
+/* ============================================================
+   ARRASTRE MAS SATISFACTORIO
+   ------------------------------------------------------------
+   - El fantasma sigue al cursor con un pequeno retardo (sensacion
+     de peso) y va ligeramente inclinado.
+   - Al pasar por una casilla valida se encoge y se endereza para
+     "encajar" en ella.
+   ============================================================ */
+.drag-ghost {
+    transition: left 0.05s linear, top 0.05s linear, transform 0.12s ease, filter 0.12s ease;
+    transform: scale(1.08) rotate(-1.5deg);
+    will-change: left, top, transform;
+}
+
+.drag-ghost.ghost-snap {
+    transform: scale(0.94) rotate(0deg);
+    filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.55));
+}
+
+/* La casilla valida se marca con un aro discontinuo (encaje visible) */
+.board-cell.drag-over-valida,
+.bank-cell.drag-over-valida {
+    outline: 2px dashed rgba(74, 222, 128, 0.8) !important;
+    outline-offset: 2px !important;
+}
