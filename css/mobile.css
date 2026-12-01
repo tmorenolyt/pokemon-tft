@@ -2187,13 +2187,16 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
-        width: 78% !important;
-        height: 78% !important;
-        max-width: 78% !important;
-        max-height: 78% !important;
+        /* 🆕 Sprites más grandes: con el 78% los Pokémon se veían diminutos */
+        width: 94% !important;
+        height: 94% !important;
+        max-width: 94% !important;
+        max-height: 94% !important;
         margin: -1px 0 0 0 !important;
         object-fit: contain;
-        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(min(var(--sprite-scale, 1), 1.15)) !important;
+        /* 🆕 El --sprite-scale de cada Pokémon podía dejarlo diminuto (0.6).
+           En el banco se fuerza un mínimo de 1 y se deja crecer hasta 1.35. */
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(clamp(1, var(--sprite-scale, 1), 1.35)) !important;
     }
     /* Con casillas pequeñas el nombre no cabe: solo se muestra si hay
        altura de sobra (ver media query al final del archivo). */
@@ -2260,8 +2263,8 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
-        height: 66% !important;
-        max-height: 66% !important;
+        height: 88% !important;
+        max-height: 88% !important;
     }
 }
 

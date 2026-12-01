@@ -33380,6 +33380,26 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     // Panel siempre visible como el ranking (sólo mientras se juega).
     setInterval(mantenerPanel, 700);
     setTimeout(mantenerPanel, 800);
+
+    // 🆕 En móvil ancho, cuando entra un objeto nuevo en el baúl se abre solo:
+    //    mientras haya objetos debe verse, sin tener que pulsar 📦.
+    let _objetosVistos = 0;
+    function autoAbrirBaul() {
+        try {
+            const esMovilAncho = window.matchMedia('(max-height: 700px) and (min-width: 770px) and (max-width: 1100px)').matches;
+            if (!esMovilAncho || !enPartida()) { _objetosVistos = 0; return; }
+            if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return;
+            if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
+            if (window.panelDatosCombateAbierto) return;
+            const n = baulObjetos.length;
+            if (n > _objetosVistos && n > 0 && !baulAbierto()) {
+                abrirBaul(true);
+            }
+            _objetosVistos = n;
+        } catch (e) { }
+    }
+    setInterval(autoAbrirBaul, 700);
+    setTimeout(autoAbrirBaul, 900);
     window.addEventListener('resize', function () { setTimeout(aplicarGeometria, 60); });
 
     // Evita el parpadeo de la interfaz antigua al entrar en partida:
@@ -53341,8 +53361,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             const finFila = fila ? Math.round(fila.getBoundingClientRect().bottom) : vh;
             const fin = Math.max(top + 120, Math.min(vh, finFila));
 
-            // 8 px de margen inferior extra: la última casilla nunca se corta.
-            const alto = Math.max(120, fin - top - 8);
+            // 🆕 Solo 2 px de margen: así el banco gana unos píxeles de alto y
+            //    los Pokémon de cada casilla se ven un poco más grandes.
+            const alto = Math.max(120, fin - top - 2);
             // 🆕 Posición real del banco del jugador, para que el baúl y los
             //    paneles se coloquen exactamente a su altura (como en PC),
             //    sin depender de que el panel de sinergias ya se haya medido.

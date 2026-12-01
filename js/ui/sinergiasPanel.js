@@ -854,6 +854,26 @@
     // Panel siempre visible como el ranking (sólo mientras se juega).
     setInterval(mantenerPanel, 700);
     setTimeout(mantenerPanel, 800);
+
+    // 🆕 En móvil ancho, cuando entra un objeto nuevo en el baúl se abre solo:
+    //    mientras haya objetos debe verse, sin tener que pulsar 📦.
+    let _objetosVistos = 0;
+    function autoAbrirBaul() {
+        try {
+            const esMovilAncho = window.matchMedia('(max-height: 700px) and (min-width: 770px) and (max-width: 1100px)').matches;
+            if (!esMovilAncho || !enPartida()) { _objetosVistos = 0; return; }
+            if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return;
+            if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
+            if (window.panelDatosCombateAbierto) return;
+            const n = baulObjetos.length;
+            if (n > _objetosVistos && n > 0 && !baulAbierto()) {
+                abrirBaul(true);
+            }
+            _objetosVistos = n;
+        } catch (e) { }
+    }
+    setInterval(autoAbrirBaul, 700);
+    setTimeout(autoAbrirBaul, 900);
     window.addEventListener('resize', function () { setTimeout(aplicarGeometria, 60); });
 
     // Evita el parpadeo de la interfaz antigua al entrar en partida:

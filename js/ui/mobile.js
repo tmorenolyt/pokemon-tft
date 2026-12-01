@@ -64,8 +64,9 @@
             const finFila = fila ? Math.round(fila.getBoundingClientRect().bottom) : vh;
             const fin = Math.max(top + 120, Math.min(vh, finFila));
 
-            // 8 px de margen inferior extra: la última casilla nunca se corta.
-            const alto = Math.max(120, fin - top - 8);
+            // 🆕 Solo 2 px de margen: así el banco gana unos píxeles de alto y
+            //    los Pokémon de cada casilla se ven un poco más grandes.
+            const alto = Math.max(120, fin - top - 2);
             // 🆕 Posición real del banco del jugador, para que el baúl y los
             //    paneles se coloquen exactamente a su altura (como en PC),
             //    sin depender de que el panel de sinergias ya se haya medido.

@@ -18860,21 +18860,21 @@ body.tft-layout #juegoContainer .coin-panel {
         width: 150px;
         max-height: var(--spl-h, calc(100dvh - 100px));
     }
-    #panelSinergiasOverlay .spl-nv .nv-panel { padding: 6px; gap: 4px; }
-    #panelSinergiasOverlay .spl-nv .nv-header { padding: 4px 5px; gap: 4px; }
-    #panelSinergiasOverlay .spl-nv .nv-titulo { gap: 3px; }
-    #panelSinergiasOverlay .spl-nv .nv-icono { font-size: 0.7rem; }
-    #panelSinergiasOverlay .spl-nv .nv-nombre { font-size: 0.48rem; letter-spacing: 0; }
-    #panelSinergiasOverlay .spl-nv .nv-contador { padding: 1px 4px; border-radius: 6px; }
-    #panelSinergiasOverlay .spl-nv .nv-contador-base { font-size: 0.6rem; }
+    #panelSinergiasOverlay .spl-nv .nv-panel { padding: 5px; gap: 3px; }
+    #panelSinergiasOverlay .spl-nv .nv-header { padding: 3px 4px; gap: 3px; }
+    #panelSinergiasOverlay .spl-nv .nv-titulo { gap: 2px; }
+    #panelSinergiasOverlay .spl-nv .nv-icono { font-size: 0.62rem; }
+    #panelSinergiasOverlay .spl-nv .nv-nombre { font-size: 0.42rem; letter-spacing: 0; }
+    #panelSinergiasOverlay .spl-nv .nv-contador { padding: 1px 3px; border-radius: 5px; }
+    #panelSinergiasOverlay .spl-nv .nv-contador-base { font-size: 0.52rem; }
     #panelSinergiasOverlay .spl-nv .nv-contador-sep,
-    #panelSinergiasOverlay .spl-nv .nv-contador-max { font-size: 0.42rem; }
-    #panelSinergiasOverlay .spl-nv .nv-tramos { gap: 3px; }
-    #panelSinergiasOverlay .spl-nv .nv-tramo { padding: 3px 4px; gap: 3px; border-radius: 6px; }
+    #panelSinergiasOverlay .spl-nv .nv-contador-max { font-size: 0.38rem; }
+    #panelSinergiasOverlay .spl-nv .nv-tramos { gap: 2px; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo { padding: 2px 3px; gap: 2px; border-radius: 5px; }
     #panelSinergiasOverlay .spl-nv .nv-tramo-icono,
-    #panelSinergiasOverlay .spl-nv .nv-tramo-semillas { font-size: 0.42rem; }
-    #panelSinergiasOverlay .spl-nv .nv-tramo-texto { font-size: 0.4rem; }
-    #panelSinergiasOverlay .spl-nv .nv-btn-canjear-tramo { width: 16px; height: 16px; font-size: 0.5rem; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo-semillas { font-size: 0.38rem; }
+    #panelSinergiasOverlay .spl-nv .nv-tramo-texto { font-size: 0.36rem; }
+    #panelSinergiasOverlay .spl-nv .nv-btn-canjear-tramo { width: 14px; height: 14px; font-size: 0.45rem; }
 }
 
 
@@ -21068,13 +21068,16 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
-        width: 78% !important;
-        height: 78% !important;
-        max-width: 78% !important;
-        max-height: 78% !important;
+        /* 🆕 Sprites más grandes: con el 78% los Pokémon se veían diminutos */
+        width: 94% !important;
+        height: 94% !important;
+        max-width: 94% !important;
+        max-height: 94% !important;
         margin: -1px 0 0 0 !important;
         object-fit: contain;
-        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(min(var(--sprite-scale, 1), 1.15)) !important;
+        /* 🆕 El --sprite-scale de cada Pokémon podía dejarlo diminuto (0.6).
+           En el banco se fuerza un mínimo de 1 y se deja crecer hasta 1.35. */
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(clamp(1, var(--sprite-scale, 1), 1.35)) !important;
     }
     /* Con casillas pequeñas el nombre no cabe: solo se muestra si hay
        altura de sobra (ver media query al final del archivo). */
@@ -21141,8 +21144,8 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
-        height: 66% !important;
-        max-height: 66% !important;
+        height: 88% !important;
+        max-height: 88% !important;
     }
 }
 
