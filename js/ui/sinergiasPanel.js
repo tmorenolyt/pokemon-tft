@@ -56,7 +56,11 @@
     // botón 📦 lo cambia por el baúl y ⚔️ lo vuelve a poner. En pantallas
     // pequeñas se mantiene el comportamiento de abrir/cerrar a mano.
     function autoPanel() {
-        return window.innerWidth >= 761 && window.innerHeight >= 620;
+        if (window.innerWidth >= 761 && window.innerHeight >= 620) return true;
+        // 🆕 En móvil horizontal ancho los paneles van FIJOS a los lados,
+        //    igual que en PC (ver css/mobile.css → "PANELES FIJOS A LOS
+        //    LADOS"). Por debajo de 770 px se mantiene el abrir/cerrar manual.
+        return window.matchMedia('(max-height: 700px) and (min-width: 770px) and (max-width: 1100px)').matches;
     }
 
     function enPartida() {

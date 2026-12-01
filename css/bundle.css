@@ -21048,6 +21048,104 @@ body.graficos-ligeros .character-image {
     }
 }
 
+/* ============================================================
+   ?? M�VIL ANCHO (>=770 px): PANELES FIJOS A LOS LADOS
+   ------------------------------------------------------------
+   Como en PC: el panel de sinergias se queda pegado a la izquierda y
+   el ranking a la derecha. La arena se estrecha a lo que queda en
+   medio, as� que las columnas laterales se ajustan y el tablero se
+   reparte el hueco restante.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Hueco reservado a cada lado para los paneles fijos. */
+    body.tft-layout #juegoContainer .arena-row {
+        padding-left: 106px !important;
+        padding-right: 106px !important;
+    }
+
+    /* Columnas laterales m�s estrechas para no comerse el tablero. */
+    body.tft-layout #juegoContainer .side-column-player,
+    body.tft-layout #juegoContainer .side-column-enemy {
+        flex: 0 0 96px !important;
+        min-width: 96px !important;
+        max-width: 96px !important;
+    }
+    body.tft-layout #juegoContainer .player-info-panel {
+        width: 104px !important;
+        max-width: 96px !important;
+    }
+
+    /* ?? SINERGIAS: fijas a la izquierda */
+    body.tft-layout #panelSinergiasOverlay .spl-shell {
+        left: 4px !important;
+        top: 38px !important;
+        width: 100px !important;
+        max-height: calc(100dvh - 46px) !important;
+    }
+    body.tft-layout #panelSinergiasOverlay .spl-list {
+        width: 100px !important;
+        /* Sobre la hierba clara el degradado de PC se queda corto: un velo
+           oscuro suave mantiene la lectura sin convertirlo en tarjeta opaca. */
+        background: linear-gradient(100deg, rgba(6, 12, 24, 0.62) 0%, rgba(6, 12, 24, 0.38) 100%) !important;
+        max-height: calc(100dvh - 46px) !important;
+        border-radius: 10px !important;
+    }
+    body.tft-layout #panelSinergiasOverlay .spl-head { padding: 5px 5px 4px 6px !important; gap: 4px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-head-ico { width: 18px !important; height: 18px !important; font-size: .62rem !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-close { width: 17px !important; height: 17px !important; font-size: .5rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-rows { padding: 3px !important; gap: 1px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row { padding: 2px 4px 2px 2px !important; gap: 4px !important; grid-template-columns: 22px 1fr !important; border-radius: 6px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-ico { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-ico img { width: 17px !important; height: 17px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-name { font-size: .53rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-count { font-size: .55rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 5px !important; height: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-sep { padding: 3px 3px 1px !important; font-size: .38rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-foot { padding: 2px 5px 3px !important; font-size: .4rem !important; }
+
+    /* ?? RANKING: fijo a la derecha */
+    body.tft-layout #rankingTorneo {
+        display: flex !important;
+        flex-direction: column !important;
+        position: fixed !important;
+        top: 38px !important;
+        right: 4px !important;
+        left: auto !important;
+        width: 100px !important;
+        max-height: calc(100dvh - 46px) !important;
+        overflow-y: auto !important;
+        padding: 4px !important;
+        gap: 1px !important;
+        background: linear-gradient(90deg, rgba(6, 12, 24, 0) 0%, rgba(6, 12, 24, .55) 45%, rgba(6, 12, 24, .82) 100%) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        z-index: 9998 !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    body.tft-layout #rankingTorneo .ranking-header { font-size: .58rem !important; margin-bottom: 2px !important; padding-bottom: 3px !important; }
+    body.tft-layout #rankingTorneo .ranking-item { padding: 2px 3px !important; gap: 3px !important; border-radius: 6px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar { width: 20px !important; height: 20px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 20px !important; height: 20px !important; }
+    body.tft-layout #rankingTorneo .ranking-nombre { font-size: .5rem !important; }
+    body.tft-layout #rankingTorneo .ranking-hp,
+    body.tft-layout #rankingTorneo .ranking-hp-bar { font-size: .48rem !important; }
+}
+
+/* Con los paneles fijos el tablero debe encogerse: en m�vil su ancho sal�a
+   del alto (aspect-ratio 4/5), as� que se le deja mandar por el ancho. */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    body.tft-layout #juegoContainer .board-wrapper {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+    }
+    body.tft-layout #juegoContainer .board-grid {
+        width: 100% !important;
+        height: auto !important;
+        max-width: 100% !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
