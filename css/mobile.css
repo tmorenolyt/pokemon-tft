@@ -3128,15 +3128,3 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
 #juegoContainer #objetosVerticalGridEnemigo .objeto-slot-vertical:not([data-objeto-nombre]) {
     display: none !important;
 }
-
-/* ============================================================
-   SINERGIAS EN VERTICAL TAMBIEN EN PC
-   (arena-horizontal.css fija 3 columnas y carga despues de
-   arena.css; este bloque va al final del bundle y gana)
-   ============================================================ */
-#juegoContainer .traits-grid,
-body.tft-layout #juegoContainer .traits-grid {
-    grid-template-columns: 1fr !important;
-    justify-items: stretch !important;
-    gap: 3px !important;
-}

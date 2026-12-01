@@ -5169,29 +5169,6 @@ body.tft-layout #juegoContainer .coin-panel-grid {
     z-index: 6;
 }
 
-/* ============================================================
-   BANCO: SIN NOMBRE (mas sitio para el sprite)
-   ============================================================ */
-.bank-cell .unit-name,
-.bank-cell .unit-name-nombre {
-    display: none !important;
-}
-
-/* El sprite puede ocupar algo mas de alto al no haber nombre */
-.bank-cell .unit-sprite {
-    max-height: 86% !important;
-}
-
-/* ============================================================
-   SINERGIAS EN VERTICAL (como en movil)
-   Antes en PC iba en cuadricula de 3 columnas.
-   ============================================================ */
-.traits-grid {
-    grid-template-columns: 1fr !important;
-    justify-items: stretch !important;
-    gap: 3px !important;
-}
-
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
@@ -22496,18 +22473,6 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
 #juegoContainer #objetosVerticalGrid .objeto-slot-vertical:not([data-objeto-nombre]),
 #juegoContainer #objetosVerticalGridEnemigo .objeto-slot-vertical:not([data-objeto-nombre]) {
     display: none !important;
-}
-
-/* ============================================================
-   SINERGIAS EN VERTICAL TAMBIEN EN PC
-   (arena-horizontal.css fija 3 columnas y carga despues de
-   arena.css; este bloque va al final del bundle y gana)
-   ============================================================ */
-#juegoContainer .traits-grid,
-body.tft-layout #juegoContainer .traits-grid {
-    grid-template-columns: 1fr !important;
-    justify-items: stretch !important;
-    gap: 3px !important;
 }
 
 
