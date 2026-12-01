@@ -25898,9 +25898,23 @@ function lanzarCombateAuto() {
             if (hayTablero && hayBanco && !tablero.some(function (u) { return !!u; })) {
                 const idxB = banquillo.findIndex(function (u) { return !!u; });
                 if (idxB !== -1) {
-                    const idxT = tablero.findIndex(function (c) { return !c; });
-                    if (idxT !== -1) {
-                        tablero[idxT] = banquillo[idxB];
+                    const unidad = banquillo[idxB];
+                    // 🆕 Se coloca en una casilla VALIDA según su rol (Eevee
+                    //    solo puede ir a D2/D3/D4, etc.), no en el primer hueco.
+                    let idxT = -1;
+                    try {
+                        if (unidad && unidad.pokemon &&
+                            typeof rolColocacionDesdePokemonData === 'function' &&
+                            typeof obtenerIndiceColocacionInicial === 'function') {
+                            const rol = rolColocacionDesdePokemonData(unidad.pokemon);
+                            idxT = obtenerIndiceColocacionInicial('player', rol, 0);
+                        }
+                    } catch (e3) { }
+                    if (!(idxT >= 0) || tablero[idxT]) {
+                        idxT = tablero.findIndex(function (c) { return !c; });
+                    }
+                    if (idxT >= 0 && idxT !== -1) {
+                        tablero[idxT] = unidad;
                         banquillo[idxB] = null;
                         if (typeof renderizar === 'function') renderizar();
                     }
