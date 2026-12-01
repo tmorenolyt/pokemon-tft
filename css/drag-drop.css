@@ -620,3 +620,24 @@ body.dragging-active * {
     0%   { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55); }
     100% { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0); }
 }
+
+/* ============================================================
+   DURANTE EL ARRASTRE, LAS CASILLAS NO SE TRANSFORMAN
+   ------------------------------------------------------------
+   Cualquier transform sobre la celda (hover, animaciones u
+   otras hojas) arrastraba tambien el label de coordenada
+   (::before). Con esto el texto de la casilla queda fijo.
+   ============================================================ */
+body.dragging-active .board-cell,
+body.dragging-active .bank-cell,
+body.dragging-active .board-grid,
+body.dragging-active .board-container,
+body.dragging-active .board-wrapper,
+body.dragging-active .bank-container {
+    transform: none !important;
+}
+
+/* El label de la coordenada siempre por encima del sprite y sin animarse */
+body.dragging-active .board-cell::before {
+    animation: none !important;
+}

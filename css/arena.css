@@ -2146,3 +2146,8 @@ body.tft-layout #juegoContainer .coin-panel-grid {
 #enemigoBoard .board-cell.drag-over {
     border-width: 1px !important;
 }
+
+/* El label de coordenada siempre visible por encima del sprite */
+.board-cell::before {
+    z-index: 6;
+}
