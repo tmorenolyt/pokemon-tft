@@ -2513,3 +2513,21 @@ body.graficos-ligeros .character-image {
         max-width: 21px !important;
     }
 }
+
+/* ============================================================
+   TABLERO: casillas mas altas (forma de carta) y sin hueco abajo
+   ------------------------------------------------------------
+   La rejilla quedaba con alto automatico (5 filas de 50 px) y
+   sobraban ~40 px vacios al final del tablero.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    body.tft-layout #juegoContainer .board-grid {
+        height: 100% !important;
+        align-content: stretch !important;
+    }
+    body.tft-layout #juegoContainer .board-cell {
+        width: 100% !important;
+        height: 100% !important;
+        aspect-ratio: auto !important;
+    }
+}
