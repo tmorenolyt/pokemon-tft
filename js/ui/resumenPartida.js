@@ -20,6 +20,28 @@
         return Math.max(2, Math.min(8, _vivosRivales() + 1));
     }
 
+    // 🆕 Puesto REAL por orden de eliminación: cuenta los rivales que
+    //    siguen vivos o que cayeron DESPUÉS que el jugador. Así el resumen
+    //    y el historial guardan el puesto de verdad aunque el resultado se
+    //    haya marcado antes de tiempo.
+    function _posicionReal() {
+        try {
+            const ordenJugador = Number(window._ordenEliminacionJugador) || 0;
+            const rivales = Array.isArray(window.torneoRivales) ? window.torneoRivales : [];
+            if (ordenJugador > 0 && rivales.length > 0) {
+                let porDelante = 0;
+                for (const r of rivales) {
+                    if (!r) continue;
+                    if (!r.eliminado) { porDelante++; continue; }
+                    const ordenRival = Number(r.ordenEliminacion) || 0;
+                    if (ordenRival > ordenJugador) porDelante++;
+                }
+                return Math.max(1, Math.min(8, porDelante + 1));
+            }
+        } catch (e) { }
+        return _posicion();
+    }
+
     function _avatarJugador() {
         const nombre = (window.avatarJugador && String(window.avatarJugador).trim())
             ? String(window.avatarJugador).trim()
@@ -155,7 +177,7 @@
         } catch (e) { }
 
         const ov = _crearOverlay();
-        const puesto = _posicion();
+        const puesto = _posicionReal();
         const nombre = (window.nombreJugador && String(window.nombreJugador).trim())
             ? String(window.nombreJugador).trim()
             : 'Entrenador';

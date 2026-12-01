@@ -39806,7 +39806,18 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         }
 
         const filas = lista.map((e, i) => {
-            const p = e.puesto || 8;
+            let p = e.puesto || 8;
+            // 🆕 Puesto real: si la entrada dice 1º pero el snapshot muestra
+            //    rivales todavía con vida, era una victoria falsa; se recalcula
+            //    con los vivos que quedaban (vivos + 1).
+            try {
+                const jug = Array.isArray(e.jugadores) ? e.jugadores : [];
+                if (p === 1 && jug.length > 1) {
+                    const yo = jug.filter(j => j && j.esJugador === true)[0];
+                    const vivosRivales = jug.filter(j => j && !j.esJugador && Number(j.vida) > 0).length;
+                    if (yo && vivosRivales > 0) p = Math.max(2, Math.min(8, vivosRivales + 1));
+                }
+            } catch (err) { }
             const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
 
             // 🆕 El equipo se toma del snapshot de participantes (que guarda
@@ -54088,6 +54099,28 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         return Math.max(2, Math.min(8, _vivosRivales() + 1));
     }
 
+    // 🆕 Puesto REAL por orden de eliminación: cuenta los rivales que
+    //    siguen vivos o que cayeron DESPUÉS que el jugador. Así el resumen
+    //    y el historial guardan el puesto de verdad aunque el resultado se
+    //    haya marcado antes de tiempo.
+    function _posicionReal() {
+        try {
+            const ordenJugador = Number(window._ordenEliminacionJugador) || 0;
+            const rivales = Array.isArray(window.torneoRivales) ? window.torneoRivales : [];
+            if (ordenJugador > 0 && rivales.length > 0) {
+                let porDelante = 0;
+                for (const r of rivales) {
+                    if (!r) continue;
+                    if (!r.eliminado) { porDelante++; continue; }
+                    const ordenRival = Number(r.ordenEliminacion) || 0;
+                    if (ordenRival > ordenJugador) porDelante++;
+                }
+                return Math.max(1, Math.min(8, porDelante + 1));
+            }
+        } catch (e) { }
+        return _posicion();
+    }
+
     function _avatarJugador() {
         const nombre = (window.avatarJugador && String(window.avatarJugador).trim())
             ? String(window.avatarJugador).trim()
@@ -54223,7 +54256,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         } catch (e) { }
 
         const ov = _crearOverlay();
-        const puesto = _posicion();
+        const puesto = _posicionReal();
         const nombre = (window.nombreJugador && String(window.nombreJugador).trim())
             ? String(window.nombreJugador).trim()
             : 'Entrenador';

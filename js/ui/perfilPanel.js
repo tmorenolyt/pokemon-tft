@@ -709,7 +709,18 @@
         }
 
         const filas = lista.map((e, i) => {
-            const p = e.puesto || 8;
+            let p = e.puesto || 8;
+            // 🆕 Puesto real: si la entrada dice 1º pero el snapshot muestra
+            //    rivales todavía con vida, era una victoria falsa; se recalcula
+            //    con los vivos que quedaban (vivos + 1).
+            try {
+                const jug = Array.isArray(e.jugadores) ? e.jugadores : [];
+                if (p === 1 && jug.length > 1) {
+                    const yo = jug.filter(j => j && j.esJugador === true)[0];
+                    const vivosRivales = jug.filter(j => j && !j.esJugador && Number(j.vida) > 0).length;
+                    if (yo && vivosRivales > 0) p = Math.max(2, Math.min(8, vivosRivales + 1));
+                }
+            } catch (err) { }
             const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
 
             // 🆕 El equipo se toma del snapshot de participantes (que guarda
