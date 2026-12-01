@@ -2326,7 +2326,7 @@ body.graficos-ligeros .character-image {
         flex-direction: column !important;
         position: fixed !important;
         top: var(--spl-top, 38px) !important;
-        right: 4px !important;
+        right: 18px !important;
         left: auto !important;
         width: 94px !important;
         max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
@@ -2341,10 +2341,14 @@ body.graficos-ligeros .character-image {
         -webkit-overflow-scrolling: touch;
     }
     body.tft-layout #rankingTorneo .ranking-header { font-size: .58rem !important; margin-bottom: 2px !important; padding-bottom: 3px !important; }
-    body.tft-layout #rankingTorneo .ranking-item { padding: 2px 3px !important; gap: 3px !important; border-radius: 6px !important; }
-    body.tft-layout #rankingTorneo .ranking-avatar { width: 20px !important; height: 20px !important; }
-    body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 20px !important; height: 20px !important; }
-    body.tft-layout #rankingTorneo .ranking-nombre { font-size: .5rem !important; }
+    body.tft-layout #rankingTorneo .ranking-item { padding: 2px 2px !important; gap: 2px !important; border-radius: 6px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar { width: 17px !important; height: 17px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 17px !important; height: 17px !important; }
+    body.tft-layout #rankingTorneo .ranking-nombre { font-size: .46rem !important; margin-bottom: 1px !important; }
+    body.tft-layout #rankingTorneo .ranking-hp-row { gap: 3px !important; }
+    body.tft-layout #rankingTorneo .ranking-hp-valor { font-size: .48rem !important; min-width: 13px !important; }
+    /* Barras de vida mas cortas y finas: con 70x10 se salian del panel. */
+    body.tft-layout #rankingTorneo .ranking-hp-bar { width: 42px !important; height: 6px !important; border-radius: 3px !important; }
     body.tft-layout #rankingTorneo .ranking-hp,
     body.tft-layout #rankingTorneo .ranking-hp-bar { font-size: .48rem !important; }
 }
