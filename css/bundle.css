@@ -21874,6 +21874,17 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Cartas mas juntas (estilo PC): menos separacion y un poco mas grandes */
+    #tiendaOverlay #tiendaGridTienda {
+        gap: 3px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        max-width: 100px !important;
+        aspect-ratio: 4 / 5 !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
