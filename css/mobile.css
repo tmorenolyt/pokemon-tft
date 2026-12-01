@@ -3014,3 +3014,23 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         max-height: 40px !important;
     }
 }
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Cartas mas juntas y un pelin mas grandes; sprite mas contenido */
+    #tiendaOverlay .tienda-modal {
+        width: 424px !important;
+        max-width: 424px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda {
+        gap: 2px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        max-width: 104px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        width: 34px !important;
+        height: 34px !important;
+        max-width: 34px !important;
+        max-height: 34px !important;
+    }
+}
