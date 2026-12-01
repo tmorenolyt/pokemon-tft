@@ -2295,16 +2295,16 @@ body.graficos-ligeros .character-image {
     /* ?? SINERGIAS: fijas a la izquierda */
     body.tft-layout #panelSinergiasOverlay .spl-shell {
         left: 4px !important;
-        top: 38px !important;
+        top: var(--spl-top, 38px) !important;
         width: 94px !important;
-        max-height: calc(100dvh - 46px) !important;
+        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
     }
     body.tft-layout #panelSinergiasOverlay .spl-list {
         width: 94px !important;
         /* Sobre la hierba clara el degradado de PC se queda corto: un velo
            oscuro suave mantiene la lectura sin convertirlo en tarjeta opaca. */
         background: linear-gradient(100deg, rgba(6, 12, 24, 0.62) 0%, rgba(6, 12, 24, 0.38) 100%) !important;
-        max-height: calc(100dvh - 46px) !important;
+        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
         border-radius: 10px !important;
     }
     body.tft-layout #panelSinergiasOverlay .spl-head { padding: 5px 5px 4px 6px !important; gap: 4px !important; }
@@ -2325,11 +2325,11 @@ body.graficos-ligeros .character-image {
         display: flex !important;
         flex-direction: column !important;
         position: fixed !important;
-        top: 38px !important;
+        top: var(--spl-top, 38px) !important;
         right: 4px !important;
         left: auto !important;
         width: 94px !important;
-        max-height: calc(100dvh - 46px) !important;
+        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
         overflow-y: auto !important;
         padding: 4px !important;
         gap: 1px !important;
@@ -2372,11 +2372,11 @@ body.graficos-ligeros .character-image {
     body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer {
         position: fixed !important;
         left: 8px !important;
-        top: 38px !important;
+        top: var(--spl-top, 38px) !important;
         width: 100px !important;
         min-width: 0 !important;
         max-width: 100px !important;
-        max-height: calc(100dvh - 46px) !important;
+        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
         overflow-y: auto !important;
         padding: 5px 5px 6px !important;
         gap: 4px !important;

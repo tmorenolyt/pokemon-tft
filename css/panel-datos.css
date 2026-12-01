@@ -373,8 +373,8 @@ body.pd-abierto #rankingTorneo {
     .panel-datos-contenido {
         /* Mismo hueco que el ranking fijo (100 px) para no tapar nada más. */
         width: 108px;
-        margin: 38px 4px 0 0;
-        max-height: calc(100dvh - 46px);
+        margin: var(--spl-top, 38px) 4px 0 0;
+        max-height: calc(100dvh - var(--spl-top, 38px) - 8px);
         border-radius: 10px;
     }
 
