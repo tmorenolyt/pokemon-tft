@@ -229,6 +229,13 @@ function restaurarEquipoRival(rival, motivo = '') {
             try { completarTableroRival(motivo); } catch (e) {}
         }
 
+        // 🆕 FIX FUSIONES: si el equipo guardado trae 3 copias 1★ sin fusionar
+        // (de partidas anteriores o de una compra que llegó tarde), se fusionan
+        // aquí antes de entrar en combate.
+        if (typeof enemyVerificarTodasLasFusiones === 'function') {
+            try { enemyVerificarTodasLasFusiones(); } catch (e) {}
+        }
+
         if (typeof enemyPosicionarUnidadesInteligente === 'function') {
             try { enemyPosicionarUnidadesInteligente(); } catch (e) {}
         }

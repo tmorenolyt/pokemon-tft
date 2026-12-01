@@ -782,6 +782,14 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
     // incompleto, se rellena antes de guardar el equipo.
     completarTableroRival('upgradeEnemyTeam');
 
+    // 🆕 FIX FUSIONES: última comprobación justo antes de guardar el equipo.
+    //    Antes solo se comprobaba tras cada compra; si la 3ª copia llegaba en
+    //    los pasos finales (reroll, sustituir, completar tablero), el equipo
+    //    se guardaba con 3 copias 1★ sin fusionar (p.ej. 3 Phantump de Erika).
+    if (typeof enemyVerificarTodasLasFusiones === 'function') {
+        enemyVerificarTodasLasFusiones();
+    }
+
             // 🆕 FIX: guardar el equipo del rival para que el Modo Espía lo muestre
     // y sincronizar nivel, oro, vida y racha en el ranking.
     if (window.rivalActual) {
