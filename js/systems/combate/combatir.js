@@ -61,7 +61,16 @@ async function combatir() {
             liberarEstadoCombate();
             return;
         }
-        if (enemyHealth <= 0) { mostrarVictoriaJuego(); liberarEstadoCombate(); return; }
+        // 🆕 Solo es victoria total si de verdad no queda ningún rival vivo.
+        //    Antes, si el rival anterior se quedó a 0 HP y la ronda siguiente
+        //    era PvE, el combate arrancaba con enemyHealth = 0 y lanzaba
+        //    "¡VICTORIA TOTAL!" con rivales todavía vivos (y el resumen
+        //    guardaba un 1º que no tocaba).
+        if (enemyHealth <= 0) {
+            const _quedanRivales = Array.isArray(window.torneoRivales)
+                && window.torneoRivales.some(r => r && !r.eliminado);
+            if (!_quedanRivales) { mostrarVictoriaJuego(); liberarEstadoCombate(); return; }
+        }
         if (vidaJugador <= 0) { gameOver(); liberarEstadoCombate(); return; }
 
         iniciarAudio();
