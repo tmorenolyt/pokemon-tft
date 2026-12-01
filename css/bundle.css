@@ -21212,11 +21212,11 @@ body.graficos-ligeros .character-image {
         position: relative !important;
         left: -32px !important;
     }
-    /* Lo mismo con el del rival: se desplaza a la derecha para no pisar la
-       columna H del tablero enemigo. */
+    /* El del rival queda pegado al tablero enemigo (que acaba en 634),
+       igual que el del jugador: sin hueco en medio. */
     body.tft-layout #juegoContainer .enemy-info-panel {
         position: relative !important;
-        left: 32px !important;
+        left: 0 !important;
     }
     /* La rejilla no repartía todo el alto: dejaba ~16 px muertos abajo y las
        casillas salían achatadas. Con filas implícitas 1fr ocupan el 100%. */
