@@ -2919,8 +2919,8 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     /* Un pelin mas ancha y alta; cartas algo mayores y bien centradas */
     #tiendaOverlay .tienda-modal {
-        width: 448px !important;
-        max-width: 448px !important;
+        width: 416px !important;
+        max-width: 416px !important;
         padding: 8px 9px 10px !important;
     }
     #tiendaOverlay #tiendaGridTienda {
