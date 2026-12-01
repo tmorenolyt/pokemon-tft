@@ -7753,7 +7753,21 @@ function aplicarSinergias() {
     if (debeTenerZacian && !zacianExistente) {
         debugLog("🎀 Intentando crear Zacian...");
 
-        let casillaLibre = tablero.findIndex(cell => cell === null);
+        // 🆕 Zacian se coloca en la columna D (D1..D5): la primera casilla
+        //    libre de esa columna. Si no cabe, cae a cualquier hueco libre.
+        let casillaLibre = -1;
+        try {
+            if (typeof getIndiceDesdeCoordenada === 'function') {
+                for (let filaD = 1; filaD <= 5; filaD++) {
+                    const rD = getIndiceDesdeCoordenada('D' + filaD);
+                    if (rD && rD.indice >= 0 && tablero[rD.indice] === null) {
+                        casillaLibre = rD.indice;
+                        break;
+                    }
+                }
+            }
+        } catch (eD) { }
+        if (casillaLibre === -1) casillaLibre = tablero.findIndex(cell => cell === null);
 
         if (casillaLibre === -1) {
             debugLog("⚠️ No hay casilla libre en el tablero para Zacian!");
