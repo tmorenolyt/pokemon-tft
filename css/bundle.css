@@ -19853,12 +19853,24 @@ body.tft-layout #juegoContainer .coin-panel {
         padding: 1px 1px 2px 1px !important;
         border-radius: 6px !important;
     }
-    /* ---- BAÚL DE OBJETOS: desplegable 📦 ----
-       Las dos tiras laterales robaban ancho al tablero. Ahora están
-       ocultas y se abren como panel flotante con el botón 📦 del header. */
-    #juegoContainer #objetosVerticalContainer,
-    #juegoContainer #objetosVerticalContainerEnemigo {
-        display: none !important;
+    /* La barra de energia salia mas ancha que la de vida: ahora mide lo mismo
+       (el contenedor de la vida lleva 4 px de padding a cada lado). */
+    body.tft-layout #juegoContainer .board-cell .energy-bar,
+    body.tft-layout #juegoContainer #playerBoard .energy-bar,
+    body.tft-layout #juegoContainer #enemigoBoard .energy-bar {
+        width: calc(100% - 8px) !important;
+        max-width: calc(100% - 8px) !important;
+        height: 6px !important;
+        min-height: 6px !important;
+        max-height: 6px !important;
+        margin: 0 auto !important;
+    }
+    body.tft-layout #juegoContainer .board-cell .unit-hp-bar,
+    body.tft-layout #juegoContainer #playerBoard .unit-hp-bar,
+    body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar {
+        height: 6px !important;
+        min-height: 6px !important;
+        max-height: 6px !important;
     }
     body.mob-baul-open #juegoContainer #objetosVerticalContainer,
     body.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo {
