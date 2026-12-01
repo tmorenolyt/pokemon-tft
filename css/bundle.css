@@ -15416,6 +15416,16 @@ body.modo-espia #playerBoard .board-cell {
     display: none !important;
 }
 
+/* ============================================================
+   ? DEL RANKING EN DORADO (color por defecto del juego)
+   Antes sal�a en verde (#4ade80); el jugador lo quiere como el
+   resto de acentos, en amarillo/dorado.
+   ============================================================ */
+.ranking-torneo .ranking-estado.win {
+    color: #fbbf24 !important;
+    filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.5)) !important;
+}
+
 
 /* ==================== css/tutorial.css ==================== */
 /* ============================================================
