@@ -318,16 +318,15 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         await esperar(TIEMPOS_FIN_RONDA.TIENDA_DELAY_MS);
 
         // 🆕 FIX: llamar SIEMPRE a mostrarTiendaPostRonda, aunque la tienda
-        // esté abierta.
-                        if (typeof mostrarTiendaPostRonda === 'function') {
-            // 🆕 FIX: Si acabamos de terminar PvE, esperamos un poco y abrimos la tienda.
-            // El monstruo ya ha sido limpiado en combatir().
+        if (typeof mostrarTiendaPostRonda === 'function') {
+            // PvE: la tienda espera 3 s para que de tiempo a leer el mensaje
+            // del monstruo antes de abrirse.
             if (rondaRecienTerminadaEsPvE) {
                 setTimeout(() => {
                     if (typeof mostrarTiendaPostRonda === 'function') {
                         mostrarTiendaPostRonda(true);
                     }
-                }, 0); // 🆕 1 segundo antes → 0ms (instantáneo en PvE)
+                }, 3000);
             } else {
                 mostrarTiendaPostRonda(true);
             }
