@@ -21157,10 +21157,19 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #rankingTorneo .ranking-header { font-size: .58rem !important; margin-bottom: 2px !important; padding-bottom: 3px !important; }
     body.tft-layout #rankingTorneo .ranking-item { padding: 2px 2px !important; gap: 2px !important; border-radius: 6px !important; }
-    body.tft-layout #rankingTorneo .ranking-avatar { width: 17px !important; height: 17px !important; }
-    body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 17px !important; height: 17px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar { width: 22px !important; height: 22px !important; }
+    body.tft-layout #rankingTorneo .ranking-avatar-wrap { width: 22px !important; height: 22px !important; }
     body.tft-layout #rankingTorneo .ranking-nombre { font-size: .46rem !important; margin-bottom: 1px !important; }
     body.tft-layout #rankingTorneo .ranking-hp-row { gap: 3px !important; }
+    /* El nivel tapaba la cara del rival: mas pequeno y en la esquina inferior. */
+    body.tft-layout #rankingTorneo .ranking-nivel {
+        width: 13px !important;
+        height: 13px !important;
+        font-size: 0.4rem !important;
+        top: auto !important;
+        bottom: -4px !important;
+        right: -4px !important;
+    }
     body.tft-layout #rankingTorneo .ranking-hp-valor { font-size: .48rem !important; min-width: 13px !important; }
     /* Barras de vida mas cortas y finas: con 70x10 se salian del panel. */
     body.tft-layout #rankingTorneo .ranking-hp-bar { width: 42px !important; height: 6px !important; border-radius: 3px !important; }
