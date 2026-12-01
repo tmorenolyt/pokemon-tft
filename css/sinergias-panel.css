@@ -1286,11 +1286,11 @@ body.tft-layout #juegoContainer .coin-panel {
     #panelSinergiasOverlay .spl-d-title b { font-size: 0.78rem; }
     #panelSinergiasOverlay .spl-tag { font-size: 0.42rem; padding: 2px 5px; }
     #panelSinergiasOverlay .spl-d-now b { font-size: 0.66rem; }
-    #panelSinergiasOverlay .spl-d-desc { margin-top: 6px; padding: 6px 8px; font-size: 0.58rem; }
+    #panelSinergiasOverlay .spl-d-desc { margin-top: 6px; padding: 5px 7px; font-size: 0.38rem; }
     #panelSinergiasOverlay .spl-d-label { margin: 7px 0 3px; font-size: 0.42rem; }
     #panelSinergiasOverlay .spl-tier { padding: 3px 6px; grid-template-columns: 34px 1fr auto; border-radius: 5px; }
-    #panelSinergiasOverlay .spl-tier-n { font-size: 0.5rem; }
-    #panelSinergiasOverlay .spl-tier-d { font-size: 0.46rem; }
+    #panelSinergiasOverlay .spl-tier-n { font-size: 0.44rem; }
+    #panelSinergiasOverlay .spl-tier-d { font-size: 0.36rem; }
     #panelSinergiasOverlay .spl-tier-p { font-size: 0.36rem; padding: 1px 4px; }
     #panelSinergiasOverlay .spl-champ { width: 32px; height: 32px; border-radius: 7px; }
     #panelSinergiasOverlay .spl-champ img { width: 28px; height: 28px; }
