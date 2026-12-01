@@ -95,9 +95,9 @@ function iniciarPrepAuto() {
     // Online lo gobierna el servidor; creativo mantiene su flujo manual.
     if (window.modoCreativo === true) return;
     if (window._modoOnline === true) return;
-    // 🆕 La ronda 1 (PvE) solo da 4 s para colocar el Pokémon inicial.
+    // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
-    const total = esRonda1 ? 4 : RONDA_AUTO_PREP;
+    const total = esRonda1 ? 10 : RONDA_AUTO_PREP;
     _raPrepFin = performance.now() + total * 1000;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
