@@ -2336,6 +2336,29 @@ body.graficos-ligeros .character-image {
         padding-bottom: 0 !important;
         margin-bottom: 0 !important;
     }
+    /* 🆕 Sinergias del banco en vertical, a la izquierda y pequeñas: así
+       caben los 3 iconos (2 tipos + clase) dentro de la casilla. */
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left {
+        top: 1px !important;
+        left: 1px !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        gap: 0 !important;
+        line-height: 1 !important;
+        z-index: 5 !important;
+    }
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .clase-icon,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .clase-icon {
+        width: 7px !important;
+        height: 7px !important;
+        max-width: 7px !important;
+        max-height: 7px !important;
+        object-fit: contain;
+        display: block !important;
+    }
 
     /* ?? SINERGIAS: fijas a la izquierda */
     body.tft-layout #panelSinergiasOverlay .spl-shell {
