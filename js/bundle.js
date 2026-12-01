@@ -4889,6 +4889,7 @@ const MONSTRUOS_PVE = {
     nombre: 'Emboscada Aipom',          // 🆕 antes 'Emboscada Ambipom'
     descripcion: 'Dos Aipom salvajes bloquean el camino.',  // 🆕 antes 'Dos Ambipom salvajes bloquean el camino.'
     tipo: 'PvE',
+    terreno: 'terreno-salvaje.webp',    // 🆕 fondo de jungla para la emboscada
     unidades: [
         { pokemon: 'aipom', indice: 8,  nivel: 1 },   // 🆕 antes 'ambipom'
         { pokemon: 'aipom', indice: 12, nivel: 1 }    // 🆕 antes 'ambipom'
