@@ -54087,7 +54087,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     modo: '1 jugador',
                     victoria: (_resultado === 'victoria'),
                     nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
-                    equipo: unidades.map(function (u) {
+                    // 📜 En el historial se guardan SIEMPRE solo los Pokémon
+                    //    del tablero (nunca los del banquillo).
+                    equipo: _unidadesEquipo(true).map(function (u) {
                         return {
                             nombre: u.pokemon.nombre,
                             spriteId: u.pokemon.spriteId || u.pokemon.id,
