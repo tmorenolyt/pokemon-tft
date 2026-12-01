@@ -2151,3 +2151,26 @@ body.tft-layout #juegoContainer .coin-panel-grid {
 .board-cell::before {
     z-index: 6;
 }
+
+/* ============================================================
+   BANCO: SIN NOMBRE (mas sitio para el sprite)
+   ============================================================ */
+.bank-cell .unit-name,
+.bank-cell .unit-name-nombre {
+    display: none !important;
+}
+
+/* El sprite puede ocupar algo mas de alto al no haber nombre */
+.bank-cell .unit-sprite {
+    max-height: 86% !important;
+}
+
+/* ============================================================
+   SINERGIAS EN VERTICAL (como en movil)
+   Antes en PC iba en cuadricula de 3 columnas.
+   ============================================================ */
+.traits-grid {
+    grid-template-columns: 1fr !important;
+    justify-items: stretch !important;
+    gap: 3px !important;
+}
