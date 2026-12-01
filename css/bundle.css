@@ -5112,6 +5112,25 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-item.actual::after { bottom: -7px; }
 }
 
+/* "Ronda N" centrado verticalmente en la barra */
+.rt-ronda {
+    align-self: center;
+    transform: translateY(-4px);
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rt-ronda { transform: translateY(-1px); }
+}
+
+/* Ajuste fino del centrado de "Ronda N" en la barra */
+.rt-ronda {
+    transform: none;
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rt-ronda { transform: translateY(3px); }
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
