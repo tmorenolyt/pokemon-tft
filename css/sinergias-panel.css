@@ -135,6 +135,12 @@
     #panelSinergiasOverlay .spl-close { display: none; }
 }
 
+/* üÜï En m√≥vil ancho el panel tambi√©n queda fijo (autoPanel), as√≠ que la ‚úï
+   tampoco tiene sentido: se oculta igual que en PC. Se cierra con ‚öîÔ∏è. */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    #panelSinergiasOverlay .spl-close { display: none; }
+}
+
 #panelSinergiasOverlay .spl-rows {
     flex: 1 1 auto;
     min-height: 0;
@@ -1175,8 +1181,8 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 @media (max-width: 900px) {
-    /* En el layout TFT mÛvil los paneles extra SÕ se muestran (los controla
-       el JS con display inline); solo se ocultan en el resto de mÛviles. */
+    /* En el layout TFT movil los paneles extra SI se muestran (los controla
+       el JS con display inline); solo se ocultan en el resto de moviles. */
     body:not(.tft-layout) #panelSinergiasOverlay .spl-nv { display: none !important; }
 }
 
@@ -1262,11 +1268,11 @@ body.tft-layout #juegoContainer .coin-panel {
 }
 
 /* ============================================================
-   ?? M”VIL ANCHO: detalle al tamaÒo del mÛvil y paneles extra visibles
+   ?? MOVIL ANCHO: detalle al tamano del movil y paneles extra visibles
    ------------------------------------------------------------
-   El detalle usaba el ancho de PC (430 px). AquÌ se ajusta al hueco y
+   El detalle usaba el ancho de PC (430 px). Aqui se ajusta al hueco y
    vuelven a mostrarse los paneles adicionales de Planta (Semillas
-   Revivir) y Siniestro (Aura de Miedo), que estaban ocultos en mÛvil.
+   Revivir) y Siniestro (Aura de Miedo), que estaban ocultos en movil.
    ============================================================ */
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     #panelSinergiasOverlay .spl-detail {

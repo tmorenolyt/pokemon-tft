@@ -2266,11 +2266,11 @@ body.graficos-ligeros .character-image {
 }
 
 /* ============================================================
-   ?? MÓVIL ANCHO (>=770 px): PANELES FIJOS A LOS LADOS
+   ðŸ“± MOVIL ANCHO (>=770 px): PANELES FIJOS A LOS LADOS
    ------------------------------------------------------------
    Como en PC: el panel de sinergias se queda pegado a la izquierda y
    el ranking a la derecha. La arena se estrecha a lo que queda en
-   medio, así que las columnas laterales se ajustan y el tablero se
+   medio, asi que las columnas laterales se ajustan y el tablero se
    reparte el hueco restante.
    ============================================================ */
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
@@ -2280,7 +2280,7 @@ body.graficos-ligeros .character-image {
         padding-right: 116px !important;
     }
 
-    /* Columnas laterales más estrechas para no comerse el tablero. */
+    /* Columnas laterales mas estrechas para no comerse el tablero. */
     body.tft-layout #juegoContainer .side-column-player,
     body.tft-layout #juegoContainer .side-column-enemy {
         flex: 0 0 96px !important;
@@ -2365,8 +2365,8 @@ body.graficos-ligeros .character-image {
     body.tft-layout #rankingTorneo .ranking-hp-bar { font-size: .48rem !important; }
 }
 
-/* Con los paneles fijos el tablero debe encogerse: en móvil su ancho salía
-   del alto (aspect-ratio 4/5), así que se le deja mandar por el ancho. */
+/* Con los paneles fijos el tablero debe encogerse: en movil su ancho salia
+   del alto (aspect-ratio 4/5), asi que se le deja mandar por el ancho. */
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     body.tft-layout #juegoContainer .board-wrapper {
         flex: 1 1 0 !important;
@@ -2380,8 +2380,8 @@ body.graficos-ligeros .character-image {
 }
 
 /* ============================================================
-   ?? BAÚL EN MÓVIL ANCHO: con el hueco de la izquierda hay sitio
-   para una ventana como la de PC (rejilla de 2 columnas + rótulo),
+   ðŸ“± BAÃšL EN MOVIL ANCHO: con el hueco de la izquierda hay sitio
+   para una ventana como la de PC (rejilla de 2 columnas + rotulo),
    en vez de la tira estrecha de 32 px.
    ============================================================ */
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
@@ -2416,7 +2416,7 @@ body.graficos-ligeros .character-image {
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
     }
     body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label::after {
-        content: ' BAÚL';
+        content: ' BAÃšL';
     }
 
     /* Rejilla de 2 columnas, como la ventana de PC. */
