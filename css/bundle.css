@@ -21932,6 +21932,82 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Cartas de Pokemon: el aviso "!Evoluciona!" y el de "Sin copias" se
+       salian de la carta y desajustaban la fila. */
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        overflow: hidden !important;
+        position: relative !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .fusion-texto {
+        display: none !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .fusion-stars-right {
+        position: absolute !important;
+        top: 4px !important;
+        right: 4px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card > div[style*="Sin copias"] {
+        position: absolute !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 2px !important;
+        margin: 0 !important;
+        font-size: 0.45rem !important;
+    }
+
+    /* Tienda de objetos: las cartas tenian alturas distintas (148, 160, 173)
+       y la fila quedaba descuadrada. Ahora se estiran todas igual. */
+    #tiendaOverlay #tiendaGridTienda {
+        align-items: stretch !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .objeto-card {
+        aspect-ratio: auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+    }
+}
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* La carta "fusion-ready" escala a 1.04 con la animacion, se hacia mas
+       grande que las demas y descuadraba la fila. Se deja el brillo fijo. */
+    #tiendaOverlay #tiendaGridTienda .shop-card.fusion-ready {
+        animation: none !important;
+        border-color: #fbbf24 !important;
+        box-shadow: 0 0 18px rgba(251, 191, 36, 0.45) !important;
+    }
+}
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Contenido de las cartas de objeto: con 101 px de ancho las letras de
+       escritorio no caben y el boton GRATIS se salia de la carta. */
+    #tiendaOverlay #tiendaGridTienda .objeto-card {
+        padding: 6px 4px !important;
+        gap: 1px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-icon-wrap {
+        min-height: 40px !important;
+        height: 40px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-icon,
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-emoji {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 1.3rem !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-nombre { font-size: 0.6rem !important; }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-desc {
+        font-size: 0.46rem !important;
+        line-height: 1.2 !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-requerido { font-size: 0.45rem !important; }
+    #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-gratis {
+        font-size: 0.48rem !important;
+        padding: 2px 7px !important;
+        margin-top: 2px !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
