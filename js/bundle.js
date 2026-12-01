@@ -30717,6 +30717,14 @@ async function abrirTienda(mostrarObjetos = false) {
         hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     }
 
+    // 🆕 Si se abre la tienda de OBJETOS (p. ej. al vencer al monstruo en
+    //    PvE) y no se ha comprado nada aún, siempre deben verse los 3
+    //    objetos: antes podía quedarse con 2 si la lista venía recortada.
+    if (mostrarObjetos && !yaCompro && (!Array.isArray(objetosEnTienda) || objetosEnTienda.length < 3)) {
+        objetosEnTienda = generarObjetosTienda();
+        hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
+    }
+
     let usarModoObjetos = false;
     if (mostrarObjetos) usarModoObjetos = true;
     else if (esRondaObjetos && hayObjetos && !yaCompro) usarModoObjetos = true;
