@@ -907,6 +907,24 @@ function initModoCreativo() {
     }
     console.log('🎨 Terreno forzado a creativo (Modo Creativo)');
     
+    // ?? Reforzar la limpieza poco despues: init() puede terminar de montar
+    //    la ronda (y el monstruo PvE) cuando ya estamos en creativo.
+    [250, 900].forEach(function (ms) {
+        setTimeout(function () {
+            if (window.modoCreativo !== true) return;
+            try {
+                if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
+                if (Array.isArray(window.enemyBanquillo)) window.enemyBanquillo.fill(null);
+                window.enRondaPvE = false;
+                window.monstruoActual = null;
+                if (typeof renderizar === 'function') renderizar();
+                if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+                const nomRef = document.getElementById('enemyName');
+                if (nomRef) nomRef.textContent = 'Rival (creativo)';
+            } catch (eReforzar) { }
+        }, ms);
+    });
+
     abrirPanelCreativo();
     
     document.addEventListener('keydown', function(e) {

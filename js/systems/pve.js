@@ -132,6 +132,7 @@ function _vigilarDialogoPvE() {
 window._spawnPvEPendiente = null;
 
 function spawnearMonstruoPvEConRetraso(ronda, ms = 2000) {
+    if (window.modoCreativo === true) return;
     const r = (typeof ronda === 'number') ? ronda : fase;
     if (window._spawnPvEPendiente) {
         clearTimeout(window._spawnPvEPendiente);
@@ -149,7 +150,9 @@ function spawnearMonstruoPvEConRetraso(ronda, ms = 2000) {
 // ============================================================
 
 function spawnearMonstruoPvE(ronda) {
+    // En modo creativo no hay PvE: el rival lo elige el jugador.
     const r = (typeof ronda === 'number') ? ronda : fase;
+    if (window.modoCreativo === true) return null;
     const config = MONSTRUOS_PVE[r];
 
     if (!config) {

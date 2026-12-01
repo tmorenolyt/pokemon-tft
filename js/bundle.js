@@ -22490,6 +22490,7 @@ function _vigilarDialogoPvE() {
 window._spawnPvEPendiente = null;
 
 function spawnearMonstruoPvEConRetraso(ronda, ms = 2000) {
+    if (window.modoCreativo === true) return;
     const r = (typeof ronda === 'number') ? ronda : fase;
     if (window._spawnPvEPendiente) {
         clearTimeout(window._spawnPvEPendiente);
@@ -22507,7 +22508,9 @@ function spawnearMonstruoPvEConRetraso(ronda, ms = 2000) {
 // ============================================================
 
 function spawnearMonstruoPvE(ronda) {
+    // En modo creativo no hay PvE: el rival lo elige el jugador.
     const r = (typeof ronda === 'number') ? ronda : fase;
+    if (window.modoCreativo === true) return null;
     const config = MONSTRUOS_PVE[r];
 
     if (!config) {
@@ -45031,6 +45034,24 @@ function initModoCreativo() {
     }
     console.log('🎨 Terreno forzado a creativo (Modo Creativo)');
     
+    // ?? Reforzar la limpieza poco despues: init() puede terminar de montar
+    //    la ronda (y el monstruo PvE) cuando ya estamos en creativo.
+    [250, 900].forEach(function (ms) {
+        setTimeout(function () {
+            if (window.modoCreativo !== true) return;
+            try {
+                if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
+                if (Array.isArray(window.enemyBanquillo)) window.enemyBanquillo.fill(null);
+                window.enRondaPvE = false;
+                window.monstruoActual = null;
+                if (typeof renderizar === 'function') renderizar();
+                if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+                const nomRef = document.getElementById('enemyName');
+                if (nomRef) nomRef.textContent = 'Rival (creativo)';
+            } catch (eReforzar) { }
+        }, ms);
+    });
+
     abrirPanelCreativo();
     
     document.addEventListener('keydown', function(e) {
