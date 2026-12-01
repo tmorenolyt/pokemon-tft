@@ -53361,7 +53361,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             // de la fila de la arena o el borde visible de la ventana.
             const fila = document.querySelector('#juegoContainer .arena-row');
             const finFila = fila ? Math.round(fila.getBoundingClientRect().bottom) : vh;
-            const fin = Math.max(top + 120, Math.min(vh, finFila));
+            // 🆕 El banco puede bajar hasta el borde inferior de la ventana
+            //    (la columna es estrecha y no llega a la barra de acciones),
+            //    así las 8 casillas salen más altas.
+            const fin = Math.max(top + 120, vh - 4);
 
             // 🆕 Solo 2 px de margen: así el banco gana unos píxeles de alto y
             //    los Pokémon de cada casilla se ven un poco más grandes.

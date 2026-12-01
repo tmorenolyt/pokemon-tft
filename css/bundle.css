@@ -20956,7 +20956,7 @@ body.graficos-ligeros .character-image {
         /* Ancho del banco: 2 columnas de casillas verticales */
         body.tft-layout #juegoContainer .side-column-player .bank-container-player,
         body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
-            width: 72px !important;
+            width: 38px !important;
         }
         /* Un pelín de holgura abajo: así la 8ª casilla se ve entera aunque
            el HUD o la barra del navegador recorten unos píxeles. */
@@ -21042,8 +21042,8 @@ body.graficos-ligeros .character-image {
         display: grid !important;
         /* 🆕 2 columnas x 4 filas: así las 8 casillas quedan verticales
            (más tamaño "carta") en vez de 8 tiras anchas y bajas. */
-        grid-template-columns: repeat(2, 1fr) !important;
-        grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: 1fr !important;
+        grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
         grid-auto-rows: auto !important;
         grid-auto-flow: row !important;
         gap: 2px !important;
@@ -21180,19 +21180,29 @@ body.graficos-ligeros .character-image {
        (cartas verticales) sin comerse demasiado tablero. */
     body.tft-layout #juegoContainer .side-column-player,
     body.tft-layout #juegoContainer .side-column-enemy {
-        flex: 0 0 122px !important;
-        min-width: 122px !important;
-        max-width: 122px !important;
+        flex: 0 0 88px !important;
+        min-width: 88px !important;
+        max-width: 88px !important;
     }
     body.tft-layout #juegoContainer .player-info-panel {
-        width: 118px !important;
-        max-width: 118px !important;
+        width: 88px !important;
+        max-width: 88px !important;
     }
-    /* 🆕 Banco de 72 px para que las casillas queden verticales (2 columnas) */
+    /* Banco estrecho: barra vertical de 8 casillas altas */
     body.tft-layout #juegoContainer .side-column-player .bank-container-player,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
-        width: 72px !important;
-        max-width: 72px !important;
+        width: 34px !important;
+        max-width: 34px !important;
+    }
+    /* 🆕 El banco puede bajar hasta el borde inferior sin que lo recorte la
+       fila de la arena (así las 8 casillas salen más altas). La barra de
+       monedas, en cambio, se queda a la altura del tablero: más abajo se
+       cruzaría con el cuadro del entrenador. */
+    body.tft-layout #juegoContainer .vs-section {
+        overflow: visible !important;
+    }
+    body.tft-layout #juegoContainer .coin-panel {
+        max-height: calc(100dvh - var(--spl-top, 38px) - 56px) !important;
     }
 
     /* ?? SINERGIAS: fijas a la izquierda */
