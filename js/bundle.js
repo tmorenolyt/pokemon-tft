@@ -33392,13 +33392,12 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     setInterval(mantenerPanel, 700);
     setTimeout(mantenerPanel, 800);
 
-    // 🆕 En móvil ancho, cuando entra un objeto nuevo en el baúl se abre solo:
-    //    mientras haya objetos debe verse, sin tener que pulsar 📦.
+    // 🆕 Mientras haya un objeto en el baúl se abre solo, en PC y en móvil:
+    //    así se ve hasta que se equipa, sin tener que pulsar 📦.
     let _objetosVistos = 0;
     function autoAbrirBaul() {
         try {
-            const esMovilAncho = window.matchMedia('(max-height: 700px) and (min-width: 770px) and (max-width: 1100px)').matches;
-            if (!esMovilAncho || !enPartida()) { _objetosVistos = 0; return; }
+            if (!enPartida()) { _objetosVistos = 0; return; }
             if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return;
             if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
             if (window.panelDatosCombateAbierto) return;
