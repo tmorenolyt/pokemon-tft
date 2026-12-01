@@ -1851,3 +1851,42 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     /* Orden natural del DOM: ⚙️ → 📊 → 🏆 */
     flex-shrink: 0;
 }
+/* ============================================================
+   TIPO DE RONDA (PvP / PvE) - cabecera
+   ============================================================ */
+.round-tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 2px solid #2a3a5a;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #93c5fd;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.round-tipo.pvp {
+    border-color: rgba(251, 191, 36, 0.75);
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.round-tipo.pve {
+    border-color: rgba(74, 222, 128, 0.7);
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .round-tipo {
+        padding: 2px 7px;
+        font-size: 0.55rem;
+        border-width: 1px;
+        gap: 2px;
+    }
+}

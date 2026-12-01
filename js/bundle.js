@@ -47807,15 +47807,39 @@ function formatearTiempoPartida(ms) {
     return `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
 }
 
+// 🏷️ TIPO DE RONDA (PvP / PvE) en la cabecera
+function actualizarTipoRonda() {
+    const badge = document.getElementById('roundTipo');
+    if (!badge) return;
+    const rival = window.rivalActual || null;
+    const esPvE = window.enRondaPvE === true
+        || !!(rival && rival.esMonstruo)
+        || !!window.monstruoActual;
+    if (esPvE) {
+        badge.textContent = '🐾 PvE';
+        badge.classList.remove('pvp');
+        badge.classList.add('pve');
+        badge.title = 'Ronda PvE: te enfrentas a un Pokémon salvaje';
+    } else {
+        badge.textContent = '⚔️ PvP';
+        badge.classList.remove('pve');
+        badge.classList.add('pvp');
+        const nombre = (rival && rival.nombre) ? rival.nombre : 'un rival';
+        badge.title = `Ronda PvP: te enfrentas a ${nombre}`;
+    }
+}
+
 function iniciarCronometroPartida() {
     detenerCronometroPartida();
     partidaTimerInicio = performance.now();
     const el = document.getElementById('partidaTimerValue');
     if (el) el.textContent = '00:00';
+    actualizarTipoRonda();
     partidaTimerInterval = setInterval(() => {
         const el = document.getElementById('partidaTimerValue');
         if (!el) return;
         el.textContent = formatearTiempoPartida(performance.now() - partidaTimerInicio);
+        actualizarTipoRonda();
     }, 1000);
 }
 
