@@ -318,21 +318,40 @@ function renderizarTrackerRondas() {
     if (actual >= 1) {
         window.historialRondas[actual] = esPvEAhora ? 'pve' : 'pvp';
     }
+    // ?? Se muestran tambien las rondas que vienen: 7 marcas en total.
+    const TOTAL_RONDAS_TRACKER = 7;
+    let desde = 1;
+    let hasta = Math.max(TOTAL_RONDAS_TRACKER, actual);
+    if (actual > TOTAL_RONDAS_TRACKER - 3) {
+        desde = Math.max(1, actual - 3);
+        hasta = Math.max(TOTAL_RONDAS_TRACKER, actual + 3);
+    }
 
-    const desde = Math.max(1, actual - 9);
     let html = '';
-    for (let r = desde; r <= actual; r++) {
-        const tipo = window.historialRondas[r] || 'pvp';
-        const ico = tipo === 'pve' ? '🐾' : '⚔️';
-        const clase = 'rt-item ' + tipo + (r === actual ? ' actual' : '');
-        const titulo = `Ronda ${r}: ${tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)'}`;
-        html += `<span class="${clase}" title="${titulo}">${ico}</span>`;
+    for (let r = desde; r <= hasta; r++) {
+        const esFutura = r > actual;
+        // Las futuras se predicen con CONFIG.RONDAS_PVE (1, 6, 12, ...)
+        let tipo;
+        if (esFutura) {
+            const esPvEConfig = (typeof esRondaPvEConfig === '')
+                ? esRondaPvEConfig(r)
+                : [1, 6, 12, 18, 24, 30].indexOf(r) !== -1;
+            tipo = esPvEConfig ? 'pve' : 'pvp';
+        } else {
+            tipo = window.historialRondas[r] || 'pvp';
+        }
+        const ico = tipo === 'pve' ? '\u{1F43E}' : '\u2694\uFE0F';
+        let clase = 'rt-item ' + tipo;
+        if (r === actual) clase += ' actual';
+        else if (esFutura) clase += ' futura';
+        const etiqueta = tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)';
+        const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '' );
+        html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;
     cont.dataset.firma = html;
     cont.innerHTML = html;
 }
-
 function actualizarTipoRonda() {
     renderizarTrackerRondas();
 }

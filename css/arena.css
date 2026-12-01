@@ -1971,3 +1971,14 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-item.actual { width: 19px; height: 19px; font-size: 0.72rem; }
     .rt-item.actual::after { bottom: -6px; border-left-width: 4px; border-right-width: 4px; border-top-width: 5px; }
 }
+
+/* Rondas futuras: tenues y con borde discontinuo */
+.rt-item.futura {
+    opacity: 0.28;
+    border-style: dashed;
+    box-shadow: none;
+}
+
+.rt-item.futura::after {
+    display: none;
+}
