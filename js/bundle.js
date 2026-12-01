@@ -30831,11 +30831,8 @@ async function abrirTienda(mostrarObjetos = false) {
         console.error('❌ No se encontró #tiendaOverlay');
         return;
     }
-
-    if (combatiendo) {
-        addConsoleMessage('⛔ No puedes abrir la tienda durante el combate!', 'error');
-        return;
-    }
+    // Se permite abrir la tienda durante el combate (comprar y preparar la
+    // ronda siguiente mientras se pelea).
 
     if (fase <= 1) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
@@ -31427,8 +31424,8 @@ function rerollObjetosGratis() {
 // ============================================================
 
 function comprarObjetoDesdeTienda(nombreObjeto) {
-    if (!puedeInteractuar()) return;
-    if (combatiendo) return;
+    // Durante el combate se permite comprar (para preparar la ronda siguiente).
+    if (!combatiendo && !puedeInteractuar()) return;
 
     const objeto = OBJETOS[nombreObjeto];
     if (!objeto) return;
@@ -31506,8 +31503,8 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
 // ============================================================
 
 async function comprarDesdeTiendaIndependiente(pokemon, idx) {
-    if (!puedeInteractuar()) return;
-    if (combatiendo) return;
+    // Durante el combate se permite comprar.
+    if (!combatiendo && !puedeInteractuar()) return;
 
     if (fase === 2 && tiendaRonda2Comprada) {
         addConsoleMessage(`🛒 Ya compraste tu pokémon en la ronda 2.`, 'error');
@@ -31702,8 +31699,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 // ============================================================
 
 function refrescarTiendaIndependiente() {
-    if (!puedeInteractuar()) return;
-    if (combatiendo) return;
+    // Durante el combate se permite cambiar la tienda.
+    if (!combatiendo && !puedeInteractuar()) return;
     if (modoTiendaObjetos) {
         addConsoleMessage(`❌ Primero compra un objeto`, 'error');
         return;
@@ -31954,7 +31951,7 @@ function initTiendaIndependiente() {
     if (btnAbrir) {
         btnAbrir.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (combatiendo) return;
+            // permitido tambien durante el combate
             toggleTienda();
         });
     }
@@ -32083,7 +32080,7 @@ function initTiendaIndependiente() {
 
         // 1-4: comprar la carta de Pokémon de esa posición
         if (/^[1-9]$/.test(key)) {
-            if (!tiendaAbierta || combatiendo || modoTiendaObjetos) return;
+            if (!tiendaAbierta || modoTiendaObjetos) return;
             const idx = parseInt(key, 10) - 1;
             const p = (typeof tienda !== 'undefined') ? tienda[idx] : null;
             if (!p) return;
@@ -32114,7 +32111,7 @@ function initTiendaIndependiente() {
 
         // R hace reroll solo con la tienda abierta
         if (key === 'r') {
-            if (!tiendaAbierta || combatiendo) return;
+            if (!tiendaAbierta) return;
             refrescarTiendaIndependiente();
             e.preventDefault();
             return;
