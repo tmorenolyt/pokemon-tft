@@ -47807,31 +47807,50 @@ function formatearTiempoPartida(ms) {
     return `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
 }
 
-// 🏷️ TIPO DE RONDA (PvP / PvE) en la cabecera
-function actualizarTipoRonda() {
-    const badge = document.getElementById('roundTipo');
-    if (!badge) return;
-    const rival = window.rivalActual || null;
-    const esPvE = window.enRondaPvE === true
-        || !!(rival && rival.esMonstruo)
+// 🏷️ TRACKER DE RONDAS (estilo TFT): una marca por ronda, la actual
+// destacada con una flecha debajo, y cada una con su icono PvP/PvE.
+function renderizarTrackerRondas() {
+    const cont = document.getElementById('rondasTracker');
+    if (!cont) return;
+
+    const actual = (typeof fase !== 'undefined') ? fase : 1;
+    if (!window.historialRondas) window.historialRondas = {};
+    const hist = window.historialRondas;
+    const esPvEAhora = window.enRondaPvE === true
+        || (window.rivalActual && window.rivalActual.esMonstruo)
         || !!window.monstruoActual;
-    if (esPvE) {
-        badge.textContent = '🐾 PvE';
-        badge.classList.remove('pvp');
-        badge.classList.add('pve');
-        badge.title = 'Ronda PvE: te enfrentas a un Pokémon salvaje';
-    } else {
-        badge.textContent = '⚔️ PvP';
-        badge.classList.remove('pve');
-        badge.classList.add('pvp');
-        const nombre = (rival && rival.nombre) ? rival.nombre : 'un rival';
-        badge.title = `Ronda PvP: te enfrentas a ${nombre}`;
+
+    // Se guarda el tipo de la ronda en curso (se reescribe cada tick hasta
+    // que el rival/monstruo está decidido).
+    if (actual >= 1) {
+        window.historialRondas[actual] = esPvEAhora ? 'pve' : 'pvp';
     }
+
+    const desde = Math.max(1, actual - 9);
+    let html = '';
+    for (let r = desde; r <= actual; r++) {
+        const tipo = window.historialRondas[r] || 'pvp';
+        const ico = tipo === 'pve' ? '🐾' : '⚔️';
+        const clase = 'rt-item ' + tipo + (r === actual ? ' actual' : '');
+        const titulo = `Ronda ${r}: ${tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)'}`;
+        html += `<span class="${clase}" title="${titulo}">${ico}</span>`;
+    }
+    if (cont.dataset.firma === html) return;
+    cont.dataset.firma = html;
+    cont.innerHTML = html;
+}
+
+function actualizarTipoRonda() {
+    renderizarTrackerRondas();
 }
 
 function iniciarCronometroPartida() {
     detenerCronometroPartida();
     partidaTimerInicio = performance.now();
+    // 🆕 Nueva partida: se borra el historial de rondas del tracker
+    window.historialRondas = {};
+    const tracker = document.getElementById('rondasTracker');
+    if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
     const el = document.getElementById('partidaTimerValue');
     if (el) el.textContent = '00:00';
     actualizarTipoRonda();
