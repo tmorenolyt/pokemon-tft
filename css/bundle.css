@@ -21429,6 +21429,65 @@ body.graficos-ligeros .character-image {
     }
 }
 
+/* ============================================================
+   BARRAS DEL TABLERO: energia y definitiva mas finas
+   ------------------------------------------------------------
+   Las barras compartian alto y tapaban los objetos equipados de
+   abajo. Aqui se fija el tamano final (mismo ancho, centradas) y
+   los objetos quedan centrados como en PC.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    body.tft-layout #juegoContainer #playerBoard .unit-hp-bar,
+    body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar,
+    body.tft-layout #juegoContainer .board-cell .unit-hp-bar {
+        width: calc(100% - 8px) !important;
+        max-width: calc(100% - 8px) !important;
+        height: 6px !important;
+        min-height: 6px !important;
+        max-height: 6px !important;
+        margin: 0 auto !important;
+    }
+    body.tft-layout #juegoContainer #playerBoard .energy-bar,
+    body.tft-layout #juegoContainer #enemigoBoard .energy-bar,
+    body.tft-layout #juegoContainer .board-cell .energy-bar,
+    body.tft-layout #juegoContainer #playerBoard .ulti-bar,
+    body.tft-layout #juegoContainer #enemigoBoard .ulti-bar,
+    body.tft-layout #juegoContainer .board-cell .ulti-bar {
+        width: calc(100% - 8px) !important;
+        max-width: calc(100% - 8px) !important;
+        height: 3px !important;
+        min-height: 3px !important;
+        max-height: 3px !important;
+        margin: 0 auto !important;
+    }
+    body.tft-layout #juegoContainer .board-cell .objetos-equipados {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        bottom: 1px !important;
+        justify-content: center !important;
+    }
+}
+
+/* ============================================================
+   RANKING Y BANCO: ajustes de posicion
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* La llama de la racha tapaba el avatar: se mueve a la izquierda */
+    body.tft-layout #rankingTorneo .ranking-item.racha-alta::before {
+        left: -11px !important;
+    }
+    /* El contador 1/1 del banco se sube para no tocar la primera casilla */
+    body.tft-layout #juegoContainer .bank-container-player .bank-header,
+    body.tft-layout #juegoContainer .bank-container-enemy .bank-header {
+        overflow: visible !important;
+    }
+    body.tft-layout #juegoContainer .bank-container-player .big-counter,
+    body.tft-layout #juegoContainer .bank-container-enemy .big-counter {
+        transform: translateY(-3px) !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
