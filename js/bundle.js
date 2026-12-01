@@ -25514,9 +25514,31 @@ ronda = fase;
 
         document.querySelectorAll('.board-cell.muerto').forEach(cell => { cell.style.display = 'none'; });
 
-        // Si el torneo ha terminado, no dejar 5,5 s de celebración mostrando
-        // el tablero/baúl del rival: pasar rápido a la pantalla de victoria.
-        await new Promise(r => setTimeout(r, window._torneoTerminado ? 400 : 5500));
+        // 🆕 PvE: al derrotar al monstruo no hay mensaje de victoria ni se
+        // corta la cuenta atrás: se abre la tienda de objetos al instante y
+        // se espera a que terminen los 44 s del combate.
+        const _esPvEVictoria = (esPvE && victoria);
+        if (_esPvEVictoria) {
+            document.body.classList.remove('celebrando');
+            document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
+            if (typeof mostrarTiendaPostRonda === 'function') { try { mostrarTiendaPostRonda(); } catch (e) { } }
+
+            // La cuenta atrás sigue viva hasta agotar los 44 s de la ronda.
+            const _restanteMs = Math.max(0, LIMITE_COMBATE_SEG * 1000 - (performance.now() - tiempoInicioCombate));
+            const _t0pv = performance.now();
+            const _pintarPvE = () => {
+                const v = document.getElementById('combateTimerValor');
+                if (v) v.textContent = Math.max(0, Math.ceil((_restanteMs - (performance.now() - _t0pv)) / 1000)) + 's';
+            };
+            _pintarPvE();
+            const _ivPvE = setInterval(_pintarPvE, 250);
+            await new Promise(r => setTimeout(r, _restanteMs));
+            clearInterval(_ivPvE);
+        } else {
+            // Si el torneo ha terminado se mantiene la celebración completa
+            // para ver al rival y a los Pokémon celebrando antes del resumen.
+            await new Promise(r => setTimeout(r, 5500));
+        }
 
         document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
         document.body.classList.remove('celebrando');
@@ -46167,13 +46189,12 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
-
-        // 🏆 Si este combate eliminó al último rival, no esperar los 5 s del
-        // ranking: snapshot final + pantalla de victoria total ya.
+        // Si este combate elimino al ultimo rival se guarda el snapshot, pero
+        // NO se salta la espera: primero se ve la celebracion y el mensaje
+        // del rival, y luego sale la pantalla de victoria total.
         if (window._torneoTerminado) {
             try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
             try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
-            if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) return;
         }
 
         await esperar(TIEMPOS_FIN_RONDA.TORNEO_MS);
@@ -47510,7 +47531,7 @@ function mostrarVictoriaJuego() {
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
-    }, window._torneoTerminado ? 150 : 2000);
+    }, 2000);
 }
 
 function renderizarEstadisticasFinales() {
@@ -51603,7 +51624,7 @@ function comprobarFinTorneo() {
             if (typeof mostrarVictoriaJuego === 'function') {
                 mostrarVictoriaJuego();
             }
-        }, window._torneoTerminado ? 100 : 1000);
+        }, 1000);
 
         return true;
     }
@@ -53845,15 +53866,18 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         return 'assets/avatars/jugador/' + nombre + '.webp';
     }
 
-    function _unidadesEquipo() {
+    function _unidadesEquipo(soloTablero) {
         const lista = [];
         const tab = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero : [];
         const ban = (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo : [];
         for (let i = 0; i < tab.length; i++) {
             if (tab[i]) lista.push(tab[i]);
         }
-        for (let i = 0; i < ban.length && lista.length < 10; i++) {
-            if (ban[i]) lista.push(ban[i]);
+        // En la victoria del torneo solo se muestran los Pokémon del tablero.
+        if (!soloTablero) {
+            for (let i = 0; i < ban.length && lista.length < 10; i++) {
+                if (ban[i]) lista.push(ban[i]);
+            }
         }
         return lista;
     }
@@ -53992,7 +54016,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         av.src = _avatarJugador();
 
         const cont = ov.querySelector('#rpEquipo');
-        const unidades = _unidadesEquipo();
+        // 🏆 En la victoria del torneo se listan solo los Pokémon del tablero.
+        const unidades = _unidadesEquipo(_resultado === 'victoria');
         if (unidades.length === 0) {
             cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
         } else {

@@ -2211,7 +2211,7 @@ function comprobarFinTorneo() {
             if (typeof mostrarVictoriaJuego === 'function') {
                 mostrarVictoriaJuego();
             }
-        }, window._torneoTerminado ? 100 : 1000);
+        }, 1000);
 
         return true;
     }

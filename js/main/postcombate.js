@@ -218,7 +218,7 @@ function mostrarVictoriaJuego() {
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
-    }, window._torneoTerminado ? 150 : 2000);
+    }, 2000);
 }
 
 function renderizarEstadisticasFinales() {

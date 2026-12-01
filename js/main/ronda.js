@@ -283,13 +283,12 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
-
-        // 🏆 Si este combate eliminó al último rival, no esperar los 5 s del
-        // ranking: snapshot final + pantalla de victoria total ya.
+        // Si este combate elimino al ultimo rival se guarda el snapshot, pero
+        // NO se salta la espera: primero se ve la celebracion y el mensaje
+        // del rival, y luego sale la pantalla de victoria total.
         if (window._torneoTerminado) {
             try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
             try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
-            if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) return;
         }
 
         await esperar(TIEMPOS_FIN_RONDA.TORNEO_MS);

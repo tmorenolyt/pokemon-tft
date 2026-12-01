@@ -27,15 +27,18 @@
         return 'assets/avatars/jugador/' + nombre + '.webp';
     }
 
-    function _unidadesEquipo() {
+    function _unidadesEquipo(soloTablero) {
         const lista = [];
         const tab = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero : [];
         const ban = (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo : [];
         for (let i = 0; i < tab.length; i++) {
             if (tab[i]) lista.push(tab[i]);
         }
-        for (let i = 0; i < ban.length && lista.length < 10; i++) {
-            if (ban[i]) lista.push(ban[i]);
+        // En la victoria del torneo solo se muestran los Pokémon del tablero.
+        if (!soloTablero) {
+            for (let i = 0; i < ban.length && lista.length < 10; i++) {
+                if (ban[i]) lista.push(ban[i]);
+            }
         }
         return lista;
     }
@@ -174,7 +177,8 @@
         av.src = _avatarJugador();
 
         const cont = ov.querySelector('#rpEquipo');
-        const unidades = _unidadesEquipo();
+        // 🏆 En la victoria del torneo se listan solo los Pokémon del tablero.
+        const unidades = _unidadesEquipo(_resultado === 'victoria');
         if (unidades.length === 0) {
             cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
         } else {
