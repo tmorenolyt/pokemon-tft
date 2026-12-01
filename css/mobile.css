@@ -2554,8 +2554,8 @@ body.graficos-ligeros .character-image {
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     body.tft-layout #juegoContainer #playerBoard .unit-hp-bar,
     body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar,
-    body.tft-layout #juegoContainer .board-cell .unit-hp-bar {
-        width: calc(100% - 8px) !important;
+        width: 100% !important;
+        max-width: 100% !important;
         max-width: calc(100% - 8px) !important;
         height: 6px !important;
         min-height: 6px !important;
@@ -2570,9 +2570,9 @@ body.graficos-ligeros .character-image {
     body.tft-layout #juegoContainer .board-cell .ulti-bar {
         width: calc(100% - 8px) !important;
         max-width: calc(100% - 8px) !important;
-        height: 3px !important;
-        min-height: 3px !important;
-        max-height: 3px !important;
+        height: 4px !important;
+        min-height: 4px !important;
+        max-height: 4px !important;
         margin: 0 auto !important;
     }
     body.tft-layout #juegoContainer .board-cell .objetos-equipados {
