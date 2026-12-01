@@ -21281,7 +21281,7 @@ body.graficos-ligeros .character-image {
     body.tft-layout #panelSinergiasOverlay .spl-row-ico img { width: 14px !important; height: 14px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-name { font-size: .47rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-count { font-size: .49rem !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; height: 4px !important; }
+body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; height: 4px !important; border-radius: 1px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-sep { padding: 3px 3px 1px !important; font-size: .38rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-foot { padding: 2px 5px 3px !important; font-size: .4rem !important; }
 
