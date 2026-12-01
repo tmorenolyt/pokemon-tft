@@ -698,6 +698,10 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
+            // 🆕 En PvE (rondas > 1) el objeto se compra dentro de los 44 s
+            // del monstruo: la tienda de Pokémon NO se abre aquí, se espera
+            // a la preparación de 29 s de la ronda siguiente.
+            if (window._pvEventanaObjetos === true) return;
             if (typeof abrirTienda === 'function') abrirTienda(false);
         }, 300);
     }, 400);

@@ -25517,13 +25517,17 @@ ronda = fase;
         // 🆕 PvE: al derrotar al monstruo no hay mensaje de victoria ni se
         // corta la cuenta atrás: se abre la tienda de objetos al instante y
         // se espera a que terminen los 44 s del combate.
-        const _esPvEVictoria = (esPvE && victoria);
+        const _esPvEVictoria = (esPvE && victoria && ((typeof fase === 'number' ? fase - 1 : 1) > 1));
         if (_esPvEVictoria) {
             document.body.classList.remove('celebrando');
             document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
-            if (typeof mostrarTiendaPostRonda === 'function') { try { mostrarTiendaPostRonda(); } catch (e) { } }
+            // Se abre la tienda de OBJETOS al instante y se marca la
+            //    ventana para que, al comprar el objeto, NO se abra la de
+            //    Pokemon hasta la preparacion de 29 s.
+            window._pvEventanaObjetos = true;
+            if (typeof abrirTienda === 'function') { try { abrirTienda(true); } catch (e) { } }
 
-            // La cuenta atrás sigue viva hasta agotar los 44 s de la ronda.
+            // La cuenta atras sigue viva hasta agotar los 44 s de la ronda.
             const _restanteMs = Math.max(0, LIMITE_COMBATE_SEG * 1000 - (performance.now() - tiempoInicioCombate));
             const _t0pv = performance.now();
             const _pintarPvE = () => {
@@ -25534,6 +25538,7 @@ ronda = fase;
             const _ivPvE = setInterval(_pintarPvE, 250);
             await new Promise(r => setTimeout(r, _restanteMs));
             clearInterval(_ivPvE);
+            window._pvEventanaObjetos = false;
         } else {
             // Si el torneo ha terminado se mantiene la celebración completa
             // para ver al rival y a los Pokémon celebrando antes del resumen.
@@ -31300,6 +31305,10 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
+            // 🆕 En PvE (rondas > 1) el objeto se compra dentro de los 44 s
+            // del monstruo: la tienda de Pokémon NO se abre aquí, se espera
+            // a la preparación de 29 s de la ronda siguiente.
+            if (window._pvEventanaObjetos === true) return;
             if (typeof abrirTienda === 'function') abrirTienda(false);
         }, 300);
     }, 400);
