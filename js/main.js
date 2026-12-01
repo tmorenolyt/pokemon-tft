@@ -302,23 +302,21 @@ function formatearTiempoPartida(ms) {
 
 // 🏷️ TRACKER DE RONDAS (estilo TFT): una marca por ronda, la actual
 // destacada con una flecha debajo, y cada una con su icono PvP/PvE.
+function tipoDeRondaTracker(r) {
+    // Rondas PvE segun la configuracion del juego: 1, 6, 12, 18... (CONFIG.RONDAS_PVE)
+    if (typeof esRondaPvEConfig === 'function') {
+        return esRondaPvEConfig(r) ? 'pve' : 'pvp';
+    }
+    return ([1, 6, 12, 18, 24, 30].indexOf(r) !== -1) ? 'pve' : 'pvp';
+}
+
 function renderizarTrackerRondas() {
     const cont = document.getElementById('rondasTracker');
     if (!cont) return;
 
     const actual = (typeof fase !== 'undefined') ? fase : 1;
-    if (!window.historialRondas) window.historialRondas = {};
-    const hist = window.historialRondas;
-    const esPvEAhora = window.enRondaPvE === true
-        || (window.rivalActual && window.rivalActual.esMonstruo)
-        || !!window.monstruoActual;
 
-    // Se guarda el tipo de la ronda en curso (se reescribe cada tick hasta
-    // que el rival/monstruo está decidido).
-    if (actual >= 1) {
-        window.historialRondas[actual] = esPvEAhora ? 'pve' : 'pvp';
-    }
-    // ?? Se muestran tambien las rondas que vienen: 7 marcas en total.
+    // 7 marcas: pasadas, la actual y las que vienen
     const TOTAL_RONDAS_TRACKER = 7;
     let desde = 1;
     let hasta = Math.max(TOTAL_RONDAS_TRACKER, actual);
@@ -330,22 +328,15 @@ function renderizarTrackerRondas() {
     let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
-        // Las futuras se predicen con CONFIG.RONDAS_PVE (1, 6, 12, ...)
-        let tipo;
-        if (esFutura) {
-            const esPvEConfig = (typeof esRondaPvEConfig === '')
-                ? esRondaPvEConfig(r)
-                : [1, 6, 12, 18, 24, 30].indexOf(r) !== -1;
-            tipo = esPvEConfig ? 'pve' : 'pvp';
-        } else {
-            tipo = window.historialRondas[r] || 'pvp';
-        }
+        // El tipo sale SIEMPRE de la configuracion: asi una ronda PvP no se
+        // marca como PvE por una bandera vieja de la ronda anterior.
+        const tipo = tipoDeRondaTracker(r);
         const ico = tipo === 'pve' ? '\u{1F43E}' : '\u2694\uFE0F';
         let clase = 'rt-item ' + tipo;
         if (r === actual) clase += ' actual';
         else if (esFutura) clase += ' futura';
         const etiqueta = tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)';
-        const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '' );
+        const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '');
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;
