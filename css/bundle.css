@@ -5142,6 +5142,28 @@ body.tft-layout #juegoContainer .coin-panel-grid {
     flex-direction: column-reverse !important;
 }
 
+/* ============================================================
+   BORDES DE ANCHO FIJO EN LAS CASILLAS
+   ------------------------------------------------------------
+   Con box-sizing: border-box, un borde mas grueso (celda con
+   unidad) encoge el padding-box y el label ::before de la
+   coordenada (A1, D3...) se desplazaba 1 px al mover un Pokemon.
+   Forzando el mismo ancho en todos los estados, el label no se
+   mueve.
+   ============================================================ */
+#playerBoard .board-cell,
+#enemigoBoard .board-cell,
+#playerBoard .board-cell.has-unit,
+#enemigoBoard .board-cell.has-unit,
+#playerBoard .board-cell.cost-5.has-unit,
+#enemigoBoard .board-cell.cost-5.has-unit,
+#playerBoard .board-cell.selected,
+#enemigoBoard .board-cell.selected,
+#playerBoard .board-cell.drag-over,
+#enemigoBoard .board-cell.drag-over {
+    border-width: 1px !important;
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
