@@ -22008,6 +22008,15 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* El baul muestra solo los huecos que tienen objeto; los vacios quedan
+       invisibles para no ensuciar el panel. */
+    body.tft-layout #juegoContainer #objetosVerticalGrid .objeto-slot-vertical:not([data-objeto-nombre]),
+    body.tft-layout #juegoContainer #objetosVerticalGridEnemigo .objeto-slot-vertical:not([data-objeto-nombre]) {
+        display: none !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================

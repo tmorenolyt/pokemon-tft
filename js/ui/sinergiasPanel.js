@@ -866,7 +866,10 @@
             if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
             if (window.panelDatosCombateAbierto) return;
             const n = baulObjetos.length;
-            if (n > _objetosVistos && n > 0 && !baulAbierto()) {
+            // 🆕 Mientras haya CUALQUIER objeto en el baúl, se mantiene abierto
+            //    (hasta que se equipe en un Pokémon). Antes solo se abría al
+            //    aumentar el número de objetos y se podía quedar cerrado.
+            if (n > 0 && !baulAbierto()) {
                 abrirBaul(true);
             }
             _objetosVistos = n;
