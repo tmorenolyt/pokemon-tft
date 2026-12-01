@@ -3140,33 +3140,3 @@ body.tft-layout #juegoContainer .traits-grid {
     justify-items: stretch !important;
     gap: 3px !important;
 }
-
-/* ============================================================
-   SINERGIAS VISIBLES EN PC (columna izquierda) Y EN VERTICAL
-   En el layout TFT estaban ocultas (sinergias-panel.css) y solo
-   se veian en el panel del boton. Ahora se muestran como en
-   movil: lista vertical junto al banco.
-   ============================================================ */
-body.tft-layout #juegoContainer .side-column-player .traits-vertical {
-    display: flex !important;
-    flex-direction: column !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: 230px !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    scrollbar-width: none;
-    padding: 4px 6px !important;
-    gap: 3px !important;
-}
-
-body.tft-layout #juegoContainer .side-column-player .traits-vertical::-webkit-scrollbar {
-    width: 0 !important;
-    height: 0 !important;
-}
-
-body.tft-layout #juegoContainer .side-column-player .traits-vertical .traits-grid {
-    grid-template-columns: 1fr !important;
-    justify-items: stretch !important;
-    gap: 3px !important;
-}
