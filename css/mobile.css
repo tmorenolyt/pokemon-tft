@@ -2956,7 +2956,7 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
        centrado en vertical (antes quedaba pegado arriba). */
     #tiendaOverlay .tienda-modal {
         position: relative !important;
-        left: -10px !important;
+        left: -4px !important;
         padding: 10px 9px 12px !important;
     }
     #tiendaOverlay #tiendaGridTienda {
