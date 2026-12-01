@@ -352,6 +352,8 @@ function iniciarCronometroPartida() {
     partidaTimerInicio = performance.now();
     // 🆕 Nueva partida: se borra el historial de rondas del tracker
     window.historialRondas = {};
+    // 🏠 Nace "en casa": el primer combate usa tu fondo.
+    window._yaJugueEnCasa = false;
     const tracker = document.getElementById('rondasTracker');
     if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
     const el = document.getElementById('partidaTimerValue');

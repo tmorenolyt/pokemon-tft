@@ -379,7 +379,10 @@ function aplicarTerrenoActual(rival) {
                         else if (typeof fase !== 'undefined' && Number(fase) > 0) rondaActual = Number(fase);
                     } catch (e) { }
                     usarMio = (rondaActual % 2 === 1);
-                }
+                    } else {
+                        // Sin alternar: tu fondo solo el primer combate
+                        usarMio = (window._yaJugueEnCasa !== true);
+                    }
             } catch (e) { }
 
             if (usarMio) {

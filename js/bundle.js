@@ -23876,6 +23876,9 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
 
 async function combatir() {
     if (!puedeCombatir()) return;
+    // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
+    //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
+    window._yaJugueEnCasa = true;
     // 🕒 Ronda automática: al empezar el combate se detiene la cuenta atrás
     //    de preparación (29 s).
     if (typeof pararPrepAuto === 'function') { try { pararPrepAuto(); } catch (e) { } }
@@ -46863,7 +46866,10 @@ function aplicarTerrenoActual(rival) {
                         else if (typeof fase !== 'undefined' && Number(fase) > 0) rondaActual = Number(fase);
                     } catch (e) { }
                     usarMio = (rondaActual % 2 === 1);
-                }
+                    } else {
+                        // Sin alternar: tu fondo solo el primer combate
+                        usarMio = (window._yaJugueEnCasa !== true);
+                    }
             } catch (e) { }
 
             if (usarMio) {
@@ -48053,6 +48059,8 @@ function iniciarCronometroPartida() {
     partidaTimerInicio = performance.now();
     // 🆕 Nueva partida: se borra el historial de rondas del tracker
     window.historialRondas = {};
+    // 🏠 Nace "en casa": el primer combate usa tu fondo.
+    window._yaJugueEnCasa = false;
     const tracker = document.getElementById('rondasTracker');
     if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
     const el = document.getElementById('partidaTimerValue');

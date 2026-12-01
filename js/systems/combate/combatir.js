@@ -5,6 +5,9 @@
 
 async function combatir() {
     if (!puedeCombatir()) return;
+    // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
+    //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
+    window._yaJugueEnCasa = true;
     // 🕒 Ronda automática: al empezar el combate se detiene la cuenta atrás
     //    de preparación (29 s).
     if (typeof pararPrepAuto === 'function') { try { pararPrepAuto(); } catch (e) { } }
