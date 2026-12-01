@@ -1628,10 +1628,11 @@ ronda = fase;
                     && typeof esRondaPvE === 'function'
                     && esRondaPvE(fase));
         if (esPvEProximaRonda) {
-            // 🕒 El panel del rival anterior y sus Pokémon se quedan 2 s más
-            //    en pantalla; después aparece el monstruo.
+            // 🕒 El panel del rival anterior y sus Pokémon se quedan en
+            //    pantalla durante toda la celebración (5,5 s) para poder leer
+            //    el mensaje del rival; después aparece el monstruo.
             if (typeof spawnearMonstruoPvEConRetraso === 'function') {
-                spawnearMonstruoPvEConRetraso(fase, 2000);
+                spawnearMonstruoPvEConRetraso(fase, 6000);
             } else if (typeof spawnearMonstruoPvE === 'function') {
                 spawnearMonstruoPvE(fase);
             }
