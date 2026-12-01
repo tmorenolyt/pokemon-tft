@@ -47,30 +47,35 @@ function lanzarCombateAuto() {
         try {
             const hayTablero = (typeof tablero !== 'undefined' && Array.isArray(tablero));
             const hayBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo));
-            if (hayTablero && hayBanco && !tablero.some(function (u) { return !!u; })) {
-                const idxB = banquillo.findIndex(function (u) { return !!u; });
-                if (idxB !== -1) {
+            if (hayTablero && hayBanco) {
+                // Se completa el tablero con las unidades del banco (hasta
+                // el maximo del nivel), cada una en la casilla de su rol.
+                let vueltas = 0;
+                while (vueltas < 12) {
+                    vueltas++;
+                    const enTablero = tablero.filter(function (u) { return !!u; }).length;
+                    const maxU = (typeof maxUnidadesTablero === 'function') ? Number(maxUnidadesTablero()) : 8;
+                    if (enTablero >= maxU) break;
+                    const idxB = banquillo.findIndex(function (u) { return !!u; });
+                    if (idxB === -1) break;
                     const unidad = banquillo[idxB];
-                    // 🆕 Se coloca en una casilla VALIDA según su rol (Eevee
-                    //    solo puede ir a D2/D3/D4, etc.), no en el primer hueco.
                     let idxT = -1;
                     try {
                         if (unidad && unidad.pokemon &&
                             typeof rolColocacionDesdePokemonData === 'function' &&
                             typeof obtenerIndiceColocacionInicial === 'function') {
                             const rol = rolColocacionDesdePokemonData(unidad.pokemon);
-                            idxT = obtenerIndiceColocacionInicial('player', rol, 0);
+                            idxT = obtenerIndiceColocacionInicial('player', rol, enTablero);
                         }
                     } catch (e3) { }
                     if (!(idxT >= 0) || tablero[idxT]) {
                         idxT = tablero.findIndex(function (c) { return !c; });
                     }
-                    if (idxT >= 0 && idxT !== -1) {
-                        tablero[idxT] = unidad;
-                        banquillo[idxB] = null;
-                        if (typeof renderizar === 'function') renderizar();
-                    }
+                    if (!(idxT >= 0)) break;
+                    tablero[idxT] = unidad;
+                    banquillo[idxB] = null;
                 }
+                if (typeof renderizar === 'function') renderizar();
             }
         } catch (e2) { }
 
