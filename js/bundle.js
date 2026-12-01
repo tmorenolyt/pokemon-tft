@@ -24219,8 +24219,8 @@ async function combatir() {
         const MULTIPLICADOR_OVERTIME = 3;
         const contadorHeader = document.getElementById('combateTimerHeader');
         const contadorHeaderValor = document.getElementById('combateTimerValor');
-        if (contadorHeader) { contadorHeader.style.display = 'inline-flex'; contadorHeader.classList.remove('overtime'); }
-        if (contadorHeaderValor) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
+        if (contadorHeader) { contadorHeader.style.display = _esSandbox ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
+        if (contadorHeaderValor && !_esSandbox) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
         window._overtimeAnunciado = false;
         addConsoleMessage(`⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
@@ -24239,7 +24239,8 @@ async function combatir() {
             const tiempoTranscurrido = (performance.now() - tiempoInicioCombate) / 1000;
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
-            if (tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
+            // En creativo no hay limite de tiempo de combate.
+            if (!_esSandbox && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
             if (contadorHeaderValor) contadorHeaderValor.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido)) + 's';
             const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
@@ -25990,9 +25991,17 @@ function iniciarPrepAuto() {
 //    en partida normal el combate lo lanza la cuenta atras automatica.
 function actualizarBotonCombatir() {
     const btn = document.getElementById('btnCombatirFijo');
-    if (!btn) return;
-    const mostrar = (window.modoCreativo === true || window.modoHistoria === true);
-    btn.style.display = mostrar ? '' : 'none';
+    const creativo = (window.modoCreativo === true);
+    if (creativo) pararPrepAuto();   // en creativo no hay cuenta atras
+    if (btn) {
+        const mostrar = (creativo || window.modoHistoria === true);
+        btn.style.display = mostrar ? '' : 'none';
+    }
+    // En creativo no hay rondas ni cuentas atras: se oculta el tracker y el reloj.
+    const tracker = document.getElementById('rondasTracker');
+    if (tracker) tracker.style.display = creativo ? 'none' : '';
+    const reloj = document.getElementById('combateTimerHeader');
+    if (reloj && creativo) reloj.style.display = 'none';
 }
 
 window.actualizarBotonCombatir = actualizarBotonCombatir;

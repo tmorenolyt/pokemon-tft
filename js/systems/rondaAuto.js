@@ -115,9 +115,17 @@ function iniciarPrepAuto() {
 //    en partida normal el combate lo lanza la cuenta atras automatica.
 function actualizarBotonCombatir() {
     const btn = document.getElementById('btnCombatirFijo');
-    if (!btn) return;
-    const mostrar = (window.modoCreativo === true || window.modoHistoria === true);
-    btn.style.display = mostrar ? '' : 'none';
+    const creativo = (window.modoCreativo === true);
+    if (creativo) pararPrepAuto();   // en creativo no hay cuenta atras
+    if (btn) {
+        const mostrar = (creativo || window.modoHistoria === true);
+        btn.style.display = mostrar ? '' : 'none';
+    }
+    // En creativo no hay rondas ni cuentas atras: se oculta el tracker y el reloj.
+    const tracker = document.getElementById('rondasTracker');
+    if (tracker) tracker.style.display = creativo ? 'none' : '';
+    const reloj = document.getElementById('combateTimerHeader');
+    if (reloj && creativo) reloj.style.display = 'none';
 }
 
 window.actualizarBotonCombatir = actualizarBotonCombatir;
