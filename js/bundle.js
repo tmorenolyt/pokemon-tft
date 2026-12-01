@@ -48448,8 +48448,8 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
             }
         },
         {
-            titulo: 'Reroll y candado',
-            texto: 'En la tienda de Pokémon, R hace reroll por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta rerollear siempre.',
+            titulo: 'Cambiar y candado',
+            texto: 'En la tienda de Pokémon, R cambia la tienda por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta cambiar siempre.',
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'arriba',
