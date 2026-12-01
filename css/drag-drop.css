@@ -709,3 +709,23 @@ body.dragging-active .board-cell:hover .unit-sprite {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
     max-width: calc(100% - 10px);
 }
+
+/* ============================================================
+   LA CARTA ARRASTRADA ES IGUAL QUE LA DE LA CASILLA
+   ------------------------------------------------------------
+   Antes tenia un borde blanco de 2 px que no existe en el
+   tablero. Ahora usa el mismo borde y el mismo degradado por
+   coste que .board-cell.has-unit.
+   ============================================================ */
+.drag-ghost {
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.45),
+        0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
+.drag-ghost.cost-1 { background: linear-gradient(145deg, #3d5560, #2a3d47); border-color: #5a7a82 !important; }
+.drag-ghost.cost-2 { background: linear-gradient(145deg, #2a5588, #1d3d66); border-color: #4a7aaa !important; }
+.drag-ghost.cost-3 { background: linear-gradient(145deg, #6a3a85, #4f2a68); border-color: #9a5ab5 !important; }
+.drag-ghost.cost-4 { background: linear-gradient(145deg, #b86338, #8f4a28); border-color: #da8a5a !important; }
+.drag-ghost.cost-5 { background: linear-gradient(145deg, #c49338, #a0761f); border-color: #e8b85a !important; }
