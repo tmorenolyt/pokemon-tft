@@ -42566,10 +42566,10 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         if (celdaOrigen) {
             const rect = celdaOrigen.getBoundingClientRect();
-            anchoFantasma = Math.max(80, Math.min(180, rect.width * 1.05));
-            altoFantasma  = Math.max(90, Math.min(200, rect.height * 1.05));
+            // Mismo tamano que la casilla de origen (sin factor extra).
+            anchoFantasma = Math.max(40, rect.width);
+            altoFantasma  = Math.max(40, rect.height);
         }
-
         const costeOriginal = unidad.costeOriginal || (unidad.pokemon && unidad.pokemon.coste) || 1;
         const claseCoste = unidad.esZacian ? 'cost-5' : ('cost-' + costeOriginal);
 
