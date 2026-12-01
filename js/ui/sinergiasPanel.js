@@ -423,8 +423,8 @@
             <div class="spl-d-label">Escalado</div>
             <div class="spl-tiers">${tiers}</div>
 
-            <div class="spl-d-label">Campeones con ${esc(datos.nombre)}</div>
-            <div class="spl-champs">${champs || '<span class="spl-muted">Sin campeones disponibles.</span>'}</div>
+            <div class="spl-d-label">${datos.esClase ? `Pokémon de clase ${esc(datos.nombre)}` : `Pokémon tipo ${esc(datos.nombre)}`}</div>
+            <div class="spl-champs">${champs || '<span class="spl-muted">Sin Pokémon disponibles.</span>'}</div>
 
             <div class="spl-d-foot">
                 <span><b>${propios}</b> de <b>${(datos.pokemons || []).length}</b> campeones en tu equipo</span>
