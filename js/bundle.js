@@ -23867,6 +23867,9 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
 
 async function combatir() {
     if (!puedeCombatir()) return;
+    // 🕒 Ronda automática: al empezar el combate se detiene la cuenta atrás
+    //    de preparación (29 s).
+    if (typeof pararPrepAuto === 'function') { try { pararPrepAuto(); } catch (e) { } }
     let combateFinalizado = false;
 
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
@@ -24175,14 +24178,16 @@ async function combatir() {
         let ghostTimers = {};
         let windTimers = {};
         const tiempoInicioCombate = performance.now();
-        const TIEMPO_OVERTIME = 29;
+        // 🕒 Ronda automática: el combate dura 44 s (cuenta atrás en el header).
+        const LIMITE_COMBATE_SEG = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
+        const TIEMPO_OVERTIME = Math.max(1, LIMITE_COMBATE_SEG - 11);
         const MULTIPLICADOR_OVERTIME = 3;
         const contadorHeader = document.getElementById('combateTimerHeader');
         const contadorHeaderValor = document.getElementById('combateTimerValor');
         if (contadorHeader) { contadorHeader.style.display = 'inline-flex'; contadorHeader.classList.remove('overtime'); }
-        if (contadorHeaderValor) contadorHeaderValor.textContent = '0s';
+        if (contadorHeaderValor) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
         window._overtimeAnunciado = false;
-        addConsoleMessage(`⚔️ ¡El combate comienza! (máx 90s)`, 'battle');
+        addConsoleMessage(`⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
         // 🆕 FIX: contador de segundos independiente del bucle de combate.
         // El bucle usa setTimeout (que el navegador puede retrasar con lag/GC),
@@ -24190,14 +24195,17 @@ async function combatir() {
         const _combatTimerInterval = setInterval(() => {
             const t = (performance.now() - tiempoInicioCombate) / 1000;
             const v = document.getElementById('combateTimerValor');
-            if (v) v.textContent = Math.floor(t) + 's';
+            if (v) v.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t)) + 's';
             const h = document.getElementById('combateTimerHeader');
             if (h) { if (t >= TIEMPO_OVERTIME) h.classList.add('overtime'); else h.classList.remove('overtime'); }
         }, 250);
 
         while (jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
             const tiempoTranscurrido = (performance.now() - tiempoInicioCombate) / 1000;
-            if (contadorHeaderValor) contadorHeaderValor.textContent = Math.floor(tiempoTranscurrido) + 's';
+            // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
+            //    más unidades vivas (misma rama que el límite de ticks).
+            if (tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
+            if (contadorHeaderValor) contadorHeaderValor.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido)) + 's';
             const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
             if (enOvertime && !window._overtimeAnunciado) {
@@ -25780,6 +25788,83 @@ window.animarSaltoGanadoresJugador = animarSaltoGanadoresJugador;
 window.procesarVeneno = procesarVeneno;
 window.procesarRegeneracion = procesarRegeneracion;
 window.obtenerPosicionUnidadActual = obtenerPosicionUnidadActual;
+;
+
+/* ==================== js/systems/rondaAuto.js ==================== */
+// ============================================================
+// RONDA AUTOMATICA (estilo TFT)
+// Preparacion 29 s -> combate 44 s -> tienda -> preparacion 29 s...
+// No hace falta pulsar COMBATIR: al llegar a 0 arranca solo.
+// El boton sigue funcionando para adelantar el combate.
+// ============================================================
+
+const RONDA_AUTO_PREP = 29;
+const RONDA_AUTO_COMBATE = 44;
+
+let _raTimerPrep = null;   // interval de la cuenta atras de preparacion
+let _raPrepFin = 0;        // instante (performance.now) en que acaba
+
+function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
+function _raValorEl() { return document.getElementById('combateTimerValor'); }
+
+function _raPintarPrep(restante) {
+    const h = _raHeaderEl();
+    const v = _raValorEl();
+    if (h) {
+        h.style.display = 'inline-flex';
+        if (restante <= 5 && restante > 0) h.classList.add('overtime');
+        else h.classList.remove('overtime');
+    }
+    if (v) v.textContent = Math.max(0, restante) + 's';
+}
+
+function pararPrepAuto() {
+    if (_raTimerPrep) {
+        clearInterval(_raTimerPrep);
+        _raTimerPrep = null;
+    }
+    _raPrepFin = 0;
+}
+
+function lanzarCombateAuto() {
+    try {
+        if (typeof combatiendo !== 'undefined' && combatiendo) return;
+        if (window._celebrandoFinRonda) return;
+        if (window._finPartidaMostrada) return;
+        const overlay = document.getElementById('combatOverlay');
+        if (overlay && overlay.classList.contains('active')) return;
+        // Si la tienda sigue abierta, se cierra al empezar el combate.
+        if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof cerrarTienda === 'function') {
+            cerrarTienda();
+        }
+        if (typeof combatir === 'function') combatir();
+    } catch (e) {
+        console.warn('rondaAuto: no se pudo lanzar el combate', e);
+    }
+}
+
+function iniciarPrepAuto() {
+    pararPrepAuto();
+    if (window._finPartidaMostrada) return;
+    // Solo en partida normal de 1 jugador (2P y creativo tienen su propio flujo)
+    if (window.modoDosJugadores === true || window.modoCreativo === true) return;
+    _raPrepFin = performance.now() + RONDA_AUTO_PREP * 1000;
+    const tick = function () {
+        const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
+        _raPintarPrep(restante);
+        if (restante <= 0) {
+            pararPrepAuto();
+            lanzarCombateAuto();
+        }
+    };
+    tick();
+    _raTimerPrep = setInterval(tick, 250);
+}
+
+window.iniciarPrepAuto = iniciarPrepAuto;
+window.pararPrepAuto = pararPrepAuto;
+window.lanzarCombateAuto = lanzarCombateAuto;
+
 ;
 
 /* ==================== js/systems/enemigo/evaluacion.js ==================== */
@@ -46217,6 +46302,11 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             mostrarContadorRonda();
         }
         window._finRondaEnCurso = false;
+        // 🕒 Ronda automática: al terminar la ronda empieza la preparación
+        //    de la siguiente (29 s) y el combate arranca solo al llegar a 0.
+        if (typeof iniciarPrepAuto === 'function') {
+            try { iniciarPrepAuto(); } catch (e) { }
+        }
     }
 }
 
@@ -47866,6 +47956,8 @@ function iniciarCronometroPartida() {
     const el = document.getElementById('partidaTimerValue');
     if (el) el.textContent = '00:00';
     actualizarTipoRonda();
+    // 🕒 Ronda automática: arranca la cuenta atrás de preparación (29 s)
+    if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
     partidaTimerInterval = setInterval(() => {
         const el = document.getElementById('partidaTimerValue');
         if (!el) return;

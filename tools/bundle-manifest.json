@@ -38,6 +38,7 @@
         "js/systems/combate/hud.js",
         "js/systems/combate/combatir.js",
         "js/systems/combate.js",
+        "js/systems/rondaAuto.js",
         "js/systems/enemigo/evaluacion.js",
         "js/systems/enemigo/tablero.js",
         "js/systems/enemigo/objetos.js",

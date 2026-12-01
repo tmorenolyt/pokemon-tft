@@ -418,6 +418,11 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             mostrarContadorRonda();
         }
         window._finRondaEnCurso = false;
+        // 🕒 Ronda automática: al terminar la ronda empieza la preparación
+        //    de la siguiente (29 s) y el combate arranca solo al llegar a 0.
+        if (typeof iniciarPrepAuto === 'function') {
+            try { iniciarPrepAuto(); } catch (e) { }
+        }
     }
 }
 

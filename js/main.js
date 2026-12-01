@@ -357,6 +357,8 @@ function iniciarCronometroPartida() {
     const el = document.getElementById('partidaTimerValue');
     if (el) el.textContent = '00:00';
     actualizarTipoRonda();
+    // 🕒 Ronda automática: arranca la cuenta atrás de preparación (29 s)
+    if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
     partidaTimerInterval = setInterval(() => {
         const el = document.getElementById('partidaTimerValue');
         if (!el) return;
