@@ -527,7 +527,8 @@ function renderizarTableroEnemigo() {
             // 🆕 DOBLE CLICK para abrir la carta
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (!window.modoCreativo || combatiendo) return;
+                // 🆕 La ficha del rival también se abre fuera del modo creativo
+                if (combatiendo) return;
                 if (e.target.closest('.objetos-equipados')) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBoard[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigo', i); return; }
                 if (enemyBoard[i]) abrirCarta('enemigo', i);
@@ -575,7 +576,8 @@ function renderizarBanquilloEnemigo() {
             // 🆕 DOBLE CLICK para abrir la carta
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (!window.modoCreativo || combatiendo) return;
+                // 🆕 La ficha del rival también se abre fuera del modo creativo
+                if (combatiendo) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBanquillo[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigoBanquillo', i); return; }
                 if (enemyBanquillo[i]) abrirCarta('enemigoBanquillo', i);
             });
