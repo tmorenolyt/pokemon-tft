@@ -361,38 +361,25 @@ function aplicarTerrenoActual(rival) {
             return;
         }
     }
-
-    // 🗺️ MAPA ELEGIDO: si el jugador ha desbloqueado y elegido un mapa,
-    // se respeta en todas las rondas (PvP y PvE). "Automático" devuelve
-    // null y se mantiene el comportamiento original por rival.
+    // FONDO DE CASA / RIVAL ALTERNADO:
+    //    rondas impares -> tu fondo (o terreno.webp si no has elegido mapa),
+    //    rondas pares   -> el fondo del rival segun su tipo.
     if (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') {
         const mapaElegido = Logros.mapaActual();
-        if (mapaElegido && mapaElegido.archivo) {
-            // 🔁 Alternar: tu mapa en rondas impares, el del rival en pares.
-            let usarMio = true;
-            try {
-                const alternar = (typeof Logros.mapaAlternando === 'function') && Logros.mapaAlternando();
-                if (alternar) {
-                    let rondaActual = 1;
-                    try {
-                        if (typeof ronda !== 'undefined' && Number(ronda) > 0) rondaActual = Number(ronda);
-                        else if (typeof fase !== 'undefined' && Number(fase) > 0) rondaActual = Number(fase);
-                    } catch (e) { }
-                    usarMio = (rondaActual % 2 === 1);
-                    } else {
-                        // Sin alternar: tu fondo solo el primer combate
-                        usarMio = (window._yaJugueEnCasa !== true);
-                    }
-            } catch (e) { }
-
-            if (usarMio) {
-                document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${mapaElegido.archivo}')`);
-                const arena = document.querySelector('.arena-row');
-                if (arena) arena.style.backgroundImage = 'none';
-                return;
-            }
-            // Si toca el del rival, sigue abajo con el comportamiento normal.
+        let rondaActual = 1;
+        try {
+            if (typeof ronda !== 'undefined' && Number(ronda) > 0) rondaActual = Number(ronda);
+            else if (typeof fase !== 'undefined' && Number(fase) > 0) rondaActual = Number(fase);
+        } catch (e) { }
+        const usarMio = (rondaActual % 2 === 1);
+        if (usarMio) {
+            const archivoCasa = (mapaElegido && mapaElegido.archivo) ? mapaElegido.archivo : 'terreno.webp';
+            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasa}')`);
+            const arena = document.querySelector('.arena-row');
+            if (arena) arena.style.backgroundImage = 'none';
+            return;
         }
+        // Ronda par: sigue abajo con el terreno del rival.
     }
 
     // --- Modo normal (1J / 2J / Torneo) ---
