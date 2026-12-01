@@ -422,6 +422,13 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         if (typeof iniciarPrepAuto === 'function') {
             try { iniciarPrepAuto(); } catch (e) { }
         }
+        // 🆕 El panel de sinergias se vuelve a abrir al empezar la ronda
+        //    (algunas transiciones de ronda lo cerraban y ya no volvía).
+        setTimeout(function () {
+            try {
+                if (typeof window.mantenerPanelSinergias === 'function') window.mantenerPanelSinergias();
+            } catch (e) { }
+        }, 600);
     }
 }
 

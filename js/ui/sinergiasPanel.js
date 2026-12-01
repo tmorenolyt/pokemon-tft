@@ -662,6 +662,9 @@
     // ------------------------------------------------------------
     // API GLOBAL
     // ------------------------------------------------------------
+    // ?? Se expone para poder reabrir el panel tras cada ronda si el layout
+    //    lo mantiene automaticamente (PC y movil horizontal ancho).
+    window.mantenerPanelSinergias = mantenerPanel;
     window.abrirPanelSinergias = abrir;
     window.cerrarPanelSinergias = cerrar;
 
