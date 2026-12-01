@@ -367,6 +367,8 @@ function iniciarCronometroPartida() {
         el.textContent = formatearTiempoPartida(performance.now() - partidaTimerInicio);
         actualizarTipoRonda();
     }, 1000);
+    // El boton COMBATIR solo se muestra en creativo / modo historia.
+    if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
 }
 
 function detenerCronometroPartida() {

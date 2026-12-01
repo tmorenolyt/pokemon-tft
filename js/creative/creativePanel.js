@@ -873,6 +873,7 @@ function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
     
     window.modoCreativo = true;
+    if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
 
     // 🧪 Mostrar el botón RESET solo en sandbox
     const btnResetSandbox = document.getElementById('btnResetSandbox');

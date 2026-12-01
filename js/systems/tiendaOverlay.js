@@ -1347,6 +1347,8 @@ function initTiendaIndependiente() {
 
         // C combate; si la tienda está abierta, la cierra y combate
         if (key === 'c') {
+        // ?? El combate es automatico: la tecla C solo vale en creativo / historia.
+        if (window.modoCreativo !== true && window.modoHistoria !== true) return;
             if (combatiendo) return;
             if (window.modoDosJugadores) return; // en 2P se usa PASAR TURNO
             if (tiendaAbierta) {

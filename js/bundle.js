@@ -25985,6 +25985,16 @@ function iniciarPrepAuto() {
     _raTimerPrep = setInterval(tick, 250);
 }
 
+// ?? El boton COMBATIR solo se usa en creativo y en el futuro modo historia:
+//    en partida normal el combate lo lanza la cuenta atras automatica.
+function actualizarBotonCombatir() {
+    const btn = document.getElementById('btnCombatirFijo');
+    if (!btn) return;
+    const mostrar = (window.modoCreativo === true || window.modoHistoria === true);
+    btn.style.display = mostrar ? '' : 'none';
+}
+
+window.actualizarBotonCombatir = actualizarBotonCombatir;
 window.iniciarPrepAuto = iniciarPrepAuto;
 window.pararPrepAuto = pararPrepAuto;
 window.lanzarCombateAuto = lanzarCombateAuto;
@@ -32122,6 +32132,8 @@ function initTiendaIndependiente() {
 
         // C combate; si la tienda está abierta, la cierra y combate
         if (key === 'c') {
+        // ?? El combate es automatico: la tecla C solo vale en creativo / historia.
+        if (window.modoCreativo !== true && window.modoHistoria !== true) return;
             if (combatiendo) return;
             if (window.modoDosJugadores) return; // en 2P se usa PASAR TURNO
             if (tiendaAbierta) {
@@ -44953,6 +44965,7 @@ function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
     
     window.modoCreativo = true;
+    if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
 
     // 🧪 Mostrar el botón RESET solo en sandbox
     const btnResetSandbox = document.getElementById('btnResetSandbox');
@@ -48207,6 +48220,8 @@ function iniciarCronometroPartida() {
         el.textContent = formatearTiempoPartida(performance.now() - partidaTimerInicio);
         actualizarTipoRonda();
     }, 1000);
+    // El boton COMBATIR solo se muestra en creativo / modo historia.
+    if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
 }
 
 function detenerCronometroPartida() {

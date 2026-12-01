@@ -110,6 +110,16 @@ function iniciarPrepAuto() {
     _raTimerPrep = setInterval(tick, 250);
 }
 
+// ?? El boton COMBATIR solo se usa en creativo y en el futuro modo historia:
+//    en partida normal el combate lo lanza la cuenta atras automatica.
+function actualizarBotonCombatir() {
+    const btn = document.getElementById('btnCombatirFijo');
+    if (!btn) return;
+    const mostrar = (window.modoCreativo === true || window.modoHistoria === true);
+    btn.style.display = mostrar ? '' : 'none';
+}
+
+window.actualizarBotonCombatir = actualizarBotonCombatir;
 window.iniciarPrepAuto = iniciarPrepAuto;
 window.pararPrepAuto = pararPrepAuto;
 window.lanzarCombateAuto = lanzarCombateAuto;
