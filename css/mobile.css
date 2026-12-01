@@ -2885,3 +2885,33 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         display: none !important;
     }
 }
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* La tienda sube a la altura de los paneles (y=36) y las cartas se
+       centran en la fila, como en PC. */
+    #tiendaOverlay {
+        align-items: flex-start !important;
+        justify-content: center !important;
+        padding: 36px 4px 4px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda {
+        grid-template-columns: repeat(auto-fit, minmax(88px, 100px)) !important;
+        justify-content: center !important;
+        justify-items: center !important;
+        gap: 4px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        width: 100% !important;
+        max-width: 100px !important;
+    }
+}
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* El overlay es flex en columna: align-items centra en horizontal y
+       justify-content en vertical. Asi la tienda sube a y=36. */
+    #tiendaOverlay {
+        padding: 36px 4px 4px !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+    }
+}
