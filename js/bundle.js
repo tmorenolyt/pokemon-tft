@@ -32964,7 +32964,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             <div class="spl-champs">${champs || '<span class="spl-muted">Sin Pokémon disponibles.</span>'}</div>
 
             <div class="spl-d-foot">
-                <span><b>${propios}</b> de <b>${(datos.pokemons || []).length}</b> campeones en tu equipo</span>
+                <span><b>${propios}</b> de <b>${(datos.pokemons || []).length}</b> Pokémon en tu equipo</span>
             </div>
         `;
 
