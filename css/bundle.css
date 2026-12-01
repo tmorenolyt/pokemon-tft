@@ -5089,6 +5089,29 @@ body.evolucion-en-curso .bank-cell.evolucionando * {
     .rt-item.actual::after { bottom: -8px; }
 }
 
+/* Iconos un pelin mas abajo, con la flecha pegada al borde de la barra */
+.rondas-tracker {
+    margin-top: 4px;
+}
+
+.rt-item.actual::after {
+    bottom: -14px;
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rondas-tracker { margin-top: 2px; }
+    .rt-item.actual::after { bottom: -6px; }
+}
+
+/* Un poco mas abajo los iconos, con la flecha justo en el borde (PC) */
+.rondas-tracker { margin-top: 8px; }
+.rt-item.actual::after { bottom: -14px; }
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    .rondas-tracker { margin-top: 2px; }
+    .rt-item.actual::after { bottom: -7px; }
+}
+
 
 /* ==================== css/tienda.css ==================== */
 /* ============================================================
