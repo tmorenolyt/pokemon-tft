@@ -2968,3 +2968,23 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         gap: 3px !important;
     }
 }
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Las cartas pasan a flex centrado: asi quedan siempre centradas debajo
+       de los porcentajes, tanto con 4 como con 5 ofertas. */
+    #tiendaOverlay #tiendaGridTienda {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+        gap: 5px !important;
+        margin: 4px 0 !important;
+        width: 100% !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        max-width: 95px !important;
+        width: auto !important;
+    }
+}
