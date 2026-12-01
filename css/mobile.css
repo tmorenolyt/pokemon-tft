@@ -2277,7 +2277,7 @@ body.graficos-ligeros .character-image {
     /* Hueco reservado a cada lado para los paneles fijos. */
     body.tft-layout #juegoContainer .arena-row {
         padding-left: 100px !important;
-        padding-right: 100px !important;
+        padding-right: 116px !important;
     }
 
     /* Columnas laterales más estrechas para no comerse el tablero. */
