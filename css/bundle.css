@@ -21577,6 +21577,88 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+/* ============================================================
+   TIENDAS EN MOVIL: misma proporcion que en PC, a escala movil
+   ------------------------------------------------------------
+   Cartas en fila con proporcion de carta (3:4) y el sprite grande,
+   como se ven en escritorio, pero ocupando lo justo en el movil.
+   ============================================================ */
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    #tiendaOverlay .tienda-modal {
+        height: auto !important;
+        max-height: 96dvh !important;
+    }
+    #tiendaOverlay #tiendaGridTienda {
+        flex: 0 0 auto !important;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+        gap: 6px !important;
+        margin: 5px 0 !important;
+        align-content: start !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        aspect-ratio: 3 / 4 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        padding: 5px 6px 6px !important;
+        border-radius: 9px !important;
+        justify-content: flex-start !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        width: 58px !important;
+        height: 58px !important;
+        max-width: 58px !important;
+        max-height: 58px !important;
+        margin: 4px auto 2px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-name {
+        font-size: 0.62rem !important;
+        margin-top: 2px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-cost {
+        padding: 0 6px !important;
+        margin-top: 2px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-cost .cost-value { font-size: 0.62rem !important; }
+}
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Proporcion de carta como en PC (4:5) con ancho maximo controlado */
+    #tiendaOverlay #tiendaGridTienda {
+        flex: 0 0 auto !important;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 160px)) !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        margin: 5px 0 !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        aspect-ratio: 4 / 5 !important;
+        height: auto !important;
+        max-width: 160px !important;
+        padding: 5px 6px 6px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        width: 50px !important;
+        height: 50px !important;
+        max-width: 50px !important;
+        max-height: 50px !important;
+        margin: 4px auto 2px !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-name { font-size: 0.6rem !important; }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-cost .cost-value { font-size: 0.6rem !important; }
+}
+
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* El sprite de la tienda heredaba un transform con escala reducida */
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        transform: none !important;
+        width: 52px !important;
+        height: 52px !important;
+        max-width: 52px !important;
+        max-height: 52px !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
