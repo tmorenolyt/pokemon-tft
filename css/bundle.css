@@ -21885,6 +21885,21 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+@media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
+    /* Mismo tamano de carta que la tienda de objetos (98 de ancho x ~147) y
+       misma separacion, para que las dos tiendas se vean iguales. */
+    #tiendaOverlay #tiendaGridTienda .shop-card {
+        max-width: 98px !important;
+        aspect-ratio: 2 / 3 !important;
+    }
+    #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite {
+        width: 40px !important;
+        height: 40px !important;
+        max-width: 40px !important;
+        max-height: 40px !important;
+    }
+}
+
 
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
