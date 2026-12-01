@@ -2130,18 +2130,24 @@ body.graficos-ligeros .character-image {
     }
     body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
-        margin-bottom: 4px !important;
-        padding: 0 1px 3px 1px !important;
+        /* 🆕 Cabecera más baja y sin margen: esos píxeles van a las casillas,
+           que así quedan un poco más altas. */
+        height: 9px !important;
+        min-height: 0 !important;
+        margin-bottom: 0 !important;
+        padding: 0 !important;
         justify-content: center !important;
     }
     body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
-        font-size: 0.84rem !important;
+        /* Cabe en la cabecera de 11 px sin desbordar sobre la primera casilla */
+        font-size: 0.55rem !important;
+        line-height: 1 !important;
         letter-spacing: 0 !important;
     }
     body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
-        font-size: 0.66rem !important;
+        font-size: 0.52rem !important;
     }
     /* Rejilla: UNA columna con 8 casillas que se reparten a lo alto.
        OJO: esto anula la regla antigua 'repeat(2, 29px)' que dejaba las
@@ -2153,7 +2159,7 @@ body.graficos-ligeros .character-image {
         grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
         grid-auto-rows: auto !important;
         grid-auto-flow: row !important;
-        gap: 2px !important;
+        gap: 1px !important;
         justify-items: center !important;
         align-content: stretch !important;
         overflow: hidden !important;
