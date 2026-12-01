@@ -125,6 +125,11 @@ function actualizarBotonCombatir() {
     const tracker = document.getElementById('rondasTracker');
     if (tracker) tracker.style.display = creativo ? 'none' : '';
     const reloj = document.getElementById('combateTimerHeader');
+    // ?? En creativo tampoco se muestra el reloj de duracion de la partida.
+    const relojPartida = document.getElementById('partidaTimerValue');
+    if (relojPartida && relojPartida.parentElement) {
+        relojPartida.parentElement.style.display = creativo ? 'none' : '';
+    }
     if (reloj && creativo) reloj.style.display = 'none';
 }
 
