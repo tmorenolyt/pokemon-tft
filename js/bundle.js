@@ -31800,7 +31800,8 @@ function actualizarVisibilidadBotonTienda() {
         } else {
             if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
         }
-        if (btnAdelantar) { btnAdelantar.disabled = true; btnAdelantar.style.opacity = '0.4'; }
+        // 🆕 Desde la ronda 2 ya se puede comprar +4 EXP.
+        if (btnAdelantar) { btnAdelantar.disabled = false; btnAdelantar.style.opacity = '1'; }
         return;
     }
 
@@ -46438,8 +46439,9 @@ function checkSubirNivel() {
 
 function adelantarNivel() {
     if (!puedeInteractuar()) return;
+    // 🆕 Desde la ronda 2 ya se puede comprar experiencia (la ronda 1 sigue
+    //    siendo solo de arranque).
     if (fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }
-    if (fase === 2) { addConsoleMessage(`🔒 +4 EXP disponible desde ronda 3`, 'info'); return; }
 
     if (Number(nivelJugador) < CONFIG.NIVEL_MAXIMO && oro >= 4) {
         oro -= 4;

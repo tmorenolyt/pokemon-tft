@@ -455,8 +455,9 @@ function checkSubirNivel() {
 
 function adelantarNivel() {
     if (!puedeInteractuar()) return;
+    // 🆕 Desde la ronda 2 ya se puede comprar experiencia (la ronda 1 sigue
+    //    siendo solo de arranque).
     if (fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }
-    if (fase === 2) { addConsoleMessage(`🔒 +4 EXP disponible desde ronda 3`, 'info'); return; }
 
     if (Number(nivelJugador) < CONFIG.NIVEL_MAXIMO && oro >= 4) {
         oro -= 4;

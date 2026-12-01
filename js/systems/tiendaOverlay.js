@@ -1145,7 +1145,8 @@ function actualizarVisibilidadBotonTienda() {
         } else {
             if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
         }
-        if (btnAdelantar) { btnAdelantar.disabled = true; btnAdelantar.style.opacity = '0.4'; }
+        // 🆕 Desde la ronda 2 ya se puede comprar +4 EXP.
+        if (btnAdelantar) { btnAdelantar.disabled = false; btnAdelantar.style.opacity = '1'; }
         return;
     }
 
