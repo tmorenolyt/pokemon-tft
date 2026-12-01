@@ -20953,10 +20953,10 @@ body.graficos-ligeros .character-image {
             position: relative !important;
             z-index: 100002 !important;
         }
-        /* Ancho fijo cómodo en móvil: casillas algo más anchas que altas */
+        /* Ancho del banco: 2 columnas de casillas verticales */
         body.tft-layout #juegoContainer .side-column-player .bank-container-player,
         body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
-            width: 46px !important;
+            width: 72px !important;
         }
         /* Un pelín de holgura abajo: así la 8ª casilla se ve entera aunque
            el HUD o la barra del navegador recorten unos píxeles. */
@@ -21040,11 +21040,13 @@ body.graficos-ligeros .character-image {
     body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid,
     body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-grid {
         display: grid !important;
-        grid-template-columns: 1fr !important;
-        grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
+        /* 🆕 2 columnas x 4 filas: así las 8 casillas quedan verticales
+           (más tamaño "carta") en vez de 8 tiras anchas y bajas. */
+        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
         grid-auto-rows: auto !important;
         grid-auto-flow: row !important;
-        gap: 1px !important;
+        gap: 2px !important;
         justify-items: center !important;
         align-content: stretch !important;
         overflow: hidden !important;
@@ -21112,7 +21114,7 @@ body.graficos-ligeros .character-image {
     /* ---------- BARRA DE MONEDAS (compacta, junto al banco) ---------- */
     body.tft-layout #juegoContainer .coin-panel {
         display: flex;
-        width: 44px !important;
+        width: 40px !important;
         padding: 3px !important;
         gap: 2px !important;
         border-radius: 10px !important;
@@ -21122,13 +21124,13 @@ body.graficos-ligeros .character-image {
         gap: 2px !important;
     }
     body.tft-layout #juegoContainer .coin-slot {
-        width: 32px !important;
-        height: 32px !important;
-        border-radius: 7px !important;
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 6px !important;
     }
     body.tft-layout #juegoContainer .coin-slot img {
-        width: 20px !important;
-        height: 20px !important;
+        width: 18px !important;
+        height: 18px !important;
     }
 
     /* ---------- BAÚL ABIERTO POR ENCIMA DEL LAYOUT NUEVO ---------- */
@@ -21174,16 +21176,23 @@ body.graficos-ligeros .character-image {
         padding-right: 116px !important;
     }
 
-    /* Columnas laterales mas estrechas para no comerse el tablero. */
+    /* Columnas laterales: más anchas para que el banco quepa en 2 columnas
+       (cartas verticales) sin comerse demasiado tablero. */
     body.tft-layout #juegoContainer .side-column-player,
     body.tft-layout #juegoContainer .side-column-enemy {
-        flex: 0 0 96px !important;
-        min-width: 96px !important;
-        max-width: 96px !important;
+        flex: 0 0 122px !important;
+        min-width: 122px !important;
+        max-width: 122px !important;
     }
     body.tft-layout #juegoContainer .player-info-panel {
-        width: 104px !important;
-        max-width: 96px !important;
+        width: 118px !important;
+        max-width: 118px !important;
+    }
+    /* 🆕 Banco de 72 px para que las casillas queden verticales (2 columnas) */
+    body.tft-layout #juegoContainer .side-column-player .bank-container-player,
+    body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
+        width: 72px !important;
+        max-width: 72px !important;
     }
 
     /* ?? SINERGIAS: fijas a la izquierda */
