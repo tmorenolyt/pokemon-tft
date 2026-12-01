@@ -21439,9 +21439,9 @@ body.graficos-ligeros .character-image {
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     body.tft-layout #juegoContainer #playerBoard .unit-hp-bar,
     body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar,
+    body.tft-layout #juegoContainer .board-cell .unit-hp-bar {
         width: 100% !important;
         max-width: 100% !important;
-        max-width: calc(100% - 8px) !important;
         height: 6px !important;
         min-height: 6px !important;
         max-height: 6px !important;
@@ -21473,9 +21473,20 @@ body.graficos-ligeros .character-image {
    RANKING Y BANCO: ajustes de posicion
    ============================================================ */
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
-    /* La llama de la racha tapaba el avatar: se mueve a la izquierda */
+    /* La llama de la racha tapaba el avatar: se le hace un hueco propio a la
+       izquierda de la fila. El ranking se ensancha 10 px hacia la derecha
+       (right 18 -> 8) para que el avatar y el HP no pierdan sitio. */
+    body.tft-layout #rankingTorneo {
+        width: 104px !important;
+        max-width: 104px !important;
+        right: 8px !important;
+    }
+    body.tft-layout #rankingTorneo .ranking-item.racha-alta {
+        padding-left: 15px !important;
+    }
     body.tft-layout #rankingTorneo .ranking-item.racha-alta::before {
-        left: -11px !important;
+        left: 1px !important;
+        font-size: 0.7rem !important;
     }
     /* El contador 1/1 del banco se sube para no tocar la primera casilla */
     body.tft-layout #juegoContainer .bank-container-player .bank-header,
