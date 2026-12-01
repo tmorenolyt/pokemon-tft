@@ -11,11 +11,36 @@
     const CLAVE = 'pktft_historial_v1';
     const MAX = 30;
 
+    // 🆕 Entrada corrupta por el bug de "victoria falsa": decía 1º pero el
+    //    snapshot tenía rivales con vida. Se descarta al leer el historial
+    //    (el bug ya está arreglado para las partidas nuevas).
+    function _entradaValida(e) {
+        try {
+            if (!e || Number(e.puesto) !== 1) return true;
+            const jug = Array.isArray(e.jugadores) ? e.jugadores : [];
+            if (jug.length <= 1) return true;
+            const yo = jug.filter(function (j) { return j && j.esJugador === true; })[0];
+            if (!yo) return true;
+            const vivos = jug.filter(function (j) {
+                return j && !j.esJugador && Number(j.vida) > 0;
+            }).length;
+            return vivos === 0;
+        } catch (err) {
+            return true;
+        }
+    }
+
     function _leer() {
         try {
             const raw = localStorage.getItem(CLAVE);
             const arr = raw ? JSON.parse(raw) : [];
-            return Array.isArray(arr) ? arr : [];
+            if (!Array.isArray(arr)) return [];
+            const limpio = arr.filter(_entradaValida);
+            if (limpio.length !== arr.length) {
+                // Se borran del almacenamiento las entradas inválidas.
+                _escribir(limpio);
+            }
+            return limpio;
         } catch (e) {
             return [];
         }
