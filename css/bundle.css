@@ -15437,6 +15437,14 @@ body.modo-espia #playerBoard .board-cell {
     filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.5)) !important;
 }
 
+/* ============================================================
+   ? DEL RANKING OTRA VEZ EN VERDE (como estaba originalmente)
+   ============================================================ */
+.ranking-torneo .ranking-estado.win {
+    color: #4ade80 !important;
+    filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.5)) !important;
+}
+
 
 /* ==================== css/tutorial.css ==================== */
 /* ============================================================
