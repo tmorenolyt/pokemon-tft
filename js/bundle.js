@@ -42647,6 +42647,20 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         mostrarBotonVenderDrag(dragState.tipoOrigen, unidad);
     }
 
+    // ?? Ajusta el fantasma al tamano de la casilla destino (pixel perfect).
+    function ajustarTamanoFantasma(celda) {
+        const g = dragState.fantasma;
+        if (!g) return;
+        const ref = celda || dragState.celdaOrigen;
+        if (!ref || typeof ref.getBoundingClientRect !== 'function') return;
+        const r = ref.getBoundingClientRect();
+        if (!(r.width > 0) || !(r.height > 0)) return;
+        g.style.width = Math.max(40, r.width) + 'px';
+        g.style.height = Math.max(40, r.height) + 'px';
+        dragState.offsetX = Math.max(40, r.width) / 2;
+        dragState.offsetY = Math.max(40, r.height) / 2;
+    }
+
     function resaltarCeldaDestino(e) {
         document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
             c.classList.remove('drag-over-valida');
@@ -42660,6 +42674,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const cell = el && el.closest('.board-cell, .bank-cell');
 
         if (!cell) {
+            ajustarTamanoFantasma(null);
             if (dragState.tipoOrigen === 'tablero' && dragState.indiceHover !== null) {
                 dragState.indiceHover = null;
                 aplicarColoresDeSeleccion(
@@ -42694,9 +42709,11 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         }
         if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
             cell.classList.add('drag-over-valida');
-            // La carta se encoge un poco al encajar sobre una casilla valida
+            // La carta se ajusta al tamano EXACTO de la casilla destino
+            ajustarTamanoFantasma(cell);
             if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
         } else {
+            ajustarTamanoFantasma(null);
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
             cell.classList.add('drag-over-invalida');
         }
