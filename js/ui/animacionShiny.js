@@ -284,12 +284,12 @@ function animarShinyTienda(pokemon) {
             setTimeout(() => {
                 if (overlay.parentNode) overlay.remove();
 
-                // 🔊 Reanudar música AHORA (grito ya terminado, tienda abriéndose)
-                if (typeof reanudarMusicaPreparacion === 'function') {
-    reanudarMusicaPreparacion();
-}
-
-                resolve();
+                // No reanudar la musica si hay combate en curso (sonaria encima)
+                if (typeof combatiendo === 'undefined' || combatiendo !== true) {
+                    if (typeof reanudarMusicaPreparacion === 'function') {
+                        reanudarMusicaPreparacion();
+                    }
+                }
             }, 300);
         }, 4500);
     });

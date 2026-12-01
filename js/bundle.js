@@ -31080,8 +31080,8 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
     //   - Si hay shiny nuevo → lanzar animación (ella misma pausa
     //     y reanuda la música con el contador del gestor).
     //   - Si NO hay shiny → reanudar música YA (con el contador).
-    // ============================================================
-    if (pokemonShinyNuevo && typeof animarShinyTienda === 'function') {
+    // Durante el combate NO se toca la musica: si no, la de preparacion
+    if (!combatiendo && pokemonShinyNuevo && typeof animarShinyTienda === 'function') {
         animarShinyTienda(pokemonShinyNuevo).catch(e => {
             console.warn('⚠️ Error en animarShinyTienda (paralelo):', e);
             if (typeof reanudarMusicaPreparacion === 'function') {
@@ -31089,7 +31089,7 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
             }
         });
         console.log(`✨ Shiny ${pokemonShinyNuevo.nombre} animándose en paralelo (tienda ya abierta)`);
-    } else {
+    } else if (!combatiendo) {
         if (typeof reanudarMusicaPreparacion === 'function') {
             reanudarMusicaPreparacion();
         } else if (typeof reanudarFondoPreparacion === 'function') {
@@ -36387,12 +36387,12 @@ function animarShinyTienda(pokemon) {
             setTimeout(() => {
                 if (overlay.parentNode) overlay.remove();
 
-                // 🔊 Reanudar música AHORA (grito ya terminado, tienda abriéndose)
-                if (typeof reanudarMusicaPreparacion === 'function') {
-    reanudarMusicaPreparacion();
-}
-
-                resolve();
+                // No reanudar la musica si hay combate en curso (sonaria encima)
+                if (typeof combatiendo === 'undefined' || combatiendo !== true) {
+                    if (typeof reanudarMusicaPreparacion === 'function') {
+                        reanudarMusicaPreparacion();
+                    }
+                }
             }, 300);
         }, 4500);
     });
