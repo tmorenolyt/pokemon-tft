@@ -39974,6 +39974,33 @@ function renderEstrellasHtml(nivel) {
     return `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(nivel)}" alt="${nivel}★" draggable="false"></span>`;
 }
 
+// 🆕 En pantallas táctiles el evento "dblclick" no siempre llega (con
+//    touch-action:none y el arrastre por pointer events se pierde), así que
+//    el doble toque se detecta a mano y se llama al mismo manejador.
+function registrarDoblePulsacion(celda, handler) {
+    if (!celda) return;
+    celda.addEventListener('dblclick', handler);
+    let ultimo = 0, x0 = 0, y0 = 0, movido = false;
+    celda.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'touch') return;
+        x0 = e.clientX; y0 = e.clientY; movido = false;
+    });
+    celda.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'touch') return;
+        if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) movido = true;
+    });
+    celda.addEventListener('pointerup', function (e) {
+        if (e.pointerType !== 'touch' || movido) return;
+        const ahora = Date.now();
+        if (ahora - ultimo < 400) {
+            ultimo = 0;
+            try { handler(e); } catch (err) { }
+        } else {
+            ultimo = ahora;
+        }
+    });
+}
+
 function renderTraitsHtml(pokemon) {
     if (pokemon && pokemon.id === 999) return '';
     let html = '';
@@ -40194,7 +40221,7 @@ function renderizarTableroJugador() {
             `;
 
             // 🆕 DOBLE CLICK para abrir la carta (evita conflictos con drag)
-            cell.addEventListener('dblclick', function (e) {
+            registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 if (combatiendo) return;
                 if (e.target.closest('.objetos-equipados')) return;
@@ -40241,7 +40268,7 @@ function renderizarBanquilloJugador() {
                 ${renderEstrellasHtml(u.nivel)}
             `;
             // 🆕 DOBLE CLICK para abrir la carta
-            cell.addEventListener('dblclick', function (e) {
+            registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 if (combatiendo) return;
                 if (objetoSeleccionado) { equiparObjetoDesdeBaul(objetoSeleccionado.index, 'banquillo', i); return; }
@@ -40310,7 +40337,7 @@ function renderizarTableroEnemigo() {
 
             cell.style.cursor = 'pointer';
             // 🆕 DOBLE CLICK para abrir la carta
-            cell.addEventListener('dblclick', function (e) {
+            registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 if (!window.modoCreativo || combatiendo) return;
                 if (e.target.closest('.objetos-equipados')) return;
@@ -40358,7 +40385,7 @@ function renderizarBanquilloEnemigo() {
             `;
             cell.style.cursor = 'pointer';
             // 🆕 DOBLE CLICK para abrir la carta
-            cell.addEventListener('dblclick', function (e) {
+            registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 if (!window.modoCreativo || combatiendo) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBanquillo[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigoBanquillo', i); return; }
