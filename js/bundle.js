@@ -44990,8 +44990,23 @@ function accionCombatir() {
 
 function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
-    
     window.modoCreativo = true;
+
+    // ?? Sandbox: fuera el monstruo PvE y el equipo enemigo inicial, para
+    //    construir a mano contra quien quieras pelear.
+    try {
+        if (typeof limpiarMonstruoPvE === 'function') limpiarMonstruoPvE();
+        window.enRondaPvE = false;
+        window.monstruoActual = null;
+        if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
+        if (Array.isArray(window.enemyBanquillo)) window.enemyBanquillo.fill(null);
+        if (typeof renderizar === 'function') renderizar();
+        // Nombre del panel rival neutro (antes quedaba "Emboscada Aipom");
+        // se cambia DESPUES de renderizar para que no lo vuelva a pintar.
+        const _nomEnemigo = document.getElementById('enemyName');
+        if (_nomEnemigo) _nomEnemigo.textContent = 'Rival (creativo)';
+    } catch (eLimpiar) { }
+
     if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
 
     // 🧪 Mostrar el botón RESET solo en sandbox
