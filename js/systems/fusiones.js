@@ -557,6 +557,15 @@ function verificarTodasLasFusiones() {
     eliminarCopiasBaseSiEvolucion3Estrellas();
 
     if (fusionRealizada) {
+        // 🆕 Al evolucionar un Pokémon se cierra la tienda: las cartas que
+        //    había ya no valen y el jugador debe ver la evolución.
+        try {
+            if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta &&
+                typeof cerrarTienda === 'function') {
+                cerrarTienda();
+            }
+        } catch (e) { }
+
         renderizar();
 
         if (animacionesFusion.length > 0) {
