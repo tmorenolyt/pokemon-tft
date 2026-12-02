@@ -62,6 +62,14 @@ function asignarRivalAleatorioInmediato() {
                 frases: elegidoTorneo.frases
             };
             window.rivalActual = rivalActual;
+            // Rival del torneo para el tracker de la barra.
+            try {
+                window._nombresRondas = window._nombresRondas || {};
+                const _fNomTorneo = (typeof fase === 'number' && fase > 0) ? fase : 1;
+                window._nombresRondas[_fNomTorneo] = rivalActual.nombre;
+            } catch (eNomTorneo) { }
+            // Rival nuevo: se descarta el ultimo monstruo PvE del panel.
+            window._ultimoMonstruoPve = null;
 
             // 🆕 FIX TORNEO: enemyLevel lo controla restaurarEquipoRival() a partir
             // del nivel guardado del rival (no lo reseteamos aquí a mano).
