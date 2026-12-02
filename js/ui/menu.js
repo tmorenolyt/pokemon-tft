@@ -360,6 +360,8 @@ function abrirSeleccion(modo) {
 }
 
 function volverAlMenu() {
+    // Si se sale a medias, la partida queda como 'sin terminar'.
+    if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada();
     // El panel de sinergias y el baúl viven siempre abiertos dentro de la
     // partida; al salir al menú se ocultan.
     if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
@@ -731,6 +733,8 @@ function initMenu() {
             const valor = this.value.trim();
             nombreJugador = valor !== '' ? valor : "Entrenador";
             window.nombreJugador = nombreJugador;
+                // Registro local de partidas (nick + hora).
+                if (typeof window.upRegistrarInicio === 'function') window.upRegistrarInicio(nombreJugador);
             if (charCount1) charCount1.textContent = `${this.value.length} / 16`;
             try { localStorage.setItem('nombreJugador', nombreJugador); } catch (e) {}
             actualizarCapsulasPerfil();

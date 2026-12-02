@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=a6b770056f" />
+    <link rel="stylesheet" href="css/bundle.css?v=962039ce42" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -390,6 +390,9 @@
                             </button>
                             <button class="btn-tutorial" id="btnTutorial1j" type="button" style="display:none;">
                                 🎓 TUTORIAL
+                            </button>
+                            <button class="btn-ultimas" id="btnUltimasPartidas" type="button" title="Ultimas partidas jugadas en este equipo">
+                                ULTIMAS PARTIDAS <span class="up-count"></span>
                             </button>
                         </div>
                         
@@ -1203,6 +1206,22 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=a6b770056f"></script>
+    <script defer src="js/bundle.js?v=962039ce42"></script>
+
+<!-- ÚLTIMAS PARTIDAS (registro local) -->
+<div class="up-overlay" id="ultimasPartidasOverlay">
+    <div class="up-panel">
+        <div class="up-cabecera">
+            <div>
+                <div class="up-titulo">🕘 Últimas partidas</div>
+                <div class="up-sub">Jugadores y horas registrados en este equipo</div>
+            </div>
+            <button class="up-cerrar" id="btnCerrarUltimas" type="button">✕</button>
+        </div>
+        <div class="up-lista" id="ultimasPartidasLista"></div>
+        <div class="up-pie">Se guarda solo en este navegador · máximo 12 partidas</div>
+    </div>
+</div>
+
 </body>
 </html>

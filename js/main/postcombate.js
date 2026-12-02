@@ -183,6 +183,7 @@ function gameOver() {
         overlayAntiguo.style.display = 'none';
     }
 
+    if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin('derrota');
     playDerrotaSound();
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
     
@@ -207,6 +208,7 @@ function mostrarVictoriaJuego() {
         overlayAntiguo.style.display = 'none';
     }
 
+    if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin('victoria');
     playVictoriaSound();
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
