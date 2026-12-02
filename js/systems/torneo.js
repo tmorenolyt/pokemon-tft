@@ -2062,6 +2062,13 @@ function abrirInspeccionRival(nombreRival) {
 
     document.body.classList.add('modo-espia');
 
+    // ??? El panel de sinergias, si esta abierto, muestra al rival espiado.
+    try {
+        if (window.panelSinergiasAbierto && typeof window.abrirPanelSinergias === 'function') {
+            window.abrirPanelSinergias(null, false, 'enemy');
+        }
+    } catch (eSinEspiaAbrir) { }
+
     let aviso = document.getElementById('avisoEspia');
     if (!aviso) {
         aviso = document.createElement('div');
@@ -2153,8 +2160,13 @@ function cerrarEspia() {
     if (arenaEl && _espiaEstadoAnterior && _espiaEstadoAnterior.fondoArena) {
         arenaEl.style.backgroundImage = _espiaEstadoAnterior.fondoArena;
     }
-
     document.body.classList.remove('modo-espia');
+    // Al salir del espia, el panel de sinergias vuelve a tus sinergias.
+    try {
+        if (window.panelSinergiasAbierto && typeof window.abrirPanelSinergias === 'function') {
+            window.abrirPanelSinergias(null, false, 'player');
+        }
+    } catch (eSinEspia) { }
     const aviso = document.getElementById('avisoEspia');
     if (aviso) aviso.remove();
 

@@ -550,6 +550,8 @@
     }
 
     function abrir(nombre, esClase, lado) {
+        // ??? En modo espia, el panel muestra las sinergias del rival espiado.
+        if (!lado && document.body.classList.contains('modo-espia')) lado = 'enemy';
         lado = (lado === 'enemy') ? 'enemy' : 'player';
 
         // Cerrar carta de Pokémon / panel de datos como hacía la carta antigua

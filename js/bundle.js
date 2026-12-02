@@ -33431,6 +33431,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     }
 
     function abrir(nombre, esClase, lado) {
+        // ??? En modo espia, el panel muestra las sinergias del rival espiado.
+        if (!lado && document.body.classList.contains('modo-espia')) lado = 'enemy';
         lado = (lado === 'enemy') ? 'enemy' : 'player';
 
         // Cerrar carta de Pokémon / panel de datos como hacía la carta antigua
@@ -51824,6 +51826,13 @@ function abrirInspeccionRival(nombreRival) {
 
     document.body.classList.add('modo-espia');
 
+    // ??? El panel de sinergias, si esta abierto, muestra al rival espiado.
+    try {
+        if (window.panelSinergiasAbierto && typeof window.abrirPanelSinergias === 'function') {
+            window.abrirPanelSinergias(null, false, 'enemy');
+        }
+    } catch (eSinEspiaAbrir) { }
+
     let aviso = document.getElementById('avisoEspia');
     if (!aviso) {
         aviso = document.createElement('div');
@@ -51915,8 +51924,13 @@ function cerrarEspia() {
     if (arenaEl && _espiaEstadoAnterior && _espiaEstadoAnterior.fondoArena) {
         arenaEl.style.backgroundImage = _espiaEstadoAnterior.fondoArena;
     }
-
     document.body.classList.remove('modo-espia');
+    // Al salir del espia, el panel de sinergias vuelve a tus sinergias.
+    try {
+        if (window.panelSinergiasAbierto && typeof window.abrirPanelSinergias === 'function') {
+            window.abrirPanelSinergias(null, false, 'player');
+        }
+    } catch (eSinEspia) { }
     const aviso = document.getElementById('avisoEspia');
     if (aviso) aviso.remove();
 
@@ -52308,6 +52322,7 @@ function mostrarPantallaResultadosFinales(datosFinales) {
 }
 
 window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
+
 ;
 
 /* ==================== js/online/amistoso.js ==================== */
