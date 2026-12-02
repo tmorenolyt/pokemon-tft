@@ -80,7 +80,8 @@
     "js/ui/mobile.js",
     "js/ui/resumenPartida.js",
     "js/ui/historialPartidas.js",
-    "js/systems/ultimasPartidas.js"
+    "js/systems/ultimasPartidas.js",
+    "js/systems/jugadoresPanel.js"
   ],
   "css": [
     "css/base.css",

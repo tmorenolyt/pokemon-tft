@@ -126,7 +126,8 @@
                 inicio: e.inicio,
                 fin: e.fin,
                 resultado: e.resultado,
-                ronda: e.ronda
+                ronda: e.ronda,
+                nivel: (typeof nivelJugador === 'number' ? nivelJugador : null)
             });
         }
         partidaAbierta = null;
@@ -163,7 +164,8 @@
             inicio: entrada.inicio,
             fin: null,
             resultado: null,
-            ronda: 1
+            ronda: 1,
+            nivel: (typeof nivelJugador === 'number' ? nivelJugador : null)
         });
     }
 
@@ -305,6 +307,8 @@
     window.upAbrirPanel = upAbrirPanel;
     window.upCerrarPanel = upCerrarPanel;
     window.upCambiarTab = cambiarTab;
+    window.upLeerLocal = leerTodas;
+    window.upCargarOnline = cargarOnline;
 
     window.addEventListener('beforeunload', function () {
         cerrarAbierta('interrumpida');
