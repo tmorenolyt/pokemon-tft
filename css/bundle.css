@@ -15582,7 +15582,7 @@ body.modo-espia #playerBoard .board-cell {
 
 /* ============================================================
    ? DEL RANKING EN DORADO (color por defecto del juego)
-   Antes sal�a en verde (#4ade80); el jugador lo quiere como el
+   Antes salia en verde (#4ade80); el jugador lo quiere como el
    resto de acentos, en amarillo/dorado.
    ============================================================ */
 .ranking-torneo .ranking-estado.win {
@@ -15612,6 +15612,21 @@ body.modo-espia #playerBoard .board-cell {
 
 #juegoContainer .ranking-torneo .ranking-item:first-child .ranking-dano {
     top: 2px !important;
+}
+
+/* ============================================================
+   RIVAL ESPIADO: OJO EN EL RANKING (en el sitio del fuego)
+   ============================================================ */
+.ranking-torneo .ranking-item.espiando::before {
+    content: "\1F441\FE0F";
+    position: absolute;
+    left: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.85rem;
+    line-height: 1;
+    z-index: 5;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
 }
 
 

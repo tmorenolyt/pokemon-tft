@@ -1841,9 +1841,15 @@ function actualizarRankingTorneo() {
             && !window.rivalActual.esMonstruo
             && r.nombre === window.rivalActual.nombre;
         const claseRivalActivo = esRivalActivo ? 'pareja-activa' : '';
+        // ??? Rival espiado: marca de ojo en el ranking (sustituye al fuego)
+        const esEspiado = !r.esJugador
+            && document.body.classList.contains('modo-espia')
+            && window.rivalActual
+            && r.nombre === window.rivalActual.nombre;
+        const claseEspiado = esEspiado ? 'espiando' : '';
 
         html += `
-            <div class="ranking-item ${claseJugador} ${claseEliminado} ${claseRacha} ${claseRivalActivo}" 
+            <div class="ranking-item ${claseJugador} ${claseEliminado} ${claseRacha} ${claseRivalActivo} ${claseEspiado}" 
                  data-rival="${r.nombre}" 
                  data-es-jugador="${r.esJugador}"
                  ${tituloPotencial}>
@@ -2069,6 +2075,9 @@ function abrirInspeccionRival(nombreRival) {
         }
     } catch (eSinEspiaAbrir) { }
 
+    // ??? Refrescar el ranking para pintar el ojo en el rival espiado.
+    if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
+
     let aviso = document.getElementById('avisoEspia');
     if (!aviso) {
         aviso = document.createElement('div');
@@ -2167,6 +2176,8 @@ function cerrarEspia() {
             window.abrirPanelSinergias(null, false, 'player');
         }
     } catch (eSinEspia) { }
+    // ??? Refrescar el ranking al salir del espia.
+    if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
     const aviso = document.getElementById('avisoEspia');
     if (aviso) aviso.remove();
 
