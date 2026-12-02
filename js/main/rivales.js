@@ -189,6 +189,8 @@ function asignarRivalAleatorioInmediato() {
     }
     rivalActual = rivalElegido;
     window.rivalActual = rivalElegido;
+    // Rival nuevo: se descarta el ultimo monstruo PvE del panel.
+    window._ultimoMonstruoPve = null;
     // Nombre del rival para el tracker de la barra (solo al asignarse).
     try {
         window._nombresRondas = window._nombresRondas || {};

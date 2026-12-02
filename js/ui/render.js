@@ -1126,7 +1126,16 @@ function actualizarInfoEnemigo() {
 
         // Avatar: usar el sprite del monstruo
         if (enemyAvatarEl) {
-            const primerMonstruo = enemyBoard.find(u => u && u.esMonstruo);
+            let primerMonstruo = enemyBoard.find(u => u && u.esMonstruo);
+            // Si ya lo hemos vencido, seguimos mostrando su sprite.
+            if (!primerMonstruo && window._ultimoMonstruoPve && window._ultimoMonstruoPve.spriteId) {
+                primerMonstruo = {
+                    pokemon: {
+                        spriteId: window._ultimoMonstruoPve.spriteId,
+                        nombre: window._ultimoMonstruoPve.nombre
+                    }
+                };
+            }
             if (primerMonstruo) {
                 const srcSprite = typeof getSpriteUrl === 'function'
                     ? getSpriteUrl(primerMonstruo.pokemon.spriteId, primerMonstruo.pokemon.nombre)

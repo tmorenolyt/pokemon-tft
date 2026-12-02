@@ -22677,6 +22677,18 @@ function spawnearMonstruoPvE(ronda) {
 function limpiarMonstruoPvE() {
     console.log('🧹 Limpiando monstruo PvE');
 
+    // Guardar el sprite del monstruo para que el panel lo siga mostrando
+    // despues de vencerlo (antes salia un emoticono distinto).
+    try {
+        const _uMon = (Array.isArray(enemyBoard) ? enemyBoard.find(u => u && u.esMonstruo) : null);
+        if (_uMon && _uMon.pokemon) {
+            window._ultimoMonstruoPve = {
+                nombre: _uMon.pokemon.nombre,
+                spriteId: _uMon.pokemon.spriteId || _uMon.pokemon.id
+            };
+        }
+    } catch (eUlt) { }
+
     for (let i = 0; i < enemyBoard.length; i++) enemyBoard[i] = null;
     for (let i = 0; i < enemyBanquillo.length; i++) enemyBanquillo[i] = null;
 
@@ -41325,7 +41337,16 @@ function actualizarInfoEnemigo() {
 
         // Avatar: usar el sprite del monstruo
         if (enemyAvatarEl) {
-            const primerMonstruo = enemyBoard.find(u => u && u.esMonstruo);
+            let primerMonstruo = enemyBoard.find(u => u && u.esMonstruo);
+            // Si ya lo hemos vencido, seguimos mostrando su sprite.
+            if (!primerMonstruo && window._ultimoMonstruoPve && window._ultimoMonstruoPve.spriteId) {
+                primerMonstruo = {
+                    pokemon: {
+                        spriteId: window._ultimoMonstruoPve.spriteId,
+                        nombre: window._ultimoMonstruoPve.nombre
+                    }
+                };
+            }
             if (primerMonstruo) {
                 const srcSprite = typeof getSpriteUrl === 'function'
                     ? getSpriteUrl(primerMonstruo.pokemon.spriteId, primerMonstruo.pokemon.nombre)
@@ -46919,6 +46940,8 @@ function asignarRivalAleatorioInmediato() {
     }
     rivalActual = rivalElegido;
     window.rivalActual = rivalElegido;
+    // Rival nuevo: se descarta el ultimo monstruo PvE del panel.
+    window._ultimoMonstruoPve = null;
     // Nombre del rival para el tracker de la barra (solo al asignarse).
     try {
         window._nombresRondas = window._nombresRondas || {};

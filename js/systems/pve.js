@@ -319,6 +319,18 @@ function spawnearMonstruoPvE(ronda) {
 function limpiarMonstruoPvE() {
     console.log('🧹 Limpiando monstruo PvE');
 
+    // Guardar el sprite del monstruo para que el panel lo siga mostrando
+    // despues de vencerlo (antes salia un emoticono distinto).
+    try {
+        const _uMon = (Array.isArray(enemyBoard) ? enemyBoard.find(u => u && u.esMonstruo) : null);
+        if (_uMon && _uMon.pokemon) {
+            window._ultimoMonstruoPve = {
+                nombre: _uMon.pokemon.nombre,
+                spriteId: _uMon.pokemon.spriteId || _uMon.pokemon.id
+            };
+        }
+    } catch (eUlt) { }
+
     for (let i = 0; i < enemyBoard.length; i++) enemyBoard[i] = null;
     for (let i = 0; i < enemyBanquillo.length; i++) enemyBanquillo[i] = null;
 
