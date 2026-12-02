@@ -109,6 +109,28 @@
         });
     }
 
+    function cargarEventos() {
+        if (!ACTIVADO) return Promise.resolve([]);
+        const url = BASE + '/' + encodeURIComponent(TOPIC) + '/json?poll=1&since=' + (CFG.retencion || '48h');
+        return fetch(url, { mode: 'cors', cache: 'no-store' }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+        }).then(function (texto) {
+            const lista = [];
+            texto.split('\n').forEach(function (linea) {
+                linea = linea.trim();
+                if (!linea) return;
+                let ev;
+                try { ev = JSON.parse(linea); } catch (e) { return; }
+                if (!ev || ev.event !== 'message' || !ev.message) return;
+                let d;
+                try { d = JSON.parse(ev.message); } catch (e) { return; }
+                if (d && typeof d === 'object') lista.push(d);
+            });
+            return lista;
+        });
+    }
+
     // ---------- estado local ----------
     function cerrarAbierta(resultado) {
         if (!partidaAbierta) return;
@@ -308,6 +330,8 @@
     window.upCerrarPanel = upCerrarPanel;
     window.upCambiarTab = cambiarTab;
     window.upLeerLocal = leerTodas;
+    window.upPublicar = publicar;
+    window.upCargarEventos = cargarEventos;
     window.upCargarOnline = cargarOnline;
 
     window.addEventListener('beforeunload', function () {

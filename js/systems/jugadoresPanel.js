@@ -1,32 +1,54 @@
 // ============================================================
-// PANEL DE JUGADORES
+// PANEL DE JUGADORES + SOLICITUDES DE AMISTAD
 // Archivo: js/systems/jugadoresPanel.js
 // ------------------------------------------------------------
-// Modal con pestañas Amigos / Recientes / Buscar, usando el
-// registro local y el registro en línea (ntfy).
-// Los "amigos" son una lista local de nicks que añades tú.
+// Modal con pestañas Amigos / Recientes / Buscar.
+// Las solicitudes de amistad viajan por el mismo buzón público
+// (ntfy) como mensajes {tipo:'solicitud'} y {tipo:'respuesta'}.
+// Sin cuentas: se identifican por el nick que escribes al jugar.
 // ============================================================
 
 (function () {
     const AMIGOS_KEY = 'tft_amigos_v1';
+    const SOLICITUDES_KEY = 'tft_solicitudes_v1';   // decisiones tomadas {id: 'aceptada'|'rechazada'}
+    const ENVIADAS_KEY = 'tft_solicitudes_enviadas_v1';
     const MIN_EN_LINEA = 15 * 60 * 1000;
 
     let tabActual = 'recientes';
     let busqueda = '';
     let jugadores = [];
+    let solicitudes = [];       // recibidas pendientes
     let cargando = false;
     let construido = false;
+    let eventosCrudos = [];
+
+    function leerJSON(key, def) {
+        try {
+            const raw = localStorage.getItem(key);
+            const v = raw ? JSON.parse(raw) : def;
+            return (v && typeof v === 'object') ? v : def;
+        } catch (e) { return def; }
+    }
+
+    function guardarJSON(key, valor) {
+        try { localStorage.setItem(key, JSON.stringify(valor)); } catch (e) { }
+    }
 
     function leerAmigos() {
-        try {
-            const raw = localStorage.getItem(AMIGOS_KEY);
-            const arr = raw ? JSON.parse(raw) : [];
-            return Array.isArray(arr) ? arr : [];
-        } catch (e) { return []; }
+        const arr = leerJSON(AMIGOS_KEY, []);
+        return Array.isArray(arr) ? arr : [];
     }
 
     function guardarAmigos(lista) {
         try { localStorage.setItem(AMIGOS_KEY, JSON.stringify(lista.slice(0, 60))); } catch (e) { }
+    }
+
+    function decisiones() { return leerJSON(SOLICITUDES_KEY, {}); }
+    function enviadas() { return leerJSON(ENVIADAS_KEY, {}); }
+
+    function miNick() {
+        const n = (window.nombreJugador || '').toString().trim();
+        return n || 'Entrenador';
     }
 
     function esc(s) {
@@ -52,6 +74,104 @@
         return limpio ? limpio.charAt(0).toUpperCase() : '🧢';
     }
 
+    // ---------- solicitudes ----------
+    function procesarEventos(eventos) {
+        eventosCrudos = eventos || [];
+        const yo = miNick().toLowerCase();
+        const dec = decisiones();
+        const env = enviadas();
+        const amigos = leerAmigos();
+
+        // 1) Solicitudes recibidas pendientes
+        const recibidas = [];
+        eventosCrudos.forEach(function (d) {
+            if (!d || d.tipo !== 'solicitud' || !d.de || !d.para) return;
+            if (String(d.para).toLowerCase() !== yo) return;
+            if (dec[d.id]) return;                       // ya decidida
+            if (recibidas.some(function (x) { return x.id === d.id; })) return;
+            recibidas.push({ id: d.id, de: d.de, ts: d.ts || Date.now() });
+        });
+        solicitudes = recibidas;
+
+        // 2) Respuestas a solicitudes que YO envié
+        let cambios = false;
+        eventosCrudos.forEach(function (d) {
+            if (!d || d.tipo !== 'respuesta' || !d.de || !d.para) return;
+            if (String(d.para).toLowerCase() !== yo) return;
+            if (!env[d.id]) return;                      // no era mía
+            if (d.ok) {
+                if (amigos.map(function (n) { return String(n).toLowerCase(); }).indexOf(String(d.de).toLowerCase()) === -1) {
+                    amigos.push(d.de);
+                    cambios = true;
+                }
+            }
+            delete env[d.id];
+            cambios = true;
+        });
+
+        if (cambios) {
+            guardarAmigos(amigos);
+            guardarJSON(ENVIADAS_KEY, env);
+        }
+        actualizarBadge();
+    }
+
+    function enviarSolicitud(nick) {
+        const yo = miNick();
+        if (String(nick).toLowerCase() === yo.toLowerCase()) {
+            window.alert('Ese eres tú 🙂');
+            return;
+        }
+        const id = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        const env = enviadas();
+        env[id] = { para: nick, ts: Date.now() };
+        guardarJSON(ENVIADAS_KEY, env);
+
+        if (typeof window.upPublicar === 'function') {
+            window.upPublicar({ v: 1, tipo: 'solicitud', id: id, de: yo, para: nick, ts: Date.now() });
+        }
+        pintarLista();
+    }
+
+    function responderSolicitud(sol, ok) {
+        const dec = decisiones();
+        dec[sol.id] = ok ? 'aceptada' : 'rechazada';
+        guardarJSON(SOLICITUDES_KEY, dec);
+
+        if (ok) {
+            const amigos = leerAmigos();
+            if (amigos.map(function (n) { return String(n).toLowerCase(); }).indexOf(String(sol.de).toLowerCase()) === -1) {
+                amigos.push(sol.de);
+                guardarAmigos(amigos);
+            }
+        }
+
+        if (typeof window.upPublicar === 'function') {
+            window.upPublicar({ v: 1, tipo: 'respuesta', id: sol.id, de: miNick(), para: sol.de, ok: !!ok, ts: Date.now() });
+        }
+
+        // Quitarla de la lista en memoria (ya está decidida)
+        solicitudes = solicitudes.filter(function (x) { return x.id !== sol.id; });
+        pintarLista();
+    }
+
+    function actualizarBadge() {
+        const n = solicitudes.length;
+        ['btnJugadores', 'btnJugadoresPerfil'].forEach(function (id) {
+            const b = document.getElementById(id);
+            if (!b) return;
+            let badge = b.querySelector('.jp-badge');
+            if (!n) { if (badge) badge.remove(); return; }
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'jp-badge';
+                b.appendChild(badge);
+            }
+            badge.textContent = n > 9 ? '9+' : String(n);
+        });
+    }
+
+    // ---------- datos de jugadores ----------
     function fusionar(locales, online) {
         const mapa = new Map();
 
@@ -86,6 +206,154 @@
         return lista;
     }
 
+    function cargar() {
+        if (cargando) return;
+        cargando = true;
+        pintarCargando();
+
+        const locales = (typeof window.upLeerLocal === 'function') ? (window.upLeerLocal() || []) : [];
+        const pJugadores = (typeof window.upCargarOnline === 'function')
+            ? window.upCargarOnline().catch(function () { return []; })
+            : Promise.resolve([]);
+        const pEventos = (typeof window.upCargarEventos === 'function')
+            ? window.upCargarEventos().catch(function () { return []; })
+            : Promise.resolve([]);
+
+        Promise.all([pJugadores, pEventos]).then(function (res) {
+            jugadores = fusionar(locales, res[0] || []);
+            procesarEventos(res[1] || []);
+            cargando = false;
+            pintarLista();
+        }).catch(function () {
+            jugadores = fusionar(locales, []);
+            cargando = false;
+            pintarLista();
+        });
+    }
+
+    // ---------- pintado ----------
+    function listaFiltrada() {
+        const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
+        let lista = jugadores;
+        if (tabActual === 'amigos') {
+            lista = lista.filter(function (j) { return amigos.indexOf(String(j.nick).toLowerCase()) !== -1; });
+        }
+        if (busqueda) {
+            const q = busqueda.toLowerCase();
+            lista = lista.filter(function (j) { return String(j.nick).toLowerCase().indexOf(q) !== -1; });
+        }
+        return lista;
+    }
+
+    function filaHtml(j) {
+        const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
+        const esAmigo = amigos.indexOf(String(j.nick).toLowerCase()) !== -1;
+        const env = enviadas();
+        const pendiente = Object.keys(env).some(function (k) {
+            return String(env[k].para || '').toLowerCase() === String(j.nick).toLowerCase();
+        });
+        const estadoTxt = j.enLinea ? 'En línea' : 'Visto ' + haceCuanto(j.ultima);
+        const nivel = (typeof j.nivel === 'number' && j.nivel > 0)
+            ? 'Nv. ' + j.nivel
+            : (j.partidas ? j.partidas + (j.partidas === 1 ? ' part.' : ' parts.') : '—');
+
+        let accion = '';
+        if (esAmigo) accion = '<button class="jp-mas" type="button" data-jp-quitar="' + esc(j.nick) + '" title="Quitar de amigos">★</button>';
+        else if (pendiente) accion = '<span class="jp-pendiente" title="Solicitud enviada">⏳</span>';
+        else accion = '<button class="jp-mas" type="button" data-jp-solicitar="' + esc(j.nick) + '" title="Enviar solicitud de amistad">+</button>';
+
+        return '' +
+            '<div class="jp-fila">' +
+            '<span class="jp-avatar">' + esc(inicial(j.nick)) +
+            '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
+            '<span class="jp-nombre">' + esc(j.nick) + (esAmigo ? ' <b class="jp-estrella" title="Amigo">★</b>' : '') +
+            '<small>' + estadoTxt + (j.minutos > 1 ? ' · ' + Math.round(j.minutos) + ' min jugados' : '') + '</small></span>' +
+            '<span class="jp-nivel">' + esc(nivel) + '</span>' +
+            accion +
+            '</div>';
+    }
+
+    function filaPeticionHtml(s) {
+        return '' +
+            '<div class="jp-fila jp-fila-peticion">' +
+            '<span class="jp-avatar">' + esc(inicial(s.de)) +
+            '<i class="jp-punto jp-on"></i></span>' +
+            '<span class="jp-nombre">' + esc(s.de) +
+            '<small>quiere ser tu amigo · ' + haceCuanto(s.ts) + '</small></span>' +
+            '<button class="jp-aceptar" type="button" data-jp-aceptar="' + esc(s.id) + '">✔</button>' +
+            '<button class="jp-rechazar" type="button" data-jp-rechazar="' + esc(s.id) + '">✘</button>' +
+            '</div>';
+    }
+
+    function pintarCargando() {
+        const cont = document.getElementById('jp-lista');
+        if (cont) cont.innerHTML = '<div class="jp-vacio">Cargando jugadores…</div>';
+    }
+
+    function pintarLista() {
+        const cont = document.getElementById('jp-lista');
+        if (!cont) return;
+
+        const lista = listaFiltrada();
+        let html = '';
+
+        // Solicitudes pendientes (solo en la pestaña Amigos)
+        if (tabActual === 'amigos' && solicitudes.length) {
+            html += '<div class="jp-seccion">SOLICITUDES (' + solicitudes.length + ')</div>';
+            html += solicitudes.map(filaPeticionHtml).join('');
+            html += '<div class="jp-seccion">TUS AMIGOS</div>';
+        }
+
+        if (!lista.length) {
+            let msg;
+            if (tabActual === 'amigos') {
+                msg = solicitudes.length
+                    ? 'Acepta o rechaza las solicitudes de arriba.'
+                    : 'Todavía no tienes amigos. Envía una solicitud con el ➕ de «Recientes» o con «Añadir amigo».';
+            } else if (busqueda) {
+                msg = 'Ningún jugador coincide con «' + esc(busqueda) + '».';
+            } else {
+                msg = 'Todavía no hay jugadores registrados.';
+            }
+            html += '<div class="jp-vacio">' + msg + '</div>';
+            cont.innerHTML = html;
+            pintarResumen(0);
+            actualizarBadge();
+            return;
+        }
+
+        html += lista.slice(0, 40).map(filaHtml).join('');
+        cont.innerHTML = html;
+        pintarResumen(lista.length);
+        actualizarBadge();
+    }
+
+    function pintarResumen(total) {
+        const el = document.getElementById('jp-resumen');
+        if (!el) return;
+        const enLinea = jugadores.filter(function (j) { return j.enLinea; }).length;
+        let txt = total + (total === 1 ? ' jugador' : ' jugadores') + ' · ' + enLinea + ' en línea';
+        if (solicitudes.length) txt += ' · ' + solicitudes.length + (solicitudes.length === 1 ? ' solicitud' : ' solicitudes');
+        el.textContent = txt;
+    }
+
+    function pintarTabs() {
+        document.querySelectorAll('.jp-tab').forEach(function (b) {
+            b.classList.toggle('activo', b.dataset.jpTab === tabActual);
+        });
+        const buscador = document.getElementById('jp-buscador');
+        if (buscador) buscador.style.display = (tabActual === 'buscar') ? '' : 'none';
+    }
+
+    function cambiarTab(tab) {
+        tabActual = tab;
+        if (tab !== 'buscar') busqueda = '';
+        const buscador = document.getElementById('jp-buscador');
+        if (buscador && tab !== 'buscar') buscador.value = '';
+        pintarTabs();
+        pintarLista();
+    }
+
     // ---------- construcción del modal ----------
     function construir() {
         if (construido || document.getElementById('jp-overlay')) { construido = true; return; }
@@ -114,6 +382,7 @@
             '<div class="jp-lado-icono">🎮</div>' +
             '<div class="jp-lado-texto">Conecta con tus amigos<br>y juega juntos.</div>' +
             '<button class="jp-btn-amigo" type="button" id="jp-anadir">➕ Añadir amigo</button>' +
+            '<div class="jp-lado-nota">Tu nick: <b id="jp-mi-nick"></b></div>' +
             '</aside>' +
             '</div>' +
             '</div>';
@@ -122,34 +391,42 @@
         construido = true;
 
         ov.addEventListener('click', function (e) {
-            if (e.target === ov) { cerrar(); return; }
-            if (e.target.closest('#jp-cerrar')) { cerrar(); return; }
+            if (e.target === ov || (e.target.closest && e.target.closest('#jp-cerrar'))) { cerrar(); return; }
 
             const tab = e.target.closest('.jp-tab');
             if (tab) { cambiarTab(tab.dataset.jpTab); return; }
 
-            const mas = e.target.closest('[data-jp-amigo]');
-            if (mas) {
-                const nick = mas.dataset.jpAmigo;
-                const amigos = leerAmigos();
-                const i = amigos.map(function (n) { return String(n).toLowerCase(); }).indexOf(String(nick).toLowerCase());
-                if (i >= 0) amigos.splice(i, 1); else amigos.push(nick);
+            const quitar = e.target.closest('[data-jp-quitar]');
+            if (quitar) {
+                const nick = quitar.dataset.jpQuitar;
+                const amigos = leerAmigos().filter(function (n) { return String(n).toLowerCase() !== String(nick).toLowerCase(); });
                 guardarAmigos(amigos);
                 pintarLista();
                 return;
             }
 
+            const solicitar = e.target.closest('[data-jp-solicitar]');
+            if (solicitar) { enviarSolicitud(solicitar.dataset.jpSolicitar); return; }
+
+            const aceptar = e.target.closest('[data-jp-aceptar]');
+            if (aceptar) {
+                const s = solicitudes.find(function (x) { return x.id === aceptar.dataset.jpAceptar; });
+                if (s) responderSolicitud(s, true);
+                return;
+            }
+
+            const rechazar = e.target.closest('[data-jp-rechazar]');
+            if (rechazar) {
+                const s = solicitudes.find(function (x) { return x.id === rechazar.dataset.jpRechazar; });
+                if (s) responderSolicitud(s, false);
+                return;
+            }
+
             if (e.target.closest('#jp-anadir')) {
-                const nick = window.prompt('Nick del jugador que quieres añadir:');
+                const nick = window.prompt('Nick del jugador al que quieres enviar la solicitud:');
                 if (!nick) return;
                 const limpio = nick.trim().slice(0, 16);
-                if (!limpio) return;
-                const amigos = leerAmigos();
-                if (amigos.map(function (n) { return String(n).toLowerCase(); }).indexOf(limpio.toLowerCase()) === -1) {
-                    amigos.push(limpio);
-                    guardarAmigos(amigos);
-                }
-                pintarLista();
+                if (limpio) enviarSolicitud(limpio);
             }
         });
 
@@ -164,113 +441,13 @@
         pintarTabs();
     }
 
-    // ---------- datos ----------
-    function cargar() {
-        if (cargando) return;
-        cargando = true;
-        pintarCargando();
-
-        const locales = (typeof window.upLeerLocal === 'function') ? (window.upLeerLocal() || []) : [];
-        let promesa = Promise.resolve([]);
-        if (typeof window.upCargarOnline === 'function') {
-            promesa = window.upCargarOnline().catch(function () { return []; });
-        }
-        promesa.then(function (online) {
-            jugadores = fusionar(locales, online);
-            cargando = false;
-            pintarLista();
-        }).catch(function () {
-            jugadores = fusionar(locales, []);
-            cargando = false;
-            pintarLista();
-        });
-    }
-
-    // ---------- pintado ----------
-    function listaFiltrada() {
-        const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
-        let lista = jugadores;
-        if (tabActual === 'amigos') {
-            lista = lista.filter(function (j) { return amigos.indexOf(String(j.nick).toLowerCase()) !== -1; });
-        }
-        if (busqueda) {
-            const q = busqueda.toLowerCase();
-            lista = lista.filter(function (j) { return String(j.nick).toLowerCase().indexOf(q) !== -1; });
-        }
-        return lista;
-    }
-
-    function filaHtml(j) {
-        const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
-        const esAmigo = amigos.indexOf(String(j.nick).toLowerCase()) !== -1;
-        const estadoTxt = j.enLinea ? 'En línea' : 'Visto ' + haceCuanto(j.ultima);
-        const nivel = (typeof j.nivel === 'number' && j.nivel > 0)
-            ? 'Nv. ' + j.nivel
-            : (j.partidas ? j.partidas + (j.partidas === 1 ? ' part.' : ' parts.') : '—');
-        return '' +
-            '<div class="jp-fila">' +
-            '<span class="jp-avatar">' + esc(inicial(j.nick)) +
-            '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
-            '<span class="jp-nombre">' + esc(j.nick) + (esAmigo ? ' <b class="jp-estrella" title="Amigo">★</b>' : '') +
-            '<small>' + estadoTxt + (j.minutos > 1 ? ' · ' + Math.round(j.minutos) + ' min jugados' : '') + '</small></span>' +
-            '<span class="jp-nivel">' + esc(nivel) + '</span>' +
-            '<button class="jp-mas" type="button" data-jp-amigo="' + esc(j.nick) + '" title="' +
-            (esAmigo ? 'Quitar de amigos' : 'Añadir a amigos') + '">' + (esAmigo ? '★' : '+') + '</button>' +
-            '</div>';
-    }
-
-    function pintarCargando() {
-        const cont = document.getElementById('jp-lista');
-        if (cont) cont.innerHTML = '<div class="jp-vacio">Cargando jugadores…</div>';
-    }
-
-    function pintarLista() {
-        const cont = document.getElementById('jp-lista');
-        if (!cont) return;
-        const lista = listaFiltrada();
-
-        if (!lista.length) {
-            const msg = tabActual === 'amigos'
-                ? 'Todavía no tienes amigos. Pulsa «Añadir amigo» o el ➕ de cualquier jugador.'
-                : (busqueda ? 'Ningún jugador coincide con «' + esc(busqueda) + '».' : 'Todavía no hay jugadores registrados.');
-            cont.innerHTML = '<div class="jp-vacio">' + msg + '</div>';
-            pintarResumen(0);
-            return;
-        }
-
-        cont.innerHTML = lista.slice(0, 40).map(filaHtml).join('');
-        pintarResumen(lista.length);
-    }
-
-    function pintarResumen(total) {
-        const el = document.getElementById('jp-resumen');
-        if (!el) return;
-        const enLinea = jugadores.filter(function (j) { return j.enLinea; }).length;
-        el.textContent = total + (total === 1 ? ' jugador' : ' jugadores') + ' · ' + enLinea + ' en línea';
-    }
-
-    function pintarTabs() {
-        document.querySelectorAll('.jp-tab').forEach(function (b) {
-            b.classList.toggle('activo', b.dataset.jpTab === tabActual);
-        });
-        const buscador = document.getElementById('jp-buscador');
-        if (buscador) buscador.style.display = (tabActual === 'buscar') ? '' : 'none';
-    }
-
-    function cambiarTab(tab) {
-        tabActual = tab;
-        if (tab !== 'buscar') busqueda = '';
-        const buscador = document.getElementById('jp-buscador');
-        if (buscador && tab !== 'buscar') buscador.value = '';
-        pintarTabs();
-        pintarLista();
-    }
-
     // ---------- abrir / cerrar ----------
     function abrir() {
         construir();
         const ov = document.getElementById('jp-overlay');
         if (!ov) return;
+        const mio = document.getElementById('jp-mi-nick');
+        if (mio) mio.textContent = miNick();
         ov.classList.add('abierto');
         cambiarTab(tabActual);
         cargar();
@@ -281,8 +458,24 @@
         if (ov) ov.classList.remove('abierto');
     }
 
+    // Aviso de solicitudes nuevas sin abrir el panel
+    function refrescarSolicitudes() {
+        if (typeof window.upCargarEventos !== 'function') return;
+        window.upCargarEventos().then(function (eventos) {
+            procesarEventos(eventos || []);
+            if (solicitudes.length && !construido) {
+                // Aún sin panel: solo actualiza el badge
+                return;
+            }
+            if (construido && document.getElementById('jp-overlay').classList.contains('abierto')) {
+                pintarLista();
+            }
+        }).catch(function () { });
+    }
+
     window.jpAbrirPanel = abrir;
     window.jpCerrarPanel = cerrar;
+    window.jpRefrescarSolicitudes = refrescarSolicitudes;
 
     document.addEventListener('DOMContentLoaded', function () {
         ['btnJugadores', 'btnJugadoresPerfil'].forEach(function (id) {
@@ -293,5 +486,8 @@
                 abrir();
             });
         });
+        // Comprobar solicitudes al entrar al menú y cada 45 s
+        setTimeout(refrescarSolicitudes, 1500);
+        setInterval(refrescarSolicitudes, 45000);
     });
 })();
