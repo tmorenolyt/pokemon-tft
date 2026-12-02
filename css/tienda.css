@@ -507,3 +507,11 @@
         border-top: 2px solid #2a3a5a;
     }
 }
+
+/* Boton CAMBIAR: la moneda y el 2 van juntos, y luego un espacio antes de CAMBIAR */
+.btn-reroll-tienda .reroll-coste {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    line-height: 1;
+}
