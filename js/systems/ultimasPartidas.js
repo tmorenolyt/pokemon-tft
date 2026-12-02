@@ -311,13 +311,14 @@
     });
 
     document.addEventListener('DOMContentLoaded', function () {
-        const btn = document.getElementById('btnUltimasPartidas');
-        if (btn) {
-            btn.addEventListener('click', function (e) {
+        ['btnUltimasPartidas', 'btnUltimasPartidasFooter'].forEach(function (id) {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.addEventListener('click', function (e) {
                 e.preventDefault();
                 upAbrirPanel();
             });
-        }
+        });
         const ov = document.getElementById('ultimasPartidasOverlay');
         if (ov) {
             ov.addEventListener('click', function (e) {

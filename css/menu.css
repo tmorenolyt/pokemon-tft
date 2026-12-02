@@ -954,3 +954,18 @@
     font-weight: 700;
     text-align: center;
 }
+
+
+.footer-link {
+    margin-left: 10px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(120, 150, 220, 0.28);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9fc0e8;
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.footer-link:hover { background: rgba(255, 255, 255, 0.12); color: #dbeaff; }

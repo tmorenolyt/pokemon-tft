@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=8270b1d492" />
+    <link rel="stylesheet" href="css/bundle.css?v=54e5c8c07b" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -207,7 +207,8 @@
         </div>
         <button class="menu-icon-btn" title="Logros" id="btnLogros">🏆</button>
         <button class="menu-icon-btn" title="Pokédex" id="btnCompendio">📖</button>
-        <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenu">⚙️</button>
+        <button class="menu-icon-btn" title="Ultimas partidas (quien ha jugado)" id="btnUltimasPartidas">🕑</button>
+                <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenu">⚙️</button>
     </div>
 </header>
 
@@ -254,7 +255,7 @@
 
                 <!-- FOOTER -->
                 <footer class="footer">
-                    <div id="appVersion" class="app-version" title="Versión desplegada (pulsa para comprobar)">v—</div>
+                    <div id="appVersion" class="app-version" title="Versión desplegada (pulsa para comprobar)">v—</div> <button class="footer-link" id="btnUltimasPartidasFooter" type="button" title="Ultimas partidas jugadas">🕑 Ultimas partidas</button>
                 </footer>
             </div>
         </div>
@@ -390,9 +391,6 @@
                             </button>
                             <button class="btn-tutorial" id="btnTutorial1j" type="button" style="display:none;">
                                 🎓 TUTORIAL
-                            </button>
-                            <button class="btn-ultimas" id="btnUltimasPartidas" type="button" title="Ultimas partidas jugadas en este equipo">
-                                ULTIMAS PARTIDAS <span class="up-count"></span>
                             </button>
                         </div>
                         
@@ -1206,7 +1204,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=8270b1d492"></script>
+    <script defer src="js/bundle.js?v=54e5c8c07b"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
