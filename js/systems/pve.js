@@ -154,6 +154,13 @@ function spawnearMonstruoPvE(ronda) {
     const r = (typeof ronda === 'number') ? ronda : fase;
     if (window.modoCreativo === true) return null;
     const config = MONSTRUOS_PVE[r];
+    // Nombre del monstruo para el tracker de la barra.
+    if (config && config.nombre) {
+        try {
+            window._nombresRondas = window._nombresRondas || {};
+            window._nombresRondas[r] = config.nombre;
+        } catch (eNomPvE) { }
+    }
 
     if (!config) {
         console.warn(`⚠️ spawnearMonstruoPvE: no hay configuración para ronda ${r}`);

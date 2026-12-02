@@ -187,9 +187,15 @@ function asignarRivalAleatorioInmediato() {
     } else {
         rivalElegido = rivales[Math.floor(Math.random() * rivales.length)];
     }
-
     rivalActual = rivalElegido;
     window.rivalActual = rivalElegido;
+    // Nombre del rival para el tracker de la barra (solo al asignarse).
+    try {
+        window._nombresRondas = window._nombresRondas || {};
+        const _faseNom = (typeof fase === 'number' && fase > 0) ? fase : 1;
+        window._nombresRondas[_faseNom] = rivalElegido.nombre;
+    } catch (eNomRival) { }
+
 
     const enemyNameEl = document.getElementById("enemyName");
     const enemyAvatarEl = document.getElementById("enemyAvatar");

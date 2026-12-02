@@ -22512,6 +22512,13 @@ function spawnearMonstruoPvE(ronda) {
     const r = (typeof ronda === 'number') ? ronda : fase;
     if (window.modoCreativo === true) return null;
     const config = MONSTRUOS_PVE[r];
+    // Nombre del monstruo para el tracker de la barra.
+    if (config && config.nombre) {
+        try {
+            window._nombresRondas = window._nombresRondas || {};
+            window._nombresRondas[r] = config.nombre;
+        } catch (eNomPvE) { }
+    }
 
     if (!config) {
         console.warn(`⚠️ spawnearMonstruoPvE: no hay configuración para ronda ${r}`);
@@ -46910,9 +46917,15 @@ function asignarRivalAleatorioInmediato() {
     } else {
         rivalElegido = rivales[Math.floor(Math.random() * rivales.length)];
     }
-
     rivalActual = rivalElegido;
     window.rivalActual = rivalElegido;
+    // Nombre del rival para el tracker de la barra (solo al asignarse).
+    try {
+        window._nombresRondas = window._nombresRondas || {};
+        const _faseNom = (typeof fase === 'number' && fase > 0) ? fase : 1;
+        window._nombresRondas[_faseNom] = rivalElegido.nombre;
+    } catch (eNomRival) { }
+
 
     const enemyNameEl = document.getElementById("enemyName");
     const enemyAvatarEl = document.getElementById("enemyAvatar");
@@ -48246,7 +48259,7 @@ function renderizarTrackerRondas() {
 
     const actual = (typeof fase !== 'undefined') ? fase : 1;
 
-    // 7 marcas: pasadas, la actual y las que vienen
+    // Marca de cuantas rondas se muestran: 7 en total
     const TOTAL_RONDAS_TRACKER = 7;
     let desde = 1;
     let hasta = Math.max(TOTAL_RONDAS_TRACKER, actual);
@@ -48255,32 +48268,22 @@ function renderizarTrackerRondas() {
         hasta = Math.max(TOTAL_RONDAS_TRACKER, actual + 3);
     }
 
-    // ?? Nombre del rival de cada ronda (para el tooltip del tracker):
-    //    en cuanto se conoce el rival/monstruo se guarda para esa ronda.
+    // El nombre del rival de cada ronda lo registran rivales.js (PvP) y
+    // pve.js (monstruo) al asignarse; aqui no se toca para no arrastrar el
+    // nombre del rival anterior cuando la ronda nueva aun no tiene rival.
     if (!window._nombresRondas) window._nombresRondas = {};
-    try {
-        const nomActual = (window.rivalActual && window.rivalActual.nombre)
-            ? window.rivalActual.nombre
-            : ((window.monstruoActual && window.monstruoActual.nombre) ? window.monstruoActual.nombre : null);
-        if (nomActual) window._nombresRondas[actual] = nomActual;
-    } catch (eNom) { }
 
     let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
-        // El tipo sale SIEMPRE de la configuracion: asi una ronda PvP no se
-        // marca como PvE por una bandera vieja de la ronda anterior.
         const tipo = tipoDeRondaTracker(r);
         const ico = tipo === 'pve' ? '\u{1F43E}' : '\u2694\uFE0F';
         let clase = 'rt-item ' + tipo;
         if (r === actual) clase += ' actual';
         else if (esFutura) clase += ' futura';
-        // Tooltip: si ya se sabe contra quien es, se pone su nombre.
-        let etiqueta = tipo === 'pve' ? 'PvE (salvaje)' : 'PvP (rival)';
+        // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
-        if (!esFutura && nomRonda) {
-            etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + nomRonda + ')';
-        }
+        const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
         const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '');
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
@@ -48288,6 +48291,7 @@ function renderizarTrackerRondas() {
     cont.dataset.firma = html;
     cont.innerHTML = html;
 }
+
 function actualizarTipoRonda() {
     renderizarTrackerRondas();
 }
@@ -48297,8 +48301,6 @@ function iniciarCronometroPartida() {
     partidaTimerInicio = performance.now();
     // 🆕 Nueva partida: se borra el historial de rondas del tracker
     window.historialRondas = {};
-    // 🏠 Nace "en casa": el primer combate usa tu fondo.
-    window._nombresRondas = {};
     window._yaJugueEnCasa = false;
     const tracker = document.getElementById('rondasTracker');
     if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
@@ -48423,6 +48425,8 @@ window.darDiscoDefinitivo = darDiscoDefinitivo;
 
 
 function reiniciarJuego() {
+    // Nueva partida: se limpian los nombres de rival del tracker.
+    window._nombresRondas = {};
     detenerCronometroPartida();
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     window.modoCreativo = false;
