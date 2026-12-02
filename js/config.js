@@ -780,3 +780,18 @@ window._PATRONES_COLOCACION = _PATRONES_COLOCACION;
 // ============================================================
 // LOGS
 // ============================================================
+
+
+// ============================================================
+// REGISTRO EN LÍNEA (quién juega, cuándo y si termina)
+// ------------------------------------------------------------
+// Sin servidor propio: se usa ntfy.sh (gratis y sin cuenta) como
+// buzón público. Cambia 'topic' por uno tuyo para no mezclarte
+// con nadie.
+// ============================================================
+window.ONLINE_STATS = {
+    activado: true,
+    base: 'https://ntfy.sh',
+    topic: 'tft-arena-jugadores-antonio-7k2x',
+    retencion: '48h'
+};

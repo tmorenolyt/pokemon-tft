@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=962039ce42" />
+    <link rel="stylesheet" href="css/bundle.css?v=8270b1d492" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -1206,7 +1206,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=962039ce42"></script>
+    <script defer src="js/bundle.js?v=8270b1d492"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
@@ -1218,7 +1218,12 @@
             </div>
             <button class="up-cerrar" id="btnCerrarUltimas" type="button">✕</button>
         </div>
+        <div class="up-tabs">
+            <button class="up-tab activo" type="button" data-up-tab="local">Este equipo</button>
+            <button class="up-tab" type="button" data-up-tab="online">En linea (todos)</button>
+        </div>
         <div class="up-lista" id="ultimasPartidasLista"></div>
+        <div class="up-lista" id="ultimasPartidasListaOnline" style="display:none;"></div>
         <div class="up-pie">Se guarda solo en este navegador · máximo 12 partidas</div>
     </div>
 </div>

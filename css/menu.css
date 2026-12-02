@@ -921,3 +921,36 @@
     color: #7f9dc4;
     text-align: center;
 }
+
+
+.up-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px 4px;
+}
+.up-tab {
+    flex: 1 1 0;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(120, 150, 220, 0.28);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9fc0e8;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+}
+.up-tab:hover { background: rgba(255, 255, 255, 0.1); }
+.up-tab.activo {
+    background: rgba(96, 165, 250, 0.18);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #dbeaff;
+}
+.up-resumen {
+    padding: 8px 10px 10px;
+    font-size: 0.68rem;
+    color: #9fc0e8;
+    font-weight: 700;
+    text-align: center;
+}
