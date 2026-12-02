@@ -51838,24 +51838,13 @@ function abrirInspeccionRival(nombreRival) {
             window.abrirPanelSinergias(null, false, 'enemy');
         }
     } catch (eSinEspiaAbrir) { }
-
-    // ??? Refrescar el ranking para pintar el ojo en el rival espiado.
+    // Refrescar el ranking para pintar el ojo en el rival espiado.
     if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
-
-    let aviso = document.getElementById('avisoEspia');
-    if (!aviso) {
-        aviso = document.createElement('div');
-        aviso.id = 'avisoEspia';
-        aviso.className = 'aviso-espia';
-        document.body.appendChild(aviso);
-    }
-    aviso.innerHTML = `
-        <span>👀 Espiando a <strong>${rivalData.nombre}</strong></span>
-        <button onclick="cerrarEspia()">✕ Salir</button>
-    `;
+    // Sin cartel rojo de espia: el ojo del ranking y el panel ya lo indican.
+    // Para salir, pulsa otra vez sobre el mismo rival en el ranking.
 
     if (typeof addConsoleMessage === 'function') {
-        addConsoleMessage(`👀 Espiando el equipo de ${rivalData.nombre}`, 'info');
+        addConsoleMessage('Espiando el equipo de ' + rivalData.nombre, 'info');
     }
     if (typeof playButtonSound === 'function') playButtonSound();
 
