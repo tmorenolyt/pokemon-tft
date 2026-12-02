@@ -1556,3 +1556,30 @@
     color: #7f9dc4;
 }
 .jp-lado-nota b { color: #cfe3ff; }
+
+
+/* Boton JUGADORES dentro del Panel de Usuario (footer) */
+#menuPrincipal #vistaPerfil .perfil-footer { flex-wrap: nowrap !important; }
+#menuPrincipal #vistaPerfil .perfil-footer .perfil-btn.jp-btn-perfil {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 220px !important;
+    white-space: nowrap;
+    padding: 9px 16px !important;
+    border-color: rgba(96, 165, 250, 0.5) !important;
+    background: rgba(37, 99, 235, 0.22) !important;
+    color: #dbeaff !important;
+}
+#menuPrincipal #vistaPerfil .perfil-footer .perfil-btn.jp-btn-perfil:hover {
+    border-color: #93c5fd !important;
+    background: rgba(37, 99, 235, 0.4) !important;
+    color: #fff !important;
+}
+
+/* Entrada JUGADORES en la columna de opciones del perfil */
+.perfil-side-btn.jp-btn-perfil {
+    margin-top: 6px;
+    border-top: 1px solid rgba(96, 165, 250, 0.28);
+    color: #9fc0e8;
+}
+.perfil-side-btn.jp-btn-perfil:hover { color: #fff; }

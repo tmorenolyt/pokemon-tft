@@ -55522,6 +55522,45 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         pintarTabs();
     }
 
+
+    // Boton dentro del Panel de Usuario (columna OPCIONES)
+    function inyectarBotonPerfil() {
+        const side = document.getElementById('perfilSide');
+        if (!side) return;
+        if (side.querySelector('.jp-btn-perfil')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'perfil-side-btn jp-btn-perfil';
+        btn.innerHTML = '<span class="perfil-side-icon">\u{1F465}</span><span>Jugadores</span>';
+        btn.title = 'Jugadores y amigos';
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            abrir();
+        });
+        side.appendChild(btn);
+    }
+
+    function observarPerfil() {
+        inyectarBotonPerfil();
+
+        const embed = document.getElementById('perfilEmbed');
+        if (embed && !embed.__jpObs) {
+            embed.__jpObs = true;
+            const obs = new MutationObserver(function () { inyectarBotonPerfil(); });
+            obs.observe(embed, { childList: true, subtree: true });
+        }
+
+        // Refuerzo: mientras haya panel de usuario, asegurar la entrada
+        if (!window.__jpTimer) {
+            window.__jpTimer = setInterval(function () {
+                const side = document.getElementById('perfilSide');
+                if (side && !side.querySelector('.jp-btn-perfil')) inyectarBotonPerfil();
+            }, 800);
+        }
+    }
+
     // ---------- abrir / cerrar ----------
     function abrir() {
         construir();
@@ -55555,18 +55594,14 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     window.jpAbrirPanel = abrir;
+    window.jpReinyectarPerfil = inyectarBotonPerfil;
     window.jpCerrarPanel = cerrar;
     window.jpRefrescarSolicitudes = refrescarSolicitudes;
 
     document.addEventListener('DOMContentLoaded', function () {
-        ['btnJugadores', 'btnJugadoresPerfil'].forEach(function (id) {
-            const b = document.getElementById(id);
-            if (!b) return;
-            b.addEventListener('click', function (e) {
-                e.preventDefault();
-                abrir();
-            });
-        });
+        observarPerfil();
+        // Reintento por si el perfil se pinta más tarde
+        setTimeout(observarPerfil, 1200);
         // Comprobar solicitudes al entrar al menú y cada 45 s
         setTimeout(refrescarSolicitudes, 1500);
         setInterval(refrescarSolicitudes, 45000);
