@@ -40599,11 +40599,9 @@ function renderizarTableroJugador() {
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
-
-            // 🆕 DOBLE CLICK para abrir la carta (evita conflictos con drag)
+            // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (combatiendo) return;
                 if (e.target.closest('.objetos-equipados')) return;
                 if (objetoSeleccionado) { equiparObjetoDesdeBaul(objetoSeleccionado.index, 'tablero', i); return; }
                 if (tablero[i]) abrirCarta('tablero', i);
@@ -40644,13 +40642,12 @@ function renderizarBanquilloJugador() {
             cell.innerHTML = `
                 ${renderSpriteHtml(u, '', 'player')}
                 <span class="unit-name ${u.esShiny ? 'shiny-name' : ''}">${u.pokemon.nombre}</span>
-                <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
                 ${renderEstrellasHtml(u.nivel)}
+                <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
             `;
-            // 🆕 DOBLE CLICK para abrir la carta
+            // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (combatiendo) return;
                 if (objetoSeleccionado) { equiparObjetoDesdeBaul(objetoSeleccionado.index, 'banquillo', i); return; }
                 if (banquillo[i]) abrirCarta('banquillo', i);
             });
@@ -46673,9 +46670,9 @@ function checkSubirNivel() {
         actualizarRankingTorneo();
     }
 }
-
 function adelantarNivel() {
-    if (!puedeInteractuar()) return;
+    // Se permite comprar experiencia tambien durante el combate.
+    if (!combatiendo && !puedeInteractuar()) return;
     // 🆕 Desde la ronda 2 ya se puede comprar experiencia (la ronda 1 sigue
     //    siendo solo de arranque).
     if (fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }
@@ -47497,9 +47494,9 @@ function actualizarBotonVenderCarta() {
 function seleccionarUnidad(tipo, idx) { return; }
 
 function abrirCartaPorDobleClic(tipo, idx) { abrirCarta(tipo, idx); }
-
 function vender(tipo, idx) {
-    if (!puedeInteractuar()) return;
+    // Se permite vender tambien durante el combate.
+    if (!combatiendo && !puedeInteractuar()) return;
     let u = tipo === 'tablero' ? tablero[idx] : banquillo[idx];
     if (!u) return;
     if (u.esZacian) { addConsoleMessage(`❌ ¡Zacian no se puede vender!`, 'error'); return; }

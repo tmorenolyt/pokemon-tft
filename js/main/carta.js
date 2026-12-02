@@ -348,9 +348,9 @@ function actualizarBotonVenderCarta() {
 function seleccionarUnidad(tipo, idx) { return; }
 
 function abrirCartaPorDobleClic(tipo, idx) { abrirCarta(tipo, idx); }
-
 function vender(tipo, idx) {
-    if (!puedeInteractuar()) return;
+    // Se permite vender tambien durante el combate.
+    if (!combatiendo && !puedeInteractuar()) return;
     let u = tipo === 'tablero' ? tablero[idx] : banquillo[idx];
     if (!u) return;
     if (u.esZacian) { addConsoleMessage(`❌ ¡Zacian no se puede vender!`, 'error'); return; }

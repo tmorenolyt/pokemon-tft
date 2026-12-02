@@ -407,11 +407,9 @@ function renderizarTableroJugador() {
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
-
-            // 🆕 DOBLE CLICK para abrir la carta (evita conflictos con drag)
+            // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (combatiendo) return;
                 if (e.target.closest('.objetos-equipados')) return;
                 if (objetoSeleccionado) { equiparObjetoDesdeBaul(objetoSeleccionado.index, 'tablero', i); return; }
                 if (tablero[i]) abrirCarta('tablero', i);
@@ -452,13 +450,12 @@ function renderizarBanquilloJugador() {
             cell.innerHTML = `
                 ${renderSpriteHtml(u, '', 'player')}
                 <span class="unit-name ${u.esShiny ? 'shiny-name' : ''}">${u.pokemon.nombre}</span>
-                <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
                 ${renderEstrellasHtml(u.nivel)}
+                <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
             `;
-            // 🆕 DOBLE CLICK para abrir la carta
+            // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                if (combatiendo) return;
                 if (objetoSeleccionado) { equiparObjetoDesdeBaul(objetoSeleccionado.index, 'banquillo', i); return; }
                 if (banquillo[i]) abrirCarta('banquillo', i);
             });
