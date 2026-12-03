@@ -275,16 +275,16 @@
         }
         const info = (typeof movimientosInfo !== 'undefined') ? movimientosInfo : {};
 
-        return lista.map(function (m) {
-            const d = info[m.nombre] || {};
-            return '<div class="det-hab">' +
-                '<span class="det-hab-icon">' + iconoMovimiento(m.nombre, m.iconoKey) + '</span>' +
-                '<span class="det-hab-txt"><b>' + esc(m.nombre) + '</b>' +
-                '<small>' + esc(m.tipo || '') + (d.alcance ? ' · ' + esc(d.alcance) : '') +
-                (d.efecto ? ' · ' + esc(d.efecto) : '') + '</small>' +
-                (d.descripcion ? '<em>' + esc(d.descripcion) + '</em>' : '') +
-                '</span></div>';
-        }).join('');
+        // Solo el movimiento principal, como en la referencia
+        const m = lista[0];
+        const d = info[m.nombre] || {};
+        return '<div class="det-hab">' +
+            '<span class="det-hab-icon">' + iconoMovimiento(m.nombre, m.iconoKey) + '</span>' +
+            '<span class="det-hab-txt"><b>' + esc(m.nombre) + '</b>' +
+            '<small>' + esc(m.tipo || '') + (d.alcance ? ' · ' + esc(d.alcance) : '') +
+            (d.efecto ? ' · ' + esc(d.efecto) : '') + '</small>' +
+            (d.descripcion ? '<em>' + esc(d.descripcion) + '</em>' : '') +
+            '</span></div>';
     }
 
     function ultiHtml(p) {
