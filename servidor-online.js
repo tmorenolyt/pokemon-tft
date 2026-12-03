@@ -28,6 +28,8 @@ const ONLINE_MS = 8000;
 // Cuenta atras automatica de preparacion (igual que en 1 jugador)
 const AUTO_PREP_SEG = 29;
 const AUTO_PREP_PRIMERA_SEG = 10;
+// Tiempo maximo de una ronda de combate antes de cerrarla sola
+const AUTO_FIN_RONDA_SEG = Math.max(5, Number(process.env.AUTO_FIN_RONDA_SEG || 75) || 75);
 
 // 🏷️ Versión desplegada (para ver si Render se ha actualizado)
 const APP_VERSION = (() => { try { return require('./package.json').version || '0.0.0'; } catch (e) { return '0.0.0'; } })();
@@ -66,6 +68,9 @@ function roomState(room) {
     return {
         chat: Array.isArray(room.chat) ? room.chat.slice(-40) : [],
         host: room.host || null,
+        round: room.round || 1,
+        phase: room.phase || 'prep',
+        started: room.started === true,
         allReady: (function () {
             const act = Object.keys(room.players || {}).filter(x => !_humanoEliminado(room, x));
             return act.length > 0 && act.every(x => room.players[x].ready);
@@ -873,6 +878,7 @@ const server = http.createServer((req, res) => {
             room.round = 1;
             room.phase = 'prep';
             room.started = false;
+        if (room._autoFinTimer) { clearTimeout(room._autoFinTimer); room._autoFinTimer = null; }
             _programarAutoPrep(room);
             room.done = {};
             room.matchHp = {};
@@ -932,6 +938,15 @@ const server = http.createServer((req, res) => {
             } catch (e) { }
 
             broadcast(room, { type: 'resolve', round: r, roundType: pve ? 'pve' : 'pvp', boards, players: pids, asignaciones });
+            // Si algun jugador no termina la ronda, se cierra sola pasado un tiempo
+            try {
+                if (room._autoFinTimer) { clearTimeout(room._autoFinTimer); room._autoFinTimer = null; }
+                room._autoFinTimer = setTimeout(function () {
+                    room._autoFinTimer = null;
+                    if (!room || room.phase !== 'combat') return;
+                    try { _cerrarRondaServidor(room, true); } catch (e) { }
+                }, AUTO_FIN_RONDA_SEG * 1000);
+            } catch (e) { }
         return true;
     }
 
@@ -1006,6 +1021,78 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+
+    // -------- Cerrar la ronda (cuando ambos reportan o por tiempo) --------
+    function _cerrarRondaServidor(room, forzar) {
+        if (!room || room.phase !== 'combat') return false;
+        if (forzar !== true && !Object.keys(room.players).filter(x => !_humanoEliminado(room, x)).every(x => room.done[x])) return false;
+        if (room._autoFinTimer) { clearTimeout(room._autoFinTimer); room._autoFinTimer = null; }
+        const pids = Object.keys(room.players);
+        const pidsActivos = pids.filter(x => !_humanoEliminado(room, x));
+        if (pids.length < 2 || pidsActivos.length === 0) return false;
+        // Los que no hayan reportado: se rellena con su ultimo estado conocido
+        pidsActivos.forEach(function (x) {
+            if (!room.done[x]) {
+                room.done[x] = true;
+                room._won = room._won || {};
+                room._won[x] = false;
+                const tab = Array.isArray(room.players[x].board) ? room.players[x].board : [];
+                room._vivas = room._vivas || {};
+                room._vivas[x] = tab.length || 1;
+            }
+        });
+            // 🏆 Daño de los humanos a las IA del torneo (si ganaron)
+            try {
+                Object.keys(room.players).forEach(hpid => {
+                    if (room._won[hpid] === true) {
+                        aplicarVictoriaHumanoSobreIA(room, hpid, room.round || 1, room._vivas[hpid] || 1);
+                    }
+                });
+            } catch (e) { }
+
+            // 🏆 Cerrar la ronda del torneo (IA vs IA, HP de los humanos)
+            try { simularTorneoOnline(room, room.round || 1); } catch (e) { }
+
+            // 🏆 Fin del torneo: solo cuando no queda ningún humano vivo
+            // o cuando solo queda un participante vivo (opción A).
+            try { finalizarTorneoSiProcede(room); } catch (e) { }
+            const torneoFinalizado = !!(room.torneo && room.torneo.finalizado);
+
+            room.done = {};
+            room.matchHp = room.matchHp || {};
+            // HP = la que reporta cada cliente (el juego YA aplicó el daño; no restar otra vez)
+            pids.forEach(x => {
+                const rep = (typeof room.players[x].hp === 'number') ? room.players[x].hp : room.matchHp[x];
+                room.matchHp[x] = (typeof rep === 'number') ? rep : 50;
+            });
+            room._won = {};
+            const hpArr = pids.map(x => ({ pid: x, hp: room.matchHp[x] }));
+            const dead = pids.filter(x => room.matchHp[x] <= 0);
+            if (torneoFinalizado) {
+                // La pantalla final la pinta 'torneoFin' con las 8 posiciones.
+                room.phase = 'ended';
+            } else if (room.torneo) {
+                // 🏆 Modo torneo: si un humano cae, el torneo sigue con el
+                // que queda vivo (el caído pasa a espectador).
+                room.round = (room.round || 1) + 1;
+                room.phase = 'prep';
+                _programarAutoPrep(room);
+                pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
+                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
+            } else if (dead.length >= 1) {
+                room.phase = 'ended';
+                const win = (dead.length === 1) ? pids.find(x => x !== dead[0]) : null;
+                broadcast(room, { type: 'matchEnd', winner: win, players: pids, hp: hpArr, round: room.round || 1 });
+            } else {
+                room.round = (room.round || 1) + 1;
+                room.phase = 'prep';
+                _programarAutoPrep(room);
+                pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
+                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
+            }
+        return true;
+    }
+
     // -------- POST: empezar la partida (solo el anfitrion, con todos listos) --------
     if (p === '/api/start' && req.method === 'POST') {
         readBody(req, body => {
@@ -1040,59 +1127,7 @@ const server = http.createServer((req, res) => {
             room.done = room.done || {}; room.done[pid] = true;
             room._won = room._won || {}; room._won[pid] = (body.won === true);
             room._vivas = room._vivas || {}; room._vivas[pid] = (typeof body.vivas === 'number') ? body.vivas : 1;
-            const pids = Object.keys(room.players);
-            const pidsActivos = pids.filter(x => !_humanoEliminado(room, x));
-            if (pids.length >= 2 && pidsActivos.length > 0 && pidsActivos.every(x => room.done[x]) && room.phase === 'combat') {
-                // 🏆 Daño de los humanos a las IA del torneo (si ganaron)
-                try {
-                    Object.keys(room.players).forEach(hpid => {
-                        if (room._won[hpid] === true) {
-                            aplicarVictoriaHumanoSobreIA(room, hpid, room.round || 1, room._vivas[hpid] || 1);
-                        }
-                    });
-                } catch (e) { }
-
-                // 🏆 Cerrar la ronda del torneo (IA vs IA, HP de los humanos)
-                try { simularTorneoOnline(room, room.round || 1); } catch (e) { }
-
-                // 🏆 Fin del torneo: solo cuando no queda ningún humano vivo
-                // o cuando solo queda un participante vivo (opción A).
-                try { finalizarTorneoSiProcede(room); } catch (e) { }
-                const torneoFinalizado = !!(room.torneo && room.torneo.finalizado);
-
-                room.done = {};
-                room.matchHp = room.matchHp || {};
-                // HP = la que reporta cada cliente (el juego YA aplicó el daño; no restar otra vez)
-                pids.forEach(x => {
-                    const rep = (typeof room.players[x].hp === 'number') ? room.players[x].hp : room.matchHp[x];
-                    room.matchHp[x] = (typeof rep === 'number') ? rep : 50;
-                });
-                room._won = {};
-                const hpArr = pids.map(x => ({ pid: x, hp: room.matchHp[x] }));
-                const dead = pids.filter(x => room.matchHp[x] <= 0);
-                if (torneoFinalizado) {
-                    // La pantalla final la pinta 'torneoFin' con las 8 posiciones.
-                    room.phase = 'ended';
-                } else if (room.torneo) {
-                    // 🏆 Modo torneo: si un humano cae, el torneo sigue con el
-                    // que queda vivo (el caído pasa a espectador).
-                    room.round = (room.round || 1) + 1;
-                    room.phase = 'prep';
-                    _programarAutoPrep(room);
-                    pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
-                    broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
-                } else if (dead.length >= 1) {
-                    room.phase = 'ended';
-                    const win = (dead.length === 1) ? pids.find(x => x !== dead[0]) : null;
-                    broadcast(room, { type: 'matchEnd', winner: win, players: pids, hp: hpArr, round: room.round || 1 });
-                } else {
-                    room.round = (room.round || 1) + 1;
-                    room.phase = 'prep';
-                    _programarAutoPrep(room);
-                    pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
-                    broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
-                }
-            }
+            _cerrarRondaServidor(room);
             send(res, { ok: true });
         });
         return;
