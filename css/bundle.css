@@ -2461,6 +2461,34 @@ body.mi-modos #vistaMenu .footer { display: none; }
 .det-sprite img { width: 190px; height: 190px; max-height: 190px; }
 .det-desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Cartas mas grandes: algo mas de ancho (detalle mas estrecho) y mas altas */
+.col-cuerpo { grid-template-columns: minmax(0, 1fr) 356px; }
+.col-grid { grid-auto-rows: 340px; gap: 14px; }
+.card-poke { height: 340px; }
+.card-poke .card-sprite { bottom: 64px; }
+.card-poke .card-sprite img { max-width: 90%; max-height: 94%; }
+.card-pie { height: 64px; }
+.card-poke .card-nombre { font-size: 1rem; }
+.card-poke .card-estrellas { font-size: 0.78rem; }
+.card-tipo { width: 26px; height: 26px; }
+.card-tipo img { width: 20px; height: 20px; }
+@media (max-width: 1200px) {
+    .col-grid { grid-auto-rows: 300px; }
+    .card-poke { height: 300px; }
+    .col-cuerpo { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+
+/* El sprite de la carta tambien se escala para llenar mas la carta */
+.card-poke .card-sprite img {
+    width: 74%;
+    height: 86%;
+    max-width: 74%;
+    max-height: 86%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+.card-poke .card-sprite img[src*="objetos"] { width: 46%; height: 46%; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
