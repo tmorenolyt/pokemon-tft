@@ -2775,3 +2775,26 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
         border-radius: 9px !important;
     }
 }
+
+/* Movil: avatares en una sola fila de 8 para aprovechar el ancho */
+@media (max-width: 900px), (max-height: 560px) {
+    body.modo-1j #panelJ1 .menu-avatar-grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid > * {
+        width: 100% !important;
+        height: auto !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+    body.modo-1j #panelJ1 .panel-content { padding: 8px 10px !important; }
+    body.modo-1j #panelJ1 .panel-content::before { font-size: 0.72rem !important; }
+    body.modo-1j #panelJ1 .input-group label { font-size: 0.56rem !important; }
+    body.modo-1j #panelJ1 .menu-nombre-input { font-size: 0.82rem !important; padding: 6px 8px !important; }
+    body.modo-1j #panelJ1 .char-count { font-size: 0.54rem !important; }
+}
