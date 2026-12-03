@@ -3031,6 +3031,97 @@ body.modo-1j #panelJ1 .panel-content::before {
     margin-bottom: 2px;
 }
 
+/* ============================================================
+   1 JUGADOR: fondo nuevo y tamanos como la referencia
+   ============================================================ */
+body.modo-1j #vistaSeleccion {
+    background-image: url('../assets/backgrounds/menu-inicio.webp');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+body.modo-1j #vistaSeleccion::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 14, 30, 0.35), rgba(6, 14, 30, 0.55));
+    pointer-events: none;
+}
+body.modo-1j #vistaSeleccion > .menu-container { position: relative; z-index: 2; background: transparent !important; }
+
+body.modo-1j #menuPrincipal .seleccion-container {
+    padding: 6px 26px 10px;
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+/* Tres columnas mas anchas */
+body.modo-1j .vs-container {
+    grid-template-columns: 380px minmax(0, 1fr) 400px !important;
+    gap: 18px !important;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Personaje grande */
+body.modo-1j #panelJ1 { grid-template-columns: 360px minmax(0, 1fr) !important; gap: 18px !important; }
+body.modo-1j #panelJ1 .character-image-container img[src*="full"] { max-height: 480px !important; }
+body.modo-1j #panelJ1 .character-image-container { min-height: 470px; }
+
+/* Tarjeta central */
+body.modo-1j #panelJ1 .panel-content { padding: 20px 22px !important; gap: 14px; }
+body.modo-1j #panelJ1 .panel-content::before { font-size: 1.2rem; margin-bottom: 6px; }
+body.modo-1j #panelJ1 .menu-nombre-input { font-size: 1.15rem; padding: 13px 14px; }
+body.modo-1j #panelJ1 .menu-avatar-grid { gap: 12px; }
+body.modo-1j #panelJ1 .menu-avatar-grid img,
+body.modo-1j #panelJ1 .menu-avatar-grid .avatar-option { width: 100%; height: auto; }
+
+/* Tarjetas laterales mas grandes */
+body.modo-1j .j1-cards { gap: 16px; }
+body.modo-1j .j1-card { padding: 14px 16px; }
+body.modo-1j .j1-card-tit { font-size: 1.12rem; }
+body.modo-1j .j1-img { height: 170px; }
+body.modo-1j .j1-txt { font-size: 0.86rem; }
+body.modo-1j .j1-btn-tutorial { padding: 13px 16px; font-size: 0.95rem; }
+body.modo-1j .j1-recomp-icons i { width: 70px; height: 70px; }
+body.modo-1j .j1-recomp-icons b { font-size: 1.5rem; }
+
+/* Boton principal mas grande */
+body.modo-1j #btnJugar {
+    padding: 16px 44px !important;
+    font-size: 1.28rem !important;
+}
+body.modo-1j #btnVolverMenu { padding: 14px 34px !important; font-size: 1.02rem !important; }
+
+/* El contenedor VS debe ocupar todo el ancho en 1 jugador */
+body.modo-1j .vs-container {
+    width: 100% !important;
+    max-width: none !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+}
+body.modo-1j #panelJ1 {
+    width: 100% !important;
+    max-width: none !important;
+}
+body.modo-1j #panelJ1 .panel-content {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Compactar la cabecera para que el contenido empiece mas arriba */
+body.modo-1j #vistaSeleccion .menu-header { padding: 8px 18px 0 !important; }
+body.modo-1j .sel-title-container {
+    margin: 0 0 4px !important;
+    padding: 2px 16px !important;
+    transform: none !important;
+}
+body.modo-1j .sel-title-container h1 { font-size: 1.5rem; }
+body.modo-1j .sel-title-container p { font-size: 0.85rem; }
+body.modo-1j #menuPrincipal .seleccion-container { padding: 0 24px 8px !important; }
+body.modo-1j #panelJ1 .character-image-container { min-height: 520px; }
+body.modo-1j #panelJ1 .character-image-container img[src*="full"] { max-height: 520px !important; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
