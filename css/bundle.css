@@ -20075,6 +20075,24 @@ body.modo-espia #playerBoard .board-cell {
 .jp-det-vacio { font-size: 0.6rem; color: #7f9dc4; text-align: center; padding: 6px 0; }
 .jp-btn-quitar { background: linear-gradient(135deg, #b91c1c, #ef4444) !important; box-shadow: 0 8px 20px rgba(185, 28, 28, 0.4) !important; }
 
+/* Avatar con imagen en el panel de jugadores */
+.jp-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+.jp-avatar { overflow: hidden; }
+.jp-avatar-letra { font-size: 0.9rem; font-weight: 900; color: #eaf3ff; }
+.jp-det-avatar { width: 52px; height: 52px; }
+.jp-det-avatar .jp-avatar-img { border-radius: 50%; }
+
+/* El punto de estado no debe quedar recortado por el avatar */
+.jp-avatar { overflow: visible !important; }
+.jp-avatar .jp-avatar-img { border-radius: 50%; }
+.jp-punto { z-index: 3; }
+
 
 /* ==================== css/perfil-historial.css ==================== */
 /* ============================================================

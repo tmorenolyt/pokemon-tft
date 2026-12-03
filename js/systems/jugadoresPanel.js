@@ -52,6 +52,25 @@
         return n || 'Entrenador';
     }
 
+
+    // Avatar del jugador: imagen si la conocemos, si no la inicial.
+    function avatarHtml(nick, avatar, claseExtra, enLinea) {
+        const extra = claseExtra ? (' ' + claseExtra) : '';
+        const ini = esc(inicial(nick));
+        let inner = '';
+        if (avatar) {
+            const limpio = String(avatar).replace(/[^a-z0-9_-]/gi, '');
+            inner = '<img class="jp-avatar-img" src="assets/avatars/jugador/' + limpio + '.webp" alt="' + ini + '" ' +
+                'onerror="this.style.display=\'none\';this.parentElement.insertAdjacentText(\'beforeend\',\'' + ini + '\');">';
+        } else {
+            inner = '<span class="jp-avatar-letra">' + ini + '</span>';
+        }
+        const punto = (typeof enLinea === 'boolean')
+            ? ('<i class="jp-punto ' + (enLinea ? 'jp-on' : 'jp-off') + '"></i>')
+            : '';
+        return '<span class="jp-avatar' + extra + '">' + inner + punto + '</span>';
+    }
+
     function esc(s) {
         return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) {
             return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
@@ -194,6 +213,7 @@
             if (!p.fin && ini) j.abierta = true;
             if (fin && ini) j.minutos += Math.max(0, (fin - ini) / 60000);
             if (typeof p.nivel === 'number' && p.nivel > (j.nivel || 0)) j.nivel = p.nivel;
+            if (p.avatar && !j.avatar) j.avatar = String(p.avatar);
             // Historial de ese jugador (lo que conocemos: local + registro online)
             if (j.historial.length < 12) {
                 j.historial.push({
@@ -278,8 +298,7 @@
         const activa = (detalleNick && String(detalleNick).toLowerCase() === String(j.nick).toLowerCase()) ? ' jp-fila-sel' : '';
         return '' +
             '<div class="jp-fila jp-fila-click' + activa + '" data-jp-ver="' + esc(j.nick) + '">' +
-            '<span class="jp-avatar">' + esc(inicial(j.nick)) +
-            '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
+            avatarHtml(j.nick, j.avatar, '', j.enLinea) +
             '<span class="jp-nombre">' + esc(j.nick) + (esAmigo ? ' <b class="jp-estrella" title="Amigo">★</b>' : '') +
             '<small>' + estadoTxt + (j.minutos > 1 ? ' · ' + Math.round(j.minutos) + ' min jugados' : '') + '</small></span>' +
             '<span class="jp-nivel">' + esc(nivel) + '</span>' +
@@ -565,8 +584,7 @@
 
         lado.innerHTML = '' +
             '<div class="jp-det-cab">' +
-            '<span class="jp-avatar jp-det-avatar">' + esc(inicial(j.nick)) +
-            '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
+            avatarHtml(j.nick, j.avatar, 'jp-det-avatar', j.enLinea) +
             '<div class="jp-det-titulos"><b>' + esc(j.nick) + '</b><small>' + esc(estado) + '</small></div>' +
             '</div>' +
             '<div class="jp-det-datos">' +

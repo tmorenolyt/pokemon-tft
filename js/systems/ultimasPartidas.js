@@ -145,6 +145,7 @@
                 v: 1,
                 id: e.id || (e.nick + '|' + e.inicio),
                 nick: e.nick,
+                avatar: e.avatar || (window.avatarJugador || 'rojo'),
                 inicio: e.inicio,
                 fin: e.fin,
                 resultado: e.resultado,
@@ -169,6 +170,7 @@
         const lista = leerTodas();
         const entrada = {
             id: 'p' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            avatar: (window.avatarJugador || 'rojo'),
             nick: (nick || 'Entrenador').toString().slice(0, 16),
             inicio: Date.now(),
             fin: null,
@@ -183,6 +185,7 @@
             v: 1,
             id: entrada.id,
             nick: entrada.nick,
+            avatar: entrada.avatar || (window.avatarJugador || 'rojo'),
             inicio: entrada.inicio,
             fin: null,
             resultado: null,
