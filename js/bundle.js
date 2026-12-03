@@ -55859,8 +55859,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
             '<span class="card-tipos">' + tipos + '</span>' +
             '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy"></span>' +
+            '<span class="card-pie">' +
             '<span class="card-nombre">' + esc(p.nombre) + '</span>' +
             '<span class="card-estrellas">' + estrellas + '</span>' +
+            '</span>' +
             '</button>';
     }
 
@@ -55920,8 +55922,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 return '<button class="card-poke r4' + (seleccion && seleccion.__objeto === n ? ' activa' : '') +
                     '" type="button" data-col-obj="' + esc(n) + '">' +
                     '<span class="card-sprite">' + img + '</span>' +
+                    '<span class="card-pie">' +
                     '<span class="card-nombre">' + esc(n) + '</span>' +
                     '<span class="card-estrellas">★ Objeto</span>' +
+                    '</span>' +
                     '</button>';
             }).join('');
             det.innerHTML = seleccion && seleccion.__objeto
