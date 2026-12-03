@@ -45,6 +45,17 @@
         return RAREZAS[p.coste] || RAREZAS[1];
     }
 
+    // Descripción propia o, si faltara, una generada con sus datos.
+    function descripcionDe(p) {
+        const mapa = window.DESCRIPCIONES_POKEMON || {};
+        const propia = mapa[p.nombre];
+        if (propia) return propia;
+        const tipos = (p.tipos || []).join(' y ');
+        return 'Pokémon de tipo ' + (tipos || 'desconocido') + ', clase ' +
+            (p.clase || '—') + '. Lucha en ' + (p.rol === 'backline' ? 'la retaguardia' : 'la primera línea') +
+            ' con alcance ' + (p.rangoAtaque || 1) + '.';
+    }
+
     function listaPokemon() {
         const todos = (typeof TODOS_POKEMONS !== 'undefined' && Array.isArray(TODOS_POKEMONS))
             ? TODOS_POKEMONS.slice()
@@ -193,6 +204,8 @@
             '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
             '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '"></div>' +
             '<div class="det-chips">' + chips + '</div>' +
+            '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
+            '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
             '<div class="det-bloque"><div class="det-sub">Habilidades</div>' +
             '<div class="det-hab"><span class="det-hab-icon">' + iconoTipo((p.tipos || ['Normal'])[0]) + '</span>' +
             '<span><b>' + esc(p.clase || 'Habilidad') + '</b><small>Rol ' + esc(p.rol || '—') +
