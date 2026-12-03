@@ -54913,6 +54913,23 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         });
     }
 
+
+    // ---------- PRESENCIA ("en linea") ----------
+    // Publica un latido con el nick y el avatar para que otros equipos
+    // puedan ver que estas conectado.
+    function publicarPresencia() {
+        if (!ACTIVADO) return;
+        try {
+            publicar({
+                v: 1,
+                tipo: 'presencia',
+                nick: (window.nombreJugador || 'Entrenador').toString().slice(0, 16),
+                avatar: (window.avatarJugador || 'rojo'),
+                ts: Date.now()
+            });
+        } catch (e) { }
+    }
+
     // ---------- estado local ----------
     function cerrarAbierta(resultado) {
         if (!partidaAbierta) return;
@@ -55116,6 +55133,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     window.upCambiarTab = cambiarTab;
     window.upLeerLocal = leerTodas;
     window.upPublicar = publicar;
+    window.upPublicarPresencia = publicarPresencia;
     window.upCargarEventos = cargarEventos;
     window.upCargarOnline = cargarOnline;
 
@@ -55124,6 +55142,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(publicarPresencia, 2500);
+        setInterval(publicarPresencia, 45000);
         ['btnUltimasPartidas', 'btnUltimasPartidasFooter'].forEach(function (id) {
             const b = document.getElementById(id);
             if (!b) return;
@@ -55173,6 +55193,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     let construido = false;
     let eventosCrudos = [];
     let detalleNick = null;
+    let presenciaMap = {};
 
     function leerJSON(key, def) {
         try {
@@ -55293,6 +55314,16 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             window.alert('Ese eres tú 🙂');
             return;
         }
+        // Se guarda como amigo al instante en este equipo (asi queda en la lista
+        // aunque el otro no llegue a aceptar) y ademas se le avisa.
+        try {
+            const amigosYa = leerAmigos();
+            if (amigosYa.map(function (n) { return String(n).toLowerCase(); }).indexOf(String(nick).toLowerCase()) === -1) {
+                amigosYa.push(nick);
+                guardarAmigos(amigosYa);
+            }
+        } catch (e) { }
+
         const id = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         const env = enviadas();
         env[id] = { para: nick, ts: Date.now() };
@@ -55381,7 +55412,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         const lista = Array.from(mapa.values());
         lista.forEach(function (j) {
-            j.enLinea = j.abierta && (Date.now() - j.inicio) < MIN_EN_LINEA;
+            const clave = String(j.nick).toLowerCase();
+            const latido = presenciaMap[clave] || 0;
+            j.enLinea = (!!latido && (Date.now() - latido) < 120000) ||
+                (j.abierta && (Date.now() - j.inicio) < MIN_EN_LINEA);
         });
         lista.forEach(function (j) {
             j.historial.sort(function (a, b) { return (b.inicio || 0) - (a.inicio || 0); });
@@ -55404,6 +55438,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             : Promise.resolve([]);
 
         Promise.all([pJugadores, pEventos]).then(function (res) {
+            // Presencia: latidos recientes de cada nick (2 min)
+            presenciaMap = {};
+            const ahora = Date.now();
+            (res[1] || []).forEach(function (d) {
+                if (!d || d.tipo !== 'presencia' || !d.nick) return;
+                const ts = Number(d.ts) || 0;
+                if (!ts || (ahora - ts) > 120000) return;
+                presenciaMap[String(d.nick).toLowerCase()] = ts;
+            });
             jugadores = fusionar(locales, res[0] || []);
             procesarEventos(res[1] || []);
             cargando = false;
@@ -55594,7 +55637,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 return;
             }
 
-            const ver = e.target.closest('[data-jp-ver]');
+            const ver = (e.target.closest('button') ? null : e.target.closest('[data-jp-ver]'));
             if (ver) {
                 const nick = ver.dataset.jpVer;
                 detalleNick = (detalleNick && detalleNick.toLowerCase() === nick.toLowerCase()) ? null : nick;

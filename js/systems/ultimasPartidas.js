@@ -131,6 +131,23 @@
         });
     }
 
+
+    // ---------- PRESENCIA ("en linea") ----------
+    // Publica un latido con el nick y el avatar para que otros equipos
+    // puedan ver que estas conectado.
+    function publicarPresencia() {
+        if (!ACTIVADO) return;
+        try {
+            publicar({
+                v: 1,
+                tipo: 'presencia',
+                nick: (window.nombreJugador || 'Entrenador').toString().slice(0, 16),
+                avatar: (window.avatarJugador || 'rojo'),
+                ts: Date.now()
+            });
+        } catch (e) { }
+    }
+
     // ---------- estado local ----------
     function cerrarAbierta(resultado) {
         if (!partidaAbierta) return;
@@ -334,6 +351,7 @@
     window.upCambiarTab = cambiarTab;
     window.upLeerLocal = leerTodas;
     window.upPublicar = publicar;
+    window.upPublicarPresencia = publicarPresencia;
     window.upCargarEventos = cargarEventos;
     window.upCargarOnline = cargarOnline;
 
@@ -342,6 +360,8 @@
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(publicarPresencia, 2500);
+        setInterval(publicarPresencia, 45000);
         ['btnUltimasPartidas', 'btnUltimasPartidasFooter'].forEach(function (id) {
             const b = document.getElementById(id);
             if (!b) return;
