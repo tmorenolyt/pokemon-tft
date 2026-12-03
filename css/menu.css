@@ -4256,3 +4256,6 @@ body.se-espera #rankingTorneo {
         align-self: center !important;
     }
 }
+
+/* Panel flotante "Amistoso 1v1": oculto siempre (no se quiere en partida) */
+#amistosoPanel { display: none !important; }

@@ -387,8 +387,6 @@
             window.turnoJugador = 1;
             if (typeof window.actualizarInterfazTurno === 'function') window.actualizarInterfazTurno();
             if (typeof init === 'function') init();
-            const ap = document.getElementById('amistosoPanel');
-            if (ap) ap.style.display = '';
         } catch (e) { }
 
         // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE)
