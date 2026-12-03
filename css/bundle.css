@@ -4827,6 +4827,33 @@ body.se-espera #rankingTorneo {
 /* Panel flotante "Amistoso 1v1": oculto siempre (no se quiere en partida) */
 #amistosoPanel { display: none !important; }
 
+/* Aviso de partida online pendiente de reconectar (menu principal) */
+.rec-aviso {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(251, 191, 36, 0.7);
+    background: rgba(20, 34, 66, 0.92);
+    color: #fde68a;
+    font-size: 0.95rem;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.5);
+    pointer-events: none;
+}
+.rec-aviso b { color: #ffffff; }
+.rec-aviso span { color: #cfe4ff; font-weight: 600; }
+
+@media (max-width: 900px), (max-height: 560px) {
+    .rec-aviso { font-size: 0.66rem; padding: 6px 12px; top: 6px; }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================

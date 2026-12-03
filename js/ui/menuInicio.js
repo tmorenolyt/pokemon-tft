@@ -18,8 +18,13 @@
     }
 
     function bind() {
-        // JUGAR: muestra el bloque de modos (1J / 2J / creativo / historia)
+        // JUGAR: muestra el bloque de modos (1J / 2J / creativo / historia).
+        // Si hay una partida online pendiente, reconecta a ella.
         on('miBtnJugar', function () {
+            if (window.recOnline && typeof window.recOnline.hayPendiente === 'function' && window.recOnline.hayPendiente()) {
+                window.recOnline.reconectar();
+                return;
+            }
             document.body.classList.add('mi-modos');
             const main = document.querySelector('#vistaMenu .main-content');
             if (main) main.scrollTop = 0;

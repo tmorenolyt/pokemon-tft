@@ -54175,36 +54175,82 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         return true;
     }
 
-    async function intentar() {
+    // ---------- Aviso en el menu principal ----------
+    function pintarAviso(d) {
+        try {
+            let el = document.getElementById('recAviso');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'recAviso';
+                el.className = 'rec-aviso';
+                const cont = document.querySelector('#vistaMenu .menu-container') || document.body;
+                cont.appendChild(el);
+            }
+            el.innerHTML = '\u23F3 Partida en curso \u00b7 sala <b>' + String(d.room) + '</b> ' +
+                '<span>Pulsa <b>JUGAR</b> para volver</span>';
+            el.style.display = 'flex';
+        } catch (e) { }
+    }
+
+    function quitarAviso() {
+        try {
+            const el = document.getElementById('recAviso');
+            if (el) el.style.display = 'none';
+        } catch (e) { }
+    }
+
+    // Solo COMPRUEBA si hay partida pendiente y avisa (no reconecta)
+    async function detectar() {
         const d = leer();
-        if (!d) return;
-        // No reconectar si ya estamos dentro de una partida/sala
-        if (window._modoOnline === true) return;
-        if (document.getElementById('vistaSalaEspera') &&
-            document.getElementById('vistaSalaEspera').classList.contains('activa')) return;
+        if (!d) return false;
+        if (window._modoOnline === true) return false;
 
         let st = null;
         try {
             const r = await fetch('/api/state?room=' + encodeURIComponent(d.room) + '&pid=' + encodeURIComponent(d.pid), { cache: 'no-store' });
             st = await r.json();
-        } catch (e) { return; }
+        } catch (e) { return false; }
 
         const dentro = st && Array.isArray(st.players) && st.players.some(function (p) { return p.pid === d.pid; });
-        if (!dentro) { limpiar(); return; }
+        if (!dentro) { limpiar(); return false; }
 
-        if (typeof window._iniciarSalaOnline === 'function') {
-            try { window._iniciarSalaOnline(d.room); } catch (e) { }
-        }
-        // Esperar a que el cliente online termine de montar el tablero
-        setTimeout(function () {
-            try { restaurarEstado(st, d.pid); } catch (e) { }
-        }, 2600);
+        window._reconexionPendiente = { room: d.room, pid: d.pid, estado: st };
+        pintarAviso(d);
+        return true;
     }
 
-    window.recOnline = { guardar: guardar, limpiar: limpiar, leer: leer, intentar: intentar, restaurar: restaurarEstado };
+    // Reconecta de verdad (lo llama el boton JUGAR)
+    function reconectar() {
+        const p = window._reconexionPendiente;
+        if (!p) return false;
+        quitarAviso();
+        window._reconexionPendiente = null;
+        if (typeof window._iniciarSalaOnline === 'function') {
+            try { window._iniciarSalaOnline(p.room); } catch (e) { }
+        }
+        setTimeout(function () {
+            try { restaurarEstado(p.estado, p.pid); } catch (e) { }
+        }, 2600);
+        return true;
+    }
+
+    function hayPendiente() {
+        return !!window._reconexionPendiente;
+    }
+
+    window.recOnline = {
+        guardar: guardar,
+        limpiar: limpiar,
+        leer: leer,
+        detectar: detectar,
+        reconectar: reconectar,
+        hayPendiente: hayPendiente,
+        intentar: detectar,
+        restaurar: restaurarEstado
+    };
 
     document.addEventListener('DOMContentLoaded', function () {
-        setTimeout(intentar, 1500);
+        setTimeout(detectar, 1500);
     });
 })();
 
@@ -56080,8 +56126,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     function bind() {
-        // JUGAR: muestra el bloque de modos (1J / 2J / creativo / historia)
+        // JUGAR: muestra el bloque de modos (1J / 2J / creativo / historia).
+        // Si hay una partida online pendiente, reconecta a ella.
         on('miBtnJugar', function () {
+            if (window.recOnline && typeof window.recOnline.hayPendiente === 'function' && window.recOnline.hayPendiente()) {
+                window.recOnline.reconectar();
+                return;
+            }
             document.body.classList.add('mi-modos');
             const main = document.querySelector('#vistaMenu .main-content');
             if (main) main.scrollTop = 0;
