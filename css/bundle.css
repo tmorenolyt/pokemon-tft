@@ -4543,6 +4543,17 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
     }
 }
 
+/* Boton "Jugar" de la sala de espera: mas compacto */
+@media (min-width: 1101px) and (min-height: 601px) {
+    #vistaSalaEspera .se-empezar {
+        min-width: 260px !important;
+        height: 78px !important;
+        font-size: 1.55rem !important;
+        gap: 14px !important;
+        padding: 0 40px !important;
+    }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================

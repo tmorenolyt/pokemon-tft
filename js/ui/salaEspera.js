@@ -73,7 +73,7 @@
 
             '  <div class="se-pie">' +
             '    <button class="se-chat" type="button" id="seChat">\uD83D\uDCAC Chat</button>' +
-            '    <button class="se-empezar" type="button" id="seEmpezar"><span>\u25B6</span> ¡Comenzar partida!</button>' +
+            '    <button class="se-empezar" type="button" id="seEmpezar"><span>\u25B6</span> Jugar</button>' +
             '    <button class="se-invitar" type="button" id="seInvitar">\uD83D\uDC65 Invitar amigos</button>' +
             '  </div>' +
             '</div>';
