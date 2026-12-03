@@ -815,6 +815,7 @@ const server = http.createServer((req, res) => {
                 room.torneo = null;   // 🏆 partida nueva → torneo nuevo
                 Object.values(room.players).forEach(pl => { pl.ready = false; });
             }
+            const _esNuevoJugador = !room.players[pid];
             if (!room.players[pid]) {
                 const now = Date.now();
                 room.players[pid] = { name: nombreSeguro(body.name), ready: false, team: null, joinedAt: now, lastSeen: now, round: null };
@@ -833,6 +834,11 @@ const server = http.createServer((req, res) => {
             // El nombre puede haber cambiado al volver a entrar.
             actualizarParticipanteHumano(room, pid, body.name, null);
 
+            // Aviso en el chat cuando alguien entra en la sala
+            if (_esNuevoJugador) {
+                _chatSistema(room, nombreSeguro(body.name) + ' se ha unido a la sala');
+            }
+
             // Cuenta atras del servidor (ya con los dos jugadores dentro).
             _programarAutoPrep(room);
 
@@ -847,7 +853,11 @@ const server = http.createServer((req, res) => {
         readBody(req, body => {
             const room = getRoom(body.room);
             const pid = String(body.pid || '');
+            const _nombreSale = (pid && room.players[pid]) ? room.players[pid].name : '';
             if (pid && room.players[pid]) delete room.players[pid];
+            if (_nombreSale) {
+                try { _chatSistema(room, _nombreSale + ' ha salido de la sala'); } catch (e) { }
+            }
             // Si estaban en el lobby, reiniciar el torneo para el que quede.
             room.torneo = null;
             room.round = 1;
@@ -1079,6 +1089,20 @@ const server = http.createServer((req, res) => {
     }
 
     // -------- POST: resultado --------
+    // -------- Mensajes de sistema del chat (union/salida) --------
+    function _chatSistema(room, texto) {
+        try {
+            room.chat = Array.isArray(room.chat) ? room.chat : [];
+            const msg = {
+                id: 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                sistema: true, pid: '', nick: '', texto: String(texto).slice(0, 160), ts: Date.now()
+            };
+            room.chat.push(msg);
+            if (room.chat.length > 60) room.chat = room.chat.slice(-60);
+            try { broadcast(room, { type: 'chat', msg: msg, chat: room.chat.slice(-40) }); } catch (e) { }
+        } catch (e) { }
+    }
+
     // -------- POST: mensaje de chat de la sala --------
     if (p === '/api/chat' && req.method === 'POST') {
         readBody(req, body => {

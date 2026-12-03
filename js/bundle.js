@@ -56529,6 +56529,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             return;
         }
         log.innerHTML = lista.map(function (m) {
+            if (m.sistema) {
+                return '<div class="se-chat-sistema">\u2022 ' + esc(m.texto) + '</div>';
+            }
             return '<div class="se-chat-msg"><b style="color:' + colorNick(m.nick) + '">' + esc(m.nick) + ':</b> ' + esc(m.texto) + '</div>';
         }).join('');
         log.scrollTop = log.scrollHeight;
@@ -56575,7 +56578,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 pintarJugadores();
                 if (Array.isArray(d.chat)) {
                     estado.chat = d.chat.map(function (m) {
-                        return { nick: m.nick, texto: m.texto, ts: m.ts };
+                        return { nick: m.nick, texto: m.texto, ts: m.ts, sistema: m.sistema === true };
                     });
                     pintarChat();
                 }
@@ -56600,6 +56603,17 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (vista) vista.classList.add('activa');
         document.body.classList.add('se-modo');
         document.body.classList.remove('us-modo', 'cs-modo', 'mi-modos', 'modo-1j');
+        // Aviso local al entrar (el servidor lo replica para los demas)
+        try {
+            const nombre = window.nombreJugador || 'Jugador';
+            const yaAvisado = (estado.chat || []).some(function (m) {
+                return m.sistema && String(m.texto || '').indexOf(nombre + ' se ha unido') === 0;
+            });
+            if (!yaAvisado) {
+                estado.chat.push({ sistema: true, texto: nombre + ' se ha unido a la sala', ts: Date.now() });
+            }
+        } catch (e) { }
+
         const panelChat = document.getElementById('seChatPanel');
         if (panelChat) panelChat.classList.add('abierto');
         const btnChat = document.getElementById('seChat');
