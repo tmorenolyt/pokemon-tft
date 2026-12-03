@@ -24,7 +24,10 @@ const ACCESS_KEY = String(process.env.ACCESS_KEY || '').trim();
 //    Si defines ADMIN_KEY, solo se entra con /admin?admin=CLAVE.
 //    Si no, /admin queda detrás de ACCESS_KEY (o abierto en local).
 const ADMIN_KEY = String(process.env.ADMIN_KEY || '').trim();
-const ONLINE_MS = 8000; // se considera "jugando ahora" si ha sincronizado en los últimos 8 s
+const ONLINE_MS = 8000;
+// Cuenta atras automatica de preparacion (igual que en 1 jugador)
+const AUTO_PREP_SEG = 29;
+const AUTO_PREP_PRIMERA_SEG = 10;
 
 // 🏷️ Versión desplegada (para ver si Render se ha actualizado)
 const APP_VERSION = (() => { try { return require('./package.json').version || '0.0.0'; } catch (e) { return '0.0.0'; } })();
@@ -829,6 +832,9 @@ const server = http.createServer((req, res) => {
             // El nombre puede haber cambiado al volver a entrar.
             actualizarParticipanteHumano(room, pid, body.name, null);
 
+            // Cuenta atras del servidor (ya con los dos jugadores dentro).
+            _programarAutoPrep(room);
+
             broadcast(room, { type: 'state', ...roomState(room) });
             send(res, { ok: true, room: String(body.room || '').toUpperCase(), ...roomState(room) });
         });
@@ -845,6 +851,7 @@ const server = http.createServer((req, res) => {
             room.torneo = null;
             room.round = 1;
             room.phase = 'prep';
+            _programarAutoPrep(room);
             room.done = {};
             room.matchHp = {};
             room._won = {};
@@ -854,6 +861,82 @@ const server = http.createServer((req, res) => {
             send(res, { ok: true });
         });
         return;
+    }
+
+    // -------- Resolver la ronda cuando todos estan listos (o por tiempo) --------
+    function _resolverRondaPrep(room) {
+        if (!room || room.phase !== 'prep') return false;
+        const pids = Object.keys(room.players);
+        const pidsActivos = pids.filter(x => !_humanoEliminado(room, x));
+        if (pids.length < 2 || pidsActivos.length === 0) return false;
+        if (!pidsActivos.every(x => room.players[x].ready)) return false;
+        _cancelarAutoPrep(room);
+            room.phase = 'combat';
+            const r = room.round || 1;
+            const pve = (r === 1 || (r >= 6 && (r - 6) % 6 === 0));
+            room._roundType = pve ? 'pve' : 'pvp';
+            const boards = {}; pids.forEach(x => boards[x] = room.players[x].board || []);
+
+            // 🏆 ¿Contra quién juega cada humano? (rival del torneo)
+            const asignaciones = {};
+            try {
+                if (room.torneo && room.torneo.rivales) {
+                    pids.forEach(hpid => {
+                        const rid = room.torneo.rivales[hpid];
+                        const rv = (room.torneo.participantes || []).find(p => p.id === rid);
+                        if (!rv) return;
+                        // Semilla del PROPIO participante: equipo estable
+                        // en todas las rondas y en ambos clientes.
+                        const seed = rv.seed || 1;
+                        asignaciones[hpid] = {
+                            tipo: rv.tipo, rivalId: rv.id, nombre: rv.nombre, avatar: rv.avatar,
+                            nivel: rv.nivel || 1, seed
+                        };
+                    });
+                }
+                // 🎭 Si un humano no tiene pareja (número impar de vivos),
+                // pelea contra un rival fantasma en vez de tocarle un PvE.
+                if (!pve) {
+                    pidsActivos.forEach(hpid => {
+                        if (asignaciones[hpid]) return;
+                        asignaciones[hpid] = {
+                            tipo: 'ia', rivalId: null, nombre: 'Rival Fantasma', avatar: 'rojo',
+                            nivel: Math.max(2, Math.min(8, room.round || 2)),
+                            seed: 7919 + (room.round || 1), fantasma: true
+                        };
+                    });
+                }
+            } catch (e) { }
+
+            broadcast(room, { type: 'resolve', round: r, roundType: pve ? 'pve' : 'pvp', boards, players: pids, asignaciones });
+        return true;
+    }
+
+    // -------- Cuenta atras del servidor (como en 1 jugador) --------
+
+    function _cancelarAutoPrep(room) {
+        if (room && room._autoPrepTimer) {
+            clearTimeout(room._autoPrepTimer);
+            room._autoPrepTimer = null;
+        }
+    }
+
+    function _programarAutoPrep(room) {
+        if (!room) return;
+        _cancelarAutoPrep(room);
+        if (room.phase !== 'prep') return;
+        const lista = Object.keys(room.players || {});
+        if (lista.length < 2) return;   // aun no hay rival en la sala
+        const seg = ((room.round || 1) === 1) ? AUTO_PREP_PRIMERA_SEG : AUTO_PREP_SEG;
+        room._autoPrepTimer = setTimeout(function () {
+            room._autoPrepTimer = null;
+            if (room.phase !== 'prep') return;
+            Object.keys(room.players || {}).forEach(function (pid) {
+                if (room.players[pid]) room.players[pid].ready = true;
+            });
+            try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
+            try { _resolverRondaPrep(room); } catch (e) { }
+        }, seg * 1000);
     }
 
     // -------- POST: listo (ambos listos -> resolver ronda) --------
@@ -884,46 +967,8 @@ const server = http.createServer((req, res) => {
             const pids = Object.keys(room.players);
             // 👁️ Los eliminados ya no bloquean la ronda (modo espectador)
             const pidsActivos = pids.filter(x => !_humanoEliminado(room, x));
-            if (pids.length >= 2 && pidsActivos.length > 0 && pidsActivos.every(x => room.players[x].ready) && room.phase === 'prep') {
-                room.phase = 'combat';
-                const r = room.round || 1;
-                const pve = (r === 1 || (r >= 6 && (r - 6) % 6 === 0));
-                room._roundType = pve ? 'pve' : 'pvp';
-                const boards = {}; pids.forEach(x => boards[x] = room.players[x].board || []);
+            _resolverRondaPrep(room);
 
-                // 🏆 ¿Contra quién juega cada humano? (rival del torneo)
-                const asignaciones = {};
-                try {
-                    if (room.torneo && room.torneo.rivales) {
-                        pids.forEach(hpid => {
-                            const rid = room.torneo.rivales[hpid];
-                            const rv = (room.torneo.participantes || []).find(p => p.id === rid);
-                            if (!rv) return;
-                            // Semilla del PROPIO participante: equipo estable
-                            // en todas las rondas y en ambos clientes.
-                            const seed = rv.seed || 1;
-                            asignaciones[hpid] = {
-                                tipo: rv.tipo, rivalId: rv.id, nombre: rv.nombre, avatar: rv.avatar,
-                                nivel: rv.nivel || 1, seed
-                            };
-                        });
-                    }
-                    // 🎭 Si un humano no tiene pareja (número impar de vivos),
-                    // pelea contra un rival fantasma en vez de tocarle un PvE.
-                    if (!pve) {
-                        pidsActivos.forEach(hpid => {
-                            if (asignaciones[hpid]) return;
-                            asignaciones[hpid] = {
-                                tipo: 'ia', rivalId: null, nombre: 'Rival Fantasma', avatar: 'rojo',
-                                nivel: Math.max(2, Math.min(8, room.round || 2)),
-                                seed: 7919 + (room.round || 1), fantasma: true
-                            };
-                        });
-                    }
-                } catch (e) { }
-
-                broadcast(room, { type: 'resolve', round: r, roundType: pve ? 'pve' : 'pvp', boards, players: pids, asignaciones });
-            }
             send(res, { ok: true });
         });
         return;
@@ -982,6 +1027,7 @@ const server = http.createServer((req, res) => {
                     // que queda vivo (el caído pasa a espectador).
                     room.round = (room.round || 1) + 1;
                     room.phase = 'prep';
+                    _programarAutoPrep(room);
                     pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
                     broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
                 } else if (dead.length >= 1) {
@@ -991,6 +1037,7 @@ const server = http.createServer((req, res) => {
                 } else {
                     room.round = (room.round || 1) + 1;
                     room.phase = 'prep';
+                    _programarAutoPrep(room);
                     pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
                     broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
                 }
@@ -1049,6 +1096,7 @@ const server = http.createServer((req, res) => {
             room.started = false; room.seed = null; room.results = {};
             room.torneo = null;
             room.round = 1; room.phase = 'prep';
+ _programarAutoPrep(room);
             room.done = {}; room.matchHp = {}; room._won = {}; room._vivas = {};
             Object.values(room.players).forEach(pl => { pl.ready = false; pl.team = null; pl.hp = null; pl.board = null; });
             broadcast(room, { type: 'torneoReset' });
