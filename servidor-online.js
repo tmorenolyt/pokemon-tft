@@ -64,6 +64,7 @@ function getRoom(code) {
 }
 function roomState(room) {
     return {
+        chat: Array.isArray(room.chat) ? room.chat.slice(-40) : [],
         players: Object.entries(room.players).map(([pid, p]) => ({
             pid, name: p.name, avatar: p.avatar || null,
             hp: (typeof p.hp === 'number' ? p.hp : null),
@@ -1078,6 +1079,24 @@ const server = http.createServer((req, res) => {
     }
 
     // -------- POST: resultado --------
+    // -------- POST: mensaje de chat de la sala --------
+    if (p === '/api/chat' && req.method === 'POST') {
+        readBody(req, body => {
+            const room = getRoom(body.room);
+            const pid = String(body.pid || '');
+            const texto = String(body.texto || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160);
+            if (!texto) { send(res, { ok: false, error: 'vacio' }, 400); return; }
+            const nombre = (room.players[pid] && room.players[pid].name) || nombreSeguro(body.name || 'Jugador');
+            room.chat = Array.isArray(room.chat) ? room.chat : [];
+            const msg = { id: 'c' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), pid: pid, nick: nombre, texto: texto, ts: Date.now() };
+            room.chat.push(msg);
+            if (room.chat.length > 60) room.chat = room.chat.slice(-60);
+            try { broadcast(room, { type: 'chat', msg: msg, chat: room.chat.slice(-40) }); } catch (e) { }
+            send(res, { ok: true, msg: msg });
+        });
+        return;
+    }
+
     if (p === '/api/result' && req.method === 'POST') {
         readBody(req, body => {
             const room = getRoom(body.room);

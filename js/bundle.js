@@ -53908,6 +53908,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (!pid) pid = 'p' + Math.random().toString(36).slice(2, 8);
         try { sessionStorage.setItem('pktft_pid_' + sala, pid); } catch (e) { }
         window._modoOnline = true;
+        window._onlinePid = pid;
         // En online el "combate" lo gobierna el handshake (ambos Listo),
         // así que no necesitamos los candados de puedeCombatir (ronda 2 / objetos).
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
@@ -56373,7 +56374,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     const MAX = 8;
     let construido = false;
     let poll = null;
-    let estado = { codigo: '', soyCreador: false, jugadores: [] };
+    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: false };
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -56427,12 +56428,27 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             '    <div class="se-col" id="seColDer"></div>' +
             '  </div>' +
 
+            '  <div class="se-chat-panel" id="seChatPanel">' +
+            '    <div class="se-chat-log" id="seChatLog"></div>' +
+            '    <div class="se-chat-form">' +
+            '      <input class="se-chat-input" id="seChatInput" type="text" maxlength="160" placeholder="Escribe un mensaje..." autocomplete="off">' +
+            '      <button class="se-chat-send" type="button" id="seChatEnviar" title="Enviar">\u27A4</button>' +
+            '    </div>' +
+            '  </div>' +
+
             '  <div class="se-pie">' +
             '    <button class="se-chat" type="button" id="seChat">\uD83D\uDCAC Chat</button>' +
             '    <button class="se-empezar" type="button" id="seEmpezar"><span>\u25B6</span> ¡Comenzar partida!</button>' +
             '    <button class="se-invitar" type="button" id="seInvitar">\uD83D\uDC65 Invitar amigos</button>' +
             '  </div>' +
             '</div>';
+
+        const inpChat = document.getElementById('seChatInput');
+        if (inpChat) {
+            inpChat.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); enviarChat(); }
+            });
+        }
 
         try {
             const img = document.getElementById('seConfigImg');
@@ -56444,10 +56460,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (e.target.closest('#seEmpezar')) { empezar(); return; }
             if (e.target.closest('#seCopiar')) { copiar(); return; }
             if (e.target.closest('#seInvitar')) { copiar(true); return; }
-            if (e.target.closest('#seChat')) {
-                try { alert('El chat de sala llegará pronto. De momento usa el código para invitar a tus amigos.'); } catch (err) { }
-                return;
-            }
+            if (e.target.closest('#seChat')) { alternarChat(); return; }
+            if (e.target.closest('#seChatEnviar')) { enviarChat(); return; }
         });
     }
 
@@ -56488,6 +56502,69 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         colDer.innerHTML = slots.slice(4).join('');
     }
 
+
+    // ---------- Chat ----------
+    function alternarChat() {
+        estado.chatAbierto = !estado.chatAbierto;
+        const panel = document.getElementById('seChatPanel');
+        const boton = document.getElementById('seChat');
+        const vista = document.getElementById('vistaSalaEspera');
+        if (vista) vista.classList.toggle('chat-abierto', estado.chatAbierto);
+        if (panel) panel.classList.toggle('abierto', estado.chatAbierto);
+        if (boton) boton.innerHTML = estado.chatAbierto ? '\uD83D\uDCAC Cerrar chat' : '\uD83D\uDCAC Chat';
+        if (estado.chatAbierto) {
+            const inp = document.getElementById('seChatInput');
+            if (inp) setTimeout(function () { inp.focus(); }, 120);
+            pintarChat();
+        }
+    }
+
+    function colorNick(nick) {
+        const paleta = ['#7dd3fc', '#4ade80', '#fbbf24', '#f472b6', '#c084fc', '#fb923c', '#38bdf8', '#a3e635'];
+        let h = 0;
+        const t = String(nick || '');
+        for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 997;
+        return paleta[h % paleta.length];
+    }
+
+    function pintarChat() {
+        const log = document.getElementById('seChatLog');
+        if (!log) return;
+        const lista = estado.chat || [];
+        if (!lista.length) {
+            log.innerHTML = '<div class="se-chat-vacio">Aún no hay mensajes. ¡Saluda a tus amigos!</div>';
+            return;
+        }
+        log.innerHTML = lista.map(function (m) {
+            return '<div class="se-chat-msg"><b style="color:' + colorNick(m.nick) + '">' + esc(m.nick) + ':</b> ' + esc(m.texto) + '</div>';
+        }).join('');
+        log.scrollTop = log.scrollHeight;
+    }
+
+    async function enviarChat() {
+        const inp = document.getElementById('seChatInput');
+        if (!inp) return;
+        const texto = String(inp.value || '').trim().slice(0, 160);
+        if (!texto || !estado.codigo) return;
+        inp.value = '';
+        const nick = window.nombreJugador || 'Tú';
+        estado.chat.push({ nick: nick, texto: texto, ts: Date.now() });
+        pintarChat();
+        try {
+            await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    room: estado.codigo,
+                    pid: window._onlinePid || '',
+                    name: nick,
+                    texto: texto
+                })
+            });
+        } catch (e) { }
+        setTimeout(refrescar, 400);
+    }
+
     async function refrescar() {
         if (!estado.codigo) return;
         try {
@@ -56503,6 +56580,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 });
                 estado.jugadores = hayLocal ? delServidor : [local].concat(delServidor);
                 pintarJugadores();
+                if (Array.isArray(d.chat)) {
+                    estado.chat = d.chat.map(function (m) {
+                        return { nick: m.nick, texto: m.texto, ts: m.ts };
+                    });
+                    if (estado.chatAbierto) pintarChat();
+                }
             }
         } catch (e) { /* sin servidor: se queda con los placeholders */ }
     }

@@ -1515,6 +1515,7 @@
         if (!pid) pid = 'p' + Math.random().toString(36).slice(2, 8);
         try { sessionStorage.setItem('pktft_pid_' + sala, pid); } catch (e) { }
         window._modoOnline = true;
+        window._onlinePid = pid;
         // En online el "combate" lo gobierna el handshake (ambos Listo),
         // así que no necesitamos los candados de puedeCombatir (ronda 2 / objetos).
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
