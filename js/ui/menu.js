@@ -286,6 +286,11 @@ function _iniciarSalaOnline(codigo) {
     if (input) input.value = code;
     if (status) status.textContent = `⏳ Conectando a la sala ${code}…`;
     try { window.amistoso.iniciar(code); } catch (e) { }
+    try {
+        if (typeof window.abrirSalaEspera === 'function') {
+            window.abrirSalaEspera({ codigo: code, creador: window._salaCreadaPorMi === true });
+        }
+    } catch (e) { }
     _aplicarEstadoLobbyOnline({});
 }
 
@@ -686,11 +691,11 @@ function initMenu() {
     const inputSala = document.getElementById('onlineSalaInput');
     if (btnEntrarSala && !btnEntrarSala.dataset.onlineBound) {
         btnEntrarSala.dataset.onlineBound = '1';
-        btnEntrarSala.addEventListener('click', function () { _iniciarSalaOnline(inputSala ? inputSala.value : ''); });
+        btnEntrarSala.addEventListener('click', function () { window._salaCreadaPorMi = false; _iniciarSalaOnline(inputSala ? inputSala.value : ''); });
     }
     if (btnCrearSala && !btnCrearSala.dataset.onlineBound) {
         btnCrearSala.dataset.onlineBound = '1';
-        btnCrearSala.addEventListener('click', function () { _iniciarSalaOnline(_generarCodigoSala()); });
+        btnCrearSala.addEventListener('click', function () { window._salaCreadaPorMi = true; _iniciarSalaOnline(_generarCodigoSala()); });
     }
     if (btnSalirSala && !btnSalirSala.dataset.onlineBound) {
         btnSalirSala.dataset.onlineBound = '1';

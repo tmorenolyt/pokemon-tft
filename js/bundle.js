@@ -37609,6 +37609,11 @@ function _iniciarSalaOnline(codigo) {
     if (input) input.value = code;
     if (status) status.textContent = `⏳ Conectando a la sala ${code}…`;
     try { window.amistoso.iniciar(code); } catch (e) { }
+    try {
+        if (typeof window.abrirSalaEspera === 'function') {
+            window.abrirSalaEspera({ codigo: code, creador: window._salaCreadaPorMi === true });
+        }
+    } catch (e) { }
     _aplicarEstadoLobbyOnline({});
 }
 
@@ -38009,11 +38014,11 @@ function initMenu() {
     const inputSala = document.getElementById('onlineSalaInput');
     if (btnEntrarSala && !btnEntrarSala.dataset.onlineBound) {
         btnEntrarSala.dataset.onlineBound = '1';
-        btnEntrarSala.addEventListener('click', function () { _iniciarSalaOnline(inputSala ? inputSala.value : ''); });
+        btnEntrarSala.addEventListener('click', function () { window._salaCreadaPorMi = false; _iniciarSalaOnline(inputSala ? inputSala.value : ''); });
     }
     if (btnCrearSala && !btnCrearSala.dataset.onlineBound) {
         btnCrearSala.dataset.onlineBound = '1';
-        btnCrearSala.addEventListener('click', function () { _iniciarSalaOnline(_generarCodigoSala()); });
+        btnCrearSala.addEventListener('click', function () { window._salaCreadaPorMi = true; _iniciarSalaOnline(_generarCodigoSala()); });
     }
     if (btnSalirSala && !btnSalirSala.dataset.onlineBound) {
         btnSalirSala.dataset.onlineBound = '1';
@@ -56352,6 +56357,237 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     window.abrirUnirseSala = abrir;
     window.cerrarUnirseSala = cerrar;
+})();
+
+;
+
+/* ==================== js/ui/salaEspera.js ==================== */
+// ============================================================
+// PANTALLA: SALA DE ESPERA (lobby online)
+// - Muestra el codigo, la configuracion y los jugadores conectados.
+// - "¡Comenzar partida!" cierra la espera y deja el juego listo.
+// ============================================================
+(function () {
+    'use strict';
+
+    const MAX = 8;
+    let construido = false;
+    let poll = null;
+    let estado = { codigo: '', soyCreador: false, jugadores: [] };
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function cfg() {
+        const c = window._salaConfig || {};
+        return {
+            modo: c.modo === 'rapido' ? 'Rápido' : 'Normal',
+            arena: 'Isla Flotante',
+            privacidad: c.privacidad || 'Pública'
+        };
+    }
+
+    function construir() {
+        const vista = document.getElementById('vistaSalaEspera');
+        if (!vista || construido) return;
+        construido = true;
+        const c = cfg();
+
+        vista.innerHTML = '' +
+            '<div class="se-wrap">' +
+            '  <div class="se-cab">' +
+            '    <button class="se-back" type="button" id="seVolver" title="Salir de la sala">\u2190</button>' +
+            '    <div class="se-titulos">' +
+            '      <h1><span class="se-rayo">\u2694\uFE0F</span> SALA DE ESPERA</h1>' +
+            '      <p>Espera a que todos los jugadores se unan</p>' +
+            '    </div>' +
+            '  </div>' +
+
+            '  <div class="se-top">' +
+            '    <div class="se-config">' +
+            '      <div class="se-config-img" id="seConfigImg"></div>' +
+            '      <div class="se-config-datos">' +
+            '        <div class="se-dato"><span class="se-dato-ico">\u2694\uFE0F</span><div><small>Modo de juego</small><b>' + esc(c.modo) + '</b></div></div>' +
+            '        <div class="se-dato"><span class="se-dato-ico">\u26F0\uFE0F</span><div><small>Arena</small><b>' + esc(c.arena) + '</b></div></div>' +
+            '        <div class="se-dato"><span class="se-dato-ico">\uD83D\uDD12</span><div><small>Privacidad</small><b>' + esc(c.privacidad) + '</b></div></div>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="se-codigo">' +
+            '      <small>Código de sala</small>' +
+            '      <div class="se-codigo-fila"><b id="seCodigo">----</b>' +
+            '        <button class="se-copiar" type="button" id="seCopiar" title="Copiar código">\u2398</button></div>' +
+            '    </div>' +
+            '  </div>' +
+
+            '  <div class="se-cuerpo">' +
+            '    <div class="se-col" id="seColIzq"></div>' +
+            '    <div class="se-col" id="seColDer"></div>' +
+            '  </div>' +
+
+            '  <div class="se-pie">' +
+            '    <button class="se-chat" type="button" id="seChat">\uD83D\uDCAC Chat</button>' +
+            '    <button class="se-empezar" type="button" id="seEmpezar"><span>\u25B6</span> ¡Comenzar partida!</button>' +
+            '    <button class="se-invitar" type="button" id="seInvitar">\uD83D\uDC65 Invitar amigos</button>' +
+            '  </div>' +
+            '</div>';
+
+        try {
+            const img = document.getElementById('seConfigImg');
+            if (img) img.style.backgroundImage = 'url("assets/backgrounds/terreno-volador.webp")';
+        } catch (e) { }
+
+        vista.addEventListener('click', function (e) {
+            if (e.target.closest('#seVolver')) { cerrar(true); return; }
+            if (e.target.closest('#seEmpezar')) { empezar(); return; }
+            if (e.target.closest('#seCopiar')) { copiar(); return; }
+            if (e.target.closest('#seInvitar')) { copiar(true); return; }
+            if (e.target.closest('#seChat')) {
+                try { alert('El chat de sala llegará pronto. De momento usa el código para invitar a tus amigos.'); } catch (err) { }
+                return;
+            }
+        });
+    }
+
+    function slotHtml(j, esTu, esCreador) {
+        if (!j) {
+            return '<div class="se-slot se-slot-vacio"><span class="se-slot-avatar se-slot-avatar-vacio">\uD83D\uDC64</span>' +
+                '<span class="se-slot-nombre">Jugador en espera…</span></div>';
+        }
+        const ini = (j.name || '?').trim().charAt(0).toUpperCase();
+        const avatar = j.avatar ? ('assets/avatars/jugador/' + String(j.avatar).replace(/[^a-z0-9_-]/gi, '') + '.webp') : '';
+        const img = avatar
+            ? '<img class="se-slot-img" src="' + avatar + '" alt="" onerror="this.style.display=\'none\';this.parentElement.insertAdjacentText(\'beforeend\',\'' + ini + '\');">'
+            : '<span class="se-slot-inicial">' + ini + '</span>';
+        const estadoTxt = j.ready ? 'Listo \u2714' : 'En espera…';
+        return '<div class="se-slot' + (esTu ? ' se-slot-yo' : '') + '">' +
+            (esCreador ? '<span class="se-corona">\uD83D\uDC51</span>' : '') +
+            '<span class="se-slot-avatar">' + img + '</span>' +
+            '<span class="se-slot-datos"><b>' + esc(j.name || 'Jugador') + '</b>' +
+            '<small class="' + (j.ready ? 'se-listo' : '') + '">' + estadoTxt + '</small></span>' +
+            '</div>';
+    }
+
+    function pintarJugadores() {
+        const colIzq = document.getElementById('seColIzq');
+        const colDer = document.getElementById('seColDer');
+        if (!colIzq || !colDer) return;
+
+        const lista = estado.jugadores.slice(0, MAX);
+        const yo = (window.nombreJugador || '').toLowerCase();
+        const slots = [];
+        for (let i = 0; i < MAX; i++) {
+            const j = lista[i] || null;
+            const esTu = !!j && String(j.name || '').toLowerCase() === yo;
+            const esCreador = !!j && i === 0 && estado.soyCreador;
+            slots.push(slotHtml(j, esTu, esCreador));
+        }
+        colIzq.innerHTML = slots.slice(0, 4).join('');
+        colDer.innerHTML = slots.slice(4).join('');
+    }
+
+    async function refrescar() {
+        if (!estado.codigo) return;
+        try {
+            const r = await fetch('/api/state?room=' + encodeURIComponent(estado.codigo), { cache: 'no-store' });
+            const d = await r.json();
+            if (d && Array.isArray(d.players)) {
+                const local = { name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false };
+                const delServidor = d.players.map(function (p) {
+                    return { name: p.name, avatar: p.avatar, ready: !!p.ready };
+                });
+                const hayLocal = delServidor.some(function (p) {
+                    return String(p.name || '').toLowerCase() === String(local.name).toLowerCase();
+                });
+                estado.jugadores = hayLocal ? delServidor : [local].concat(delServidor);
+                pintarJugadores();
+            }
+        } catch (e) { /* sin servidor: se queda con los placeholders */ }
+    }
+
+    function abrir(opts) {
+        opts = opts || {};
+        construir();
+        estado.codigo = String(opts.codigo || window._onlineSala || '').toUpperCase();
+        estado.soyCreador = opts.creador === true;
+        estado.jugadores = [{ name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false }];
+
+        const cod = document.getElementById('seCodigo');
+        if (cod) cod.textContent = estado.codigo || '----';
+
+        pintarJugadores();
+
+        document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
+        const vista = document.getElementById('vistaSalaEspera');
+        if (vista) vista.classList.add('activa');
+        document.body.classList.add('se-modo');
+        document.body.classList.remove('us-modo', 'cs-modo', 'mi-modos', 'modo-1j');
+
+        if (poll) clearInterval(poll);
+        poll = setInterval(refrescar, 2000);
+        setTimeout(refrescar, 600);
+    }
+
+    function cerrar(salirDelTodo) {
+        if (poll) { clearInterval(poll); poll = null; }
+        const vista = document.getElementById('vistaSalaEspera');
+        if (vista) vista.classList.remove('activa');
+        document.body.classList.remove('se-modo');
+        if (salirDelTodo) {
+            try { if (typeof _salirSalaOnline === 'function') _salirSalaOnline(); } catch (e) { }
+            try { if (window.amistoso && typeof window.amistoso.salir === 'function') window.amistoso.salir(); } catch (e) { }
+            window._onlineSala = null;
+            const menu = document.getElementById('vistaMenu');
+            if (menu) menu.classList.add('activa');
+            document.body.classList.add('mi-modos');
+        }
+    }
+
+    function empezar() {
+        // Marca "listo" (envia el Listo online) y deja ver el juego
+        try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
+        if (poll) { clearInterval(poll); poll = null; }
+        const vista = document.getElementById('vistaSalaEspera');
+        if (vista) vista.classList.remove('activa');
+        document.body.classList.remove('se-modo');
+        try {
+            const juego = document.getElementById('juegoContainer');
+            const menu = document.getElementById('menuPrincipal');
+            if (menu) menu.style.display = 'none';
+            if (juego) juego.style.display = 'block';
+        } catch (e) { }
+        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+    }
+
+    function copiar(invitar) {
+        const txt = invitar
+            ? ('¡Únete a mi sala de Pokémon TFT! Código: ' + estado.codigo)
+            : estado.codigo;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt);
+            } else {
+                const t = document.createElement('textarea');
+                t.value = txt;
+                document.body.appendChild(t);
+                t.select();
+                document.execCommand('copy');
+                t.remove();
+            }
+            const b = invitar ? document.getElementById('seInvitar') : document.getElementById('seCopiar');
+            if (b) {
+                const antes = b.dataset.txt || b.textContent;
+                b.dataset.txt = antes;
+                b.textContent = '¡Copiado!';
+                setTimeout(function () { b.textContent = antes; }, 1400);
+            }
+        } catch (e) { }
+    }
+
+    window.abrirSalaEspera = abrir;
+    window.cerrarSalaEspera = cerrar;
 })();
 
 ;
