@@ -2408,6 +2408,13 @@ body.mi-modos #vistaMenu .footer { display: none; }
     border-color: rgba(251, 191, 36, 0.55);
 }
 
+/* Chip de clase en el detalle de la coleccion */
+.col-chip-clase {
+    background: rgba(192, 132, 252, 0.14);
+    border-color: rgba(192, 132, 252, 0.4);
+}
+.col-chip img, .col-chip .clase-icon { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================

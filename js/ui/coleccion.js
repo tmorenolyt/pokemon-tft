@@ -41,6 +41,18 @@
         return '•';
     }
 
+    // Icono PNG de la clase (Atacante, Defensa, Ágil…) con respaldo.
+    function iconoClase(clase) {
+        if (!clase) return '🛡️';
+        if (typeof window.getIconoClase === 'function') {
+            try {
+                const html = window.getIconoClase(clase);
+                if (html) return html;
+            } catch (e) { }
+        }
+        return '🛡️';
+    }
+
     function rarezaDe(p) {
         return RAREZAS[p.coste] || RAREZAS[1];
     }
@@ -195,10 +207,12 @@
         const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
         const def = p.defense;
         const vel = Math.round((p.attackSpeed || 0) * 100);
-        // Solo los tipos, como en la referencia (la clase no va aquí)
+        // Tipos + clase (como en la referencia, con sus iconos)
         const chips = (p.tipos || []).map(function (t) {
             return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
-        }).join('');
+        }).join('') + (p.clase
+            ? '<span class="col-chip col-chip-clase">' + iconoClase(p.clase) + ' ' + esc(p.clase) + '</span>'
+            : '');
 
         return '' +
             '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
