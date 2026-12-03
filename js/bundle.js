@@ -56939,6 +56939,18 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (menu) menu.style.display = 'none';
             if (juego) juego.style.display = 'block';
         } catch (e) { }
+
+        // Arrancar la partida igual que el boton JUGAR del modo 1 jugador:
+        // init() reparte la tienda, el oro y el Pokemon inicial.
+        try {
+            window.modoDosJugadores = false;
+            window.turnoJugador = 1;
+            if (typeof window.actualizarInterfazTurno === 'function') window.actualizarInterfazTurno();
+            if (typeof init === 'function') init();
+            const ap = document.getElementById('amistosoPanel');
+            if (ap) ap.style.display = '';
+        } catch (e) { }
+
         // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE)
         try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
     }
