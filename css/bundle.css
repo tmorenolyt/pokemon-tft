@@ -2489,6 +2489,44 @@ body.mi-modos #vistaMenu .footer { display: none; }
 }
 .card-poke .card-sprite img[src*="objetos"] { width: 46%; height: 46%; }
 
+/* Bordes mas marcados en las cartas, como en la referencia */
+.card-poke {
+    border-width: 3px;
+    border-radius: 18px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), inset 0 0 22px rgba(0, 0, 0, 0.35);
+}
+.card-poke.r1 {
+    border-color: #9aa9c2;
+    box-shadow: 0 0 16px rgba(154, 169, 194, 0.32), 0 10px 24px rgba(0, 0, 0, 0.4),
+                inset 0 0 22px rgba(154, 169, 194, 0.14);
+}
+.card-poke.r2 {
+    border-color: #4ade80;
+    box-shadow: 0 0 18px rgba(74, 222, 128, 0.35), 0 10px 24px rgba(0, 0, 0, 0.4),
+                inset 0 0 24px rgba(74, 222, 128, 0.16);
+}
+.card-poke.r3 {
+    border-color: #46a6ff;
+    box-shadow: 0 0 20px rgba(70, 166, 255, 0.42), 0 10px 24px rgba(0, 0, 0, 0.4),
+                inset 0 0 26px rgba(70, 166, 255, 0.18);
+}
+.card-poke.r4 {
+    border-color: #b06bff;
+    box-shadow: 0 0 22px rgba(176, 107, 255, 0.45), 0 10px 24px rgba(0, 0, 0, 0.4),
+                inset 0 0 28px rgba(176, 107, 255, 0.2);
+}
+.card-poke.r5 {
+    border-color: #ffc93c;
+    box-shadow: 0 0 24px rgba(255, 201, 60, 0.48), 0 10px 24px rgba(0, 0, 0, 0.4),
+                inset 0 0 30px rgba(255, 201, 60, 0.22);
+}
+.card-poke:hover { border-color: #ffffff; }
+.card-poke.activa {
+    border-color: #bfe0ff;
+    box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.65), 0 0 28px rgba(96, 165, 250, 0.6),
+                0 14px 30px rgba(0, 0, 0, 0.45), inset 0 0 26px rgba(96, 165, 250, 0.25);
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
