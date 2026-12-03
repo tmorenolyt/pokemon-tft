@@ -3143,6 +3143,34 @@ body.modo-1j #panelJ1 .character-image-container img {
 body.modo-1j .vs-container { overflow: visible !important; }
 body.modo-1j #panelJ1 { overflow: visible !important; }
 
+/* La tarjeta del personaje debe medir lo mismo que la fila (sin recortes) */
+body.modo-1j #panelJ1 { align-items: stretch !important; }
+body.modo-1j #panelJ1 .character-image-container {
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    align-self: stretch !important;
+}
+body.modo-1j #panelJ1 .character-image-container img,
+body.modo-1j #panelJ1 .character-image-container img[src*="full"] {
+    max-height: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Altura controlada del marco del personaje (ni recortes ni desbordes) */
+body.modo-1j #panelJ1 { align-items: start !important; }
+body.modo-1j #panelJ1 .character-image-container {
+    height: 520px !important;
+    min-height: 0 !important;
+    max-height: 520px !important;
+    align-self: start !important;
+    box-sizing: border-box;
+}
+
+/* El panel J1 venia con clip-path en pico: en 1 jugador lo quitamos para que
+   las esquinas del marco sean redondeadas de verdad */
+body.modo-1j #panelJ1 { clip-path: none !important; -webkit-clip-path: none !important; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
