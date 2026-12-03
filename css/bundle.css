@@ -2602,6 +2602,10 @@ body.mi-modos #vistaMenu .footer { display: none; }
     .col-cuerpo { grid-template-columns: minmax(0, 1fr) 330px; }
 }
 
+/* Bajar un poco la rejilla de cartas */
+.col-cuerpo { padding-top: 4px; }
+.col-grid { padding-top: 26px; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
