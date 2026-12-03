@@ -2583,6 +2583,25 @@ body.mi-modos #vistaMenu .footer { display: none; }
     .card-poke { height: 300px; }
 }
 
+/* Un poco mas pequenas (manteniendo forma de carta) */
+.col-cuerpo { grid-template-columns: minmax(0, 1fr) 384px; }
+.col-grid { grid-auto-rows: 296px; gap: 12px; }
+.card-poke { height: 296px; }
+.card-poke .card-sprite { bottom: 54px; }
+.card-poke .card-sprite img { width: 74%; height: 82%; max-width: 74%; max-height: 82%; }
+.card-pie { height: 54px; }
+.card-poke .card-nombre { font-size: 0.78rem; }
+.card-poke .card-estrellas { font-size: 0.62rem; }
+.card-tipo { width: 21px; height: 21px; }
+.card-tipo img { width: 15px; height: 15px; }
+.card-poke::after { inset: 4px; border-radius: 12px; }
+
+@media (max-width: 1200px) {
+    .col-grid { grid-auto-rows: 270px; }
+    .card-poke { height: 270px; }
+    .col-cuerpo { grid-template-columns: minmax(0, 1fr) 330px; }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
