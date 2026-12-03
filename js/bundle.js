@@ -52577,6 +52577,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { vivas = (typeof tablero !== 'undefined' ? tablero : []).filter(u => u && !u.muerto).length; } catch (e) { }
         // Siguiente ronda: nueva cuenta atras de preparacion (igual que en 1J).
         try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // Registro local de la partida (ultimas partidas)
+        try { if (typeof window.upRegistrarInicio === 'function') window.upRegistrarInicio(nombreActual()); } catch (e) { }
         try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
         setStatus('⌛ Esperando a que el rival termine la ronda…');
     }
@@ -53118,6 +53120,16 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             } else if (msg.type === 'torneoFin') {
                 try { cerrarEspiaOnline(true); } catch (e) { }
                 try { clearTimeout(window._timerTicksOnline); } catch (e) { }
+                try {
+                    let puesto = 8;
+                    let total = 8;
+                    if (Array.isArray(msg.posiciones)) {
+                        total = msg.posiciones.length || 8;
+                        const mia = msg.posiciones.findIndex(function (x) { return x && x.id === pid; });
+                        puesto = mia >= 0 ? (mia + 1) : total;
+                    }
+                    _registrarHistorialOnline({ victoria: puesto === 1, puesto: puesto, total: total, ronda: (typeof fase !== 'undefined' ? fase : 1) });
+                } catch (e) { }
                 try { mostrarFinTorneoOnline(msg.posiciones); } catch (e) { }
             } else if (msg.type === 'torneoReset') {
                 // 🔄 El rival (o tú) ha pedido revancha → recargar y volver a la sala
@@ -53199,9 +53211,52 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                         partida: (sala || '') + ':' + Date.now()
                     });
                 }
+                try { _registrarHistorialOnline({ victoria: gane === true, puesto: gane ? 1 : 2, total: 2, ronda: msg.round }); } catch (e) { }
                 mostrarResultadosFinalesOnline(msg.hp, { empate: empate, ronda: msg.round, gane: gane });
             }
         };
+    }
+
+
+    // ---------- Historial + ultimas partidas (tambien en online) ----------
+    function _registrarHistorialOnline(opts) {
+        opts = opts || {};
+        try {
+            const gane = (opts.victoria === true);
+            // Panel "Ultimas partidas"
+            if (typeof window.upRegistrarFin === 'function') {
+                window.upRegistrarFin(gane ? 'victoria' : 'derrota');
+            }
+            // Historial del Panel de Usuario
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
+                const unidadAJson = function (u) {
+                    const poke = (u && u.pokemon) ? u.pokemon : {};
+                    return {
+                        nombre: poke.nombre || '',
+                        spriteId: poke.spriteId || poke.id,
+                        nivel: u ? u.nivel : 1,
+                        esShiny: (u && u.esShiny === true) || poke.shiny === true,
+                        objetos: (u && Array.isArray(u.objetos)) ? u.objetos.slice() : []
+                    };
+                };
+                const equipo = (typeof tablero !== 'undefined' && Array.isArray(tablero))
+                    ? tablero.filter(Boolean).map(unidadAJson) : [];
+                const sinergias = ((window.sinergiasActuales && window.sinergiasActuales.player) || [])
+                    .map(function (x) {
+                        return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
+                    });
+                window.HistorialPartidas.registrar({
+                    puesto: opts.puesto || 1,
+                    total: opts.total || 2,
+                    ronda: (typeof fase !== 'undefined') ? fase : (opts.ronda || 1),
+                    modo: 'online',
+                    victoria: gane,
+                    nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
+                    equipo: equipo,
+                    sinergias: sinergias
+                });
+            }
+        } catch (e) { }
     }
 
     // ---------- UI ----------
