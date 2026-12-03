@@ -53914,8 +53914,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
         estadoOnline = 'prep';
         panel(); conectar(); iniciarSync(); hookCombatir(); hookInfoEnemigo(); _hookRankingOnline();
-        // Cuenta atras automatica de preparacion (igual que en 1J).
-        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // (La cuenta atras de preparacion arranca al entrar en el tablero,
+        //  no en la sala de espera: la partida empieza cuando los dos estan listos.)
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';
         setStatus('Conectado. Prepara tu tablero y pulsa COMBATIR (Listo).');
     }
@@ -56612,6 +56612,14 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (!r.ok) throw new Error('http ' + r.status);
             const d = await r.json();
             if (estado.sinServidor) { estado.sinServidor = false; pintarEstadoServidor(); }
+            if (d && d.started === true) {
+                // La partida ya ha empezado en el servidor: cerrar la espera
+                if (document.getElementById('vistaSalaEspera') &&
+                    document.getElementById('vistaSalaEspera').classList.contains('activa')) {
+                    entrarAlJuego();
+                }
+                return;
+            }
             if (d && Array.isArray(d.players)) {
                 const local = { name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false };
                 const delServidor = d.players.map(function (p) {
@@ -56723,10 +56731,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         } catch (e) { }
     }
 
-    function empezar() {
-        // Marca "listo" (envia el Listo online) y deja ver el juego
-        estado.yoListo = true;
-        try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
+    // Cierra la sala de espera y deja ver el tablero (cuando la partida arranca)
+    function entrarAlJuego() {
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.remove('activa');
@@ -56738,6 +56744,23 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (juego) juego.style.display = 'block';
         } catch (e) { }
         try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+    }
+
+    function empezar() {
+        // Pulsa Jugar: se marca Listo y espera a que el resto este listo
+        estado.yoListo = true;
+        try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
+        const yo = (window.nombreJugador || '').toLowerCase();
+        estado.jugadores.forEach(function (j) {
+            if (String(j.name || '').toLowerCase() === yo) j.ready = true;
+        });
+        pintarJugadores();
+        const b = document.getElementById('seEmpezar');
+        if (b) {
+            b.disabled = true;
+            b.classList.add('se-empezar-esperando');
+            b.innerHTML = '<span>\u23F3</span> Esperando al rival\u2026';
+        }
     }
 
     function copiar(invitar) {

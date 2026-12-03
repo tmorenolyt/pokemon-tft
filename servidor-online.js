@@ -862,6 +862,7 @@ const server = http.createServer((req, res) => {
             room.torneo = null;
             room.round = 1;
             room.phase = 'prep';
+            room.started = false;
             _programarAutoPrep(room);
             room.done = {};
             room.matchHp = {};
@@ -882,6 +883,7 @@ const server = http.createServer((req, res) => {
         if (pids.length < 2 || pidsActivos.length === 0) return false;
         if (!pidsActivos.every(x => room.players[x].ready)) return false;
         _cancelarAutoPrep(room);
+            room.started = true;
             room.phase = 'combat';
             const r = room.round || 1;
             const pve = (r === 1 || (r >= 6 && (r - 6) % 6 === 0));
@@ -936,6 +938,9 @@ const server = http.createServer((req, res) => {
         if (!room) return;
         _cancelarAutoPrep(room);
         if (room.phase !== 'prep') return;
+        // En la sala de espera no hay cuenta atras: la partida empieza cuando
+        // los dos pulsan Listo/Jugar.
+        if (room.started !== true) return;
         const lista = Object.keys(room.players || {});
         if (lista.length < 2) return;   // aun no hay rival en la sala
         const seg = ((room.round || 1) === 1) ? AUTO_PREP_PRIMERA_SEG : AUTO_PREP_SEG;

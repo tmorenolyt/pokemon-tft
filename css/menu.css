@@ -4111,3 +4111,12 @@ body.se-espera #rankingTorneo {
 .se-estado-ok { color: #4ade80; }
 .se-estado-mal { color: #f87171; }
 .se-chat-aviso { margin-bottom: 4px; }
+
+/* Boton Jugar en espera del rival */
+.se-empezar-esperando {
+    background: linear-gradient(180deg, #cbd5e1, #94a3b8 60%, #64748b) !important;
+    color: #0f172a !important;
+    box-shadow: 0 10px 26px rgba(148, 163, 184, 0.35) !important;
+    cursor: default !important;
+    transform: none !important;
+}

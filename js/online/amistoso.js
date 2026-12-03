@@ -1521,8 +1521,8 @@
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
         estadoOnline = 'prep';
         panel(); conectar(); iniciarSync(); hookCombatir(); hookInfoEnemigo(); _hookRankingOnline();
-        // Cuenta atras automatica de preparacion (igual que en 1J).
-        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // (La cuenta atras de preparacion arranca al entrar en el tablero,
+        //  no en la sala de espera: la partida empieza cuando los dos estan listos.)
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';
         setStatus('Conectado. Prepara tu tablero y pulsa COMBATIR (Listo).');
     }
