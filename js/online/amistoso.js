@@ -824,6 +824,7 @@
                     });
                 }
                 try { _registrarHistorialOnline({ victoria: gane === true, puesto: gane ? 1 : 2, total: 2, ronda: msg.round }); } catch (e) { }
+                try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
                 mostrarResultadosFinalesOnline(msg.hp, { empate: empate, ronda: msg.round, gane: gane });
             }
         };
@@ -1512,6 +1513,16 @@
     function iniciar(salaArg) {
         sala = (salaArg || '').trim().toUpperCase();
         if (!sala) return;
+        // Recuperar el pid de esta sala (recarga de pagina / reconexion)
+        if (!pid) {
+            try { pid = (sessionStorage.getItem('pktft_pid_' + sala) || '').trim(); } catch (e) { }
+        }
+        if (!pid) {
+            try {
+                const rec = JSON.parse(localStorage.getItem('tft_online_reconectar_v1') || 'null');
+                if (rec && String(rec.room || '').toUpperCase() === sala && rec.pid) pid = String(rec.pid);
+            } catch (e) { }
+        }
         if (!pid) pid = 'p' + Math.random().toString(36).slice(2, 8);
         try { sessionStorage.setItem('pktft_pid_' + sala, pid); } catch (e) { }
         window._modoOnline = true;

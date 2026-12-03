@@ -77,6 +77,7 @@
     "js/systems/modod2j.js",
     "js/systems/torneo.js",
     "js/online/amistoso.js",
+    "js/online/reconectar.js",
     "js/ui/mobile.js",
     "js/ui/resumenPartida.js",
     "js/ui/historialPartidas.js",

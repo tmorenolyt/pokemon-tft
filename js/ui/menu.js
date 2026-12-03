@@ -286,6 +286,8 @@ function _iniciarSalaOnline(codigo) {
     if (input) input.value = code;
     if (status) status.textContent = `⏳ Conectando a la sala ${code}…`;
     try { window.amistoso.iniciar(code); } catch (e) { }
+    // Recordar la sala para poder reconectar si se recarga la pagina
+    try { if (window.recOnline && window.recOnline.guardar) setTimeout(function () { window.recOnline.guardar(code, window._onlinePid); }, 600); } catch (e) { }
     try {
         if (typeof window.abrirSalaEspera === 'function') {
             window.abrirSalaEspera({ codigo: code, creador: window._salaCreadaPorMi === true });
@@ -295,6 +297,7 @@ function _iniciarSalaOnline(codigo) {
 }
 
 function _salirSalaOnline() {
+    try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
     try { if (window.amistoso && typeof window.amistoso.salir === 'function') window.amistoso.salir(); } catch (e) { }
     window._onlineSala = null;
     _onlineLobbyUltimo = null;
