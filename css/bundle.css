@@ -2606,6 +2606,9 @@ body.mi-modos #vistaMenu .footer { display: none; }
 .col-cuerpo { padding-top: 4px; }
 .col-grid { padding-top: 26px; }
 
+/* Bajar mas la rejilla */
+.col-grid { padding-top: 62px; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
