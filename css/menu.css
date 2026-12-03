@@ -1847,3 +1847,49 @@ body.mi-modos #vistaMenu .footer { display: none; }
     border-color: rgba(192, 132, 252, 0.4);
 }
 .col-chip img, .col-chip .clase-icon { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; }
+
+/* 4 cartas por fila y detalle mas grande */
+.col-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 288px;
+    gap: 14px;
+}
+.card-poke { height: 288px; }
+.card-poke .card-sprite { bottom: 60px; }
+.card-poke .card-sprite img { max-width: 88%; max-height: 92%; }
+.card-pie { height: 60px; }
+.card-poke .card-nombre { font-size: 0.95rem; }
+.card-poke .card-estrellas { font-size: 0.74rem; }
+
+.col-cuerpo { grid-template-columns: minmax(0, 1fr) 390px; }
+.det-sprite { max-width: 250px; }
+.det-sprite img { max-height: 250px; }
+.det-nombre { font-size: 1.4rem; }
+.det-desc { font-size: 0.74rem; }
+.det-hab-txt em { -webkit-line-clamp: 4; font-size: 0.66rem; }
+.det-hab-txt b { font-size: 0.8rem; }
+
+@media (max-width: 1200px) {
+    .col-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 270px; }
+    .card-poke { height: 270px; }
+    .col-cuerpo { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+
+/* Sprite del seleccionado a mayor tamano (se escala el pixel art) */
+.det-sprite img {
+    width: 210px;
+    height: 210px;
+    max-width: 100%;
+    max-height: 210px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+.det-sprite { max-width: 260px; }
+@media (max-width: 1200px) {
+    .det-sprite img { width: 170px; height: 170px; max-height: 170px; }
+}
+
+/* El panel de detalle no comprime los bloques: si no cabe, hace scroll */
+.col-detalle > * { flex: 0 0 auto; }
+.det-sprite img { width: 190px; height: 190px; max-height: 190px; }
+.det-desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

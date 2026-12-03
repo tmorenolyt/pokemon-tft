@@ -7,7 +7,7 @@
 // ============================================================
 
 (function () {
-    const POR_PAGINA = 10;
+    const POR_PAGINA = 8;
 
     let tab = 'cartas';
     let pagina = 1;
