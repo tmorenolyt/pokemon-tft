@@ -1959,3 +1959,31 @@ body.mi-modos #vistaMenu .footer { display: none; }
     box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.65), 0 0 28px rgba(96, 165, 250, 0.6),
                 0 14px 30px rgba(0, 0, 0, 0.45), inset 0 0 26px rgba(96, 165, 250, 0.25);
 }
+
+/* Cartas algo mas pequenas, como en la referencia (5 por fila) */
+.col-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: 252px;
+    gap: 12px;
+}
+.card-poke {
+    height: 252px;
+    border-radius: 16px;
+}
+.card-poke .card-sprite { bottom: 54px; }
+.card-poke .card-sprite img { width: 72%; height: 84%; max-width: 72%; max-height: 84%; }
+.card-pie { height: 54px; }
+.card-poke .card-nombre { font-size: 0.82rem; }
+.card-poke .card-estrellas { font-size: 0.66rem; }
+.card-tipo { width: 22px; height: 22px; }
+.card-tipo img { width: 16px; height: 16px; }
+
+.col-cuerpo { grid-template-columns: minmax(0, 1fr) 336px; }
+.det-sprite img { width: 170px; height: 170px; max-height: 170px; }
+.det-sprite { max-width: 220px; }
+.det-nombre { font-size: 1.2rem; }
+
+@media (max-width: 1200px) {
+    .col-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 240px; }
+    .card-poke { height: 240px; }
+}
