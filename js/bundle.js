@@ -56452,7 +56452,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         try {
             const img = document.getElementById('seConfigImg');
-            if (img) img.style.backgroundImage = 'url("assets/backgrounds/terreno-volador.webp")';
+            if (img) img.style.backgroundImage = 'url("assets/backgrounds/sala-espera.webp")';
         } catch (e) { }
 
         vista.addEventListener('click', function (e) {
