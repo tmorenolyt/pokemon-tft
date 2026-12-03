@@ -56285,7 +56285,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // Imagen de la tarjeta lateral (arena del juego)
         try {
             const img = document.getElementById('usLadoImg');
-            if (img) img.style.backgroundImage = 'url("assets/backgrounds/arena2.webp")';
+            if (img) img.style.backgroundImage = 'url("assets/backgrounds/sala-espera.webp")';
         } catch (e) { }
 
         vista.addEventListener('click', function (e) {
