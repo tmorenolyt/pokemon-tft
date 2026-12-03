@@ -135,12 +135,15 @@
         if (!colIzq || !colDer) return;
 
         const lista = estado.jugadores.slice(0, MAX);
-        const yo = (window.nombreJugador || '').toLowerCase();
+        const miPid = window._onlinePid || '';
         const slots = [];
         for (let i = 0; i < MAX; i++) {
             const j = lista[i] || null;
-            const esTu = !!j && String(j.name || '').toLowerCase() === yo;
-            const esCreador = !!j && i === 0 && estado.soyCreador;
+            const miNombre = (window.nombreJugador || '').toLowerCase();
+            const esTu = !!j && (j.pid && miPid
+                ? (j.pid === miPid)
+                : (String(j.name || '').toLowerCase() === miNombre));
+            const esCreador = !!j && !!estado.host && j.pid === estado.host;
             slots.push(slotHtml(j, esTu, esCreador));
         }
         colIzq.innerHTML = slots.slice(0, 4).join('');
@@ -232,7 +235,7 @@
     async function refrescar() {
         if (!estado.codigo) return;
         try {
-            const r = await fetch('/api/state?room=' + encodeURIComponent(estado.codigo), { cache: 'no-store' });
+            const r = await fetch('/api/state?room=' + encodeURIComponent(estado.codigo) + '&pid=' + encodeURIComponent(window._onlinePid || ''), { cache: 'no-store' });
             if (!r.ok) throw new Error('http ' + r.status);
             const d = await r.json();
             if (estado.sinServidor) { estado.sinServidor = false; pintarEstadoServidor(); }
@@ -247,7 +250,7 @@
             if (d && Array.isArray(d.players)) {
                 const local = { name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false };
                 const delServidor = d.players.map(function (p) {
-                    return { name: p.name, avatar: p.avatar, ready: !!p.ready };
+                    return { pid: p.pid, name: p.name, avatar: p.avatar, ready: !!p.ready };
                 });
                 const hayLocal = delServidor.some(function (p) {
                     return String(p.name || '').toLowerCase() === String(local.name).toLowerCase();
@@ -256,6 +259,7 @@
                 estado.host = d.host || null;
                 estado.allReady = d.allReady === true;
                 if (window._onlinePid && estado.host) estado.soyCreador = (estado.host === window._onlinePid);
+                if (estado.host && estado.host === window._onlinePid) estado.soyCreador = true;
                 pintarJugadores();
                 pintarBotonEmpezar();
                 if (Array.isArray(d.chat)) {
@@ -282,7 +286,7 @@
         estado.codigo = String(opts.codigo || window._onlineSala || '').toUpperCase();
         estado.soyCreador = opts.creador === true;
         estado.yoListo = false;
-        estado.jugadores = [{ name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false }];
+        estado.jugadores = [{ pid: window._onlinePid || '', name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false }];
 
         const cod = document.getElementById('seCodigo');
         if (cod) cod.textContent = estado.codigo || '----';

@@ -1225,6 +1225,14 @@ const server = http.createServer((req, res) => {
     }
 
     if (p === '/api/state') {
+        // Presencia: si el cliente se identifica, cuenta como senal de vida
+        try {
+            const _pidQ = String(url.searchParams.get('pid') || '');
+            if (_pidQ) {
+                const _roomQ = getRoom(url.searchParams.get('room') || '');
+                if (_roomQ.players[_pidQ]) _roomQ.players[_pidQ].lastSeen = Date.now();
+            }
+        } catch (e) { }
         const room = getRoom(url.searchParams.get('room'));
         send(res, roomState(room));
         return;
@@ -1248,6 +1256,64 @@ try {
 } catch (e) {
     console.warn('⚠️ No se pudo regenerar el bundle (se usa el existente):', e.message);
 }
+
+
+// ============================================================
+// VIGILANCIA DEL ANFITRION
+// Si el anfitrion deja de dar señales (cierra la pestaña, pierde la
+// conexion...), el siguiente jugador activo pasa a ser anfitrion.
+// ============================================================
+const HOST_TIMEOUT_MS = Math.max(10000, Number(process.env.HOST_TIMEOUT_MS || 25000) || 25000);
+
+function _chatSistemaRoom(room, texto) {
+    try {
+        room.chat = Array.isArray(room.chat) ? room.chat : [];
+        const msg = {
+            id: 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            sistema: true, pid: '', nick: '', texto: String(texto).slice(0, 160), ts: Date.now()
+        };
+        room.chat.push(msg);
+        if (room.chat.length > 60) room.chat = room.chat.slice(-60);
+        try { broadcast(room, { type: 'chat', msg: msg, chat: room.chat.slice(-40) }); } catch (e) { }
+    } catch (e) { }
+}
+
+function _vigilarAnfitrion() {
+    const ahora = Date.now();
+    rooms.forEach(function (room) {
+        try {
+            const pids = Object.keys(room.players || {});
+            if (!pids.length) return;
+            // Sin anfitrion valido: pasa al primero que haya
+            if (!room.host || !room.players[room.host]) {
+                const nuevo = pids.find(x => (ahora - (room.players[x].lastSeen || 0)) < HOST_TIMEOUT_MS) || pids[0];
+                if (nuevo && nuevo !== room.host) {
+                    room.host = nuevo;
+                    _chatSistemaRoom(room, room.players[nuevo].name + ' es el nuevo anfitrión de la sala');
+                    try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
+                }
+                return;
+            }
+            const host = room.players[room.host];
+            const visto = host.lastSeen || 0;
+            if (visto && (ahora - visto) > HOST_TIMEOUT_MS) {
+                // El anfitrion lleva mucho sin dar señales: buscar relevo
+                const relevo = pids
+                    .filter(x => x !== room.host)
+                    .filter(x => (ahora - (room.players[x].lastSeen || 0)) < HOST_TIMEOUT_MS)
+                    .sort((a, b) => (room.players[b].lastSeen || 0) - (room.players[a].lastSeen || 0))[0];
+                if (relevo) {
+                    const nombreViejo = host.name;
+                    room.host = relevo;
+                    _chatSistemaRoom(room, nombreViejo + ' se ha desconectado. ' + room.players[relevo].name + ' es el nuevo anfitrión');
+                    try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
+                }
+            }
+        } catch (e) { }
+    });
+}
+
+setInterval(_vigilarAnfitrion, 5000);
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log('============================================================');
