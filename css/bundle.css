@@ -2555,6 +2555,34 @@ body.mi-modos #vistaMenu .footer { display: none; }
     .card-poke { height: 240px; }
 }
 
+/* Forma de carta: mas altas que anchas y con marco interior */
+.col-grid { grid-auto-rows: 322px; }
+.card-poke {
+    height: 322px;
+    border-radius: 18px;
+    overflow: hidden;
+}
+.card-poke .card-sprite { bottom: 58px; }
+.card-poke .card-sprite img { width: 78%; height: 84%; max-width: 78%; max-height: 84%; }
+.card-pie { height: 58px; }
+
+/* marco interior tipo carta */
+.card-poke::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+    z-index: 4;
+}
+
+@media (max-width: 1200px) {
+    .col-grid { grid-auto-rows: 300px; }
+    .card-poke { height: 300px; }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
