@@ -124,7 +124,7 @@
             (esCreador ? '<span class="se-corona">\uD83D\uDC51</span>' : '') +
             '<span class="se-slot-avatar">' + img + '</span>' +
             '<span class="se-slot-datos"><b>' + esc(j.name || 'Jugador') + '</b>' +
-            '<small class="' + (j.ready ? 'se-listo' : '') + '">' + estadoTxt + '</small></span>' +
+            '<small class="' + (j.ready ? 'se-listo' : 'se-no-listo') + '">' + estadoTxt + '</small></span>' +
             botonListo +
             '</div>';
     }
