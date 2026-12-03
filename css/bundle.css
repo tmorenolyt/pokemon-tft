@@ -3222,6 +3222,73 @@ body.modo-1j #menuPrincipal .seleccion-container { padding-top: 84px !important;
 body.modo-1j .sel-title-container::before,
 body.modo-1j .sel-title-container::after { display: none !important; content: none !important; }
 
+/* ============================================================
+   MOVIL: adaptar las pantallas nuevas
+   ============================================================ */
+@media (max-width: 900px), (max-height: 560px) {
+    /* 1 JUGADOR: personaje + tarjeta central compactos, sin laterales */
+    body.modo-1j .vs-container { grid-template-columns: 1fr !important; gap: 8px !important; }
+    body.modo-1j .j1-cards { display: none !important; }
+    body.modo-1j #panelJ1 {
+        grid-template-columns: 150px minmax(0, 1fr) !important;
+        gap: 8px !important;
+    }
+    body.modo-1j #panelJ1 .character-image-container {
+        height: 200px !important;
+        max-height: 200px !important;
+        padding: 6px !important;
+    }
+    body.modo-1j #panelJ1 .panel-content { padding: 8px 10px !important; gap: 6px; }
+    body.modo-1j #panelJ1 .panel-content::before { font-size: 0.82rem; margin-bottom: 2px; }
+    body.modo-1j #panelJ1 .menu-avatar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    body.modo-1j #panelJ1 .menu-nombre-input { font-size: 0.9rem; padding: 7px 9px; }
+
+    body.modo-1j .sel-title-container { top: 4px !important; left: 140px !important; gap: 8px !important; }
+    body.modo-1j .sel-title-container h1 { font-size: 1.1rem !important; }
+    body.modo-1j .sel-title-container p { font-size: 0.68rem !important; }
+    body.modo-1j .sel-back { width: 34px !important; height: 34px !important; flex-basis: 34px !important; font-size: 1rem !important; }
+    body.modo-1j #menuPrincipal .seleccion-container { padding: 46px 10px 6px !important; }
+
+    body.modo-1j .bottom-actions { gap: 8px !important; }
+    body.modo-1j #btnJugar { padding: 10px 22px !important; font-size: 0.92rem !important; }
+    body.modo-1j #btnVolverMenu { padding: 8px 16px !important; font-size: 0.78rem !important; }
+    body.modo-1j .footer-info .info-text { display: none; }
+
+    /* COLECCION: 3 columnas y detalle mas estrecho */
+    #vistaColeccion .col-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: 236px !important; padding-top: 10px; }
+    #vistaColeccion .card-poke { height: 236px !important; }
+    #vistaColeccion .col-cuerpo { grid-template-columns: minmax(0, 1fr) 220px !important; gap: 8px; }
+    #vistaColeccion .col-detalle { padding: 8px !important; }
+    #vistaColeccion .det-nombre { font-size: 0.95rem; }
+    #vistaColeccion .det-sprite img { width: 110px; height: 110px; max-height: 110px; }
+    #vistaColeccion .det-stats { grid-template-columns: repeat(5, 1fr); }
+    #vistaColeccion .col-tab { padding: 6px 9px !important; font-size: 0.64rem !important; }
+    #vistaColeccion .col-header h1 { font-size: 1.1rem !important; }
+    #vistaColeccion .col-leyenda { display: none !important; }
+}
+
+/* Movil: cabecera de la coleccion compacta para ganar sitio */
+@media (max-width: 900px), (max-height: 560px) {
+    #vistaColeccion .col-wrap { gap: 4px !important; padding: 4px 8px 6px !important; }
+    #vistaColeccion .col-header { gap: 6px !important; }
+    #vistaColeccion .col-logo-icon { font-size: 1.1rem !important; }
+    #vistaColeccion .col-header h1 { font-size: 0.95rem !important; letter-spacing: 0.5px !important; }
+    #vistaColeccion .col-top { gap: 4px !important; }
+    #vistaColeccion .col-recurso { display: none !important; }
+    #vistaColeccion .col-capsula { padding: 2px 8px 2px 4px !important; }
+    #vistaColeccion .col-capsula-avatar { width: 20px !important; height: 20px !important; font-size: 0.62rem !important; }
+    #vistaColeccion .col-capsula-txt b { font-size: 0.62rem !important; }
+    #vistaColeccion .col-capsula-txt small { font-size: 0.52rem !important; }
+    #vistaColeccion .col-tabs { gap: 4px !important; }
+    #vistaColeccion .col-tab { padding: 4px 8px !important; font-size: 0.58rem !important; }
+    #vistaColeccion .col-grid { grid-auto-rows: 220px !important; padding-top: 4px !important; }
+    #vistaColeccion .card-poke { height: 220px !important; }
+    #vistaColeccion .card-pie { height: 42px !important; }
+    #vistaColeccion .card-poke .card-sprite { bottom: 42px !important; }
+    #vistaColeccion .card-poke .card-nombre { font-size: 0.66rem !important; }
+    #vistaColeccion .card-poke .card-estrellas { font-size: 0.54rem !important; }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
