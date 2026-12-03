@@ -9,7 +9,7 @@
     const MAX = 8;
     let construido = false;
     let poll = null;
-    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true };
+    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true, yoListo: false };
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -92,6 +92,7 @@
 
         vista.addEventListener('click', function (e) {
             if (e.target.closest('#seVolver')) { cerrar(true); return; }
+            if (e.target.closest('[data-se-listo]')) { marcarListo(); return; }
             if (e.target.closest('#seEmpezar')) { empezar(); return; }
             if (e.target.closest('#seCopiar')) { copiar(); return; }
             if (e.target.closest('#seInvitar')) { copiar(true); return; }
@@ -110,12 +111,19 @@
         const img = avatar
             ? '<img class="se-slot-img" src="' + avatar + '" alt="" onerror="this.style.display=\'none\';this.parentElement.insertAdjacentText(\'beforeend\',\'' + ini + '\');">'
             : '<span class="se-slot-inicial">' + ini + '</span>';
-        const estadoTxt = j.ready ? 'Listo \u2714' : 'En espera…';
+        const estadoTxt = j.ready ? 'Listo \u2714' : 'En espera\u2026';
+        let botonListo = '';
+        if (esTu) {
+            botonListo = j.ready
+                ? ''
+                : '<button class="se-listo-btn" type="button" data-se-listo="1">Listo</button>';
+        }
         return '<div class="se-slot' + (esTu ? ' se-slot-yo' : '') + '">' +
             (esCreador ? '<span class="se-corona">\uD83D\uDC51</span>' : '') +
             '<span class="se-slot-avatar">' + img + '</span>' +
             '<span class="se-slot-datos"><b>' + esc(j.name || 'Jugador') + '</b>' +
             '<small class="' + (j.ready ? 'se-listo' : '') + '">' + estadoTxt + '</small></span>' +
+            botonListo +
             '</div>';
     }
 
@@ -226,6 +234,7 @@
         construir();
         estado.codigo = String(opts.codigo || window._onlineSala || '').toUpperCase();
         estado.soyCreador = opts.creador === true;
+        estado.yoListo = false;
         estado.jugadores = [{ name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false }];
 
         const cod = document.getElementById('seCodigo');
@@ -275,8 +284,20 @@
         }
     }
 
+    function marcarListo() {
+        if (estado.yoListo) return;
+        estado.yoListo = true;
+        try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
+        const yo = (window.nombreJugador || '').toLowerCase();
+        estado.jugadores.forEach(function (j) {
+            if (String(j.name || '').toLowerCase() === yo) j.ready = true;
+        });
+        pintarJugadores();
+    }
+
     function empezar() {
         // Marca "listo" (envia el Listo online) y deja ver el juego
+        estado.yoListo = true;
         try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
