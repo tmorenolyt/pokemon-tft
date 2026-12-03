@@ -55645,6 +55645,43 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             document.body.classList.remove('mi-modos');
         });
 
+        // --- Nuevo menú JUGAR ---
+        on('jmVolver', function () {
+            document.body.classList.remove('mi-modos');
+        });
+
+        // Partida rápida → 1 jugador (IA)
+        on('jmRapida', function () {
+            const b = document.getElementById('btnModo1j');
+            if (b) b.click();
+        });
+
+        // Crear sala → 2 jugadores + crear sala online
+        on('jmCrear', function () {
+            const b = document.getElementById('btnModo2j');
+            if (b) b.click();
+            setTimeout(function () {
+                const c = document.getElementById('btnCrearSala');
+                if (c) c.click();
+            }, 400);
+        });
+
+        // Unirse a sala → 2 jugadores + foco en el código
+        on('jmUnir', function () {
+            const b = document.getElementById('btnModo2j');
+            if (b) b.click();
+            setTimeout(function () {
+                const i = document.getElementById('onlineSalaInput');
+                if (i) { i.focus(); i.select && i.select(); }
+            }, 400);
+        });
+
+        // Modo creativo
+        on('jmCreativo', function () {
+            const b = document.getElementById('btnModoCreativo');
+            if (b) b.click();
+        });
+
         // COLECCIÓN → vista propia de colección
         on('miBtnColeccion', function () {
             if (typeof window.abrirColeccion === 'function') window.abrirColeccion();
