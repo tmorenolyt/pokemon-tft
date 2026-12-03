@@ -41,8 +41,9 @@
             if (b) b.click();
         });
 
-        // Crear sala → 2 jugadores + crear sala online
+        // Crear sala → pantalla de configuración de sala
         on('jmCrear', function () {
+            if (typeof window.abrirCrearSala === 'function') { window.abrirCrearSala(); return; }
             const b = document.getElementById('btnModo2j');
             if (b) b.click();
             setTimeout(function () {
