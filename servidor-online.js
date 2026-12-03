@@ -65,6 +65,11 @@ function getRoom(code) {
 function roomState(room) {
     return {
         chat: Array.isArray(room.chat) ? room.chat.slice(-40) : [],
+        host: room.host || null,
+        allReady: (function () {
+            const act = Object.keys(room.players || {}).filter(x => !_humanoEliminado(room, x));
+            return act.length > 0 && act.every(x => room.players[x].ready);
+        })(),
         players: Object.entries(room.players).map(([pid, p]) => ({
             pid, name: p.name, avatar: p.avatar || null,
             hp: (typeof p.hp === 'number' ? p.hp : null),
@@ -816,6 +821,7 @@ const server = http.createServer((req, res) => {
                 Object.values(room.players).forEach(pl => { pl.ready = false; });
             }
             const _esNuevoJugador = !room.players[pid];
+            if (!room.host || !room.players[room.host]) room.host = pid;
             if (!room.players[pid]) {
                 const now = Date.now();
                 room.players[pid] = { name: nombreSeguro(body.name), ready: false, team: null, joinedAt: now, lastSeen: now, round: null };
@@ -857,6 +863,10 @@ const server = http.createServer((req, res) => {
             if (pid && room.players[pid]) delete room.players[pid];
             if (_nombreSale) {
                 try { _chatSistema(room, _nombreSale + ' ha salido de la sala'); } catch (e) { }
+            }
+            if (!room.host || !room.players[room.host]) {
+                const resto = Object.keys(room.players);
+                room.host = resto.length ? resto[0] : null;
             }
             // Si estaban en el lobby, reiniciar el torneo para el que quede.
             room.torneo = null;
@@ -988,11 +998,28 @@ const server = http.createServer((req, res) => {
             }
 
             broadcast(room, { type: 'state', ...roomState(room) });
-            const pids = Object.keys(room.players);
-            // 👁️ Los eliminados ya no bloquean la ronda (modo espectador)
-            const pidsActivos = pids.filter(x => !_humanoEliminado(room, x));
-            _resolverRondaPrep(room);
+            // Con la partida ya empezada, cuando estan todos listos se resuelve la ronda.
+            if (room.started === true) _resolverRondaPrep(room);
 
+            send(res, { ok: true });
+        });
+        return;
+    }
+
+    // -------- POST: empezar la partida (solo el anfitrion, con todos listos) --------
+    if (p === '/api/start' && req.method === 'POST') {
+        readBody(req, body => {
+            const room = getRoom(body.room);
+            const pid = String(body.pid || '');
+            if (!room.players[pid]) { send(res, { ok: false, error: 'no join' }, 400); return; }
+            if (room.host && room.host !== pid) { send(res, { ok: false, error: 'solo el anfitrion puede empezar' }, 403); return; }
+            const pidsActivos = Object.keys(room.players).filter(x => !_humanoEliminado(room, x));
+            if (pidsActivos.length < 1) { send(res, { ok: false, error: 'sin jugadores' }, 400); return; }
+            if (!pidsActivos.every(x => room.players[x].ready)) { send(res, { ok: false, error: 'faltan listos' }, 409); return; }
+            room.started = true;
+            room.phase = 'prep';
+            _cancelarAutoPrep(room);
+            try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
             send(res, { ok: true });
         });
         return;

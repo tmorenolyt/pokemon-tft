@@ -9,7 +9,7 @@
     const MAX = 8;
     let construido = false;
     let poll = null;
-    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true, yoListo: false, sinServidor: false };
+    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true, yoListo: false, sinServidor: false, host: null, allReady: false };
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -253,7 +253,11 @@
                     return String(p.name || '').toLowerCase() === String(local.name).toLowerCase();
                 });
                 estado.jugadores = hayLocal ? delServidor : [local].concat(delServidor);
+                estado.host = d.host || null;
+                estado.allReady = d.allReady === true;
+                if (window._onlinePid && estado.host) estado.soyCreador = (estado.host === window._onlinePid);
                 pintarJugadores();
+                pintarBotonEmpezar();
                 if (Array.isArray(d.chat)) {
                     estado.chat = d.chat.map(function (m) {
                         return { nick: m.nick, texto: m.texto, ts: m.ts, sistema: m.sistema === true };
@@ -285,6 +289,7 @@
 
         pintarJugadores();
         pintarEstadoServidor();
+        pintarBotonEmpezar();
 
         document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
         const vista = document.getElementById('vistaSalaEspera');
@@ -331,12 +336,14 @@
     function marcarListo() {
         if (estado.yoListo) return;
         estado.yoListo = true;
+        estado.allReady = false;
         try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
         const yo = (window.nombreJugador || '').toLowerCase();
         estado.jugadores.forEach(function (j) {
             if (String(j.name || '').toLowerCase() === yo) j.ready = true;
         });
         pintarJugadores();
+        pintarBotonEmpezar();
     }
 
     function quitarListo() {
@@ -346,6 +353,7 @@
             if (String(j.name || '').toLowerCase() === yo) j.ready = false;
         });
         pintarJugadores();
+        pintarBotonEmpezar();
         try {
             fetch('/api/ready', {
                 method: 'POST',
@@ -367,23 +375,42 @@
             if (menu) menu.style.display = 'none';
             if (juego) juego.style.display = 'block';
         } catch (e) { }
+        // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE)
         try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
     }
 
-    function empezar() {
-        // Pulsa Jugar: se marca Listo y espera a que el resto este listo
-        estado.yoListo = true;
-        try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
-        const yo = (window.nombreJugador || '').toLowerCase();
-        estado.jugadores.forEach(function (j) {
-            if (String(j.name || '').toLowerCase() === yo) j.ready = true;
-        });
-        pintarJugadores();
+    function pintarBotonEmpezar() {
         const b = document.getElementById('seEmpezar');
-        if (b) {
-            b.disabled = true;
-            b.classList.add('se-empezar-esperando');
-            b.innerHTML = '<span>\u23F3</span> Esperando al rival\u2026';
+        if (!b) return;
+        const soyHost = estado.soyCreador === true;
+        const listos = estado.allReady === true;
+        const puede = soyHost && listos;
+        b.classList.toggle('se-empezar-esperando', !puede);
+        b.disabled = !puede;
+        if (!soyHost) b.innerHTML = '<span>\u25B6</span> Solo el anfitri\u00f3n';
+        else if (!listos) b.innerHTML = '<span>\u25B6</span> Faltan listos';
+        else b.innerHTML = '<span>\u25B6</span> Jugar';
+    }
+
+    async function empezar() {
+        // Jugar: solo el anfitrion y solo si todos estan listos
+        if (estado.soyCreador !== true) return;
+        if (estado.allReady !== true) return;
+        const b = document.getElementById('seEmpezar');
+        if (b) { b.disabled = true; b.innerHTML = '<span>\u25B6</span> Empezando\u2026'; }
+        try {
+            const r = await fetch('/api/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room: estado.codigo, pid: window._onlinePid || '' })
+            });
+            const d = await r.json();
+            if (!d || d.ok !== true) {
+                if (b) { b.disabled = false; }
+                pintarBotonEmpezar();
+            }
+        } catch (e) {
+            if (b) b.disabled = false;
         }
     }
 
