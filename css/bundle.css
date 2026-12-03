@@ -2854,7 +2854,7 @@ body.mi-modos #vistaMenu .menu-header {
 }
 
 /* ============================================================
-   1 JUGADOR (Partida r�pida): layout de tres zonas
+   1 JUGADOR (Partida rapida): layout de tres zonas
    ============================================================ */
 body.modo-1j .vs-container {
     display: grid !important;
@@ -2996,7 +2996,7 @@ body.modo-1j .j1-cards { display: flex; grid-column: 3; }
 .j1-recomp-icons b { font-size: 1.3rem; line-height: 1; }
 .j1-recomp-icons small { font-size: 0.62rem; color: #cfe3ff; margin-top: 2px; }
 
-/* Bot�n empezar: amarillo grande como la referencia */
+/* Boton empezar: amarillo grande como la referencia */
 body.modo-1j #btnJugar {
     background: linear-gradient(180deg, #ffe27a, #ffc21a) !important;
     color: #13203a !important;
