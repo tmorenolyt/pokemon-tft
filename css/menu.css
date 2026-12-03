@@ -2101,7 +2101,7 @@ body.mi-modos #vistaMenu .footer { display: none; }
 }
 
 /* ============================================================
-   MENÚ JUGAR (rediseño)
+   MENU JUGAR (rediseno)
    ============================================================ */
 /* Ocultar el bloque antiguo de modos (las tarjetas siguen en el DOM) */
 #vistaMenu .main-content .section-title,
@@ -2178,7 +2178,7 @@ body.mi-modos #vistaMenu .footer { display: none; }
 .jm-txt small { font-size: 0.85rem; opacity: 0.9; }
 .jm-flecha { font-size: 2rem; font-weight: 900; opacity: 0.9; }
 
-/* Partida rápida: azul con halo */
+/* Partida rapida: azul con halo */
 .jm-btn.jm-rapida {
     background: linear-gradient(135deg, #2563eb, #3b82f6);
     border-color: #93c5fd;
@@ -2268,7 +2268,7 @@ body.mi-modos #vistaMenu .footer { display: none; }
     .jm-info { font-size: 0.68rem; }
 }
 
-/* El menú JUGAR va sobre el fondo, sin panel oscuro */
+/* El menu JUGAR va sobre el fondo, sin panel oscuro */
 body.mi-modos #vistaMenu .main-content {
     background: transparent !important;
     border: 0 !important;
