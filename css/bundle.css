@@ -3769,6 +3769,168 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
 }
 
 
+/* ============================================================
+   CREAR SALA - ajuste fino para clavar la referencia
+   ============================================================ */
+@media (min-width: 1101px) and (min-height: 601px) {
+
+    .cs-wrap {
+        padding: 20px 30px 14px !important;
+        gap: 12px !important;
+    }
+
+    /* ---------- Cabecera ---------- */
+    .cs-cab { gap: 24px !important; align-items: center !important; }
+
+    .cs-back {
+        width: 82px !important;
+        height: 82px !important;
+        flex: 0 0 82px !important;
+        font-size: 2.1rem !important;
+        border: 2px solid rgba(147, 197, 253, 0.65) !important;
+        background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.75), rgba(23, 45, 95, 0.9)) !important;
+        box-shadow: 0 10px 30px rgba(15, 40, 90, 0.6) !important;
+    }
+
+    .cs-titulos h1 {
+        font-size: 3.15rem !important;
+        color: #ffffff !important;
+        letter-spacing: 1.5px !important;
+        gap: 16px !important;
+        text-shadow: 0 3px 0 rgba(120, 53, 15, 0.35), 0 8px 26px rgba(0, 0, 0, 0.55) !important;
+    }
+    .cs-titulos h1 .cs-rayo { font-size: 2.7rem !important; }
+    .cs-titulos p {
+        font-size: 1.18rem !important;
+        color: #e6f0ff !important;
+        margin-top: 4px !important;
+    }
+
+    /* ---------- Cuerpo ---------- */
+    .cs-cuerpo {
+        grid-template-columns: minmax(0, 1fr) 560px !important;
+        gap: 28px !important;
+    }
+
+    .cs-filas { gap: 14px !important; }
+
+    .cs-fila {
+        min-height: 110px !important;
+        padding: 14px 24px !important;
+        gap: 22px !important;
+        border-radius: 18px !important;
+        border: 1.5px solid rgba(96, 165, 250, 0.42) !important;
+        background: linear-gradient(180deg, rgba(21, 44, 96, 0.78), rgba(11, 25, 58, 0.86)) !important;
+        box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+    }
+
+    /* Iconos sin caja, como la referencia */
+    .cs-ico {
+        flex: 0 0 58px !important;
+        width: 58px !important;
+        height: 58px !important;
+        font-size: 2.15rem !important;
+        background: none !important;
+        border: none !important;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)) !important;
+    }
+
+    .cs-txt b { font-size: 1.42rem !important; font-weight: 800 !important; }
+    .cs-txt small { font-size: 1.02rem !important; color: #a9c4e6 !important; }
+
+    /* ---------- Selectores ---------- */
+    .cs-sel {
+        min-width: 350px !important;
+        padding: 6px 8px !important;
+        gap: 10px !important;
+        border-radius: 999px !important;
+        border: 1.5px solid rgba(147, 197, 253, 0.45) !important;
+        background: rgba(8, 20, 46, 0.85) !important;
+    }
+    .cs-prev, .cs-next {
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 1.5rem !important;
+        background: transparent !important;
+        color: #dbeafe !important;
+    }
+    .cs-prev:hover, .cs-next:hover { background: rgba(59, 130, 246, 0.45) !important; }
+
+    .cs-val {
+        flex: 1 1 auto !important;
+        min-width: 214px !important;
+        padding: 10px 0 !important;
+        border-radius: 999px !important;
+        background: rgba(6, 15, 36, 0.85) !important;
+        font-size: 1.16rem !important;
+        font-weight: 800 !important;
+    }
+
+    .cs-sel-arena { min-width: 350px !important; }
+    .cs-mini {
+        flex: 1 1 auto !important;
+        width: 238px !important;
+        height: 66px !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(147, 197, 253, 0.35) !important;
+    }
+
+    .cs-clave {
+        min-width: 350px !important;
+        padding: 6px 10px 6px 22px !important;
+        border-radius: 999px !important;
+        border: 1.5px solid rgba(147, 197, 253, 0.45) !important;
+        background: rgba(8, 20, 46, 0.85) !important;
+    }
+    .cs-input { width: 100% !important; font-size: 1.05rem !important; }
+    .cs-ojo { width: 44px !important; height: 44px !important; font-size: 1.15rem !important; background: transparent !important; }
+
+    /* ---------- Tarjeta lateral ---------- */
+    .cs-lado { border-radius: 22px !important; }
+    .cs-lado-img { min-height: 300px !important; }
+    .cs-lado-info { padding: 20px 26px 26px !important; }
+    .cs-lado-tit { gap: 12px !important; margin-bottom: 10px !important; }
+    .cs-lado-tit span { font-size: 1.7rem !important; }
+    .cs-lado-tit b { font-size: 1.45rem !important; }
+    .cs-lado-info p { font-size: 1.08rem !important; line-height: 1.5 !important; }
+
+    /* ---------- Pie ---------- */
+    .cs-pie { gap: 18px !important; }
+    .cs-cancelar {
+        min-width: 270px !important;
+        justify-content: center !important;
+        padding: 18px 34px !important;
+        font-size: 1.28rem !important;
+        border-radius: 999px !important;
+        background: rgba(11, 26, 56, 0.78) !important;
+    }
+    .cs-crear {
+        min-width: 330px !important;
+        justify-content: center !important;
+        padding: 18px 34px !important;
+        font-size: 1.34rem !important;
+        border-radius: 999px !important;
+    }
+}
+
+/* Separacion cabecera/filas como la referencia */
+@media (min-width: 1101px) and (min-height: 601px) {
+    .cs-cab { margin-bottom: 42px !important; }
+    .cs-fila { min-height: 104px !important; }
+    .cs-filas { gap: 14px !important; }
+}
+
+/* Ancho de filas y posicion de la tarjeta como la referencia */
+@media (min-width: 1101px) and (min-height: 601px) {
+    .cs-cuerpo {
+        grid-template-columns: minmax(0, 930px) 560px !important;
+        justify-content: space-between !important;
+        gap: 26px !important;
+    }
+    .cs-filas { gap: 16px !important; }
+}
+
+
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
    POKÉDEX - PANTALLA INTEGRADA (estilo del juego)
