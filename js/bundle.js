@@ -37632,6 +37632,12 @@ function _salirSalaOnline() {
 }
 
 function abrirSeleccion(modo) {
+    document.body.classList.toggle('modo-1j', modo === '1j');
+    // Texto del boton principal segun el modo
+    const _btnJugarSel = document.getElementById('btnJugar');
+    if (_btnJugarSel) {
+        _btnJugarSel.textContent = (modo === '1j') ? '\u2694\uFE0F Comenzar aventura' : '\u2694\uFE0F JUGAR';
+    }
     modoMenuSeleccionado = modo;
     window._iniciarTutorial1j = false;
 
@@ -55679,6 +55685,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // Modo creativo
         on('jmCreativo', function () {
             const b = document.getElementById('btnModoCreativo');
+            if (b) b.click();
+        });
+
+        // Botón "Ver tutorial" de la tarjeta lateral (1 jugador)
+        on('j1VerTutorial', function () {
+            const b = document.getElementById('btnTutorial1j');
             if (b) b.click();
         });
 

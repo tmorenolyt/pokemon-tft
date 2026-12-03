@@ -67,6 +67,12 @@
             if (b) b.click();
         });
 
+        // Botón "Ver tutorial" de la tarjeta lateral (1 jugador)
+        on('j1VerTutorial', function () {
+            const b = document.getElementById('btnTutorial1j');
+            if (b) b.click();
+        });
+
         // COLECCIÓN → vista propia de colección
         on('miBtnColeccion', function () {
             if (typeof window.abrirColeccion === 'function') window.abrirColeccion();

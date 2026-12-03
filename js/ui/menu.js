@@ -308,6 +308,12 @@ function _salirSalaOnline() {
 }
 
 function abrirSeleccion(modo) {
+    document.body.classList.toggle('modo-1j', modo === '1j');
+    // Texto del boton principal segun el modo
+    const _btnJugarSel = document.getElementById('btnJugar');
+    if (_btnJugarSel) {
+        _btnJugarSel.textContent = (modo === '1j') ? '\u2694\uFE0F Comenzar aventura' : '\u2694\uFE0F JUGAR';
+    }
     modoMenuSeleccionado = modo;
     window._iniciarTutorial1j = false;
 

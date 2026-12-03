@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=074411df6b" />
+    <link rel="stylesheet" href="css/bundle.css?v=750196c3aa" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -447,7 +447,27 @@
                             </div>
                         </div>
 
-                    </div> <!-- cierre vs-container -->
+                    
+                    <!-- 🆕 Tarjetas laterales del modo 1 JUGADOR -->
+                    <aside class="j1-cards" id="j1Cards">
+                        <div class="j1-card j1-tutorial">
+                            <div class="j1-card-tit"><span>📖</span> Tutorial</div>
+                            <div class="j1-img"></div>
+                            <p class="j1-txt">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
+                            <button class="j1-btn-tutorial" type="button" id="j1VerTutorial">▶ Ver tutorial</button>
+                        </div>
+                        <div class="j1-card j1-recomp">
+                            <div class="j1-card-tit"><span>🎁</span> Recompensas iniciales</div>
+                            <div class="j1-recomp-icons">
+                                <i><b>⚡</b><small>x100</small></i>
+                                <i><b>💎</b><small>x50</small></i>
+                                <i><b>🎟️</b><small>x50</small></i>
+                            </div>
+                            <p class="j1-txt j1-txt-centro">¡Completa el tutorial y recibe estas recompensas!</p>
+                        </div>
+                    </aside>
+
+</div> <!-- cierre vs-container -->
 
                     <!-- Botones Inferiores -->
                     <div class="bottom-actions">
@@ -1273,7 +1293,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=074411df6b"></script>
+    <script defer src="js/bundle.js?v=750196c3aa"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

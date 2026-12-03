@@ -2853,6 +2853,184 @@ body.mi-modos #vistaMenu .menu-header {
     padding: 14px 18px 0 !important;
 }
 
+/* ============================================================
+   1 JUGADOR (Partida r�pida): layout de tres zonas
+   ============================================================ */
+body.modo-1j .vs-container {
+    display: grid !important;
+    grid-template-columns: 320px minmax(0, 1fr) 360px;
+    gap: 16px;
+    align-items: stretch;
+    width: 100%;
+}
+
+/* La tarjeta del jugador se parte en dos columnas: personaje | opciones */
+body.modo-1j #panelJ1 {
+    grid-column: 1 / 3;
+    display: grid !important;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Columna izquierda: personaje grande con marco */
+body.modo-1j #panelJ1 .character-image-container {
+    border-radius: 18px;
+    border: 2px solid rgba(120, 200, 255, 0.65);
+    background:
+        radial-gradient(80% 60% at 50% 45%, rgba(96, 165, 250, 0.28), rgba(6, 16, 34, 0.9) 70%),
+        rgba(8, 18, 36, 0.75);
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25), 0 18px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    max-width: none;
+}
+body.modo-1j #panelJ1 .character-image-container img {
+    max-height: 100% !important;
+    width: auto;
+    filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55));
+}
+body.modo-1j #panelJ1 .character-image-container img[src*="full"] { max-height: 420px !important; }
+
+/* Columna central: avatar + nombre */
+body.modo-1j #panelJ1 .panel-content {
+    border-radius: 18px;
+    border: 1px solid rgba(140, 190, 255, 0.4);
+    background: rgba(10, 24, 48, 0.78);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    padding: 16px 18px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: none;
+}
+body.modo-1j #panelJ1 .input-group label { color: #cfe3ff; }
+body.modo-1j #panelJ1 .menu-nombre-input {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(140, 190, 255, 0.35);
+    color: #fff;
+    font-size: 1.05rem;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+body.modo-1j #panelJ1 .menu-avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+body.modo-1j #panelJ1 .menu-avatar-grid img,
+body.modo-1j #panelJ1 .menu-avatar-grid .avatar-option {
+    border-radius: 12px;
+}
+body.modo-1j #panelJ1 .color-picker-container { display: none; }
+
+/* Tarjetas de la derecha */
+.j1-cards {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+}
+body.modo-1j .j1-cards { display: flex; grid-column: 3; }
+
+.j1-card {
+    border-radius: 18px;
+    border: 1px solid rgba(140, 190, 255, 0.45);
+    background: linear-gradient(180deg, rgba(16, 32, 60, 0.9), rgba(8, 16, 30, 0.94));
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    padding: 12px 14px;
+    color: #dbeaff;
+}
+.j1-card-tit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 8px;
+}
+.j1-img {
+    height: 150px;
+    border-radius: 12px;
+    background-image: url('../assets/backgrounds/arena2.webp');
+    background-size: cover;
+    background-position: center;
+    border: 1px solid rgba(120, 170, 255, 0.35);
+    margin-bottom: 8px;
+}
+.j1-txt { margin: 0 0 10px; font-size: 0.8rem; line-height: 1.4; }
+.j1-txt-centro { text-align: center; margin-bottom: 0; }
+.j1-btn-tutorial {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 0;
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(124, 58, 237, 0.4);
+}
+.j1-btn-tutorial:hover { filter: brightness(1.08); }
+.j1-recomp-icons { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.j1-recomp-icons i {
+    width: 62px;
+    height: 62px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-style: normal;
+    background: rgba(37, 99, 235, 0.18);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+}
+.j1-recomp-icons b { font-size: 1.3rem; line-height: 1; }
+.j1-recomp-icons small { font-size: 0.62rem; color: #cfe3ff; margin-top: 2px; }
+
+/* Bot�n empezar: amarillo grande como la referencia */
+body.modo-1j #btnJugar {
+    background: linear-gradient(180deg, #ffe27a, #ffc21a) !important;
+    color: #13203a !important;
+    border: 2px solid #fff3c4 !important;
+    border-radius: 999px !important;
+    padding: 14px 34px !important;
+    font-size: 1.15rem !important;
+    font-weight: 900 !important;
+    box-shadow: 0 14px 32px rgba(245, 178, 0, 0.45) !important;
+}
+body.modo-1j #btnVolverMenu {
+    background: rgba(10, 24, 48, 0.8) !important;
+    border: 1px solid rgba(140, 190, 255, 0.45) !important;
+    border-radius: 999px !important;
+    color: #dcebff !important;
+    padding: 12px 28px !important;
+}
+body.modo-1j #btnTutorial1j { display: none !important; }
+
+@media (max-width: 1250px) {
+    body.modo-1j .vs-container { grid-template-columns: 260px minmax(0, 1fr) 300px; }
+    body.modo-1j #panelJ1 { grid-template-columns: 240px minmax(0, 1fr); }
+}
+
+/* Titulo de la tarjeta central en 1 jugador */
+body.modo-1j #panelJ1 .panel-content::before {
+    content: "\1F534  Selecciona tu avatar";
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 2px;
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
