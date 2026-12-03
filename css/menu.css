@@ -4120,3 +4120,11 @@ body.se-espera #rankingTorneo {
     cursor: default !important;
     transform: none !important;
 }
+
+/* Hora delante del nick en el chat de la sala de espera */
+.se-chat-hora {
+    color: #7f9dc4;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-right: 2px;
+}

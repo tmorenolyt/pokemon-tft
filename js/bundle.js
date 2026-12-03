@@ -56549,6 +56549,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         return paleta[h % paleta.length];
     }
 
+    function horaCorta(ts) {
+        try {
+            const d = new Date(Number(ts) || Date.now());
+            return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) { return ''; }
+    }
+
     function pintarChat() {
         const log = document.getElementById('seChatLog');
         if (!log) return;
@@ -56561,10 +56568,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             return;
         }
         log.innerHTML = aviso + lista.map(function (m) {
+            const hora = m.ts ? ('[' + horaCorta(m.ts) + '] ') : '';
             if (m.sistema) {
-                return '<div class="se-chat-sistema">\u2022 ' + esc(m.texto) + '</div>';
+                return '<div class="se-chat-sistema"><span class="se-chat-hora">' + esc(hora) + '</span>\u2022 ' + esc(m.texto) + '</div>';
             }
-            return '<div class="se-chat-msg"><b style="color:' + colorNick(m.nick) + '">' + esc(m.nick) + ':</b> ' + esc(m.texto) + '</div>';
+            return '<div class="se-chat-msg"><span class="se-chat-hora">' + esc(hora) + '</span><b style="color:' + colorNick(m.nick) + '">' + esc(m.nick) + ':</b> ' + esc(m.texto) + '</div>';
         }).join('');
         log.scrollTop = log.scrollHeight;
     }
