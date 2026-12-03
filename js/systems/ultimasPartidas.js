@@ -143,6 +143,8 @@
                 tipo: 'presencia',
                 nick: (window.nombreJugador || 'Entrenador').toString().slice(0, 16),
                 avatar: (window.avatarJugador || 'rojo'),
+                // En partida = cronometro de partida activo (prep + combate)
+                enPartida: (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true),
                 ts: Date.now()
             });
         } catch (e) { }

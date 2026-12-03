@@ -20093,6 +20093,11 @@ body.modo-espia #playerBoard .board-cell {
 .jp-avatar .jp-avatar-img { border-radius: 50%; }
 .jp-punto { z-index: 3; }
 
+/* Estado "En partida" (amarillo) */
+.jp-punto.jp-partida { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.8); }
+.jp-fila .jp-estado-partida { color: #fbbf24; }
+.jp-nombre small.jp-en-partida { color: #fbbf24 !important; font-weight: 800; }
+
 
 /* ==================== css/perfil-historial.css ==================== */
 /* ============================================================
