@@ -187,6 +187,8 @@
         const hp = (typeof vidaJugador !== 'undefined') ? vidaJugador : null;
         let vivas = 0;
         try { vivas = (typeof tablero !== 'undefined' ? tablero : []).filter(u => u && !u.muerto).length; } catch (e) { }
+        // Siguiente ronda: nueva cuenta atras de preparacion (igual que en 1J).
+        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
         try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
         setStatus('⌛ Esperando a que el rival termine la ronda…');
     }
@@ -412,6 +414,7 @@
         window._rivalEspectado = null;
         window._onlineEspiando = false;
         estadoOnline = 'combat';
+        try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
         _combateEnCursoLocal = true;
         try { const b = document.getElementById('btnCombatirFijo'); if (b) b.disabled = true; } catch (e) { }
         window._ultimoAmigoBoardStr = null;
@@ -1462,6 +1465,8 @@
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
         estadoOnline = 'prep';
         panel(); conectar(); iniciarSync(); hookCombatir(); hookInfoEnemigo(); _hookRankingOnline();
+        // Cuenta atras automatica de preparacion (igual que en 1J).
+        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';
         setStatus('Conectado. Prepara tu tablero y pulsa COMBATIR (Listo).');
     }
