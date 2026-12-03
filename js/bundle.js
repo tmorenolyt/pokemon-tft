@@ -55645,10 +55645,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             document.body.classList.remove('mi-modos');
         });
 
-        // COLECCIÓN → Pokédex
+        // COLECCIÓN → vista propia de colección
         on('miBtnColeccion', function () {
-            const b = document.getElementById('btnCompendio');
-            if (b) b.click();
+            if (typeof window.abrirColeccion === 'function') window.abrirColeccion();
+            else {
+                const b = document.getElementById('btnCompendio');
+                if (b) b.click();
+            }
         });
 
         // JUGADORES → panel de jugadores/amigos
@@ -55678,6 +55681,318 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     document.addEventListener('DOMContentLoaded', bind);
     setTimeout(bind, 800);
+})();
+
+;
+
+/* ==================== js/ui/coleccion.js ==================== */
+// ============================================================
+// COLECCIÓN (cartas / objetos / emotes / aspectos)
+// Archivo: js/ui/coleccion.js
+// ------------------------------------------------------------
+// Vista propia con el estilo de la portada: cabecera, pestañas,
+// rejilla de cartas paginada y panel de detalle a la derecha.
+// ============================================================
+
+(function () {
+    const POR_PAGINA = 10;
+
+    let tab = 'cartas';
+    let pagina = 1;
+    let seleccion = null;
+
+    const RAREZAS = {
+        1: { nombre: 'Común', clase: 'r1' },
+        2: { nombre: 'Poco común', clase: 'r2' },
+        3: { nombre: 'Raro', clase: 'r3' },
+        4: { nombre: 'Épico', clase: 'r4' },
+        5: { nombre: 'Legendario', clase: 'r5' }
+    };
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) {
+            return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
+        });
+    }
+
+    function sprite(p) {
+        if (typeof window.getSpriteUrl === 'function') {
+            try { return window.getSpriteUrl(p.spriteId, p.nombre); } catch (e) { }
+        }
+        return 'assets/sprites/' + p.spriteId + '.png';
+    }
+
+    function iconoTipo(t) {
+        if (typeof window.getIconoTipo === 'function') {
+            try { return window.getIconoTipo(t); } catch (e) { }
+        }
+        return '•';
+    }
+
+    function rarezaDe(p) {
+        return RAREZAS[p.coste] || RAREZAS[1];
+    }
+
+    function listaPokemon() {
+        const todos = (typeof TODOS_POKEMONS !== 'undefined' && Array.isArray(TODOS_POKEMONS))
+            ? TODOS_POKEMONS.slice()
+            : [];
+        todos.sort(function (a, b) {
+            if (a.coste !== b.coste) return a.coste - b.coste;
+            return String(a.nombre).localeCompare(String(b.nombre));
+        });
+        return todos;
+    }
+
+    // ---------- construcción de la vista ----------
+    function construir() {
+        const vista = document.getElementById('vistaColeccion');
+        if (!vista || vista.__col) return;
+        vista.__col = true;
+
+        vista.innerHTML = '' +
+            '<div class="col-wrap">' +
+            '<header class="col-header">' +
+            '<div class="col-logo"><div class="col-logo-icon">⚡</div><h1>COLECCIÓN</h1></div>' +
+            '<div class="col-top">' +
+            '<div class="col-capsula" title="Tu perfil">' +
+            '<span class="col-capsula-avatar" id="colAvatar">🧢</span>' +
+            '<span class="col-capsula-txt"><b id="colNick">Entrenador</b><small id="colNivel">Nivel 1</small></span>' +
+            '</div>' +
+            '<div class="col-recurso" title="Oro">' +
+            '<img src="assets/icons/moneda.png" alt=""><b id="colOro">0</b></div>' +
+            '<div class="col-recurso" title="Registrados en la Pokédex">📖 <b id="colReg">0</b></div>' +
+            '<button class="menu-icon-btn" type="button" id="colAjustes" title="Ajustes">⚙️</button>' +
+            '</div>' +
+            '</header>' +
+            '<nav class="col-tabs">' +
+            '<button class="col-tab activo" type="button" data-col-tab="cartas">CARTAS</button>' +
+            '<button class="col-tab" type="button" data-col-tab="objetos">OBJETOS</button>' +
+            '<button class="col-tab" type="button" data-col-tab="emotes">EMOTES</button>' +
+            '<button class="col-tab" type="button" data-col-tab="aspectos">ASPECTOS</button>' +
+            '</nav>' +
+            '<div class="col-cuerpo">' +
+            '<div class="col-grid" id="colGrid"></div>' +
+            '<aside class="col-detalle" id="colDetalle"></aside>' +
+            '</div>' +
+            '<footer class="col-pie">' +
+            '<button class="col-btn" type="button" id="colVolver">‹ VOLVER</button>' +
+            '<div class="col-pag">' +
+            '<button type="button" id="colPrev">‹</button>' +
+            '<span id="colPag">1 / 1</span>' +
+            '<button type="button" id="colNext">›</button>' +
+            '</div>' +
+            '<div class="col-leyenda">' +
+            '<span><i class="punto r1"></i>Común</span>' +
+            '<span><i class="punto r2"></i>Poco común</span>' +
+            '<span><i class="punto r3"></i>Raro</span>' +
+            '<span><i class="punto r4"></i>Épico</span>' +
+            '<span><i class="punto r5"></i>Legendario</span>' +
+            '</div>' +
+            '</footer>' +
+            '</div>';
+
+        vista.addEventListener('click', onClick);
+    }
+
+    function onClick(e) {
+        const tabBtn = e.target.closest('[data-col-tab]');
+        if (tabBtn) {
+            tab = tabBtn.dataset.colTab;
+            pagina = 1;
+            seleccion = null;
+            render();
+            return;
+        }
+        const card = e.target.closest('[data-col-id]');
+        if (card) {
+            const id = card.dataset.colId;
+            seleccion = listaPokemon().find(function (p) { return String(p.id) === String(id); }) || null;
+            render();
+            return;
+        }
+        const obj = e.target.closest('[data-col-obj]');
+        if (obj) {
+            seleccion = { __objeto: obj.dataset.colObj };
+            render();
+            return;
+        }
+        if (e.target.closest('#colVolver')) {
+            if (typeof window.cerrarColeccion === 'function') window.cerrarColeccion();
+            return;
+        }
+        if (e.target.closest('#colPrev')) { if (pagina > 1) { pagina--; render(); } return; }
+        if (e.target.closest('#colNext')) { pagina++; render(); return; }
+        if (e.target.closest('#colAjustes')) {
+            const b = document.getElementById('btnAjustesMenu');
+            if (b) b.click();
+            return;
+        }
+        if (e.target.closest('#colVerDetalles')) {
+            if (seleccion && !seleccion.__objeto && typeof window.abrirPokedexDetalle === 'function') {
+                window.abrirPokedexDetalle(seleccion);
+            }
+            return;
+        }
+    }
+
+    // ---------- pintado ----------
+    function renderCabecera() {
+        const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('colNick', (window.nombreJugador || 'Entrenador'));
+        set('colNivel', 'Nivel ' + ((typeof nivelJugador === 'number') ? nivelJugador : 1));
+        set('colOro', (typeof oro !== 'undefined' ? oro : 0));
+        const total = listaPokemon().length;
+        const reg = (window.Pokedex && typeof window.Pokedex.totalRegistrados === 'function')
+            ? window.Pokedex.totalRegistrados() : null;
+        set('colReg', (typeof reg === 'number' ? reg : total) + ' / ' + total);
+    }
+
+    function tarjetaHtml(p) {
+        const r = rarezaDe(p);
+        const estrellas = '★'.repeat(p.coste) + '☆'.repeat(5 - p.coste);
+        const tipos = (p.tipos || []).map(function (t) {
+            return '<span class="card-tipo" title="' + esc(t) + '">' + iconoTipo(t) + '</span>';
+        }).join('');
+        const activa = seleccion && String(seleccion.id) === String(p.id) ? ' activa' : '';
+        return '' +
+            '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
+            '<span class="card-tipos">' + tipos + '</span>' +
+            '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy"></span>' +
+            '<span class="card-nombre">' + esc(p.nombre) + '</span>' +
+            '<span class="card-estrellas">' + estrellas + '</span>' +
+            '</button>';
+    }
+
+    function detallePokemonHtml(p) {
+        const r = rarezaDe(p);
+        const hp = Array.isArray(p.hp) ? p.hp[0] : p.hp;
+        const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
+        const def = p.defense;
+        const vel = Math.round((p.attackSpeed || 0) * 100);
+        const chips = (p.tipos || []).map(function (t) {
+            return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
+        }).join('') + '<span class="col-chip">🛡️ ' + esc(p.clase || '—') + '</span>';
+
+        return '' +
+            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
+            '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
+            '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '"></div>' +
+            '<div class="det-chips">' + chips + '</div>' +
+            '<div class="det-bloque"><div class="det-sub">Habilidades</div>' +
+            '<div class="det-hab"><span class="det-hab-icon">' + iconoTipo((p.tipos || ['Normal'])[0]) + '</span>' +
+            '<span><b>' + esc(p.clase || 'Habilidad') + '</b><small>Rol ' + esc(p.rol || '—') +
+            ' · alcance ' + esc(p.rangoAtaque || 1) + '</small></span></div></div>' +
+            '<div class="det-stats">' +
+            statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
+            statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
+            '</div>' +
+            '<button class="col-btn det-btn" type="button" id="colVerDetalles">🔍 VER DETALLES</button>';
+    }
+
+    function statHtml(icono, nombre, valor) {
+        return '<div class="det-stat"><span>' + icono + '</span><b>' + esc(valor == null ? '—' : valor) +
+            '</b><small>' + nombre + '</small></div>';
+    }
+
+    function detalleObjetoHtml(nombre) {
+        const o = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+        if (!o) return '<div class="det-vacio">Objeto no encontrado.</div>';
+        const img = o.emoji ? '<img src="' + esc(o.emoji) + '" alt="">' : '🎁';
+        return '' +
+            '<div class="det-nombre">' + esc(nombre) + '</div>' +
+            '<div class="det-rareza r4">★ Objeto</div>' +
+            '<div class="det-sprite det-sprite-obj"><span>' + img + '</span></div>' +
+            '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
+            '<p class="det-desc">' + esc(o.descripcion || '') + '</p></div>';
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('colGrid');
+        const det = document.getElementById('colDetalle');
+        if (!grid || !det) return;
+
+        if (tab === 'objetos') {
+            const nombres = (typeof OBJETOS !== 'undefined') ? Object.keys(OBJETOS) : [];
+            grid.innerHTML = nombres.map(function (n) {
+                const o = OBJETOS[n];
+                const img = o.emoji ? '<img src="' + esc(o.emoji) + '" alt="">' : '🎁';
+                return '<button class="card-poke r4' + (seleccion && seleccion.__objeto === n ? ' activa' : '') +
+                    '" type="button" data-col-obj="' + esc(n) + '">' +
+                    '<span class="card-sprite">' + img + '</span>' +
+                    '<span class="card-nombre">' + esc(n) + '</span>' +
+                    '<span class="card-estrellas">★ Objeto</span>' +
+                    '</button>';
+            }).join('');
+            det.innerHTML = seleccion && seleccion.__objeto
+                ? detalleObjetoHtml(seleccion.__objeto)
+                : '<div class="det-vacio">Elige un objeto para ver su efecto.</div>';
+            const pag = document.getElementById('colPag');
+            if (pag) pag.textContent = '1 / 1';
+            return;
+        }
+
+        if (tab === 'emotes' || tab === 'aspectos') {
+            grid.innerHTML = '<div class="col-vacio">Próximamente: ' +
+                (tab === 'emotes' ? 'emotes' : 'aspectos') + ' desbloqueables.</div>';
+            det.innerHTML = '<div class="det-vacio">Aún no hay contenido en esta pestaña.</div>';
+            const pag = document.getElementById('colPag');
+            if (pag) pag.textContent = '1 / 1';
+            return;
+        }
+
+        // CARTAS
+        const lista = listaPokemon();
+        const totalPag = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+        if (pagina > totalPag) pagina = totalPag;
+        const trozo = lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+        grid.innerHTML = trozo.map(tarjetaHtml).join('');
+        const pag = document.getElementById('colPag');
+        if (pag) pag.textContent = pagina + ' / ' + totalPag;
+
+        const p = seleccion || trozo[0] || null;
+        if (p) seleccion = p;
+        det.innerHTML = p ? detallePokemonHtml(p) : '<div class="det-vacio">Sin cartas.</div>';
+    }
+
+    function render() {
+        construir();
+        const vista = document.getElementById('vistaColeccion');
+        if (!vista) return;
+        vista.querySelectorAll('.col-tab').forEach(function (b) {
+            b.classList.toggle('activo', b.dataset.colTab === tab);
+        });
+        renderCabecera();
+        renderGrid();
+    }
+
+    // ---------- abrir / cerrar ----------
+    function abrirColeccion() {
+        construir();
+        const vista = document.getElementById('vistaColeccion');
+        if (!vista) return;
+        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil'].forEach(function (id) {
+            const v = document.getElementById(id);
+            if (v) v.classList.remove('activa');
+        });
+        vista.classList.add('activa');
+        tab = 'cartas';
+        pagina = 1;
+        seleccion = null;
+        render();
+    }
+
+    function cerrarColeccion() {
+        const vista = document.getElementById('vistaColeccion');
+        if (vista) vista.classList.remove('activa');
+        const menu = document.getElementById('vistaMenu');
+        if (menu) menu.classList.add('activa');
+        document.body.classList.remove('mi-modos');
+    }
+
+    window.abrirColeccion = abrirColeccion;
+    window.cerrarColeccion = cerrarColeccion;
 })();
 
 ;

@@ -30,10 +30,13 @@
             document.body.classList.remove('mi-modos');
         });
 
-        // COLECCIÓN → Pokédex
+        // COLECCIÓN → vista propia de colección
         on('miBtnColeccion', function () {
-            const b = document.getElementById('btnCompendio');
-            if (b) b.click();
+            if (typeof window.abrirColeccion === 'function') window.abrirColeccion();
+            else {
+                const b = document.getElementById('btnCompendio');
+                if (b) b.click();
+            }
         });
 
         // JUGADORES → panel de jugadores/amigos
