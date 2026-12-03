@@ -3122,6 +3122,27 @@ body.modo-1j #menuPrincipal .seleccion-container { padding: 0 24px 8px !importan
 body.modo-1j #panelJ1 .character-image-container { min-height: 520px; }
 body.modo-1j #panelJ1 .character-image-container img[src*="full"] { max-height: 520px !important; }
 
+/* La imagen del personaje debe caber entera dentro del marco */
+body.modo-1j #panelJ1 .character-image-container {
+    overflow: hidden;
+    padding: 16px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+}
+body.modo-1j #panelJ1 .character-image-container img {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+body.modo-1j .vs-container { overflow: visible !important; }
+body.modo-1j #panelJ1 { overflow: visible !important; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
