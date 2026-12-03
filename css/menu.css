@@ -2041,3 +2041,10 @@ body.mi-modos #vistaMenu .footer { display: none; }
 
 /* Bajar mas la rejilla */
 .col-grid { padding-top: 62px; }
+
+/* Estadisticas completas en dos filas de cinco */
+.det-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.det-stat { padding: 5px 2px; }
+.det-stat span { font-size: 0.72rem; }
+.det-stat b { font-size: 0.72rem; }
+.det-stat small { font-size: 0.5rem; letter-spacing: 0.2px; }

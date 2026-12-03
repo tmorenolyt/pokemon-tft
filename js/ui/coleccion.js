@@ -224,6 +224,13 @@
         const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
         const def = p.defense;
         const vel = Math.round((p.attackSpeed || 0) * 100);
+        // Resto de estadísticas
+        const spa = Array.isArray(p.spAttack) ? p.spAttack[0] : (p.spAttack || 0);
+        const spd = p.spDefense || 0;
+        const crit = Math.round((p.critRate || 0) * 100);
+        const critDmg = (p.critDamage || 0).toFixed(1);
+        const eneIni = p.startingEnergy || 0;
+        const eneMax = p.energyGauge || 0;
         // Tipos + clase (como en la referencia, con sus iconos)
         const chips = (p.tipos || []).map(function (t) {
             return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
@@ -244,6 +251,12 @@
             '<div class="det-stats">' +
             statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
             statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
+            statHtml('✨', 'ATQ ESP', spa) +
+            statHtml('🔮', 'DEF ESP', spd) +
+            statHtml('🎯', 'CRÍT.', crit + '%') +
+            statHtml('💥', 'CRÍT. DMG', 'x' + critDmg) +
+            statHtml('⚡', 'ENERGÍA', eneIni + '/' + eneMax) +
+            statHtml('💰', 'COSTE', p.coste) +
             '</div>' +
             '<button class="col-btn det-btn" type="button" id="colVerDetalles">🔍 VER DETALLES</button>';
     }
