@@ -4230,3 +4230,10 @@ body.se-espera #rankingTorneo {
     #vistaUnirseSala .us-unirse-ico { font-size: 0.95rem !important; }
     #vistaUnirseSala .us-lado, #vistaUnirseSala .us-info { display: none !important; }
 }
+
+/* JUGAR: la tarjeta lateral se ajusta a su contenido (sin recompensas) */
+@media (min-width: 1101px) and (min-height: 601px) {
+    .jm-lado { align-self: start !important; }
+    .jm-img { height: 340px !important; }
+    .jm-lado-txt { margin: 14px 4px 16px !important; }
+}
