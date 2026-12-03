@@ -9,7 +9,7 @@
     const MAX = 8;
     let construido = false;
     let poll = null;
-    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: false };
+    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true };
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -140,18 +140,11 @@
 
     // ---------- Chat ----------
     function alternarChat() {
-        estado.chatAbierto = !estado.chatAbierto;
-        const panel = document.getElementById('seChatPanel');
-        const boton = document.getElementById('seChat');
-        const vista = document.getElementById('vistaSalaEspera');
-        if (vista) vista.classList.toggle('chat-abierto', estado.chatAbierto);
-        if (panel) panel.classList.toggle('abierto', estado.chatAbierto);
-        if (boton) boton.innerHTML = estado.chatAbierto ? '\uD83D\uDCAC Cerrar chat' : '\uD83D\uDCAC Chat';
-        if (estado.chatAbierto) {
-            const inp = document.getElementById('seChatInput');
-            if (inp) setTimeout(function () { inp.focus(); }, 120);
-            pintarChat();
-        }
+        // El chat esta siempre visible: el boton solo lleva el foco al campo
+        estado.chatAbierto = true;
+        const inp = document.getElementById('seChatInput');
+        if (inp) { try { inp.focus(); } catch (e) { } }
+        pintarChat();
     }
 
     function colorNick(nick) {
@@ -219,7 +212,7 @@
                     estado.chat = d.chat.map(function (m) {
                         return { nick: m.nick, texto: m.texto, ts: m.ts };
                     });
-                    if (estado.chatAbierto) pintarChat();
+                    pintarChat();
                 }
             }
         } catch (e) { /* sin servidor: se queda con los placeholders */ }
@@ -242,6 +235,11 @@
         if (vista) vista.classList.add('activa');
         document.body.classList.add('se-modo');
         document.body.classList.remove('us-modo', 'cs-modo', 'mi-modos', 'modo-1j');
+        const panelChat = document.getElementById('seChatPanel');
+        if (panelChat) panelChat.classList.add('abierto');
+        const btnChat = document.getElementById('seChat');
+        if (btnChat) btnChat.innerHTML = '\uD83D\uDCAC Chat';
+        pintarChat();
 
         if (poll) clearInterval(poll);
         poll = setInterval(refrescar, 2000);
