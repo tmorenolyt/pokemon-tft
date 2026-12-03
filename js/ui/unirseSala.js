@@ -120,8 +120,17 @@
         if (vista) vista.classList.remove('activa');
         document.body.classList.remove('us-modo');
 
-        try { if (typeof abrirSeleccion === 'function') abrirSeleccion('2j'); } catch (e) { }
+        // Entrar directamente (sin pasar por la pantalla de 2 jugadores)
+        window._salaCreadaPorMi = false;
+        try {
+            if (typeof _iniciarSalaOnline === 'function') {
+                _iniciarSalaOnline(codigo);
+                return;
+            }
+        } catch (e) { }
 
+        // Respaldo: flujo antiguo
+        try { if (typeof abrirSeleccion === 'function') abrirSeleccion('2j'); } catch (e) { }
         setTimeout(function () {
             const campo = document.getElementById('onlineSalaInput');
             if (campo) campo.value = codigo;

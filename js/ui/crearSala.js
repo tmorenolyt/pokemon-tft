@@ -226,13 +226,23 @@
         // Ritmo rapido: cuenta atras de preparacion mas corta
         try { window._ritmoRapido = (cfg.ritmo === 'rapido'); } catch (e) { }
 
-        // Lanzar la sala online existente
+        // Lanzar la sala online directamente (sin pasar por la pantalla de 2 jugadores)
         const vista = document.getElementById('vistaCrearSala');
         if (vista) vista.classList.remove('activa');
         document.body.classList.remove('cs-modo');
+        window._salaCreadaPorMi = true;
         try {
-            if (typeof abrirSeleccion === 'function') abrirSeleccion('2j');
+            if (typeof _iniciarSalaOnline === 'function') {
+                const codigo = (typeof _generarCodigoSala === 'function')
+                    ? _generarCodigoSala()
+                    : ('S' + Math.random().toString(36).slice(2, 6).toUpperCase());
+                _iniciarSalaOnline(codigo);
+                return;
+            }
         } catch (e) { }
+
+        // Respaldo: flujo antiguo si algo falla
+        try { if (typeof abrirSeleccion === 'function') abrirSeleccion('2j'); } catch (e) { }
         setTimeout(function () {
             const b = document.getElementById('btnCrearSala');
             if (b) b.click();
