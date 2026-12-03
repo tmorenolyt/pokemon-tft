@@ -1538,6 +1538,188 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
 .footer-link:hover { background: rgba(255, 255, 255, 0.12); color: #dbeaff; }
 
 
+/* ============================================================
+   MENÚ HERO (nueva portada)
+   ============================================================ */
+#vistaMenu > .menu-container {
+    position: relative;
+    background-image: url('../assets/backgrounds/menu-inicio.webp');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
+/* Velo para que el texto se lea sobre el fondo */
+#vistaMenu > .menu-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(6, 12, 28, 0.78) 0%, rgba(6, 12, 28, 0.45) 34%, rgba(6, 12, 28, 0.05) 62%, rgba(6, 12, 28, 0.15) 100%);
+    pointer-events: none;
+}
+
+#vistaMenu > .menu-container > * { position: relative; z-index: 2; }
+
+/* Cabecera: logo grande a la izquierda, cápsula de perfil arriba a la derecha */
+#vistaMenu .menu-header {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 18px 26px 6px !important;
+    align-items: flex-start !important;
+}
+#vistaMenu .menu-header .logo-icon { display: none; }
+#vistaMenu .menu-header .logo-text h1 {
+    font-size: 2.1rem !important;
+    letter-spacing: 1px;
+    color: #ffe9a8;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(251, 191, 36, 0.35);
+}
+#vistaMenu .menu-header .logo-text p { color: #cfe3ff; opacity: 0.9; }
+#vistaMenu .menu-header .top-actions { gap: 8px; }
+
+#vistaMenu .profile-capsule {
+    background: rgba(10, 20, 40, 0.55);
+    border: 1px solid rgba(120, 160, 230, 0.45);
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    padding: 6px 14px 6px 6px;
+}
+
+/* Botones del menú */
+.mi-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 26px 0;
+    width: min(420px, 88vw);
+}
+
+.mi-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 15px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(120, 150, 220, 0.35);
+    background: rgba(9, 18, 34, 0.72);
+    color: #dfeaff;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.12s ease, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.mi-btn:hover {
+    background: rgba(24, 42, 74, 0.9);
+    border-color: rgba(140, 180, 255, 0.7);
+    transform: translateX(4px);
+}
+.mi-btn:active { transform: scale(0.99); }
+
+.mi-btn-icon { font-size: 1.25rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+.mi-btn-txt { flex: 1 1 auto; }
+.mi-btn-arrow { font-size: 1.5rem; font-weight: 900; opacity: 0.9; }
+
+/* JUGAR: dorado y más grande */
+.mi-btn.mi-jugar {
+    padding: 18px 22px;
+    font-size: 1.35rem;
+    color: #13203a;
+    border-color: #ffe9a8;
+    background: linear-gradient(180deg, #ffd85e, #f5b200);
+    box-shadow: 0 14px 34px rgba(245, 178, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.mi-btn.mi-jugar:hover {
+    background: linear-gradient(180deg, #ffe27a, #ffc21a);
+    border-color: #fff3c4;
+    transform: translateX(6px);
+}
+
+/* Lema abajo a la derecha */
+.mi-lema {
+    position: absolute;
+    right: 34px;
+    bottom: 26px;
+    text-align: right;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #eaf3ff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+.mi-lema b { color: #7fd4ff; }
+
+/* El bloque de modos queda oculto hasta pulsar JUGAR */
+#vistaMenu .main-content { display: none; }
+body.mi-modos #vistaMenu .mi-nav,
+body.mi-modos #vistaMenu .mi-lema { display: none; }
+
+body.mi-modos #vistaMenu .main-content {
+    display: block;
+    position: absolute;
+    inset: 96px 26px 26px;
+    overflow-y: auto;
+    background: rgba(6, 12, 26, 0.82);
+    border: 1px solid rgba(120, 150, 220, 0.3);
+    border-radius: 18px;
+    padding: 16px 20px 20px;
+    backdrop-filter: blur(8px);
+}
+
+.mi-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(120, 150, 220, 0.4);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cfe3ff;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.mi-volver:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+/* El pie queda pequeño sobre el fondo */
+#vistaMenu .footer { background: transparent !important; border: 0 !important; }
+#vistaMenu .footer .app-version { color: rgba(207, 227, 255, 0.55) !important; }
+
+@media (max-width: 900px) {
+    #vistaMenu .menu-header .logo-text h1 { font-size: 1.4rem !important; }
+    .mi-nav { width: 94vw; padding: 8px 14px 0; gap: 8px; }
+    .mi-btn { padding: 11px 14px; font-size: 0.9rem; }
+    .mi-btn.mi-jugar { padding: 13px 16px; font-size: 1.05rem; }
+    .mi-lema { font-size: 0.8rem; right: 16px; bottom: 10px; }
+}
+
+
+/* Pie discreto abajo a la izquierda, solo en la portada */
+#vistaMenu .footer {
+    position: absolute;
+    left: 24px;
+    bottom: 10px;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    z-index: 3;
+    opacity: 0.75;
+}
+#vistaMenu .footer .app-version { font-size: 0.6rem !important; }
+#vistaMenu .footer .footer-link { font-size: 0.6rem !important; padding: 3px 8px !important; }
+body.mi-modos #vistaMenu .footer { display: none; }
+
+
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
    POKÉDEX - PANTALLA INTEGRADA (estilo del juego)

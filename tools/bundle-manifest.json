@@ -81,7 +81,8 @@
     "js/ui/resumenPartida.js",
     "js/ui/historialPartidas.js",
     "js/systems/ultimasPartidas.js",
-    "js/systems/jugadoresPanel.js"
+    "js/systems/jugadoresPanel.js",
+    "js/ui/menuInicio.js"
   ],
   "css": [
     "css/base.css",

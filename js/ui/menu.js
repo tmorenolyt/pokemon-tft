@@ -360,6 +360,8 @@ function abrirSeleccion(modo) {
 }
 
 function volverAlMenu() {
+    // La portada vuelve a su estado inicial
+    try { document.body.classList.remove('mi-modos'); } catch (e) { }
     // Si se sale a medias, la partida queda como 'sin terminar'.
     if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada();
     // El panel de sinergias y el baúl viven siempre abiertos dentro de la

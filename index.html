@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=79b3ac840e" />
+    <link rel="stylesheet" href="css/bundle.css?v=28f77cd324" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -210,9 +210,36 @@
                 <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenu">⚙️</button>
     </div>
 </header>
+                <!-- 🆕 MENÚ HERO: JUGAR / COLECCIÓN / JUGADORES / AJUSTES / SALIR -->
+                <nav class="mi-nav" id="miNav">
+                    <button class="mi-btn mi-jugar" id="miBtnJugar" type="button">
+                        <span class="mi-btn-icon">⚔️</span>
+                        <span class="mi-btn-txt">JUGAR</span>
+                        <span class="mi-btn-arrow">›</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnColeccion" type="button">
+                        <span class="mi-btn-icon">📖</span>
+                        <span class="mi-btn-txt">COLECCIÓN</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnJugadoresInicio" type="button">
+                        <span class="mi-btn-icon">👥</span>
+                        <span class="mi-btn-txt">JUGADORES</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnAjustesInicio" type="button">
+                        <span class="mi-btn-icon">⚙️</span>
+                        <span class="mi-btn-txt">AJUSTES</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnSalir" type="button">
+                        <span class="mi-btn-icon">🚪</span>
+                        <span class="mi-btn-txt">SALIR</span>
+                    </button>
+                </nav>
+                <div class="mi-lema">¡Forma tu equipo,<br><b>vence en la arena!</b></div>
+
 
                 <!-- CONTENIDO PRINCIPAL -->
                 <main class="main-content">
+                    <button class="mi-volver" id="miVolver" type="button">‹ VOLVER</button>
                     <div class="section-title">
                         <div class="line"></div>
                         <h2>ELIGE TU <span>AVENTURA</span></h2>
@@ -1203,7 +1230,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=79b3ac840e"></script>
+    <script defer src="js/bundle.js?v=28f77cd324"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
