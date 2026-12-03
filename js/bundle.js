@@ -56458,6 +56458,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         vista.addEventListener('click', function (e) {
             if (e.target.closest('#seVolver')) { cerrar(true); return; }
             if (e.target.closest('[data-se-listo]')) { marcarListo(); return; }
+            if (e.target.closest('[data-se-no-listo]')) { quitarListo(); return; }
             if (e.target.closest('#seEmpezar')) { empezar(); return; }
             if (e.target.closest('#seCopiar')) { copiar(); return; }
             if (e.target.closest('#seInvitar')) { copiar(true); return; }
@@ -56476,11 +56477,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const img = avatar
             ? '<img class="se-slot-img" src="' + avatar + '" alt="" onerror="this.style.display=\'none\';this.parentElement.insertAdjacentText(\'beforeend\',\'' + ini + '\');">'
             : '<span class="se-slot-inicial">' + ini + '</span>';
-        const estadoTxt = j.ready ? 'Listo \u2714' : 'En espera\u2026';
+        const estadoTxt = j.ready ? 'Listo \u2714' : 'No listo';
         let botonListo = '';
         if (esTu) {
             botonListo = j.ready
-                ? ''
+                ? '<button class="se-listo-chip" type="button" data-se-no-listo="1" title="Volver a No listo">Cancelar</button>'
                 : '<button class="se-listo-btn" type="button" data-se-listo="1">Listo</button>';
         }
         return '<div class="se-slot' + (esTu ? ' se-slot-yo' : '') + '">' +
@@ -56658,6 +56659,22 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (String(j.name || '').toLowerCase() === yo) j.ready = true;
         });
         pintarJugadores();
+    }
+
+    function quitarListo() {
+        estado.yoListo = false;
+        const yo = (window.nombreJugador || '').toLowerCase();
+        estado.jugadores.forEach(function (j) {
+            if (String(j.name || '').toLowerCase() === yo) j.ready = false;
+        });
+        pintarJugadores();
+        try {
+            fetch('/api/ready', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room: estado.codigo, pid: window._onlinePid || '', ready: false })
+            });
+        } catch (e) { }
     }
 
     function empezar() {

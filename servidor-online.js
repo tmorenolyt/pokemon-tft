@@ -956,6 +956,14 @@ const server = http.createServer((req, res) => {
             const room = getRoom(body.room);
             const pid = String(body.pid || '');
             if (!room.players[pid]) { send(res, { ok: false, error: 'no join' }, 400); return; }
+            // Quitar el "Listo" (toggle desde la sala de espera)
+            if (body.ready === false) {
+                room.players[pid].ready = false;
+                room.players[pid].lastSeen = Date.now();
+                try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
+                send(res, { ok: true, ready: false });
+                return;
+            }
             if (Array.isArray(body.team)) room.players[pid].board = body.team;
             if (Array.isArray(body.bench)) room.players[pid].bench = body.bench;
             if (Array.isArray(body.baul)) room.players[pid].baul = body.baul;
