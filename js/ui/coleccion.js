@@ -241,7 +241,6 @@
             '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
             '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
             movimientosHtml(p) + '</div>' +
-            (ultiHtml(p) ? '<div class="det-bloque"><div class="det-sub">Ulti</div>' + ultiHtml(p) + '</div>' : '') +
             '<div class="det-stats">' +
             statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
             statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
