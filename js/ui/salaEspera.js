@@ -246,7 +246,7 @@
         document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.add('activa');
-        document.body.classList.add('se-modo');
+        document.body.classList.add('se-modo', 'se-espera');
         document.body.classList.remove('us-modo', 'cs-modo', 'mi-modos', 'modo-1j');
         // Aviso local al entrar (el servidor lo replica para los demas)
         try {
@@ -274,7 +274,7 @@
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.remove('activa');
-        document.body.classList.remove('se-modo');
+        document.body.classList.remove('se-modo', 'se-espera');
         if (salirDelTodo) {
             try { if (typeof _salirSalaOnline === 'function') _salirSalaOnline(); } catch (e) { }
             try { if (window.amistoso && typeof window.amistoso.salir === 'function') window.amistoso.salir(); } catch (e) { }
@@ -319,7 +319,7 @@
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.remove('activa');
-        document.body.classList.remove('se-modo');
+        document.body.classList.remove('se-modo', 'se-espera');
         try {
             const juego = document.getElementById('juegoContainer');
             const menu = document.getElementById('menuPrincipal');

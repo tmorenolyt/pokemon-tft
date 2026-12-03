@@ -4091,3 +4091,11 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
     .us-lado { height: 372px !important; }
     .us-lado-img { height: 232px !important; }
 }
+
+/* Mientras estas en la sala de espera, ocultar el panel flotante del online */
+body.se-espera #amistosoPanel,
+body.se-espera #onlineLobbyBar,
+body.se-espera #btnCombatirFijo,
+body.se-espera #rankingTorneo {
+    display: none !important;
+}
