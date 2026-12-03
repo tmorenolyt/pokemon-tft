@@ -56185,7 +56185,11 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         tab = 'cartas';
         pagina = 1;
         seleccion = null;
+        // Reiniciar la animacion de entrada (como al abrir el index)
+        vista.classList.remove('col-anim');
         render();
+        void vista.offsetWidth;
+        vista.classList.add('col-anim');
     }
 
     function cerrarColeccion() {
