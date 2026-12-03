@@ -37662,7 +37662,7 @@ function abrirSeleccion(modo) {
 
     if (modo === '1j') {
         titulo.textContent = '1 JUGADOR';
-        subtitulo.textContent = 'Selecciona tu avatar y tu nombre';
+        subtitulo.textContent = 'Elige el modo de juego';
         if (panelJ2) panelJ2.classList.add('oculto');
         if (vsCenter) vsCenter.classList.add('oculto');
     } else {
@@ -55685,6 +55685,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // Modo creativo
         on('jmCreativo', function () {
             const b = document.getElementById('btnModoCreativo');
+            if (b) b.click();
+        });
+
+        // Flecha de volver de la pantalla de selección (1 jugador)
+        on('selVolver1j', function () {
+            const b = document.getElementById('btnVolverMenu');
             if (b) b.click();
         });
 

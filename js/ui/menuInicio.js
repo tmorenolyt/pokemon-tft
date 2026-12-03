@@ -67,6 +67,12 @@
             if (b) b.click();
         });
 
+        // Flecha de volver de la pantalla de selección (1 jugador)
+        on('selVolver1j', function () {
+            const b = document.getElementById('btnVolverMenu');
+            if (b) b.click();
+        });
+
         // Botón "Ver tutorial" de la tarjeta lateral (1 jugador)
         on('j1VerTutorial', function () {
             const b = document.getElementById('btnTutorial1j');

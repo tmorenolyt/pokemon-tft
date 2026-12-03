@@ -3171,6 +3171,57 @@ body.modo-1j #panelJ1 .character-image-container {
    las esquinas del marco sean redondeadas de verdad */
 body.modo-1j #panelJ1 { clip-path: none !important; -webkit-clip-path: none !important; }
 
+/* Titulo de la seleccion: flecha + textos arriba a la izquierda (1 jugador) */
+body.modo-1j .sel-title-container {
+    position: absolute !important;
+    top: 16px;
+    left: 300px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left;
+    z-index: 3;
+}
+body.modo-1j .sel-title-container .sel-title-textos { display: flex; flex-direction: column; }
+body.modo-1j .sel-title-container h1 {
+    font-size: 1.9rem !important;
+    line-height: 1.05;
+    margin: 0;
+}
+body.modo-1j .sel-title-container p {
+    font-size: 0.95rem !important;
+    margin: 2px 0 0;
+    color: #cfe3ff;
+}
+body.modo-1j .sel-back {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(140, 190, 255, 0.5);
+    background: rgba(10, 24, 48, 0.75);
+    color: #dcebff;
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+body.modo-1j .sel-back:hover { background: rgba(37, 99, 235, 0.45); }
+
+/* Dejar hueco para ese titulo */
+body.modo-1j #menuPrincipal .seleccion-container { padding-top: 84px !important; }
+
+@media (max-width: 1250px) {
+    body.modo-1j .sel-title-container { left: 250px; }
+    body.modo-1j .sel-title-container h1 { font-size: 1.4rem !important; }
+}
+
+/* Quitar el adorno circular del titulo antiguo en 1 jugador */
+body.modo-1j .sel-title-container::before,
+body.modo-1j .sel-title-container::after { display: none !important; content: none !important; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
