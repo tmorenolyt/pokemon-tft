@@ -54,6 +54,7 @@
 
         // Unirse a sala → 2 jugadores + foco en el código
         on('jmUnir', function () {
+            if (typeof window.abrirUnirseSala === 'function') { window.abrirUnirseSala(); return; }
             const b = document.getElementById('btnModo2j');
             if (b) b.click();
             setTimeout(function () {

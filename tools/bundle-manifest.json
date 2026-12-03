@@ -84,6 +84,7 @@
     "js/systems/jugadoresPanel.js",
     "js/ui/menuInicio.js",
     "js/ui/crearSala.js",
+    "js/ui/unirseSala.js",
     "js/data/descripcionesPokemon.js",
     "js/ui/coleccion.js"
   ],
