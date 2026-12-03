@@ -25960,6 +25960,11 @@ function lanzarCombateAuto() {
             if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
         } catch (e) { }
 
+        // Al empezar el combate: si el baul estaba abierto, pasar a sinergias.
+        try {
+            if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate();
+        } catch (e) { }
+
         // 🆕 Si el jugador no ha colocado nada, al acabar la cuenta atrás se
         //    sube al tablero la primera unidad del banco (como TFT). Así el
         //    combate nunca se queda bloqueado con el tablero vacío.
@@ -33586,6 +33591,19 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     // ------------------------------------------------------------
     // ?? Se expone para poder reabrir el panel tras cada ronda si el layout
     //    lo mantiene automaticamente (PC y movil horizontal ancho).
+
+    // Al empezar el combate: si el baul estaba abierto, volver a sinergias.
+    window.cerrarBaulAlEmpezarCombate = function () {
+        try {
+            if (baulAbierto()) {
+                cerrarBaul();
+                if (typeof window.abrirPanelSinergias === 'function') {
+                    window.abrirPanelSinergias(null, false, 'player');
+                }
+            }
+        } catch (e) { }
+    };
+
     window.mantenerPanelSinergias = mantenerPanel;
     window.abrirPanelSinergias = abrir;
     window.cerrarPanelSinergias = cerrar;
@@ -33790,10 +33808,10 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
             if (window.panelDatosCombateAbierto) return;
             const n = baulObjetos.length;
-            // 🆕 Mientras haya CUALQUIER objeto en el baúl, se mantiene abierto
-            //    (hasta que se equipe en un Pokémon). Antes solo se abría al
-            //    aumentar el número de objetos y se podía quedar cerrado.
-            if (n > 0 && !baulAbierto()) {
+            // Solo se abre al COMPRAR un objeto nuevo (cuando aumenta el
+            // numero). Si el jugador cambia al panel de sinergias se queda
+            // en sinergias aunque queden objetos en el baul.
+            if (n > _objetosVistos) {
                 abrirBaul(true);
             }
             _objetosVistos = n;
@@ -52804,6 +52822,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     window.construirEquipoIA = construirEquipoIA;
 
     function resolverRonda(msg) {
+        // Al empezar el combate: si el baul estaba abierto, pasar a sinergias
+        try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
         // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
         try {
             if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {

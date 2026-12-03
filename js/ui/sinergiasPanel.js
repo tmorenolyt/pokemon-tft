@@ -666,6 +666,19 @@
     // ------------------------------------------------------------
     // ?? Se expone para poder reabrir el panel tras cada ronda si el layout
     //    lo mantiene automaticamente (PC y movil horizontal ancho).
+
+    // Al empezar el combate: si el baul estaba abierto, volver a sinergias.
+    window.cerrarBaulAlEmpezarCombate = function () {
+        try {
+            if (baulAbierto()) {
+                cerrarBaul();
+                if (typeof window.abrirPanelSinergias === 'function') {
+                    window.abrirPanelSinergias(null, false, 'player');
+                }
+            }
+        } catch (e) { }
+    };
+
     window.mantenerPanelSinergias = mantenerPanel;
     window.abrirPanelSinergias = abrir;
     window.cerrarPanelSinergias = cerrar;
@@ -870,10 +883,10 @@
             if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) return;
             if (window.panelDatosCombateAbierto) return;
             const n = baulObjetos.length;
-            // 🆕 Mientras haya CUALQUIER objeto en el baúl, se mantiene abierto
-            //    (hasta que se equipe en un Pokémon). Antes solo se abría al
-            //    aumentar el número de objetos y se podía quedar cerrado.
-            if (n > 0 && !baulAbierto()) {
+            // Solo se abre al COMPRAR un objeto nuevo (cuando aumenta el
+            // numero). Si el jugador cambia al panel de sinergias se queda
+            // en sinergias aunque queden objetos en el baul.
+            if (n > _objetosVistos) {
                 abrirBaul(true);
             }
             _objetosVistos = n;

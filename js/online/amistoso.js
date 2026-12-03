@@ -402,6 +402,8 @@
     window.construirEquipoIA = construirEquipoIA;
 
     function resolverRonda(msg) {
+        // Al empezar el combate: si el baul estaba abierto, pasar a sinergias
+        try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
         // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
         try {
             if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {

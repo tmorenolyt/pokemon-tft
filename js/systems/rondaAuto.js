@@ -47,6 +47,11 @@ function lanzarCombateAuto() {
             if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
         } catch (e) { }
 
+        // Al empezar el combate: si el baul estaba abierto, pasar a sinergias.
+        try {
+            if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate();
+        } catch (e) { }
+
         // 🆕 Si el jugador no ha colocado nada, al acabar la cuenta atrás se
         //    sube al tablero la primera unidad del banco (como TFT). Así el
         //    combate nunca se queda bloqueado con el tablero vacío.
