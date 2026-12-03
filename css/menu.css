@@ -1151,3 +1151,54 @@ body.mi-modos #vistaMenu .main-content {
 #vistaMenu .footer .app-version { font-size: 0.6rem !important; }
 #vistaMenu .footer .footer-link { font-size: 0.6rem !important; padding: 3px 8px !important; }
 body.mi-modos #vistaMenu .footer { display: none; }
+
+
+/* ============================================================
+   Iconos SVG de línea + entrada escalonada
+   ============================================================ */
+.mi-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    opacity: 0.92;
+}
+.mi-btn-icon svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+.mi-btn.mi-jugar .mi-btn-icon { width: 30px; height: 30px; flex-basis: 30px; }
+.mi-btn.mi-jugar .mi-btn-icon svg { width: 26px; height: 26px; stroke-width: 2; }
+.mi-btn:hover .mi-btn-icon { opacity: 1; }
+
+@keyframes miEntra {
+    from { opacity: 0; translate: 0 16px; }
+    to   { opacity: 1; translate: 0 0; }
+}
+@keyframes miEntraLado {
+    from { opacity: 0; translate: -18px 0; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+#vistaMenu .menu-header { animation: miEntra 0.5s ease both; }
+
+.mi-nav .mi-btn {
+    opacity: 0;
+    animation: miEntraLado 0.42s cubic-bezier(0.22, 0.7, 0.3, 1) both;
+}
+.mi-nav .mi-btn:nth-child(1) { animation-delay: 0.08s; }
+.mi-nav .mi-btn:nth-child(2) { animation-delay: 0.16s; }
+.mi-nav .mi-btn:nth-child(3) { animation-delay: 0.24s; }
+.mi-nav .mi-btn:nth-child(4) { animation-delay: 0.32s; }
+.mi-nav .mi-btn:nth-child(5) { animation-delay: 0.40s; }
+
+.mi-lema { opacity: 0; animation: miEntra 0.6s ease 0.5s both; }
+
+@media (prefers-reduced-motion: reduce) {
+    #vistaMenu .menu-header,
+    .mi-nav .mi-btn,
+    .mi-lema { animation: none !important; opacity: 1 !important; translate: none !important; }
+}
