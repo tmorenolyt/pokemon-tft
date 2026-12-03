@@ -4535,6 +4535,14 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
     .se-chat-sistema { font-size: 0.62rem; padding: 2px 6px; border-left-width: 2px; }
 }
 
+/* Chat de la sala de espera: mas estrecho */
+@media (min-width: 1101px) and (min-height: 601px) {
+    #vistaSalaEspera .se-chat-panel {
+        width: 720px !important;
+        max-width: 58vw !important;
+    }
+}
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
