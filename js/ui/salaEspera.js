@@ -9,7 +9,7 @@
     const MAX = 8;
     let construido = false;
     let poll = null;
-    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true, yoListo: false };
+    let estado = { codigo: '', soyCreador: false, jugadores: [], chat: [], chatAbierto: true, yoListo: false, sinServidor: false };
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -55,6 +55,7 @@
             '      <small>Código de sala</small>' +
             '      <div class="se-codigo-fila"><b id="seCodigo">----</b>' +
             '        <button class="se-copiar" type="button" id="seCopiar" title="Copiar código">\u2398</button></div>' +
+            '      <span class="se-estado-servidor se-estado-ok" id="seEstadoServidor">\u25CF Conectado</span>' +
             '    </div>' +
             '  </div>' +
 
@@ -168,11 +169,14 @@
         const log = document.getElementById('seChatLog');
         if (!log) return;
         const lista = estado.chat || [];
+        const aviso = estado.sinServidor
+            ? '<div class="se-chat-sistema se-chat-aviso">\u26A0 No se puede conectar con el servidor de salas. Abre el juego desde la URL del servidor (la que ejecuta servidor-online.js), no desde una copia estática.</div>'
+            : '';
         if (!lista.length) {
-            log.innerHTML = '<div class="se-chat-vacio">Aún no hay mensajes. ¡Saluda a tus amigos!</div>';
+            log.innerHTML = aviso + '<div class="se-chat-vacio">Aún no hay mensajes. ¡Saluda a tus amigos!</div>';
             return;
         }
-        log.innerHTML = lista.map(function (m) {
+        log.innerHTML = aviso + lista.map(function (m) {
             if (m.sistema) {
                 return '<div class="se-chat-sistema">\u2022 ' + esc(m.texto) + '</div>';
             }
@@ -205,11 +209,25 @@
         setTimeout(refrescar, 400);
     }
 
+    function pintarEstadoServidor() {
+        const el = document.getElementById('seEstadoServidor');
+        if (!el) return;
+        if (estado.sinServidor) {
+            el.textContent = '\u26A0 Sin conexión con el servidor';
+            el.className = 'se-estado-servidor se-estado-mal';
+        } else {
+            el.textContent = '\u25CF Conectado';
+            el.className = 'se-estado-servidor se-estado-ok';
+        }
+    }
+
     async function refrescar() {
         if (!estado.codigo) return;
         try {
             const r = await fetch('/api/state?room=' + encodeURIComponent(estado.codigo), { cache: 'no-store' });
+            if (!r.ok) throw new Error('http ' + r.status);
             const d = await r.json();
+            if (estado.sinServidor) { estado.sinServidor = false; pintarEstadoServidor(); }
             if (d && Array.isArray(d.players)) {
                 const local = { name: window.nombreJugador || 'Tú', avatar: window.avatarJugador || 'rojo', ready: false };
                 const delServidor = d.players.map(function (p) {
@@ -227,7 +245,15 @@
                     pintarChat();
                 }
             }
-        } catch (e) { /* sin servidor: se queda con los placeholders */ }
+        } catch (e) {
+            // Sin servidor (404 de un sitio estatico, red caida...): avisar en vez de
+            // dejar la sala con solo tu jugador.
+            if (!estado.sinServidor) {
+                estado.sinServidor = true;
+                pintarEstadoServidor();
+                if (estado.chatAbierto) pintarChat();
+            }
+        }
     }
 
     function abrir(opts) {
@@ -242,6 +268,7 @@
         if (cod) cod.textContent = estado.codigo || '----';
 
         pintarJugadores();
+        pintarEstadoServidor();
 
         document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
         const vista = document.getElementById('vistaSalaEspera');

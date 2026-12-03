@@ -4667,6 +4667,18 @@ body.se-espera #rankingTorneo {
     display: none !important;
 }
 
+/* Estado de conexion con el servidor de salas */
+.se-estado-servidor {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+}
+.se-estado-ok { color: #4ade80; }
+.se-estado-mal { color: #f87171; }
+.se-chat-aviso { margin-bottom: 4px; }
+
 
 /* ==================== css/pokedex.css ==================== */
 /* ============================================================
