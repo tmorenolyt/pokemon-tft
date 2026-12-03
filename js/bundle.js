@@ -55982,9 +55982,10 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
         const def = p.defense;
         const vel = Math.round((p.attackSpeed || 0) * 100);
+        // Solo los tipos, como en la referencia (la clase no va aquí)
         const chips = (p.tipos || []).map(function (t) {
             return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
-        }).join('') + '<span class="col-chip">🛡️ ' + esc(p.clase || '—') + '</span>';
+        }).join('');
 
         return '' +
             '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
@@ -55993,10 +55994,9 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '<div class="det-chips">' + chips + '</div>' +
             '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
             '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
-            '<div class="det-bloque"><div class="det-sub">Habilidades</div>' +
-            '<div class="det-hab"><span class="det-hab-icon">' + iconoTipo((p.tipos || ['Normal'])[0]) + '</span>' +
-            '<span><b>' + esc(p.clase || 'Habilidad') + '</b><small>Rol ' + esc(p.rol || '—') +
-            ' · alcance ' + esc(p.rangoAtaque || 1) + '</small></span></div></div>' +
+            '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
+            movimientosHtml(p) + '</div>' +
+            (ultiHtml(p) ? '<div class="det-bloque"><div class="det-sub">Ulti</div>' + ultiHtml(p) + '</div>' : '') +
             '<div class="det-stats">' +
             statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
             statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
@@ -56007,6 +56007,51 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     function statHtml(icono, nombre, valor) {
         return '<div class="det-stat"><span>' + icono + '</span><b>' + esc(valor == null ? '—' : valor) +
             '</b><small>' + nombre + '</small></div>';
+    }
+
+    // Icono real del movimiento (PNG del juego) o espada como respaldo.
+    function iconoMovimiento(nombre, clave) {
+        let url = null;
+        if (typeof window.getIconoMovimiento === 'function') {
+            try { url = window.getIconoMovimiento(clave || nombre); } catch (e) { }
+            if (!url) { try { url = window.getIconoMovimiento(nombre); } catch (e) { } }
+        }
+        if (url) {
+            return '<img src="' + esc(url) + '" alt="' + esc(nombre) + '" loading="lazy" ' +
+                'onerror="this.style.display=\'none\';var p=this.parentElement;if(p){p.textContent=\'⚔️\';}">';
+        }
+        return '⚔️';
+    }
+
+    function movimientosHtml(p) {
+        const lista = (window.MOVIMIENTOS_POKEMON && window.MOVIMIENTOS_POKEMON[p.nombre]) || [];
+        if (!lista.length) {
+            return '<div class="det-vacio">Sin movimientos registrados.</div>';
+        }
+        const info = (typeof movimientosInfo !== 'undefined') ? movimientosInfo : {};
+
+        return lista.map(function (m) {
+            const d = info[m.nombre] || {};
+            return '<div class="det-hab">' +
+                '<span class="det-hab-icon">' + iconoMovimiento(m.nombre, m.iconoKey) + '</span>' +
+                '<span class="det-hab-txt"><b>' + esc(m.nombre) + '</b>' +
+                '<small>' + esc(m.tipo || '') + (d.alcance ? ' · ' + esc(d.alcance) : '') +
+                (d.efecto ? ' · ' + esc(d.efecto) : '') + '</small>' +
+                (d.descripcion ? '<em>' + esc(d.descripcion) + '</em>' : '') +
+                '</span></div>';
+        }).join('');
+    }
+
+    function ultiHtml(p) {
+        const u = window.ULTIS_POKEMON && window.ULTIS_POKEMON[p.nombre];
+        if (!u) return '';
+        return '<div class="det-hab">' +
+            '<span class="det-hab-icon det-hab-icon-ulti">' + iconoMovimiento(u.nombre, u.iconoKey || u.id) + '</span>' +
+            '<span class="det-hab-txt"><b>' + esc(u.nombre) + '</b>' +
+            '<small>' + (u.carga ? u.carga + ' ataques' : '') +
+            (u.alcance ? ' · alcance ' + esc(u.alcance) : '') + '</small>' +
+            (u.descripcion ? '<em>' + esc(u.descripcion) + '</em>' : '') +
+            '</span></div>';
     }
 
     function detalleObjetoHtml(nombre) {
