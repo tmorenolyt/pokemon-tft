@@ -392,7 +392,7 @@
         b.classList.toggle('se-empezar-esperando', !puede);
         b.disabled = !puede;
         if (!soyHost) b.innerHTML = '<span>\u25B6</span> Solo el anfitri\u00f3n';
-        else if (!listos) b.innerHTML = '<span>\u25B6</span> Faltan listos';
+        else if (!listos) b.innerHTML = '<span>\u25B6</span> Esperando Jugadores';
         else b.innerHTML = '<span>\u25B6</span> Jugar';
     }
 
