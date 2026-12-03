@@ -27,11 +27,27 @@
         });
     }
 
+    // Sprite ESTÁTICO (PNG) para la colección: nunca GIF animado.
+    function spriteEstatico(p) {
+        let idFinal = p.spriteId || p.id;
+        if (p.nombre === 'Vulpix') idFinal = 10103;
+        else if (p.nombre === 'Ninetales') idFinal = 10104;
+        const base = (typeof CONFIG !== 'undefined' && CONFIG.SPRITE_BASE_URL)
+            ? CONFIG.SPRITE_BASE_URL
+            : 'assets/sprites/pokemon/';
+        return base + idFinal + '.png';
+    }
+
     function sprite(p) {
+        return spriteEstatico(p);
+    }
+
+    // Respaldo por si algún Pokémon no tuviera PNG
+    function spriteRespaldo(p) {
         if (typeof window.getSpriteUrl === 'function') {
-            try { return window.getSpriteUrl(p.spriteId, p.nombre); } catch (e) { }
+            try { return window.getSpriteUrl(p.spriteId || p.id, p.nombre); } catch (e) { }
         }
-        return 'assets/sprites/' + p.spriteId + '.png';
+        return spriteEstatico(p);
     }
 
     function iconoTipo(t) {
@@ -193,7 +209,8 @@
         return '' +
             '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
             '<span class="card-tipos">' + tipos + '</span>' +
-            '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy"></span>' +
+            '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
+            'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></span>' +
             '<span class="card-pie">' +
             '<span class="card-nombre">' + esc(p.nombre) + '</span>' +
             '<span class="card-estrellas">' + estrellas + '</span>' +
@@ -217,7 +234,8 @@
         return '' +
             '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
             '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
-            '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '"></div>' +
+            '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
+            'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>' +
             '<div class="det-chips">' + chips + '</div>' +
             '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
             '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
