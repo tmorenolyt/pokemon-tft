@@ -55169,6 +55169,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     let cargando = false;
     let construido = false;
     let eventosCrudos = [];
+    let detalleNick = null;
 
     function leerJSON(key, def) {
         try {
@@ -55328,7 +55329,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             const clave = String(p.nick).toLowerCase();
             let j = mapa.get(clave);
             if (!j) {
-                j = { nick: p.nick, ultima: 0, inicio: 0, abierta: false, partidas: 0, minutos: 0, nivel: null, local: false };
+                j = { nick: p.nick, ultima: 0, inicio: 0, abierta: false, partidas: 0, minutos: 0, nivel: null, local: false, historial: [] };
                 mapa.set(clave, j);
             }
             j.partidas += 1;
@@ -55341,6 +55342,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (!p.fin && ini) j.abierta = true;
             if (fin && ini) j.minutos += Math.max(0, (fin - ini) / 60000);
             if (typeof p.nivel === 'number' && p.nivel > (j.nivel || 0)) j.nivel = p.nivel;
+            // Historial de ese jugador (lo que conocemos: local + registro online)
+            if (j.historial.length < 12) {
+                j.historial.push({
+                    inicio: ini || fin || 0,
+                    fin: fin || 0,
+                    resultado: p.resultado || null,
+                    ronda: (typeof p.ronda === 'number') ? p.ronda : null
+                });
+            }
         }
 
         (online || []).forEach(function (p) { anotar(p, false); });
@@ -55349,6 +55359,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const lista = Array.from(mapa.values());
         lista.forEach(function (j) {
             j.enLinea = j.abierta && (Date.now() - j.inicio) < MIN_EN_LINEA;
+        });
+        lista.forEach(function (j) {
+            j.historial.sort(function (a, b) { return (b.inicio || 0) - (a.inicio || 0); });
         });
         lista.sort(function (a, b) { return (b.ultima || 0) - (a.ultima || 0); });
         return lista;
@@ -55410,8 +55423,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         else if (pendiente) accion = '<span class="jp-pendiente" title="Solicitud enviada">⏳</span>';
         else accion = '<button class="jp-mas" type="button" data-jp-solicitar="' + esc(j.nick) + '" title="Enviar solicitud de amistad">+</button>';
 
+        const activa = (detalleNick && String(detalleNick).toLowerCase() === String(j.nick).toLowerCase()) ? ' jp-fila-sel' : '';
         return '' +
-            '<div class="jp-fila">' +
+            '<div class="jp-fila jp-fila-click' + activa + '" data-jp-ver="' + esc(j.nick) + '">' +
             '<span class="jp-avatar">' + esc(inicial(j.nick)) +
             '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
             '<span class="jp-nombre">' + esc(j.nick) + (esAmigo ? ' <b class="jp-estrella" title="Amigo">★</b>' : '') +
@@ -55474,6 +55488,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         cont.innerHTML = html;
         pintarResumen(lista.length);
         actualizarBadge();
+        try { renderLado(); } catch (e) { }
+        try { pintarTabs(); } catch (e) { }
     }
 
     function pintarResumen(total) {
@@ -55488,6 +55504,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function pintarTabs() {
         document.querySelectorAll('.jp-tab').forEach(function (b) {
             b.classList.toggle('activo', b.dataset.jpTab === tabActual);
+            if (b.dataset.jpTab === 'amigos') {
+                b.textContent = solicitudes.length ? ('Amigos (' + solicitudes.length + ')') : 'Amigos';
+            }
         });
         const buscador = document.getElementById('jp-buscador');
         if (buscador) buscador.style.display = (tabActual === 'buscar') ? '' : 'none';
@@ -55550,6 +55569,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 const amigos = leerAmigos().filter(function (n) { return String(n).toLowerCase() !== String(nick).toLowerCase(); });
                 guardarAmigos(amigos);
                 pintarLista();
+                return;
+            }
+
+            const ver = e.target.closest('[data-jp-ver]');
+            if (ver) {
+                const nick = ver.dataset.jpVer;
+                detalleNick = (detalleNick && detalleNick.toLowerCase() === nick.toLowerCase()) ? null : nick;
+                pintarLista();
+                renderLado();
                 return;
             }
 
@@ -55626,6 +55654,78 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 if (side && !side.querySelector('.jp-btn-perfil')) inyectarBotonPerfil();
             }, 800);
         }
+    }
+
+
+    // ---------- Panel lateral: detalle del jugador o invitacion ----------
+    function renderLado() {
+        const lado = document.querySelector('.jp-lado');
+        if (!lado) return;
+
+        const yo = miNick();
+        const j = detalleNick
+            ? jugadores.find(function (x) { return String(x.nick).toLowerCase() === String(detalleNick).toLowerCase(); })
+            : null;
+
+        if (!j) {
+            lado.innerHTML = '' +
+                '<div class="jp-lado-icono">\u{1F3AE}</div>' +
+                '<div class="jp-lado-texto">Conecta con tus amigos<br>y juega juntos.</div>' +
+                '<button class="jp-btn-amigo" type="button" id="jp-anadir">\u2795 A\u00f1adir amigo</button>' +
+                '<div class="jp-lado-nota">Tu nick: <b>' + esc(yo) + '</b></div>';
+            return;
+        }
+
+        const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
+        const esAmigo = amigos.indexOf(String(j.nick).toLowerCase()) !== -1;
+        const env = enviadas();
+        const pendiente = Object.keys(env).some(function (k) {
+            return String(env[k].para || '').toLowerCase() === String(j.nick).toLowerCase();
+        });
+        const nivel = (typeof j.nivel === 'number' && j.nivel > 0) ? ('Nv. ' + j.nivel) : '\u2014';
+        const estado = j.enLinea ? 'En l\u00ednea' : ('Visto ' + haceCuanto(j.ultima));
+        const ultimaTxt = j.ultima ? new Date(j.ultima).toLocaleString('es-ES') : 'sin datos';
+
+        let htmlHist = '';
+        if (j.historial && j.historial.length) {
+            htmlHist = j.historial.slice(0, 6).map(function (h) {
+                const cuando = h.inicio ? new Date(h.inicio).toLocaleString('es-ES') : '\u2014';
+                let res = 'Sin terminar';
+                let cls = 'jp-det-res-mal';
+                if (h.resultado === 'victoria') { res = 'Victoria'; cls = 'jp-det-res-ok'; }
+                else if (h.resultado === 'derrota') { res = 'Derrota'; cls = 'jp-det-res-mal'; }
+                else if (h.resultado === 'interrumpida') { res = 'Sin terminar'; cls = 'jp-det-res-neutro'; }
+                else if (!h.fin) { res = 'En curso'; cls = 'jp-det-res-neutro'; }
+                return '<div class="jp-det-partida">' +
+                    '<span class="jp-det-cuando">' + esc(cuando) + '</span>' +
+                    '<span class="' + cls + '">' + res + (h.ronda ? ' \u00b7 R' + h.ronda : '') + '</span>' +
+                    '</div>';
+            }).join('');
+        } else {
+            htmlHist = '<div class="jp-det-vacio">Sin partidas registradas de este jugador.</div>';
+        }
+
+        const boton = esAmigo
+            ? '<button class="jp-btn-amigo jp-btn-quitar" type="button" data-jp-quitar="' + esc(j.nick) + '">Quitar amigo</button>'
+            : (pendiente
+                ? '<span class="jp-det-vacio">Solicitud enviada (pendiente)</span>'
+                : '<button class="jp-btn-amigo" type="button" data-jp-solicitar="' + esc(j.nick) + '">Enviar solicitud</button>');
+
+        lado.innerHTML = '' +
+            '<div class="jp-det-cab">' +
+            '<span class="jp-avatar jp-det-avatar">' + esc(inicial(j.nick)) +
+            '<i class="jp-punto ' + (j.enLinea ? 'jp-on' : 'jp-off') + '"></i></span>' +
+            '<div class="jp-det-titulos"><b>' + esc(j.nick) + '</b><small>' + esc(estado) + '</small></div>' +
+            '</div>' +
+            '<div class="jp-det-datos">' +
+            '<div><span>Nivel</span><b>' + nivel + '</b></div>' +
+            '<div><span>Partidas</span><b>' + (j.partidas || 0) + '</b></div>' +
+            '<div><span>Jugado</span><b>' + Math.round(j.minutos || 0) + ' min</b></div>' +
+            '</div>' +
+            '<div class="jp-det-ultima">\u00daltima vez: <b>' + esc(ultimaTxt) + '</b></div>' +
+            '<div class="jp-det-sub">Historial reciente</div>' +
+            '<div class="jp-det-lista">' + htmlHist + '</div>' +
+            boton;
     }
 
     // ---------- abrir / cerrar ----------

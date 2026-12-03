@@ -20013,6 +20013,68 @@ body.modo-espia #playerBoard .board-cell {
 }
 .perfil-side-btn.jp-btn-perfil:hover { color: #fff; }
 
+/* Detalle del jugador en el panel de JUGADORES */
+.jp-fila-click { cursor: pointer; }
+.jp-fila-sel { border-color: rgba(96, 165, 250, 0.85) !important; background: rgba(96, 165, 250, 0.16) !important; }
+
+.jp-det-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.jp-det-avatar { width: 44px; height: 44px; font-size: 1.05rem; }
+.jp-det-titulos { display: flex; flex-direction: column; line-height: 1.15; }
+.jp-det-titulos b { font-size: 0.95rem; color: #fff; }
+.jp-det-titulos small { font-size: 0.64rem; color: #9fc0e8; }
+
+.jp-det-datos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.jp-det-datos > div {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(120, 150, 220, 0.25);
+    border-radius: 9px;
+    padding: 5px 4px;
+    text-align: center;
+}
+.jp-det-datos span { display: block; font-size: 0.52rem; color: #9fc0e8; letter-spacing: 0.3px; }
+.jp-det-datos b { font-size: 0.78rem; color: #fff; }
+
+.jp-det-ultima { font-size: 0.6rem; color: #9fc0e8; margin-bottom: 8px; text-align: center; }
+.jp-det-ultima b { color: #dbeaff; }
+
+.jp-det-sub {
+    font-size: 0.58rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #7f9dc4;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+.jp-det-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 150px;
+    overflow-y: auto;
+    margin-bottom: 8px;
+}
+.jp-det-partida {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.58rem;
+}
+.jp-det-cuando { color: #9fc0e8; }
+.jp-det-res-ok { color: #4ade80; font-weight: 800; }
+.jp-det-res-mal { color: #f87171; font-weight: 800; }
+.jp-det-res-neutro { color: #fbbf24; font-weight: 800; }
+.jp-det-vacio { font-size: 0.6rem; color: #7f9dc4; text-align: center; padding: 6px 0; }
+.jp-btn-quitar { background: linear-gradient(135deg, #b91c1c, #ef4444) !important; box-shadow: 0 8px 20px rgba(185, 28, 28, 0.4) !important; }
+
 
 /* ==================== css/perfil-historial.css ==================== */
 /* ============================================================
