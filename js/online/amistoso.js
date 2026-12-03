@@ -402,6 +402,12 @@
     window.construirEquipoIA = construirEquipoIA;
 
     function resolverRonda(msg) {
+        // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
+        try {
+            if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {
+                if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
+            }
+        } catch (e) { }
         // ✅ Ya ha empezado la partida online (permite el diálogo de ronda)
         window._rondaOnlineEmpezada = true;
 

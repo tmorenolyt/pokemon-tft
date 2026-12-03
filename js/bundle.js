@@ -25954,6 +25954,12 @@ function lanzarCombateAuto() {
         const overlay = document.getElementById('combatOverlay');
         if (overlay && overlay.classList.contains('active')) return;
 
+        // Ronda de objetos: si no te dio tiempo a comprar, se compra uno
+        // de los 3 ofrecidos al azar y va al baul.
+        try {
+            if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
+        } catch (e) { }
+
         // 🆕 Si el jugador no ha colocado nada, al acabar la cuenta atrás se
         //    sube al tablero la primera unidad del banco (como TFT). Así el
         //    combate nunca se queda bloqueado con el tablero vacío.
@@ -52798,6 +52804,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     window.construirEquipoIA = construirEquipoIA;
 
     function resolverRonda(msg) {
+        // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
+        try {
+            if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {
+                if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
+            }
+        } catch (e) { }
         // ✅ Ya ha empezado la partida online (permite el diálogo de ronda)
         window._rondaOnlineEmpezada = true;
 
