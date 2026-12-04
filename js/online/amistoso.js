@@ -330,62 +330,161 @@
         } catch (e) { return null; }
     }
 
+    // ============================================================
+    // EQUIPO DE UNA IA DEL TORNEO ONLINE (simulando a un jugador real)
+    // No se inventa nada: la IA juega "por dentro" todas las rondas
+    // (oro, nivel, tienda con sus probabilidades, compras y fusiones)
+    // y el equipo que sale es lo que tendria de verdad en el tablero.
+    // Todo es determinista con la semilla, asi ambos clientes ven lo mismo.
+    // ============================================================
+    function _iaCosteNivel(l) {
+        try {
+            if (typeof CONFIG !== 'undefined' && CONFIG.COSTES_NIVEL && CONFIG.COSTES_NIVEL[l - 1]) {
+                return Number(CONFIG.COSTES_NIVEL[l - 1]);
+            }
+        } catch (e) { }
+        return 4 * Math.max(1, l);
+    }
+
     function construirEquipoIA(nivel, seed, nombreRival, ronda) {
-        const rondaActual = (typeof ronda === 'number' && ronda > 0) ? ronda : 99;
-        const rnd = _rng(seed);
-        const pool = (typeof POKEMONS !== 'undefined' && Array.isArray(POKEMONS)) ? POKEMONS.filter(p => p && p.base !== false) : [];
+        const rondaActual = (typeof ronda === 'number' && ronda > 0) ? ronda : 1;
+        const rnd = _rng(seed || 1);
+        const pool = (typeof POKEMONS !== 'undefined' && Array.isArray(POKEMONS))
+            ? POKEMONS.filter(p => p && p.base !== false) : [];
         if (!pool.length) return [];
 
         const est = _estrategiaRivalIA(nombreRival);
-        // Mismos slots que la IA del 1J según su nivel.
-        const n = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[nivel])
-            ? TABLA_MAX_UNIDADES[nivel]
-            : Math.max(1, Math.min(6, 1 + Math.floor((nivel || 2) / 2)));
-        // Estrellas según el nivel (como las fusiones del 1J).
-        const nivelUnidad = (nivel >= 7) ? 3 : ((nivel >= 4) ? 2 : 1);
-        // Costes según las PROBABILIDADES DE TIENDA del nivel, no por ronda.
-        const odds = (typeof getShopOdds === 'function')
-            ? getShopOdds(Math.min(8, Math.max(1, nivel || 1)))
-            : (typeof SHOP_ODDS !== 'undefined'
-                ? (SHOP_ODDS[Math.min(8, Math.max(1, nivel || 1))] || SHOP_ODDS[8])
-                : { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 });
-        // Objetos del EQUIPO: cada ronda de objetos (3, 7, 9, 13, 15, 19…)
-        // da uno, igual que al jugador. En ronda 7 → 2 objetos.
-        let numObjetosEquipo = 0;
-        if (rondaActual < 90) {
-            for (let rr = 3; rr <= rondaActual; rr++) {
-                if (((rr - 3) % 6 === 0) || ((rr - 7) % 6 === 0)) numObjetosEquipo++;
+        const maxNivel = Math.min(8, Math.max(1, Number(nivel) || 1));
+
+        // --- Estado del jugador IA ---
+        let oro = 10;
+        let level = 1;
+        let xp = 0;
+        const copias = new Map();   // "nombre|estrella" -> numero de copias
+
+        function fusionar() {
+            let otra = true;
+            while (otra) {
+                otra = false;
+                for (const [k, n] of Array.from(copias.entries())) {
+                    if (n < 3) continue;
+                    const partes = k.split('|');
+                    const nombre = partes[0];
+                    const estrella = Number(partes[1]) || 1;
+                    if (estrella >= 3) continue;    // 3 estrellas es el maximo
+                    copias.set(k, n - 3);
+                    if (copias.get(k) <= 0) copias.delete(k);
+                    const k2 = nombre + '|' + (estrella + 1);
+                    copias.set(k2, (copias.get(k2) || 0) + 1);
+                    otra = true;
+                    break;
+                }
             }
-        } else {
-            numObjetosEquipo = (nivel < 3) ? 0 : ((nivel <= 4) ? 1 : ((nivel <= 6) ? 2 : 3));
-        }
-        numObjetosEquipo = Math.min(n, numObjetosEquipo);
-        const elegidos = [];
-        const usados = new Set();
-        // Primera tienda (nivel 2): 1 unidad inicial de coste 1 + 1 compra
-        // (73% coste 1 / 27% coste 2, las odds reales del nivel 2).
-        const costesIniciales = (nivel === 2)
-            ? [1, (((Number(seed) || 1) % 100) < 73 ? 1 : 2)]
-            : null;
-
-        let intentos = 0;
-        while (elegidos.length < n && intentos < 200) {
-            intentos++;
-            const costeExacto = costesIniciales ? costesIniciales[elegidos.length] : null;
-            const p = _elegirPokemonIA(pool, usados, est, rnd, costeExacto, odds);
-            if (!p) break; // no quedan candidatos de ese coste
-            usados.add(p.nombre);
-            elegidos.push(p);
         }
 
-        // Posiciones: usar el MISMO patrón de colocación que la IA del 1J.
-        // Si no, los melees salían en la fila trasera y los ranged delante
-        // (y al combatir se recolocaban).
+        function totalCopias() {
+            let t = 0;
+            copias.forEach(n => { t += n; });
+            return t;
+        }
+
+        function comprar(p) {
+            const k = p.nombre + '|1';
+            copias.set(k, (copias.get(k) || 0) + 1);
+            fusionar();
+        }
+
+        const rondas = Math.max(1, Math.min(rondaActual, 24));
+        for (let r = 1; r <= rondas; r++) {
+            // Ingresos de ronda (igual que el juego: 5 + interes, +1 si gana)
+            const interes = Math.min(3, Math.floor(oro / 10));
+            oro += 5 + interes + ((r > 1 && rnd() < 0.55) ? 1 : 0);
+
+            // Experiencia de ronda (4 por combate, como el jugador)
+            xp += 4;
+            while (level < maxNivel && xp >= _iaCosteNivel(level)) {
+                xp -= _iaCosteNivel(level);
+                level++;
+            }
+
+            const odds = (typeof getShopOdds === 'function')
+                ? getShopOdds(Math.min(8, Math.max(1, level)))
+                : (typeof SHOP_ODDS !== 'undefined' ? (SHOP_ODDS[Math.min(8, level)] || SHOP_ODDS[8]) : { 1: 100 });
+
+            const maxTotal = 9 + ((typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[level]) || 1);
+            const tiendas = 2 + (rnd() < 0.5 ? 1 : 0);
+
+            for (let t = 0; t < tiendas; t++) {
+                for (let s = 0; s < 5; s++) {
+                    const p = _elegirPokemonIA(pool, new Set(), est, rnd, null, odds);
+                    if (!p) continue;
+                    const coste = p.coste || 1;
+                    if (oro < coste) continue;
+                    if (totalCopias() >= maxTotal) {
+                        // Sitio lleno: si el nuevo es mejor, se vende el mas flojo
+                        let peor = null;
+                        copias.forEach((n, k) => {
+                            const partes = k.split('|');
+                            const est2 = Number(partes[1]) || 1;
+                            const d2 = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(partes[0]) : null;
+                            const c2 = d2 ? (d2.coste || 1) : 1;
+                            if (est2 >= 2) return;               // no vender fusionados
+                            if (!peor || c2 < peor.coste) peor = { k: k, coste: c2 };
+                        });
+                        if (!peor || coste <= peor.coste) continue;   // no mejora: no comprar
+                        copias.set(peor.k, copias.get(peor.k) - 1);
+                        if (copias.get(peor.k) <= 0) copias.delete(peor.k);
+                        oro += peor.coste;                   // devolver el oro de la venta
+                    }
+                    if (oro < coste) continue;
+                    oro -= coste;
+                    comprar(p);
+                }
+            }
+            // Subir de nivel si sobra oro (como el jugador con "comprar XP")
+            let guardia = 0;
+            while (level < maxNivel && oro >= 4 && guardia++ < 12) {
+                oro -= 4;
+                xp += 4;
+                while (level < maxNivel && xp >= _iaCosteNivel(level)) {
+                    xp -= _iaCosteNivel(level);
+                    level++;
+                }
+            }
+        }
+
+        // --- Equipo final: solo unidades que la IA tendria de verdad ---
+        const unidades = [];
+        copias.forEach((n, k) => {
+            const partes = k.split('|');
+            const nombre = partes[0];
+            const estrella = Number(partes[1]) || 1;
+            const data = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombre) : null;
+            if (!data) return;
+            for (let i = 0; i < n; i++) unidades.push({ p: data, estrella });
+        });
+
+        // Al tablero suben las mejores (mas estrellas y mas coste)
+        const maxTablero = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[level])
+            ? TABLA_MAX_UNIDADES[level]
+            : Math.max(1, Math.min(6, level));
+        unidades.sort((a, b) => (b.estrella - a.estrella) || ((b.p.coste || 1) - (a.p.coste || 1)));
+        const elegidos = unidades.slice(0, maxTablero);
+
+        // Objetos: uno por ronda de objetos, como al jugador
+        let numObjetosEquipo = 0;
+        for (let rr = 3; rr <= rondaActual; rr++) {
+            if (((rr - 3) % 6 === 0) || ((rr - 7) % 6 === 0)) numObjetosEquipo++;
+        }
+        numObjetosEquipo = Math.min(elegidos.length, numObjetosEquipo);
+
+        // --- Colocacion (mismo patron que la IA de 1 jugador) ---
         const patronMelee = (window._PATRONES_COLOCACION && _PATRONES_COLOCACION.enemy && _PATRONES_COLOCACION.enemy.melee) || [];
         const patronBack = (window._PATRONES_COLOCACION && _PATRONES_COLOCACION.enemy && _PATRONES_COLOCACION.enemy.backline) || [];
         let iM = 0, iB = 0;
         const snap = [];
-        elegidos.forEach((p, idxUnidad) => {
+        elegidos.forEach((it, idxUnidad) => {
+            const p = it.p;
             const rol = (typeof rolColocacionDesdePokemonData === 'function')
                 ? rolColocacionDesdePokemonData(p)
                 : ((p.rol === 'frontline') ? 'melee' : 'backline');
@@ -399,7 +498,6 @@
                 }
             } catch (e) { }
             if (pos < 0) {
-                // Respaldo: melee delante (filas 2-3), backline detrás (filas 0-1)
                 const base = (rol === 'backline') ? 0 : 8;
                 const usados = new Set(snap.map(s => s.pos));
                 for (let k = 0; k < 20; k++) {
@@ -407,14 +505,15 @@
                     if (!usados.has(cand)) { pos = cand; break; }
                 }
             }
-            // Solo los primeros N Pokémon del equipo llevan 1 objeto cada uno.
             const objs = [];
             if (idxUnidad < numObjetosEquipo) {
                 const obj = _objetoIA(est, rnd);
                 if (obj) objs.push(obj);
             }
-            const forma = _formaIA(p, nivelUnidad);
-            snap.push({ nombre: forma.nombre, nivel: nivelUnidad, baseId: p.id, costeOriginal: p.coste, objetos: objs, pos, lado: 'enemy' });
+            snap.push({
+                nombre: p.nombre, nivel: it.estrella || 1, baseId: p.id,
+                costeOriginal: p.coste, objetos: objs, pos, lado: 'enemy'
+            });
         });
         return snap;
     }
