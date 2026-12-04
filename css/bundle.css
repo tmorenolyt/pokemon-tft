@@ -18148,19 +18148,6 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
     text-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
 }
 
-/* Casilla recien desbloqueada al subir de nivel */
-.board-cell.slot-nueva {
-    animation: slotNuevaPulse 1s ease-in-out infinite;
-    border-color: #fbbf24 !important;
-}
-.board-cell.slot-nueva .slot-num {
-    color: #fbbf24;
-    text-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
-}
-@keyframes slotNuevaPulse {
-    0%, 100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
-    50%      { box-shadow: 0 0 22px rgba(251, 191, 36, 0.55); }
-}
 
 
 /* ============================================================

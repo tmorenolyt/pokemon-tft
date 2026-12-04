@@ -40629,9 +40629,7 @@ function renderizarTableroJugador() {
         }
     } catch (e) { }
 
-    const _nuevaHasta = (typeof window._slotNuevoHasta === 'number') ? window._slotNuevoHasta : 0;
-    const _nuevaIdx = (typeof window._slotNuevoIndice === 'number') ? window._slotNuevoIndice : -1;
-    const _resaltarNueva = (Date.now() < _nuevaHasta) ? _nuevaIdx : -1;
+
 
         for (let i = 0; i < tablero.length; i++) {
         const u = tablero[i];
@@ -40685,8 +40683,6 @@ function renderizarTableroJugador() {
             });
 
         } else {
-            const esNueva = (i === _resaltarNueva);
-            if (esNueva) cell.classList.add('slot-nueva');
             cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▫</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;';
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
