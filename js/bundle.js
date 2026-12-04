@@ -39589,6 +39589,19 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
 
+        const delBtn = e.target.closest('[data-hist-borrar]');
+        if (delBtn) {
+            const idx = parseInt(delBtn.getAttribute('data-hist-borrar'), 10);
+            let ok = false;
+            try {
+                if (window.HistorialPartidas && typeof window.HistorialPartidas.eliminar === 'function') {
+                    ok = window.HistorialPartidas.eliminar(idx);
+                }
+            } catch (err) { }
+            if (ok) { try { render(); } catch (err) { } }
+            return;
+        }
+
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
             // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
@@ -39996,6 +40009,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
                     <div class="perfil-hist-equipo">${equipo || '<span class="perfil-hist-nada">—</span>'}</div>
                     <div class="perfil-hist-chips">${chips}</div>
                     <button type="button" class="perfil-hist-ver" data-hist-detalle="${i}" title="Ver equipos de esta partida">🔍</button>
+                    <button type="button" class="perfil-hist-del" data-hist-borrar="${i}" title="Borrar esta partida del historial">🗑️</button>
                 </div>
             </div>`;
         }).join('');
@@ -53580,8 +53594,17 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                             } catch (e) { }
                         }
                         const sinMap = {};
-                        if (esYo) {
-                            sinergias.forEach(function (x) { sinMap[x.nombre] = { nivel: x.nivel, esClase: !!x.esClase }; });
+                        // Solo las sinergias ACTIVAS de cada equipo (tambien las de los rivales)
+                        if (esYo && Array.isArray(sinergias) && sinergias.length) {
+                            sinergias.forEach(function (x) {
+                                if (x && x.nombre) sinMap[x.nombre] = { nivel: x.nivel || 1, esClase: !!x.esClase };
+                            });
+                        } else {
+                            const mapaSin = _sinergiasDeEquipo(equipoJ) || {};
+                            Object.keys(mapaSin).forEach(function (k) {
+                                if (!k) return;
+                                sinMap[k] = { nivel: (mapaSin[k] && mapaSin[k].nivel) || 1, esClase: !!(mapaSin[k] && mapaSin[k].esClase) };
+                            });
                         }
                         return {
                             esJugador: esYo,
@@ -55507,11 +55530,24 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { localStorage.removeItem(CLAVE); } catch (e) { }
     }
 
+    // Borra una entrada concreta (por indice, en el orden que devuelve listar())
+    function eliminar(indice) {
+        try {
+            const arr = _leer();
+            const i = Number(indice);
+            if (!Array.isArray(arr) || isNaN(i) || i < 0 || i >= arr.length) return false;
+            arr.splice(i, 1);
+            localStorage.setItem(CLAVE, JSON.stringify(arr));
+            return true;
+        } catch (e) { return false; }
+    }
+
     window.HistorialPartidas = {
         registrar: registrar,
         listar: _leer,
         stats: stats,
-        limpiar: limpiar
+        limpiar: limpiar,
+        eliminar: eliminar
     };
 })();
 

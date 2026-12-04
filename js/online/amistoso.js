@@ -1130,8 +1130,17 @@
                             } catch (e) { }
                         }
                         const sinMap = {};
-                        if (esYo) {
-                            sinergias.forEach(function (x) { sinMap[x.nombre] = { nivel: x.nivel, esClase: !!x.esClase }; });
+                        // Solo las sinergias ACTIVAS de cada equipo (tambien las de los rivales)
+                        if (esYo && Array.isArray(sinergias) && sinergias.length) {
+                            sinergias.forEach(function (x) {
+                                if (x && x.nombre) sinMap[x.nombre] = { nivel: x.nivel || 1, esClase: !!x.esClase };
+                            });
+                        } else {
+                            const mapaSin = _sinergiasDeEquipo(equipoJ) || {};
+                            Object.keys(mapaSin).forEach(function (k) {
+                                if (!k) return;
+                                sinMap[k] = { nivel: (mapaSin[k] && mapaSin[k].nivel) || 1, esClase: !!(mapaSin[k] && mapaSin[k].esClase) };
+                            });
                         }
                         return {
                             esJugador: esYo,

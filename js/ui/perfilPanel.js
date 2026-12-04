@@ -360,6 +360,19 @@
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
 
+        const delBtn = e.target.closest('[data-hist-borrar]');
+        if (delBtn) {
+            const idx = parseInt(delBtn.getAttribute('data-hist-borrar'), 10);
+            let ok = false;
+            try {
+                if (window.HistorialPartidas && typeof window.HistorialPartidas.eliminar === 'function') {
+                    ok = window.HistorialPartidas.eliminar(idx);
+                }
+            } catch (err) { }
+            if (ok) { try { render(); } catch (err) { } }
+            return;
+        }
+
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
             // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
@@ -767,6 +780,7 @@
                     <div class="perfil-hist-equipo">${equipo || '<span class="perfil-hist-nada">—</span>'}</div>
                     <div class="perfil-hist-chips">${chips}</div>
                     <button type="button" class="perfil-hist-ver" data-hist-detalle="${i}" title="Ver equipos de esta partida">🔍</button>
+                    <button type="button" class="perfil-hist-del" data-hist-borrar="${i}" title="Borrar esta partida del historial">🗑️</button>
                 </div>
             </div>`;
         }).join('');

@@ -147,10 +147,23 @@
         try { localStorage.removeItem(CLAVE); } catch (e) { }
     }
 
+    // Borra una entrada concreta (por indice, en el orden que devuelve listar())
+    function eliminar(indice) {
+        try {
+            const arr = _leer();
+            const i = Number(indice);
+            if (!Array.isArray(arr) || isNaN(i) || i < 0 || i >= arr.length) return false;
+            arr.splice(i, 1);
+            localStorage.setItem(CLAVE, JSON.stringify(arr));
+            return true;
+        } catch (e) { return false; }
+    }
+
     window.HistorialPartidas = {
         registrar: registrar,
         listar: _leer,
         stats: stats,
-        limpiar: limpiar
+        limpiar: limpiar,
+        eliminar: eliminar
     };
 })();
