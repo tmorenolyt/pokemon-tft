@@ -35253,10 +35253,11 @@ function animarEvolucionPokemon(datosPokemon) {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #000000;
+            /* Solo se atenua un poco el centro: el tablero sigue viendose */
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 45%, rgba(0, 0, 0, 0) 70%);
             opacity: 0;
             pointer-events: none;
-            animation: evolOverlayFadeIn 0.5s ease-out forwards;
+            animation: evolOverlayFadeIn 0.35s ease-out forwards;
             font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
             isolation: isolate;
         `;
@@ -35265,8 +35266,8 @@ function animarEvolucionPokemon(datosPokemon) {
         const carta = document.createElement('div');
         carta.style.cssText = `
             position: relative;
-            width: min(340px, 85vw);
-            height: min(440px, 75vh);
+            width: min(280px, 76vw);
+            height: min(350px, 58vh);
             background: linear-gradient(145deg, #1a2236, #0f172a);
             border-radius: 24px;
             border: 3px solid ${COLOR_MARCO_SUAVE};
@@ -35283,7 +35284,7 @@ function animarEvolucionPokemon(datosPokemon) {
             padding: 24px;
             opacity: 0;
             transform: scale(0.3);
-            animation: evolCardPop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+            animation: evolCardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards;
             overflow: visible;
         `;
         overlay.appendChild(carta);
@@ -35592,14 +35593,14 @@ function animarEvolucionPokemon(datosPokemon) {
                     transparent 85%);
                 pointer-events: none;
                 z-index: 25;
-                animation: evolFlashRadial 1.4s ease-out forwards;
+                animation: evolFlashRadial 0.9s ease-out forwards;
             `;
             carta.appendChild(flashRadial);
 
             _later(() => {
                 if (flashRadial.parentNode) flashRadial.remove();
-            }, 700);
-        }, 1500);
+            }, 500);
+        }, 800);
 
                 _later(() => {
             try {
@@ -35648,7 +35649,7 @@ function animarEvolucionPokemon(datosPokemon) {
 
             bannerEvol.style.opacity = '1';
             bannerEvol.style.transform = 'translateY(0)';
-        }, 2400);
+        }, 1500);
 
         _later(() => {
             carta.style.transition = 'box-shadow 0.8s ease';
@@ -35681,7 +35682,7 @@ function animarEvolucionPokemon(datosPokemon) {
                     if (spriteNuevo) spriteNuevo.style.transform = 'scale(1)';
                 }
             }, 1200);
-        }, 3100);
+        }, 1900);
 
         _later(() => {
             // No se espera a que acabe el sonido: si no, la animacion se
@@ -35689,7 +35690,7 @@ function animarEvolucionPokemon(datosPokemon) {
             // dura ~4 s). Se corta al finalizar.
             window._evolveCompletedPromise = null;
             _finalizarAnimacion();
-        }, 4000);
+        }, 2300);
 
     });
 }
