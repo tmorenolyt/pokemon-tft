@@ -1374,40 +1374,6 @@ function animarEvolucionPokemon(datosPokemon) {
             }, 220);
         }
 
-        const btnSaltar = document.createElement('button');
-        btnSaltar.type = 'button';
-        btnSaltar.id = 'btnSaltarEvolucion';
-        btnSaltar.textContent = 'SALTAR ⏭';
-        btnSaltar.title = 'Saltar la animación de evolución';
-        btnSaltar.setAttribute('aria-label', 'Saltar animación de evolución');
-        btnSaltar.style.cssText = `
-            position: fixed;
-            top: max(12px, env(safe-area-inset-top, 0px));
-            right: max(12px, env(safe-area-inset-right, 0px));
-            z-index: 40;
-            pointer-events: auto;
-            appearance: none;
-            border: 2px solid rgba(251, 191, 36, 0.85);
-            background: rgba(10, 15, 29, 0.92);
-            color: #fbbf24;
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 900;
-            letter-spacing: 1px;
-            padding: 9px 16px;
-            border-radius: 999px;
-            cursor: pointer;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(251, 191, 36, 0.25);
-            transition: transform 0.15s ease, background 0.15s ease;
-        `;
-        btnSaltar.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            btnSaltar.disabled = true;
-            btnSaltar.textContent = 'SALTANDO…';
-            _finalizarAnimacion();
-        });
-        overlay.appendChild(btnSaltar);
 
         const nombreEl = document.createElement('div');
         nombreEl.textContent = nombreFinal;
