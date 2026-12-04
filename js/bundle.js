@@ -35418,9 +35418,6 @@ function animarEvolucionPokemon(datosPokemon) {
             _clearTimers();
             try { if (typeof pararSonidoEvolucionCompleta === 'function') pararSonidoEvolucionCompleta(); } catch (e) { }
             try { if (typeof pararGritoPokemon === 'function') pararGritoPokemon(); } catch (e) { }
-            try { if (typeof pararEvolveCompleted === 'function') pararEvolveCompleted(); } catch (e) { }
-            window._evolveCompletedPromise = null;
-
             _limpiarEstilosCeldasTablero();
             try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
             _restaurarContenedoresVisibles('', '', '');
@@ -35601,14 +35598,7 @@ function animarEvolucionPokemon(datosPokemon) {
                         pararGritoPokemon();
                     }
                 } catch (e) {}
-
-                try {
-                    if (typeof playEvolveCompleted === 'function') {
-                        window._evolveCompletedPromise = playEvolveCompleted();
-                    }
-                } catch (e) {
-                    console.error('❌ Error al reproducir evolve-completed:', e);
-                }
+                // (el sonido "evolve-completed" ya no se reproduce)
             }, 1200);
 
             if (spriteNuevo) {
@@ -35660,10 +35650,6 @@ function animarEvolucionPokemon(datosPokemon) {
         }, 1900);
 
         _later(() => {
-            // No se espera a que acabe el sonido: si no, la animacion se
-            // alargaba varios segundos mas (el audio de "evolucion completada"
-            // dura ~4 s). Se corta al finalizar.
-            window._evolveCompletedPromise = null;
             _finalizarAnimacion();
         }, 3300);
 
