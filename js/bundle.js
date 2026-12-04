@@ -53603,8 +53603,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 const obj = _objetoIA(est, rnd);
                 if (obj) objs.push(obj);
             }
+            // FIX: la unidad se muestra con la FORMA que le toca por estrellas.
+            // Antes se mandaba el nombre base, asi que un 3* salia como
+            // "Charmander ***" en vez de "Charizard ***" (y Kubfu en vez de Urshifu).
+            const _formaFinal = _formaIA(p, it.estrella || 1);
             snap.push({
-                nombre: p.nombre, nivel: it.estrella || 1, baseId: p.id,
+                nombre: _formaFinal.nombre, nivel: it.estrella || 1, baseId: p.id,
+                spriteId: _formaFinal.spriteId,
                 costeOriginal: p.coste, objetos: objs, pos, lado: 'enemy'
             });
         });
