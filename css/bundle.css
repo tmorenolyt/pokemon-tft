@@ -15132,11 +15132,18 @@ body.dragging-objeto-active * {
    CELDA ORIGEN DURANTE EL DRAG
    ============================================================ */
 
-/* Al arrastrar, la casilla de origen se queda IGUAL (borde y fondo) y solo
-   se oculta la unidad que se lleva el cursor. */
+/* Al arrastrar, la casilla de origen mantiene el BORDE pero se queda
+   transparente (sin el fondo del coste) y solo se oculta la unidad. */
 .board-cell.drag-origen,
-.bank-cell.drag-origen {
+.bank-cell.drag-origen,
+#playerBoard .board-cell.drag-origen,
+#enemigoBoard .board-cell.drag-origen,
+#banquilloGrid .bank-cell.drag-origen,
+#enemigoBanquilloGrid .bank-cell.drag-origen {
     opacity: 1;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
     transition: none;
 }
 .board-cell.drag-origen > *,
