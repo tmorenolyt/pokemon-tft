@@ -2411,6 +2411,32 @@ function mostrarPantallaResultadosFinales(datosFinales) {
                 }),
                 sinergias: sinMap
             }];
+
+            // 📜 Entradas antiguas: reconstruir el ranking (puesto + nombres),
+            // sin inventar equipos de los rivales (no se guardaron).
+            try {
+                const yoFila = todosLosJugadores[0];
+                const totalE = Math.max(2, Math.min(8, Number(datosFinales.total) || 8));
+                const miPos = Math.max(1, Math.min(totalE, Number(datosFinales.puesto) || totalE));
+                const pool = (window.RIVALES_INFO || []).filter(function (r) { return r && r.nombre && r.nombre !== 'Rival' && r.nombre !== 'Entrenador'; });
+                const filas = [];
+                let k = 0;
+                for (let pos = 1; pos <= totalE; pos++) {
+                    if (pos === miPos) { filas.push(yoFila); continue; }
+                    const r = pool.length ? pool[(k++) % pool.length] : null;
+                    filas.push({
+                        esJugador: false,
+                        nombre: r ? r.nombre : ('Rival ' + pos),
+                        avatar: r ? (r.avatar || 'rojo') : 'rojo',
+                        carpeta: 'rivales',
+                        vida: null,
+                        equipo: [],
+                        sinergias: {},
+                        sinDatos: true
+                    });
+                }
+                todosLosJugadores = filas;
+            } catch (e) { }
         }
     } else {
 
