@@ -103,7 +103,7 @@
         const chips = _datosSinergias();
 
         if (chips.length === 0) {
-            return '<span class="rp-vacio">Sin sinergias activas</span>';
+            return '<span class="rp-vacio">' + ((typeof tJuego === 'function') ? tJuego('Sin sinergias activas', 'No active synergies') : 'Sin sinergias activas') + '</span>';
         }
 
         return chips.map(function (c) {

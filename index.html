@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f613abf75b" />
+    <link rel="stylesheet" href="css/bundle.css?v=632cab3eb0" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -750,13 +750,13 @@
                 </div>
                                 <div class="header-right">
                     <span class="enemy-level-display" id="enemyLevelDisplay">
-                        <span class="level-label-enemy">Nivel</span>
+                        <span class="level-label-enemy" data-es="Nivel" data-en="Level">Nivel</span>
                         <span class="level-enemy" id="enemyLevelNumber">1</span>
                     </span>
                     <span class="enemy-gold-display" id="enemyGoldDisplay">
                         <img src="assets/icons/moneda.png" alt="💰" class="coin-icon-img-mini">
                         <span class="gold-value-enemy" id="enemyGoldValue">9</span>
-                        <span class="gold-label">oro</span>
+                        <span class="gold-label" data-es="oro" data-en="gold">oro</span>
                     </span>
                     <!-- ⚙️ Ajustes primero, luego datos de combate y ranking -->
                     <button class="btn-volver-menu" id="btnAjustes" title="Ajustes">⚙️</button>
@@ -804,7 +804,7 @@
                             </div>
                             <div class="player-info-stats">
                                 <div class="player-info-stat stat-nivel">
-                                    <span class="stat-label">Nivel</span>
+                                    <span class="stat-label" data-es="Nivel" data-en="Level">Nivel</span>
                                     <span class="stat-value" id="playerLevelInfo">1</span>
                                 </div>
                                 <div class="player-info-stat stat-racha" id="playerStreakInfo">
@@ -816,12 +816,12 @@
                                         <img src="assets/icons/moneda.png" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
                                     </span>
                                     <span class="stat-value gold-value" id="playerGoldInfo">10</span>
-                                    <span class="stat-label">ORO</span>
+                                    <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
                                 </div>
                             </div>
                         </div>
                         <div class="traits-vertical">
-                            <div class="trait-label">⚔️ Sinergias</div>
+                            <div class="trait-label" data-es="⚔️ Sinergias" data-en="⚔️ Synergies">⚔️ Sinergias</div>
                             <div class="traits-grid" id="playerSinergiasTitulo"></div>
                         </div>
 
@@ -845,7 +845,7 @@
                     </div>
 
                     <div class="board-wrapper board-wrapper-player">
-                        <div class="board-label">🛡️ TU TABLERO</div>
+                        <div class="board-label" data-es="🛡️ TU TABLERO" data-en="🛡️ YOUR BOARD">🛡️ TU TABLERO</div>
                         <div class="board-grid" id="playerBoard"></div>
                     </div>
 
@@ -872,7 +872,7 @@
                             </div>
                             <div class="player-info-stats">
                                 <div class="player-info-stat stat-nivel">
-                                    <span class="stat-label">Nivel</span>
+                                    <span class="stat-label" data-es="Nivel" data-en="Level">Nivel</span>
                                     <span class="stat-value" id="enemyLevelInfo">1</span>
                                 </div>
                                 <div class="player-info-stat stat-racha enemy-streak" id="enemyStreakInfo">
@@ -884,13 +884,13 @@
                                         <img src="assets/icons/moneda.png" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
                                     </span>
                                     <span class="stat-value gold-value" id="enemyGoldInfo">10</span>
-                                    <span class="stat-label">ORO</span>
+                                    <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="traits-vertical">
-                            <div class="trait-label">⚔️ Sinergias</div>
+                            <div class="trait-label" data-es="⚔️ Sinergias" data-en="⚔️ Synergies">⚔️ Sinergias</div>
                             <div class="traits-grid" id="enemySinergiasTitulo"></div>
                         </div>
 
@@ -955,7 +955,7 @@
                             <span class="nivel-numero" id="levelNumber">1</span>
                         </div>
                         <div class="exp-col">
-                            <div class="exp-label">NIVEL</div>
+                            <div class="exp-label" data-es="NIVEL" data-en="LEVEL">NIVEL</div>
                             <div class="exp-bar">
                                 <div class="exp-fill" id="expBarFill"></div>
                             </div>
@@ -1007,12 +1007,12 @@
 
                     <button id="btnCombatirFijo" class="btn-action btn-combatir" title="Combatir (C)">
                         <span class="icon">⚔️</span>
-                        <span>COMBATIR</span>
+                        <span data-es="COMBATIR" data-en="FIGHT">COMBATIR</span>
                         <span class="key-hint" title="Atajo: C">C</span>
                     </button>
 
                     <button id="btnPasarTurno" class="btn-action btn-pasar-turno" style="display:none;">
-                        <span>⏭️ PASAR TURNO</span>
+                        <span data-es="⏭️ PASAR TURNO" data-en="⏭️ PASS TURN">⏭️ PASAR TURNO</span>
                     </button>
                 </div>
             </div>
@@ -1155,7 +1155,7 @@
                 <span style="width: 60px; text-align: center;">Rango</span>
                 <span style="width: 200px;">Entrenador</span>
                 <span style="flex: 1; text-align: center;">Equipo Final</span>
-                <span style="width: 150px; text-align: center;">Sinergias</span>
+                <span style="width: 150px; text-align: center;" data-es="Sinergias" data-en="Synergies">Sinergias</span>
             </div>
 
             <!-- Lista de jugadores (se rellena por JS) -->
@@ -1215,9 +1215,9 @@
                 <button id="btnLockShopTienda" type="button" title="Bloquear/Desbloquear tienda">
                     <span class="lock-icon">🔓</span>
                 </button>
-                <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Cambiar la tienda (R) - 2 oro">
+                <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Cambiar la tienda (R) - 2 oro" data-es-titulo="Cambiar la tienda (R) - 2 oro" data-en-titulo="Reroll shop (R) - 2 gold">
                     <span class="reroll-coste"><img src="assets/icons/moneda.png" alt="" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">2</span>
-                    CAMBIAR
+                    <span data-es="CAMBIAR" data-en="REROLL">CAMBIAR</span>
                     <span class="key-hint" title="Atajo: R">R</span>
                 </button>
             </div>
@@ -1367,7 +1367,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=f613abf75b"></script>
+    <script defer src="js/bundle.js?v=632cab3eb0"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

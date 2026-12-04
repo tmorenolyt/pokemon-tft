@@ -197,6 +197,17 @@ window.aplicarIdiomaGlobal = function () {
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+
+    // Si estamos dentro de la partida, repintar para que los textos
+    // generados por JS (sinergias, tablero, etc.) salgan en el idioma nuevo
+    try {
+        const juego = document.getElementById('juegoContainer');
+        if (juego && juego.style.display !== 'none') {
+            if (typeof renderizar === 'function') renderizar();
+            if (typeof actualizarSinergiasUI === 'function') actualizarSinergiasUI();
+            if (typeof renderizarLinajeJugador === 'function') renderizarLinajeJugador();
+        }
+    } catch (e) { }
 };
 
 window.definirIdioma = function (lang) {
@@ -210,3 +221,11 @@ if (document.readyState === 'loading') {
 } else {
     window.aplicarIdiomaGlobal();
 }
+
+
+// Devuelve el texto segun el idioma activo: tJuego('Hola', 'Hello')
+window.tJuego = function (es, en) {
+    return (window.idiomaJuego === 'en') ? (en || es) : es;
+};
+
+window.esIngles = function () { return window.idiomaJuego === 'en'; };

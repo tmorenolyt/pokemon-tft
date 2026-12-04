@@ -263,7 +263,7 @@
         if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> sinergias';
 
         if (!lista.length) {
-            ESTADO.listaEl.innerHTML = '<div class="spl-empty">⚔️ Sin sinergias todavía</div>';
+            ESTADO.listaEl.innerHTML = '<div class="spl-empty">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias todavía', '⚔️ No synergies yet') : '⚔️ Sin sinergias todavía') + '</div>';
             ESTADO.firma = '';
             renderDetalle();
             return;

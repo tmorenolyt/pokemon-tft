@@ -492,8 +492,11 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     ov.style.display = 'flex';
     ov.style.opacity = '1';
     ov.style.pointerEvents = 'none';
-    const textoVictoria = ganadorNombre2P ? `¡VICTORIA de ${ganadorNombre2P}!` : "¡VICTORIA!";
-    const textoDerrota = ganadorNombre2P ? `¡DERROTA! Gana ${ganadorNombre2P}` : "¡DERROTA!";
+    const _vt = (typeof tJuego === 'function') ? tJuego('¡VICTORIA!', 'VICTORY!') : '¡VICTORIA!';
+    const _dt = (typeof tJuego === 'function') ? tJuego('¡DERROTA!', 'DEFEAT!') : '¡DERROTA!';
+    const _gana = (typeof tJuego === 'function') ? tJuego('Gana', 'Wins') : 'Gana';
+    const textoVictoria = ganadorNombre2P ? `${_vt.replace('!', '')} ${(typeof tJuego === 'function') ? tJuego('de', 'by') : 'de'} ${ganadorNombre2P}!` : _vt;
+    const textoDerrota = ganadorNombre2P ? `${_dt} ${_gana} ${ganadorNombre2P}` : _dt;
     let textoMonedasRacha = '', textoMonedasRachaDerrota = '';
     const rachaMostrar = victoria ? (racha > 0 ? racha + 1 : 1) : (racha < 0 ? racha - 1 : -1);
     // 🪙 La moneda del juego en vez del emoji de bolsa de dinero

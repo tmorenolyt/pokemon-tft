@@ -330,7 +330,9 @@ function renderizarTrackerRondas() {
     // nombre del rival anterior cuando la ronda nueva aun no tiene rival.
     if (!window._nombresRondas) window._nombresRondas = {};
 
-    let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
+    const _rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
+    const _proxTxt = (typeof tJuego === 'function') ? tJuego(' (proxima)', ' (next)') : ' (proxima)';
+    let html = '<span class="rt-ronda" title="' + _rondaTxt + '">' + _rondaTxt + ' ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
@@ -341,7 +343,7 @@ function renderizarTrackerRondas() {
         // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
         const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
-        const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '');
+        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '');
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;

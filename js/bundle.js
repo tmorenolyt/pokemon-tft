@@ -1415,7 +1415,7 @@ function mostrarSinergiasConChips(elementId) {
     window.sinergiasActuales[lado] = sinergiasLista;
 
     if (sinergiasLista.length === 0) {
-        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#4a6a8a;font-size:0.6rem;padding:6px 0;">⚔️ Sin sinergias</div>';
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#4a6a8a;font-size:0.6rem;padding:6px 0;">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias', '⚔️ No synergies') : '⚔️ Sin sinergias') + '</div>';
         if (window.panelSinergiasAbierto && typeof window.actualizarPanelSinergias === 'function') {
             window.actualizarPanelSinergias();
         }
@@ -23827,8 +23827,11 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     ov.style.display = 'flex';
     ov.style.opacity = '1';
     ov.style.pointerEvents = 'none';
-    const textoVictoria = ganadorNombre2P ? `¡VICTORIA de ${ganadorNombre2P}!` : "¡VICTORIA!";
-    const textoDerrota = ganadorNombre2P ? `¡DERROTA! Gana ${ganadorNombre2P}` : "¡DERROTA!";
+    const _vt = (typeof tJuego === 'function') ? tJuego('¡VICTORIA!', 'VICTORY!') : '¡VICTORIA!';
+    const _dt = (typeof tJuego === 'function') ? tJuego('¡DERROTA!', 'DEFEAT!') : '¡DERROTA!';
+    const _gana = (typeof tJuego === 'function') ? tJuego('Gana', 'Wins') : 'Gana';
+    const textoVictoria = ganadorNombre2P ? `${_vt.replace('!', '')} ${(typeof tJuego === 'function') ? tJuego('de', 'by') : 'de'} ${ganadorNombre2P}!` : _vt;
+    const textoDerrota = ganadorNombre2P ? `${_dt} ${_gana} ${ganadorNombre2P}` : _dt;
     let textoMonedasRacha = '', textoMonedasRachaDerrota = '';
     const rachaMostrar = victoria ? (racha > 0 ? racha + 1 : 1) : (racha < 0 ? racha - 1 : -1);
     // 🪙 La moneda del juego en vez del emoji de bolsa de dinero
@@ -33156,7 +33159,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> sinergias';
 
         if (!lista.length) {
-            ESTADO.listaEl.innerHTML = '<div class="spl-empty">⚔️ Sin sinergias todavía</div>';
+            ESTADO.listaEl.innerHTML = '<div class="spl-empty">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias todavía', '⚔️ No synergies yet') : '⚔️ Sin sinergias todavía') + '</div>';
             ESTADO.firma = '';
             renderDetalle();
             return;
@@ -46234,6 +46237,17 @@ window.aplicarIdiomaGlobal = function () {
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+
+    // Si estamos dentro de la partida, repintar para que los textos
+    // generados por JS (sinergias, tablero, etc.) salgan en el idioma nuevo
+    try {
+        const juego = document.getElementById('juegoContainer');
+        if (juego && juego.style.display !== 'none') {
+            if (typeof renderizar === 'function') renderizar();
+            if (typeof actualizarSinergiasUI === 'function') actualizarSinergiasUI();
+            if (typeof renderizarLinajeJugador === 'function') renderizarLinajeJugador();
+        }
+    } catch (e) { }
 };
 
 window.definirIdioma = function (lang) {
@@ -46247,6 +46261,14 @@ if (document.readyState === 'loading') {
 } else {
     window.aplicarIdiomaGlobal();
 }
+
+
+// Devuelve el texto segun el idioma activo: tJuego('Hola', 'Hello')
+window.tJuego = function (es, en) {
+    return (window.idiomaJuego === 'en') ? (en || es) : es;
+};
+
+window.esIngles = function () { return window.idiomaJuego === 'en'; };
 
 ;
 
@@ -48967,7 +48989,9 @@ function renderizarTrackerRondas() {
     // nombre del rival anterior cuando la ronda nueva aun no tiene rival.
     if (!window._nombresRondas) window._nombresRondas = {};
 
-    let html = '<span class="rt-ronda" title="Ronda actual">Ronda ' + actual + '</span>';
+    const _rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
+    const _proxTxt = (typeof tJuego === 'function') ? tJuego(' (proxima)', ' (next)') : ' (proxima)';
+    let html = '<span class="rt-ronda" title="' + _rondaTxt + '">' + _rondaTxt + ' ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
@@ -48978,7 +49002,7 @@ function renderizarTrackerRondas() {
         // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
         const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
-        const titulo = 'Ronda ' + r + ': ' + etiqueta + (esFutura ? ' (proxima)' : '');
+        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '');
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;
@@ -55778,7 +55802,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const chips = _datosSinergias();
 
         if (chips.length === 0) {
-            return '<span class="rp-vacio">Sin sinergias activas</span>';
+            return '<span class="rp-vacio">' + ((typeof tJuego === 'function') ? tJuego('Sin sinergias activas', 'No active synergies') : 'Sin sinergias activas') + '</span>';
         }
 
         return chips.map(function (c) {

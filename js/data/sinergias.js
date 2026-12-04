@@ -342,7 +342,7 @@ function mostrarSinergiasConChips(elementId) {
     window.sinergiasActuales[lado] = sinergiasLista;
 
     if (sinergiasLista.length === 0) {
-        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#4a6a8a;font-size:0.6rem;padding:6px 0;">⚔️ Sin sinergias</div>';
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#4a6a8a;font-size:0.6rem;padding:6px 0;">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias', '⚔️ No synergies') : '⚔️ Sin sinergias') + '</div>';
         if (window.panelSinergiasAbierto && typeof window.actualizarPanelSinergias === 'function') {
             window.actualizarPanelSinergias();
         }
