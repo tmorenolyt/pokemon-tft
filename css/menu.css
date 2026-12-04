@@ -4286,3 +4286,20 @@ body.se-espera #rankingTorneo {
 @media (max-width: 900px), (max-height: 560px) {
     .rec-aviso { font-size: 0.66rem; padding: 6px 12px; top: 6px; }
 }
+
+
+/* Puesto del jugador en la pantalla de resultados final */
+.resultados-puesto {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #fde68a;
+    text-align: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1.5px solid rgba(251, 191, 36, 0.55);
+    margin: 6px auto 2px;
+    display: none;
+}
+.resultados-puesto.visible { display: inline-block; }
+.resultados-puesto b { color: #ffffff; }

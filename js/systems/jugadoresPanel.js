@@ -643,6 +643,11 @@
     // Aviso de solicitudes nuevas sin abrir el panel
     function refrescarSolicitudes() {
         if (typeof window.upCargarEventos !== 'function') return;
+    // Solo consultar si el panel de jugadores esta abierto (ntfy limita)
+    try {
+        const panelAbierto = document.querySelector('.jp-overlay') || document.querySelector('#jpLista');
+        if (!panelAbierto) return;
+    } catch (e) { }
         window.upCargarEventos().then(function (eventos) {
             procesarEventos(eventos || []);
             if (solicitudes.length && !construido) {

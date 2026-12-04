@@ -53523,6 +53523,28 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 titulo.textContent = ganeTorneo ? '🏆 ¡VICTORIA TOTAL!' : '🏆 TORNEO FINALIZADO';
                 titulo.style.color = '#fbbf24';
             }
+
+            // Puesto conseguido, destacado antes del ranking completo
+            try {
+                const elP = document.getElementById('resultadosPuesto');
+                if (elP) {
+                    const mia = (posiciones || []).findIndex(function (x) { return x && x.id === pid; });
+                    const total = (posiciones || []).length || 8;
+                    if (mia >= 0) {
+                        const puesto = mia + 1;
+                        const txt = (puesto === 1) ? '🥇 Has quedado 1º' :
+                            (puesto === 2) ? '🥈 Has quedado 2º' :
+                                (puesto === 3) ? '🥉 Has quedado 3º' :
+                                    ('Has quedado <b>' + puesto + 'º</b>');
+                        elP.innerHTML = txt + ' <b>de ' + total + '</b>';
+                        elP.classList.add('visible');
+                        elP.style.display = 'inline-block';
+                    } else {
+                        elP.classList.remove('visible');
+                        elP.style.display = 'none';
+                    }
+                }
+            } catch (e) { }
             if (tiempoEl) tiempoEl.textContent = '';
 
             // Limpiar cosas que molestarían encima del resumen
@@ -55257,6 +55279,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // puedan ver que estas conectado.
     function publicarPresencia() {
         if (!ACTIVADO) return;
+        // Durante una partida no hace falta publicar (y ntfy limita peticiones)
+        try {
+            if (window._modoOnline === true) return;
+            if (typeof juegoVisible === 'function' && juegoVisible()) return;
+        } catch (e) { }
         try {
             publicar({
                 v: 1,
@@ -55483,7 +55510,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     document.addEventListener('DOMContentLoaded', function () {
         setTimeout(publicarPresencia, 2500);
-        setInterval(publicarPresencia, 45000);
+        setInterval(publicarPresencia, 90000);
         ['btnUltimasPartidas', 'btnUltimasPartidasFooter'].forEach(function (id) {
             const b = document.getElementById(id);
             if (!b) return;
@@ -56154,6 +56181,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // Aviso de solicitudes nuevas sin abrir el panel
     function refrescarSolicitudes() {
         if (typeof window.upCargarEventos !== 'function') return;
+    // Solo consultar si el panel de jugadores esta abierto (ntfy limita)
+    try {
+        const panelAbierto = document.querySelector('.jp-overlay') || document.querySelector('#jpLista');
+        if (!panelAbierto) return;
+    } catch (e) { }
         window.upCargarEventos().then(function (eventos) {
             procesarEventos(eventos || []);
             if (solicitudes.length && !construido) {

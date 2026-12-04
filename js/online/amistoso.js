@@ -1101,6 +1101,28 @@
                 titulo.textContent = ganeTorneo ? '🏆 ¡VICTORIA TOTAL!' : '🏆 TORNEO FINALIZADO';
                 titulo.style.color = '#fbbf24';
             }
+
+            // Puesto conseguido, destacado antes del ranking completo
+            try {
+                const elP = document.getElementById('resultadosPuesto');
+                if (elP) {
+                    const mia = (posiciones || []).findIndex(function (x) { return x && x.id === pid; });
+                    const total = (posiciones || []).length || 8;
+                    if (mia >= 0) {
+                        const puesto = mia + 1;
+                        const txt = (puesto === 1) ? '🥇 Has quedado 1º' :
+                            (puesto === 2) ? '🥈 Has quedado 2º' :
+                                (puesto === 3) ? '🥉 Has quedado 3º' :
+                                    ('Has quedado <b>' + puesto + 'º</b>');
+                        elP.innerHTML = txt + ' <b>de ' + total + '</b>';
+                        elP.classList.add('visible');
+                        elP.style.display = 'inline-block';
+                    } else {
+                        elP.classList.remove('visible');
+                        elP.style.display = 'none';
+                    }
+                }
+            } catch (e) { }
             if (tiempoEl) tiempoEl.textContent = '';
 
             // Limpiar cosas que molestarían encima del resumen

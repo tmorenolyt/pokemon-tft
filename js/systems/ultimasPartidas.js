@@ -137,6 +137,11 @@
     // puedan ver que estas conectado.
     function publicarPresencia() {
         if (!ACTIVADO) return;
+        // Durante una partida no hace falta publicar (y ntfy limita peticiones)
+        try {
+            if (window._modoOnline === true) return;
+            if (typeof juegoVisible === 'function' && juegoVisible()) return;
+        } catch (e) { }
         try {
             publicar({
                 v: 1,
@@ -363,7 +368,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         setTimeout(publicarPresencia, 2500);
-        setInterval(publicarPresencia, 45000);
+        setInterval(publicarPresencia, 90000);
         ['btnUltimasPartidas', 'btnUltimasPartidasFooter'].forEach(function (id) {
             const b = document.getElementById(id);
             if (!b) return;
