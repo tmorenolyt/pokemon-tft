@@ -53360,6 +53360,24 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function pintarRankingTorneoOnline(torneo) {
         const panel = document.getElementById('rankingTorneo');
         if (!panel) return;
+
+        // Si el servidor no manda el daño de la ronda, se calcula con la
+        // diferencia de HP respecto al ultimo pintado (asi siempre se ve -X).
+        try {
+            if (torneo && Array.isArray(torneo.participantes)) {
+                const prev = window._hpRankingOnline || {};
+                torneo.participantes.forEach(function (p) {
+                    const antes = prev[p.id];
+                    const ahora = (typeof p.hp === 'number') ? p.hp : null;
+                    if ((typeof p.danoRonda !== 'number' || p.danoRonda <= 0) &&
+                        typeof antes === 'number' && typeof ahora === 'number' && antes > ahora) {
+                        p.danoRonda = antes - ahora;
+                    }
+                    if (typeof ahora === 'number') prev[p.id] = ahora;
+                });
+                window._hpRankingOnline = prev;
+            }
+        } catch (e) { }
         if (!torneo || !Array.isArray(torneo.participantes)) {
             panel.style.display = 'none';
             window._ultimaFirmaRankingOnline = 'none';
