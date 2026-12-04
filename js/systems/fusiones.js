@@ -452,7 +452,11 @@ function verificarTodasLasFusiones() {
                         console.warn('⚠️ fusiones.js: spriteIdOriginal === spriteIdNuevo, el flicker no se verá');
                     }
 
-                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo && !hitoYaAnimado;
+                    // Antes se saltaba la animacion si ya se habia animado ese
+                    // "hito" (misma especie y nivel) en la partida: al fusionar
+                    // varias veces la misma familia no se veia nada. Ahora se
+                    // anima SIEMPRE que sea una evolucion real (cambia el sprite).
+                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo;
 
                     if (debeAnimar) {
                         animacionesFusion.push({

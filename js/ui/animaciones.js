@@ -1345,7 +1345,7 @@ function animarEvolucionPokemon(datosPokemon) {
         try {
             const _prep = (typeof _raPrepFin !== 'undefined' && _raPrepFin > 0)
                 ? Math.ceil((_raPrepFin - performance.now()) / 1000) : null;
-            if (_prep !== null && _prep <= 6) {
+            if (_prep !== null && _prep <= 3) {
                 _finalizarAnimacion();
                 return;
             }

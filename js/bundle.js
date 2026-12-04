@@ -7189,7 +7189,11 @@ function verificarTodasLasFusiones() {
                         console.warn('⚠️ fusiones.js: spriteIdOriginal === spriteIdNuevo, el flicker no se verá');
                     }
 
-                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo && !hitoYaAnimado;
+                    // Antes se saltaba la animacion si ya se habia animado ese
+                    // "hito" (misma especie y nivel) en la partida: al fusionar
+                    // varias veces la misma familia no se veia nada. Ahora se
+                    // anima SIEMPRE que sea una evolucion real (cambia el sprite).
+                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo;
 
                     if (debeAnimar) {
                         animacionesFusion.push({
@@ -35380,7 +35384,7 @@ function animarEvolucionPokemon(datosPokemon) {
         try {
             const _prep = (typeof _raPrepFin !== 'undefined' && _raPrepFin > 0)
                 ? Math.ceil((_raPrepFin - performance.now()) / 1000) : null;
-            if (_prep !== null && _prep <= 6) {
+            if (_prep !== null && _prep <= 3) {
                 _finalizarAnimacion();
                 return;
             }
