@@ -514,23 +514,10 @@
     }
 
 
-    // Boton dentro del Panel de Usuario (columna OPCIONES)
+    // (El acceso a "Jugadores" ya no aparece dentro del Panel de Usuario:
+    //  solo se abre desde el menu principal.)
     function inyectarBotonPerfil() {
-        const side = document.getElementById('perfilSide');
-        if (!side) return;
-        if (side.querySelector('.jp-btn-perfil')) return;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'perfil-side-btn jp-btn-perfil';
-        btn.innerHTML = '<span class="perfil-side-icon">\u{1F465}</span><span>Jugadores</span>';
-        btn.title = 'Jugadores y amigos';
-        btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            abrir();
-        });
-        side.appendChild(btn);
+        // Intencionadamente vacio: no se anade el boton al panel de usuario.
     }
 
     function observarPerfil() {
