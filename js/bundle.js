@@ -6332,7 +6332,7 @@ function generarTienda() {
         return tienda;
     }
 
-    let numPokemon = (fase === 2) ? 3 : 4;
+    let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
 
     if (!tiendaBloqueada) {
         tienda = [];
@@ -30944,7 +30944,7 @@ async function abrirTienda(mostrarObjetos = false) {
         }
     } else if (!tienda || tienda.length === 0) {
         tienda = [];
-        let numPokemon = (fase === 2) ? 3 : 4;
+        let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
         for (let i = 0; i < numPokemon; i++) {
             tienda.push(getRandomPokemonPorNivel());
         }
@@ -31416,7 +31416,8 @@ function actualizarBotonReroll() {
     const btn = document.getElementById('btnRefrescarTienda');
     if (!btn) return;
 
-    if (fase <= 2 || modoTiendaObjetos) {
+    const rerollBloqueado = (fase <= 1) || (fase === 2 && !tiendaRonda2Comprada) || modoTiendaObjetos;
+    if (rerollBloqueado) {
         btn.disabled = true;
         btn.style.opacity = '0.4';
         btn.style.cursor = 'not-allowed';
@@ -31785,8 +31786,13 @@ function refrescarTiendaIndependiente() {
         addConsoleMessage(`❌ Primero compra un objeto`, 'error');
         return;
     }
-    if (fase <= 2) {
-        addConsoleMessage(`🔒 Reroll disponible desde ronda 3`, 'info');
+    if (fase <= 1) {
+        addConsoleMessage(`🔒 Reroll disponible desde la ronda 2`, 'info');
+        return;
+    }
+    // En ronda 2 el reroll se abre al hacer la primera compra (tienda de 4)
+    if (fase === 2 && !tiendaRonda2Comprada) {
+        addConsoleMessage(`🔒 Compra primero tu Pokémon para poder cambiar la tienda`, 'info');
         return;
     }
     if (tiendaBloqueada) {
@@ -31858,7 +31864,7 @@ function mostrarTiendaPostRonda() {
         addConsoleMessage('🔄 Tienda regenerada (nueva ronda)', 'shop');
     } else if (!tienda || tienda.length === 0) {
         tienda = [];
-        let numPokemon = (fase === 2) ? 3 : 4;
+        let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
         for (let i = 0; i < numPokemon; i++) {
             tienda.push(getRandomPokemonPorNivel());
         }

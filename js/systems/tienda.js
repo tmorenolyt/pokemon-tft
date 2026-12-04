@@ -148,7 +148,7 @@ function generarTienda() {
         return tienda;
     }
 
-    let numPokemon = (fase === 2) ? 3 : 4;
+    let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
 
     if (!tiendaBloqueada) {
         tienda = [];
