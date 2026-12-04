@@ -780,7 +780,6 @@ function animarBarraVidaPokemon(elemento, hp, maxHp) {
             @keyframes evolQuestion { 0%{opacity:0;transform:scale(0.3) rotate(-15deg);} 20%{opacity:1;transform:scale(1.3) rotate(5deg);} 40%{transform:scale(1) rotate(0deg);} 70%{opacity:1;transform:scale(1.05) rotate(-3deg);} 100%{opacity:0;transform:scale(1.4) rotate(0deg);} }
             @keyframes evolFlashRadial { 0%{opacity:0;transform:scale(0.2);} 20%{opacity:1;transform:scale(0.8);} 50%{opacity:1;transform:scale(1.15);} 100%{opacity:0;transform:scale(1.6);} }
         @keyframes evolHalo { 0%{opacity:0;transform:scale(0.35);} 25%{opacity:1;transform:scale(0.9);} 60%{opacity:0.85;transform:scale(1.12);} 100%{opacity:0;transform:scale(1.5);} }
-        @keyframes evolHumo { 0%{opacity:0;transform:scale(0.35) translateY(6px);} 25%{opacity:0.9;transform:scale(0.8) translateY(0px);} 100%{opacity:0;transform:scale(1.45) translateY(-22px);} }
             @keyframes shockwaveRing { 0%{opacity:0.85;transform:translate(-50%,-50%) scale(0.1);} 100%{opacity:0;transform:translate(-50%,-50%) scale(1);} }
             @keyframes typeImpactFlash { 0%{opacity:0.9;transform:translate(-50%,-50%) scale(0.2);} 60%{opacity:0.5;transform:translate(-50%,-50%) scale(1.4);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.2);} }
         `;
@@ -1489,7 +1488,7 @@ function animarEvolucionPokemon(datosPokemon) {
             }
 
             // Estilo evolución de Pokémon: el Pokémon se envuelve en una luz
-            // blanca y salen "nubes" de humo/energía alrededor del sprite.
+            // blanca (sin humo).
             const humoWrap = document.createElement('div');
             humoWrap.style.cssText = `
                 position: absolute;
@@ -1520,36 +1519,6 @@ function animarEvolucionPokemon(datosPokemon) {
             `;
             humoWrap.appendChild(halo);
 
-            // Nubes de humo (varias bolitas difuminadas que suben y se abren)
-            const nubes = 13;
-            for (let i = 0; i < nubes; i++) {
-                const ang = (i / nubes) * Math.PI * 2 + (Math.random() * 0.55 - 0.275);
-                const dist = 28 + Math.random() * 58;
-                const x = Math.cos(ang) * dist;
-                const y = Math.sin(ang) * dist * 0.85;
-                const tam = 70 + Math.round(Math.random() * 70);
-                const nube = document.createElement('div');
-                nube.style.cssText = `
-                    position: absolute;
-                    left: ${x.toFixed(1)}px;
-                    top: ${y.toFixed(1)}px;
-                    width: ${tam}px;
-                    height: ${tam}px;
-                    margin-left: ${(-tam / 2).toFixed(1)}px;
-                    margin-top: ${(-tam / 2).toFixed(1)}px;
-                    border-radius: 50%;
-                    background: radial-gradient(circle,
-                        rgba(255, 255, 255, 0.98) 0%,
-                        rgba(245, 250, 255, 0.75) 40%,
-                        rgba(225, 236, 255, 0.25) 66%,
-                        transparent 80%);
-                    filter: blur(${(5 + Math.random() * 6).toFixed(0)}px);
-                    opacity: 0;
-                    animation: evolHumo ${(0.7 + Math.random() * 0.35).toFixed(2)}s ease-out forwards;
-                    animation-delay: ${(Math.random() * 0.22).toFixed(2)}s;
-                `;
-                humoWrap.appendChild(nube);
-            }
 
             carta.appendChild(humoWrap);
 
