@@ -528,7 +528,9 @@
 }
 
 /* ============================================================
-   MODO CREATIVO EN MOVIL: panel a pantalla completa y compacto
+   MODO CREATIVO EN MOVIL: panel a pantalla completa y con la
+   LISTA visible (se ocultan las acciones rapidas y el boton
+   COMBATIR, que ya existen fuera del panel).
    ============================================================ */
 @media (max-width: 1100px), (max-height: 700px) {
     .creative-panel {
@@ -543,77 +545,64 @@
         height: 100%;
         border-radius: 0;
         border: none;
-        padding: 8px 10px 10px;
-        gap: 8px;
+        padding: 6px 8px 8px;
+        gap: 6px;
+        overflow: hidden;
     }
-    .creative-header {
-        padding-bottom: 6px;
-    }
-    .creative-titulo {
-        font-size: 0.82rem;
-    }
-    .creative-cerrar {
-        width: 30px;
-        height: 30px;
-        font-size: 0.9rem;
-    }
-    .creative-tabs {
-        gap: 4px;
-    }
+    .creative-header { padding-bottom: 4px; }
+    .creative-titulo { font-size: 0.8rem; }
+    .creative-cerrar { width: 28px; height: 28px; font-size: 0.85rem; }
+
+    /* en movil sobra el selector de rival y las acciones rapidas */
+    #creativeSelectRival,
+    .creative-acciones,
+    .creative-footer { display: none !important; }
+
+    .creative-tabs { gap: 4px; }
     .creative-tab {
-        font-size: 0.66rem;
-        padding: 5px 8px;
+        font-size: 0.72rem;
+        padding: 7px 8px;
+        flex: 1 1 0;
     }
+
+    /* la zona de contenido ocupa TODO el alto restante */
     .creative-contenido {
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 4px 6px;
         flex: 1 1 auto;
         min-height: 0;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px;
         gap: 6px;
     }
-    /* en movil se oculta el selector de rival para dejar sitio a la lista */
-    #creativeSelectRival {
-        display: none !important;
-    }
-    .creative-acciones {
-        padding: 4px 6px !important;
-    }
+
+    /* lista en rejilla de tarjetas visibles, con scroll */
     .creative-grid {
-        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important;
-        gap: 6px !important;
-        padding: 3px 6px 3px 3px;
-    }
-    .creative-card {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+        gap: 8px !important;
         padding: 4px !important;
+        overflow-y: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        flex: 1 1 auto !important;
     }
-    .creative-card-nombre {
-        font-size: 0.55rem !important;
-    }
-    .creative-card-sprite {
-        width: 42px !important;
-        height: 42px !important;
-    }
-    .creative-acciones-titulo {
-        font-size: 0.66rem;
-    }
-    .creative-acciones-grid {
-        gap: 5px !important;
-    }
-    .creative-btn {
-        font-size: 0.62rem !important;
-        padding: 6px 8px !important;
-    }
+    .creative-card { padding: 6px !important; min-height: 96px; }
+    .creative-card-sprite { width: 46px !important; height: 46px !important; }
+    .creative-card-nombre { font-size: 0.6rem !important; }
+
+    .creative-buscador,
+    .creative-filtros,
+    .creative-info { flex-shrink: 0; }
+    .creative-buscador input,
+    .creative-select { font-size: 0.72rem !important; padding: 6px 8px !important; }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-    .creative-modal { padding: 4px 8px 6px; gap: 5px; }
-    .creative-titulo { font-size: 0.72rem; }
-    .creative-tab { font-size: 0.6rem; padding: 4px 6px; }
-    .creative-card-sprite { width: 34px !important; height: 34px !important; }
+    .creative-modal { padding: 4px 6px 6px; gap: 4px; }
+    .creative-titulo { font-size: 0.7rem; }
+    .creative-tab { font-size: 0.64rem; padding: 5px 6px; }
     .creative-grid {
-        grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)) !important;
-        gap: 4px !important;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important;
+        gap: 6px !important;
     }
-    .creative-btn { font-size: 0.56rem !important; padding: 5px 6px !important; }
+    .creative-card-sprite { width: 38px !important; height: 38px !important; }
 }
