@@ -1225,8 +1225,12 @@ function animarEvolucionPokemon(datosPokemon) {
         const glowCarta = document.createElement('div');
         glowCarta.style.cssText = `
             position: absolute;
-            inset: -20px;
+            inset: -18px;
             border-radius: 32px;
+            /* Marco exterior del mismo color que el borde de la carta:
+               plata en 2 estrellas y dorado en 3 estrellas. */
+            border: 3px solid ${COLOR_MARCO_SUAVE};
+            box-sizing: border-box;
             background: radial-gradient(circle, ${COLOR_GLOW_HALO_FONDO} 0%, transparent 70%);
             box-shadow:
                 0 0 60px ${COLOR_GLOW_1.replace('0.9', '0.8')},
