@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const ARCHIVOS = ['menu.ogg', 'menu.mp3'];
+    const ARCHIVOS = ['menu.ogg', 'menu.mp3', 'menu.m4a'];
     const FACTOR_VOLUMEN = 0.18;   // igual que el resto de músicas del juego
     const FADE_MS = 1200;
 
