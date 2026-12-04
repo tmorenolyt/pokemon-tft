@@ -2330,7 +2330,9 @@ window.construirJugadoresFinales = construirJugadoresFinales;
 function mostrarPantallaResultadosFinales(datosFinales) {
     // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
     // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
-    if (window._modoOnline) return;
+    // (Desde el HISTORIAL sí se permite, aunque siga el modo online marcado.)
+    const esHistorialPrev = !!(datosFinales && typeof datosFinales === 'object' && Array.isArray(datosFinales.jugadores));
+    if (window._modoOnline && !esHistorialPrev) return;
 
     // 📜 Vista desde el historial: se pinta con los datos guardados de esa
     // partida (todos los equipos a los que te enfrentaste).

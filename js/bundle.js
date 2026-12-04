@@ -52188,7 +52188,9 @@ window.construirJugadoresFinales = construirJugadoresFinales;
 function mostrarPantallaResultadosFinales(datosFinales) {
     // 🌐 Online 1v1: la pantalla final la pinta amistoso.js con los 2 jugadores
     // reales (posiciones 1º/2º). Si no, aquí se sobrescribiría con los rivales IA.
-    if (window._modoOnline) return;
+    // (Desde el HISTORIAL sí se permite, aunque siga el modo online marcado.)
+    const esHistorialPrev = !!(datosFinales && typeof datosFinales === 'object' && Array.isArray(datosFinales.jugadores));
+    if (window._modoOnline && !esHistorialPrev) return;
 
     // 📜 Vista desde el historial: se pinta con los datos guardados de esa
     // partida (todos los equipos a los que te enfrentaste).
@@ -53414,6 +53416,62 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     .map(function (x) {
                         return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
                     });
+                // Snapshot del ranking COMPLETO (los 8 participantes) para que
+                // la lupa del historial muestre todos los equipos de la partida.
+                let jugadoresSnap = [];
+                try {
+                    const tor = window._torneoOnline || null;
+                    const parts = (tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : [];
+                    const rondaFin = (typeof fase !== 'undefined') ? fase : (opts.ronda || 1);
+                    const orden = parts.slice().sort(function (a, b) {
+                        const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
+                        if (ea !== eb) return ea - eb;
+                        return (b.hp || 0) - (a.hp || 0);
+                    });
+                    jugadoresSnap = orden.map(function (p2) {
+                        const esYo = (p2.id === pid);
+                        let equipoJ = [];
+                        if (esYo) {
+                            equipoJ = equipo;
+                        } else if (p2.tipo === 'humano') {
+                            const amigo = (typeof amigo !== undefined && amigo) ? amigo : (window._amigo || null);
+                            const boardJ = (amigo && Array.isArray(amigo.board)) ? amigo.board : [];
+                            equipoJ = boardJ.map(function (it) {
+                                const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
+                                return {
+                                    nombre: it.nombre, spriteId: (it.spriteId || (d && d.spriteId) || it.baseId),
+                                    nivel: it.nivel || 1, esShiny: it.shiny === true,
+                                    objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
+                                };
+                            });
+                        } else {
+                            try {
+                                const eq = construirEquipoIA(p2.nivel || 2, p2.seed || 1, p2.nombre, rondaFin);
+                                equipoJ = (eq || []).map(function (u) {
+                                    return {
+                                        nombre: u.nombre, spriteId: u.baseId && getPokemonPorNombre(u.nombre) ? getPokemonPorNombre(u.nombre).spriteId : (u.baseId || 0),
+                                        nivel: u.nivel || 1, esShiny: u.shiny === true,
+                                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                                    };
+                                });
+                            } catch (e) { }
+                        }
+                        const sinMap = {};
+                        if (esYo) {
+                            sinergias.forEach(function (x) { sinMap[x.nombre] = { nivel: x.nivel, esClase: !!x.esClase }; });
+                        }
+                        return {
+                            esJugador: esYo,
+                            nombre: p2.nombre || '?',
+                            avatar: p2.avatar || 'rojo',
+                            carpeta: esYo ? 'jugador' : 'rivales',
+                            vida: (typeof p2.hp === 'number') ? p2.hp : null,
+                            equipo: equipoJ,
+                            sinergias: sinMap
+                        };
+                    });
+                } catch (e) { }
+
                 window.HistorialPartidas.registrar({
                     puesto: opts.puesto || 1,
                     total: opts.total || 2,
@@ -53422,7 +53480,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     victoria: gane,
                     nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
                     equipo: equipo,
-                    sinergias: sinergias
+                    sinergias: sinergias,
+                    jugadores: jugadoresSnap
                 });
             }
         } catch (e) { }
