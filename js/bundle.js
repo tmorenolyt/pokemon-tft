@@ -42512,6 +42512,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         }
 
         if (tipoOrigen === 'banquillo') {
+            // Solo se marca el TABLERO (donde puede ir el Pokemon) y su
+            // casilla destino: las del banco no se senalan.
             document.querySelectorAll('#playerBoard .board-cell').forEach(cell => {
                 cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
                 cell.style.setProperty('box-shadow',
@@ -42519,10 +42521,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                     'important');
             });
             document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 20px rgba(' + AZUL_RGB + ', 0.3), inset 0 0 20px rgba(' + AZUL_RGB + ', 0.08)',
-                    'important');
+                cell.style.removeProperty('border');
+                cell.style.removeProperty('box-shadow');
             });
             document.querySelectorAll('#enemigoBoard .board-cell, #enemyBanquilloGrid .bank-cell').forEach(cell => {
                 cell.style.removeProperty('border');
