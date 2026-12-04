@@ -67,13 +67,33 @@
         catch (e) { return []; }
     }
 
+    // Zacian no esta en el catalogo de Pokemon (es una unidad especial de la
+    // sinergia Hada), asi que se reconstruye a mano al ver el tablero rival.
+    function _pokemonZacian() {
+        return {
+            id: 999, nombre: 'Zacian', spriteId: 888, tipos: ['Hada', 'Acero'],
+            clase: '', rol: 'frontline',
+            hp: 1000, ataque: 90, spAttack: 90, defense: 60, spDefense: 60,
+            attackSpeed: 0.85, critRate: 0, critDamage: 2.0,
+            startingEnergy: 0, energyGauge: 50, coste: 5, evolucion: null,
+            esEspecial: true, noEquiparObjetos: true
+        };
+    }
+
     function _crearUnidadEnemiga(item) {
         if (!item) return null;
-        const data = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(item.nombre) : null;
+        const esZacian = (item.nombre === 'Zacian');
+        const data = esZacian
+            ? _pokemonZacian()
+            : ((typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(item.nombre) : null);
         if (!data) return null;
         let u;
         try { u = new Unidad(data, item.nivel || 1, item.baseId || data.id, item.costeOriginal || data.coste); } catch (e) { return null; }
         u.equipo = 'enemy';
+        if (esZacian) {
+            u.esZacian = true;
+            u.noEquiparObjetos = true;
+        }
         if (item.shiny === true) {
             u.esShiny = true;
             u.pokemon.shiny = true;
