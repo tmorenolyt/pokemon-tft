@@ -31701,8 +31701,11 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             try { await window._animacionEvolucionActiva; } catch (e) {}
         }
 
+        // La tienda ya NO se cierra al fusionar: se queda abierta con las
+        // cartas que queden (antes se cerraba y al reabrir salia una tienda
+        // nueva, gastando el reroll sin querer).
         const fusionEnTablero = copiasNivel1.some(c => c.ubicacion === 'tablero');
-        if (fusionEnTablero) cerrarTienda();
+        if (false && fusionEnTablero) cerrarTienda();
 
         return;
     }
