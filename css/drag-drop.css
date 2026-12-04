@@ -67,18 +67,16 @@ body.dragging-objeto-active * {
    CELDA ORIGEN DURANTE EL DRAG
    ============================================================ */
 
-/* La unidad de origen desaparece mientras se arrastra: solo se ve la carta
-   que sigue al cursor (antes quedaba una copia fantasma al 25%). */
+/* Al arrastrar, la casilla de origen se queda IGUAL (borde y fondo) y solo
+   se oculta la unidad que se lleva el cursor. */
 .board-cell.drag-origen,
 .bank-cell.drag-origen {
-    opacity: 0;
+    opacity: 1;
     transition: none;
 }
-.board-cell.drag-origen .unit-sprite,
-.bank-cell.drag-origen .unit-sprite,
-.board-cell.drag-origen .unit-name,
-.bank-cell.drag-origen .unit-name {
-    opacity: 0;
+.board-cell.drag-origen > *,
+.bank-cell.drag-origen > * {
+    visibility: hidden !important;
 }
 
 /* ============================================================
