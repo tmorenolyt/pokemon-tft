@@ -1574,8 +1574,17 @@ body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-s
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center center;
+    /* Pantallas anchas (lo normal en PC): la imagen CUBRE toda la ventana */
+    object-fit: cover;
+    object-position: center 55%;
+}
+/* Ventanas mas estrechas que 16:9: se muestra la imagen completa
+   (contain) y los margenes los rellena la copia desenfocada. */
+@media (max-aspect-ratio: 16/9) {
+    #vistaMenu .menu-bg-img {
+        object-fit: contain;
+        object-position: center center;
+    }
 }
 
 /* Velo para que el texto se lea sobre el fondo */
