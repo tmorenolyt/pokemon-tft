@@ -160,6 +160,11 @@
             st = await r.json();
         } catch (e) { return false; }
 
+        // Si la partida ya termino, no hay nada a lo que reconectar
+        if (st && (st.phase === 'ended' || (st.torneo && st.torneo.finalizado === true))) {
+            limpiar();
+            return false;
+        }
         const dentro = st && Array.isArray(st.players) && st.players.some(function (p) { return p.pid === d.pid; });
         if (!dentro) { limpiar(); return false; }
 

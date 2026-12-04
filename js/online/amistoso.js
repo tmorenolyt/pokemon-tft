@@ -1200,23 +1200,22 @@
                 lista.appendChild(fila);
             });
 
-            // 🔄 Botón de revancha (reinicia el torneo en la misma sala)
+
+            // Solo "VOLVER AL MENÚ": recarga limpia y sin partida pendiente
             try {
-                const footer = overlay.querySelector('.resultados-footer');
-                if (footer && !document.getElementById('btnRevanchaOnline')) {
-                    const br = document.createElement('button');
-                    br.id = 'btnRevanchaOnline';
-                    br.textContent = '🔄 REVANCHA';
-                    br.onclick = function () {
-                        try {
-                            br.disabled = true;
-                            br.textContent = '⏳ Reiniciando…';
-                            fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala }) });
-                        } catch (e) { }
-                    };
-                    footer.appendChild(br);
+                const btnVolver = document.getElementById('btnResultadosVolverMenu');
+                if (btnVolver) {
+                    const nuevoBtn = btnVolver.cloneNode(true);
+                    btnVolver.parentNode.replaceChild(nuevoBtn, btnVolver);
+                    nuevoBtn.addEventListener('click', function () {
+                        try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
+                        try { if (typeof _salirSalaOnline === 'function') _salirSalaOnline(); } catch (e) { }
+                        try { overlay.style.display = 'none'; } catch (e) { }
+                        location.reload();
+                    });
                 }
             } catch (e) { }
+            try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
 
             overlay.style.display = 'flex';
         } catch (e) { }
@@ -1264,7 +1263,12 @@
                 <button id="finVolver" style="background:linear-gradient(180deg,#2f6bd8,#1f4fa8);border:none;color:#fff;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer;">🏠 Volver al menú</button>
               </div>`;
             document.body.appendChild(m);
-            const b = document.getElementById('finVolver'); if (b) b.onclick = () => location.reload();
+            const b = document.getElementById('finVolver');
+            if (b) b.onclick = function () {
+                try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
+                try { if (typeof _salirSalaOnline === 'function') _salirSalaOnline(); } catch (e) { }
+                location.reload();
+            };
         } catch (e) { }
     }
     // 🏆 Pantalla de RESULTADOS FINALES (posiciones 1º/2º) al terminar la partida online.

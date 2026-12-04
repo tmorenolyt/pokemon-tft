@@ -874,6 +874,13 @@ const server = http.createServer((req, res) => {
                 const resto = Object.keys(room.players);
                 room.host = resto.length ? resto[0] : null;
             }
+            // Si no queda nadie, la partida se termina y la sala desaparece
+            if (Object.keys(room.players).length === 0) {
+                room.phase = 'ended';
+                room.started = false;
+                room.prepUntil = 0;
+                try { rooms.delete(String(body.room || '').toUpperCase()); } catch (e) { }
+            }
             // Si estaban en el lobby, reiniciar el torneo para el que quede.
             room.torneo = null;
             room.round = 1;
