@@ -15297,11 +15297,8 @@ body.dragging-objeto-active * {
 
 .board-cell.drag-over-valida,
 .bank-cell.drag-over-valida {
-    border-color: #fbbf24 !important;
-    box-shadow:
-        0 0 26px rgba(251, 191, 36, 0.6),
-        inset 0 0 24px rgba(251, 191, 36, 0.22) !important;
-    background: rgba(251, 191, 36, 0.14) !important;
+    background: rgba(251, 191, 36, 0.22) !important;
+    box-shadow: inset 0 0 26px rgba(251, 191, 36, 0.5) !important;
     transition: none !important;
 }
 
@@ -15746,9 +15743,8 @@ body.dragging-active .board-cell:hover .unit-sprite {
     opacity: 0.97;
 }
 
-/* La casilla valida se marca ENTERA en amarillo (sin aro discontinuo).
-   Se incluyen selectores con ID porque hay reglas #playerBoard .board-cell
-   con border-width !important que si no ganan en especificidad. */
+/* La casilla valida se rellena de amarillo por DENTRO.
+   El borde NO se toca: solo cambia el fondo y un halo interior. */
 .board-cell.drag-over-valida,
 .bank-cell.drag-over-valida,
 #playerBoard .board-cell.drag-over-valida,
@@ -15756,14 +15752,9 @@ body.dragging-active .board-cell:hover .unit-sprite {
 #banquilloGrid .bank-cell.drag-over-valida,
 #enemigoBanquilloGrid .bank-cell.drag-over-valida {
     outline: none !important;
-    border-width: 3px !important;
-    border-style: solid !important;
-    border-color: #fbbf24 !important;
     border-radius: 10px;
-    box-shadow:
-        0 0 26px rgba(251, 191, 36, 0.6),
-        inset 0 0 24px rgba(251, 191, 36, 0.22) !important;
-    background: rgba(251, 191, 36, 0.14) !important;
+    background: rgba(251, 191, 36, 0.22) !important;
+    box-shadow: inset 0 0 26px rgba(251, 191, 36, 0.5) !important;
     transition: none !important;
 }
 /* ============================================================

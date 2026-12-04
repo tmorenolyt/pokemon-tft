@@ -491,11 +491,11 @@
         dragState.offsetY = Math.max(40, r.height) / 2;
     }
 
-    // Marca la casilla destino ENTERA en amarillo (borde + brillo + fondo).
+    // Rellena la casilla destino de amarillo por dentro (sin tocar el borde).
     // Se usa estilo inline porque durante el arrastre los colores de seleccion
     // tambien van inline y taparian la regla CSS.
-    const AMARILLO_CELDA = '#fbbf24';
-    const BRILLO_AMARILLO = '0 0 26px rgba(251, 191, 36, 0.6), inset 0 0 24px rgba(251, 191, 36, 0.22)';
+    const RELLENO_AMARILLO = 'rgba(251, 191, 36, 0.22)';
+    const BRILLO_AMARILLO = 'inset 0 0 26px rgba(251, 191, 36, 0.5)';
 
     function _marcarCasillaDestino(cell) {
         if (!cell) return;
@@ -504,9 +504,9 @@
         }
         cell.classList.add('drag-over-valida');
         try {
-            cell.style.setProperty('border', '3px solid ' + AMARILLO_CELDA, 'important');
+            // Solo relleno interior: el borde de la casilla se queda igual
             cell.style.setProperty('box-shadow', BRILLO_AMARILLO, 'important');
-            cell.style.setProperty('background', 'rgba(251, 191, 36, 0.14)', 'important');
+            cell.style.setProperty('background', RELLENO_AMARILLO, 'important');
         } catch (e) { }
         dragState.celdaMarcada = cell;
     }
@@ -515,7 +515,6 @@
         if (!cell) return;
         try {
             cell.classList.remove('drag-over-valida');
-            cell.style.removeProperty('border');
             cell.style.removeProperty('box-shadow');
             cell.style.removeProperty('background');
         } catch (e) { }
