@@ -42445,6 +42445,49 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
     window.bloquearClicksGlobales = bloquearClicksGlobales;
 
+    // Pinta el alcance de una unidad como si estuviera en `indiceBase` del
+    // tablero del jugador (beige = dentro del alcance, azul = fuera).
+    function _pintarRangoDesde(indiceBase, unidad) {
+        let rango = 1;
+        if (typeof obtenerRangoAtaque === 'function') rango = obtenerRangoAtaque(unidad);
+        const rangoCubreTodo = (rango >= RANGO_CUBRE_TODO);
+
+        document.querySelectorAll('#playerBoard .board-cell').forEach((cell, i) => {
+            if (i === indiceBase) return;
+            let enRango = rangoCubreTodo;
+            if (!rangoCubreTodo && typeof estaEnRango === 'function') {
+                enRango = estaEnRango(indiceBase, i, rango);
+            }
+            if (enRango) {
+                cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('box-shadow',
+                    '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
+                    'important');
+            } else {
+                cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
+                cell.style.setProperty('box-shadow',
+                    '0 0 25px rgba(' + AZUL_RGB + ', 0.4), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.10)',
+                    'important');
+            }
+        });
+
+        document.querySelectorAll('#enemigoBoard .board-cell').forEach((cell, i) => {
+            let enRango = rangoCubreTodo;
+            if (!rangoCubreTodo && typeof estaEnRangoEntreTableros === 'function') {
+                enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
+            }
+            if (enRango) {
+                cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('box-shadow',
+                    '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
+                    'important');
+            } else {
+                cell.style.removeProperty('border');
+                cell.style.removeProperty('box-shadow');
+            }
+        });
+    }
+
     function aplicarColoresDeSeleccion(tipoOrigen, indiceOrigen, unidad, indiceHover, esHover) {
         if (indiceHover === undefined) indiceHover = null;
         if (esHover === undefined) esHover = false;
@@ -42512,14 +42555,23 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         }
 
         if (tipoOrigen === 'banquillo') {
-            // Solo se marca el TABLERO (donde puede ir el Pokemon) y su
-            // casilla destino: las del banco no se senalan.
-            document.querySelectorAll('#playerBoard .board-cell').forEach(cell => {
-                cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + AZUL_RGB + ', 0.5), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.12)',
-                    'important');
-            });
+            // Solo se marca el TABLERO. Si el cursor esta sobre una casilla
+            // del tablero, se muestra el ALCANCE como si el Pokemon ya
+            // estuviera colocado ahi.
+            if (indiceHover !== null) {
+                _pintarRangoDesde(indiceHover, unidad);
+            } else {
+                document.querySelectorAll('#playerBoard .board-cell').forEach(cell => {
+                    cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
+                    cell.style.setProperty('box-shadow',
+                        '0 0 25px rgba(' + AZUL_RGB + ', 0.5), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.12)',
+                        'important');
+                });
+                document.querySelectorAll('#enemigoBoard .board-cell').forEach(cell => {
+                    cell.style.removeProperty('border');
+                    cell.style.removeProperty('box-shadow');
+                });
+            }
             document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
                 cell.style.removeProperty('border');
                 cell.style.removeProperty('box-shadow');
@@ -42860,7 +42912,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         if (isNaN(indiceDestino)) return;
 
-        if (tipoDestino === 'tablero' && dragState.tipoOrigen === 'tablero') {
+        if (tipoDestino === 'tablero' &&
+            (dragState.tipoOrigen === 'tablero' || dragState.tipoOrigen === 'banquillo')) {
             if (dragState.indiceHover !== indiceDestino) {
                 dragState.indiceHover = indiceDestino;
                 aplicarColoresDeSeleccion(
