@@ -520,6 +520,102 @@
 
     window.construirEquipoIA = construirEquipoIA;
 
+    // ============================================================
+    // ESPECTAR EL COMBATE DEL AMIGO (solo si estas eliminado y el sigue vivo)
+    // Se monta su tablero como "jugador" y el de su rival como "enemigo" y se
+    // reproduce el combate. Tu estado se guarda y se restaura despues.
+    // ============================================================
+    function _crearUnidadObservada(item) {
+        const u = _crearUnidadEnemiga(item);
+        if (u) u.equipo = 'player';
+        return u;
+    }
+
+    async function _espectarCombateAmigo(msg) {
+        const pids = (msg && msg.players) || [];
+        const amigoPid = pids.find(function (x) { return x !== pid; });
+        if (!amigoPid) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 no hay compa\u00f1ero al que espectar'); return; }
+
+        // Solo si tu amigo sigue vivo
+        const tor = window._torneoOnline || null;
+        const pAmigo = tor && (tor.participantes || []).find(function (p) { return p.id === amigoPid; });
+        if (pAmigo && pAmigo.eliminado) {
+            setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 tu amigo tambi\u00e9n ha ca\u00eddo');
+            return;
+        }
+
+        const boards = (msg && msg.boards) || {};
+        const boardAmigo = Array.isArray(boards[amigoPid]) ? boards[amigoPid] : [];
+        if (!boardAmigo.length) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 esperando el equipo de tu amigo'); return; }
+
+        const asig = (msg.asignaciones && msg.asignaciones[amigoPid]) || null;
+        if (!asig) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 tu amigo no combate esta ronda'); return; }
+
+        const nombreAmigo = (pAmigo && pAmigo.nombre) || (asig.nombre === undefined ? 'tu amigo' : 'tu amigo');
+        setStatus('\uD83D\uDC41\uFE0F Espectando el combate de ' + nombreAmigo + '\u2026');
+
+        // --- Guardar tu estado ---
+        const guardado = {
+            tablero: (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.slice() : [],
+            banquillo: (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo.slice() : [],
+            baul: (typeof baulObjetos !== 'undefined' && Array.isArray(baulObjetos)) ? baulObjetos.slice() : [],
+            hp: vidaJugador, oro: oro, nivel: nivelJugador, xp: experiencia,
+            racha: racha, victorias: victorias, fase: fase, ronda: ronda,
+            puedeCombatir: window.puedeCombatir, gameOver: window.gameOver
+        };
+
+        try {
+            // Tu amigo ocupa el lado "jugador"
+            for (let i = 0; i < tablero.length; i++) tablero[i] = null;
+            boardAmigo.forEach(function (item) {
+                const u = _crearUnidadObservada(item);
+                if (!u) return;
+                const pos = Math.max(0, Math.min(tablero.length - 1, item.pos | 0));
+                if (!tablero[pos]) tablero[pos] = u;
+                else { const libre = tablero.findIndex(function (x) { return !x; }); if (libre >= 0) tablero[libre] = u; }
+            });
+
+            // Rival del amigo en el lado "enemigo"
+            if (asig.tipo === 'ia') {
+                const eq = construirEquipoIA(asig.nivel || 2, asig.seed || 1, asig.nombre, (msg && msg.round) || fase);
+                cargarEnemigo(eq, [], [], true);
+            } else if (asig.rivalId && boards[asig.rivalId]) {
+                cargarEnemigo(boards[asig.rivalId], [], []);
+            } else {
+                cargarEnemigo([], [], []);
+            }
+
+            try { window.rivalActual = { nombre: asig.nombre || 'Rival', avatar: asig.avatar || 'rojo', esMonstruo: false }; } catch (e) { }
+            try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+
+            // Ver el combate sin que te afecte
+            window.puedeCombatir = function () { return true; };
+            window.gameOver = function () { };
+            window._observandoCombateAmigo = true;
+            window._modoSpectadorCombate = true;
+            vidaJugador = Math.max(1, (pAmigo && typeof pAmigo.hp === 'number') ? pAmigo.hp : 50);
+
+            await origCombatir();
+        } catch (e) { }
+        finally {
+            window._observandoCombateAmigo = false;
+            window._modoSpectadorCombate = false;
+            window.puedeCombatir = guardado.puedeCombatir;
+            window.gameOver = guardado.gameOver;
+            try {
+                if (typeof tablero !== 'undefined' && Array.isArray(tablero)) tablero = guardado.tablero;
+                if (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) banquillo = guardado.banquillo;
+                if (typeof baulObjetos !== 'undefined') baulObjetos = guardado.baul;
+                vidaJugador = guardado.hp; oro = guardado.oro; nivelJugador = guardado.nivel;
+                experiencia = guardado.xp; racha = guardado.racha; victorias = guardado.victorias;
+                fase = guardado.fase; ronda = guardado.ronda;
+                if (typeof renderizar === 'function') renderizar();
+                if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador();
+            } catch (e) { }
+            setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 has visto el combate de ' + nombreAmigo);
+        }
+    }
+
     function resolverRonda(msg) {
         // Al empezar el combate: si el baul estaba abierto, pasar a sinergias
         try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
@@ -535,7 +631,8 @@
         // 👁️ Espectador: no juega, solo espera (el ranking se va actualizando)
         if (window._modoSpectador) {
             _combateEnCursoLocal = false;
-            setStatus('👁️ Eliminado · espectando la partida');
+            // Espectar el combate del amigo (si sigue vivo)
+            try { _espectarCombateAmigo(msg); } catch (e) { setStatus('👁️ Eliminado · espectando la partida'); }
             return;
         }
 
@@ -1378,6 +1475,7 @@
     }
 
     window.aplicarModoEspectador = aplicarModoEspectador;
+    window.espectarCombateAmigo = _espectarCombateAmigo;
     window.mostrarFinTorneoOnline = mostrarFinTorneoOnline;
 
     function _esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
