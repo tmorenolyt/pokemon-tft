@@ -925,16 +925,34 @@ const server = http.createServer((req, res) => {
                         };
                     });
                 }
-                // 🎭 Si un humano no tiene pareja (número impar de vivos),
-                // pelea contra un rival fantasma en vez de tocarle un PvE.
+                // Si un humano no tiene pareja (numero impar de vivos), se
+                // le empareja con un rival FANTASMA pero real: se usa el
+                // equipo de otro participante que siga en la partida (misma
+                // semilla que en su combate real), nunca un equipo inventado.
                 if (!pve) {
+                    const vivos = (room.torneo && Array.isArray(room.torneo.participantes))
+                        ? room.torneo.participantes.filter(p => p && !p.eliminado)
+                        : [];
                     pidsActivos.forEach(hpid => {
                         if (asignaciones[hpid]) return;
-                        asignaciones[hpid] = {
-                            tipo: 'ia', rivalId: null, nombre: 'Rival Fantasma', avatar: 'rojo',
-                            nivel: Math.max(2, Math.min(8, room.round || 2)),
-                            seed: 7919 + (room.round || 1), fantasma: true
-                        };
+                        const usados = Object.keys(asignaciones).map(k => asignaciones[k] && asignaciones[k].rivalId);
+                        let cands = vivos.filter(p => p.id !== hpid && usados.indexOf(p.id) === -1);
+                        if (!cands.length) cands = vivos.filter(p => p.id !== hpid);
+                        if (!cands.length) cands = vivos.slice();
+                        const rv = cands.length ? cands[Math.floor(Math.random() * cands.length)] : null;
+                        if (rv) {
+                            asignaciones[hpid] = {
+                                tipo: rv.tipo, rivalId: rv.id, nombre: rv.nombre, avatar: rv.avatar,
+                                nivel: rv.nivel || Math.max(2, Math.min(8, room.round || 2)),
+                                seed: rv.seed || 1, fantasma: true
+                            };
+                        } else {
+                            asignaciones[hpid] = {
+                                tipo: 'ia', rivalId: null, nombre: 'Rival Fantasma', avatar: 'rojo',
+                                nivel: Math.max(2, Math.min(8, room.round || 2)),
+                                seed: 7919 + (room.round || 1), fantasma: true
+                            };
+                        }
                     });
                 }
             } catch (e) { }
