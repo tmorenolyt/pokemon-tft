@@ -511,7 +511,7 @@ function toggleLockTienda() {
     const tituloTienda = document.querySelector('.tienda-header h2');
     if (tituloTienda) {
         const lockIcon = tiendaBloqueada ? '🔒' : '🔓';
-        tituloTienda.innerHTML = `🛒 TIENDA ${lockIcon} <small>⏱️ Ronda ${ronda}</small>`;
+        tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('🛒 TIENDA', '🛒 SHOP') : '🛒 TIENDA') + ` ${lockIcon} <small>⏱️ ` + ((typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda') + ` ${ronda}</small>`;
     }
 
     if (tiendaBloqueada) {

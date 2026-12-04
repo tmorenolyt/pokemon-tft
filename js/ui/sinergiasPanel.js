@@ -257,10 +257,14 @@
         const activas = lista.filter(s => s.activa).length;
         const inactivas = lista.length - activas;
 
-        ESTADO.el.querySelector('.spl-title b').textContent =
-            ESTADO.lado === 'enemy' ? 'SINERGIAS RIVAL' : 'SINERGIAS';
-        ESTADO.subtituloEl.textContent = lista.length + ' sinergias · ' + activas + ' activas';
-        if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> sinergias';
+    ESTADO.el.querySelector('.spl-title b').textContent =
+        (ESTADO.lado === 'enemy')
+            ? ((typeof tJuego === 'function') ? tJuego('SINERGIAS RIVAL', 'RIVAL SYNERGIES') : 'SINERGIAS RIVAL')
+            : ((typeof tJuego === 'function') ? tJuego('SINERGIAS', 'SYNERGIES') : 'SINERGIAS');
+    const _sin = (typeof tJuego === 'function') ? tJuego('sinergias', 'synergies') : 'sinergias';
+    const _act = (typeof tJuego === 'function') ? tJuego('activas', 'active') : 'activas';
+    ESTADO.subtituloEl.textContent = lista.length + ' ' + _sin + ' \u00b7 ' + activas + ' ' + _act;
+    if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> ' + _sin;
 
         if (!lista.length) {
             ESTADO.listaEl.innerHTML = '<div class="spl-empty">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias todavía', '⚔️ No synergies yet') : '⚔️ Sin sinergias todavía') + '</div>';
@@ -274,7 +278,7 @@
 
         lista.forEach(function (s) {
             if (!s.activa && !separadorPuesto && activas > 0) {
-                html += '<div class="spl-sep">INACTIVAS · ' + inactivas + '</div>';
+                html += '<div class="spl-sep">' + ((typeof tJuego === 'function') ? tJuego('INACTIVAS', 'INACTIVE') : 'INACTIVAS') + ' · ' + inactivas + '</div>';
                 separadorPuesto = true;
             }
 
@@ -293,7 +297,7 @@
                 <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
                     <span class="spl-row-ico">${iconoHTML(s.icono)}</span>
                     <span class="spl-row-txt">
-                        <span class="spl-row-name">${esc(s.nombre)}</span>
+                        <span class="spl-row-name">${esc((typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre)}</span>
                         <span class="spl-row-meta">
                             <span class="spl-row-dots">${dots}</span>
                             <span class="spl-row-count">${s.nivelActual || 0}<i>/${s.nivelMaximo || 0}</i></span>

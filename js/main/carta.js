@@ -49,7 +49,7 @@ function actualizarDescripcionMovimiento() {
             <div class="carta-descripcion-nombre">
                 <span class="mov-icono">${iconoHtml}</span>
                 ${nombreLimpio}
-                <span class="tipo-label">${getIconoTipo(descData.tipo)} ${descData.tipo}</span>
+                <span class="tipo-label">${getIconoTipo(descData.tipo)} ${(typeof tTipo === 'function') ? tTipo(descData.tipo) : descData.tipo}</span>
             </div>
             <div class="carta-descripcion-texto">${descData.descripcion}</div>
             <div class="carta-descripcion-range">
@@ -127,13 +127,13 @@ function abrirCarta(tipo, indice) {
         pokemon.tipos.forEach(tipoNom => {
             const colorFondo = getColorTipo(tipoNom);
             html += `<span class="carta-tipo" data-tipo="${tipoNom}" style="background-color:${colorFondo}; color:${tipoNom === 'Veneno' || tipoNom === 'Siniestro' ? '#fff' : '#000'}">
-                ${getIconoTipo(tipoNom)} ${tipoNom}
+                ${getIconoTipo(tipoNom)} ${(typeof tTipo === 'function') ? tTipo(tipoNom) : tipoNom}
             </span>`;
         });
     }
     if (pokemon.clase) {
         html += `<span class="carta-clase-integrada" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid #4a6a8a;">
-            ${getIconoClase(pokemon.clase)} ${pokemon.clase}
+            ${getIconoClase(pokemon.clase)} ${(typeof tClase === 'function') ? tClase(pokemon.clase) : pokemon.clase}
         </span>`;
     }
     html += `</div>`;

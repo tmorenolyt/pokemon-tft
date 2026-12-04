@@ -6695,7 +6695,7 @@ function toggleLockTienda() {
     const tituloTienda = document.querySelector('.tienda-header h2');
     if (tituloTienda) {
         const lockIcon = tiendaBloqueada ? '🔒' : '🔓';
-        tituloTienda.innerHTML = `🛒 TIENDA ${lockIcon} <small>⏱️ Ronda ${ronda}</small>`;
+        tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('🛒 TIENDA', '🛒 SHOP') : '🛒 TIENDA') + ` ${lockIcon} <small>⏱️ ` + ((typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda') + ` ${ronda}</small>`;
     }
 
     if (tiendaBloqueada) {
@@ -31025,7 +31025,7 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         banner.innerHTML = `
             <div class="objeto-banner-title" style="font-size: 1.45rem; margin-bottom: 6px; font-weight: 800;">🎁 ¡Ronda de OBJETOS!</div>
             <div class="objeto-banner-sub" style="font-size: 0.8rem; color: #93c5fd;">Elige 1 objeto GRATIS para tu equipo</div>
-            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">(Solo puedes comprar 1 objeto por ronda)</div>
+            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">((typeof tJuego === 'function') ? tJuego('(Solo puedes comprar 1 objeto por ronda)', '(You can only buy 1 item per round)') : '(Solo puedes comprar 1 objeto por ronda)')</div>
         `;
         grid.appendChild(banner);
 
@@ -31244,10 +31244,10 @@ function actualizarInfoTienda() {
 
     if (tituloTienda) {
         if (modoTiendaObjetos) {
-            tituloTienda.innerHTML = `📦 TIENDA DE OBJETOS`;
+            tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('📦 TIENDA DE OBJETOS', '📦 ITEM SHOP') : '📦 TIENDA DE OBJETOS');
         } else {
             const lockIcon = tiendaBloqueada ? '🔒' : '🔓';
-            tituloTienda.innerHTML = `🛒 TIENDA ${lockIcon}`;
+            tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('🛒 TIENDA', '🛒 SHOP') : '🛒 TIENDA') + ` ${lockIcon}`;
         }
     }
 
@@ -33153,10 +33153,14 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         const activas = lista.filter(s => s.activa).length;
         const inactivas = lista.length - activas;
 
-        ESTADO.el.querySelector('.spl-title b').textContent =
-            ESTADO.lado === 'enemy' ? 'SINERGIAS RIVAL' : 'SINERGIAS';
-        ESTADO.subtituloEl.textContent = lista.length + ' sinergias · ' + activas + ' activas';
-        if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> sinergias';
+    ESTADO.el.querySelector('.spl-title b').textContent =
+        (ESTADO.lado === 'enemy')
+            ? ((typeof tJuego === 'function') ? tJuego('SINERGIAS RIVAL', 'RIVAL SYNERGIES') : 'SINERGIAS RIVAL')
+            : ((typeof tJuego === 'function') ? tJuego('SINERGIAS', 'SYNERGIES') : 'SINERGIAS');
+    const _sin = (typeof tJuego === 'function') ? tJuego('sinergias', 'synergies') : 'sinergias';
+    const _act = (typeof tJuego === 'function') ? tJuego('activas', 'active') : 'activas';
+    ESTADO.subtituloEl.textContent = lista.length + ' ' + _sin + ' \u00b7 ' + activas + ' ' + _act;
+    if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> ' + _sin;
 
         if (!lista.length) {
             ESTADO.listaEl.innerHTML = '<div class="spl-empty">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias todavía', '⚔️ No synergies yet') : '⚔️ Sin sinergias todavía') + '</div>';
@@ -33170,7 +33174,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
         lista.forEach(function (s) {
             if (!s.activa && !separadorPuesto && activas > 0) {
-                html += '<div class="spl-sep">INACTIVAS · ' + inactivas + '</div>';
+                html += '<div class="spl-sep">' + ((typeof tJuego === 'function') ? tJuego('INACTIVAS', 'INACTIVE') : 'INACTIVAS') + ' · ' + inactivas + '</div>';
                 separadorPuesto = true;
             }
 
@@ -33189,7 +33193,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                 <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
                     <span class="spl-row-ico">${iconoHTML(s.icono)}</span>
                     <span class="spl-row-txt">
-                        <span class="spl-row-name">${esc(s.nombre)}</span>
+                        <span class="spl-row-name">${esc((typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre)}</span>
                         <span class="spl-row-meta">
                             <span class="spl-row-dots">${dots}</span>
                             <span class="spl-row-count">${s.nivelActual || 0}<i>/${s.nivelMaximo || 0}</i></span>
@@ -46270,6 +46274,39 @@ window.tJuego = function (es, en) {
 
 window.esIngles = function () { return window.idiomaJuego === 'en'; };
 
+
+// ============================================================
+// TRADUCCION DE TIPOS Y CLASES (cartas y panel de sinergias)
+// ============================================================
+const TIPOS_EN = {
+    'Acero': 'Steel', 'Agua': 'Water', 'Dragón': 'Dragon', 'Eevee': 'Eevee',
+    'Eléctrico': 'Electric', 'Fantasma': 'Ghost', 'Fuego': 'Fire', 'Hada': 'Fairy',
+    'Hielo': 'Ice', 'Lucha': 'Fighting', 'Normal': 'Normal', 'Planta': 'Grass',
+    'Psíquico': 'Psychic', 'Roca': 'Rock', 'Siniestro': 'Dark', 'Veneno': 'Poison',
+    'Volador': 'Flying'
+};
+
+const CLASES_EN = {
+    'At. Especial': 'Sp. Attacker', 'Atacante': 'Attacker', 'Auxiliar': 'Support',
+    'Defensa': 'Defender', 'Equilibrado': 'Balanced', 'Movimiento': 'Mobility', 'Ágil': 'Agile'
+};
+
+window.tTipo = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return TIPOS_EN[n] || n;
+};
+
+window.tClase = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return CLASES_EN[n] || n;
+};
+
+// Traduce el nombre de una sinergia, sea tipo o clase
+window.tSinergia = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return TIPOS_EN[n] || CLASES_EN[n] || n;
+};
+
 ;
 
 /* ==================== js/main/audio.js ==================== */
@@ -47922,7 +47959,7 @@ function actualizarDescripcionMovimiento() {
             <div class="carta-descripcion-nombre">
                 <span class="mov-icono">${iconoHtml}</span>
                 ${nombreLimpio}
-                <span class="tipo-label">${getIconoTipo(descData.tipo)} ${descData.tipo}</span>
+                <span class="tipo-label">${getIconoTipo(descData.tipo)} ${(typeof tTipo === 'function') ? tTipo(descData.tipo) : descData.tipo}</span>
             </div>
             <div class="carta-descripcion-texto">${descData.descripcion}</div>
             <div class="carta-descripcion-range">
@@ -48000,13 +48037,13 @@ function abrirCarta(tipo, indice) {
         pokemon.tipos.forEach(tipoNom => {
             const colorFondo = getColorTipo(tipoNom);
             html += `<span class="carta-tipo" data-tipo="${tipoNom}" style="background-color:${colorFondo}; color:${tipoNom === 'Veneno' || tipoNom === 'Siniestro' ? '#fff' : '#000'}">
-                ${getIconoTipo(tipoNom)} ${tipoNom}
+                ${getIconoTipo(tipoNom)} ${(typeof tTipo === 'function') ? tTipo(tipoNom) : tipoNom}
             </span>`;
         });
     }
     if (pokemon.clase) {
         html += `<span class="carta-clase-integrada" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid #4a6a8a;">
-            ${getIconoClase(pokemon.clase)} ${pokemon.clase}
+            ${getIconoClase(pokemon.clase)} ${(typeof tClase === 'function') ? tClase(pokemon.clase) : pokemon.clase}
         </span>`;
     }
     html += `</div>`;

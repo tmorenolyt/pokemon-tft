@@ -178,7 +178,7 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         banner.innerHTML = `
             <div class="objeto-banner-title" style="font-size: 1.45rem; margin-bottom: 6px; font-weight: 800;">🎁 ¡Ronda de OBJETOS!</div>
             <div class="objeto-banner-sub" style="font-size: 0.8rem; color: #93c5fd;">Elige 1 objeto GRATIS para tu equipo</div>
-            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">(Solo puedes comprar 1 objeto por ronda)</div>
+            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">((typeof tJuego === 'function') ? tJuego('(Solo puedes comprar 1 objeto por ronda)', '(You can only buy 1 item per round)') : '(Solo puedes comprar 1 objeto por ronda)')</div>
         `;
         grid.appendChild(banner);
 
@@ -397,10 +397,10 @@ function actualizarInfoTienda() {
 
     if (tituloTienda) {
         if (modoTiendaObjetos) {
-            tituloTienda.innerHTML = `📦 TIENDA DE OBJETOS`;
+            tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('📦 TIENDA DE OBJETOS', '📦 ITEM SHOP') : '📦 TIENDA DE OBJETOS');
         } else {
             const lockIcon = tiendaBloqueada ? '🔒' : '🔓';
-            tituloTienda.innerHTML = `🛒 TIENDA ${lockIcon}`;
+            tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('🛒 TIENDA', '🛒 SHOP') : '🛒 TIENDA') + ` ${lockIcon}`;
         }
     }
 

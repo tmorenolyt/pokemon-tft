@@ -229,3 +229,36 @@ window.tJuego = function (es, en) {
 };
 
 window.esIngles = function () { return window.idiomaJuego === 'en'; };
+
+
+// ============================================================
+// TRADUCCION DE TIPOS Y CLASES (cartas y panel de sinergias)
+// ============================================================
+const TIPOS_EN = {
+    'Acero': 'Steel', 'Agua': 'Water', 'Dragón': 'Dragon', 'Eevee': 'Eevee',
+    'Eléctrico': 'Electric', 'Fantasma': 'Ghost', 'Fuego': 'Fire', 'Hada': 'Fairy',
+    'Hielo': 'Ice', 'Lucha': 'Fighting', 'Normal': 'Normal', 'Planta': 'Grass',
+    'Psíquico': 'Psychic', 'Roca': 'Rock', 'Siniestro': 'Dark', 'Veneno': 'Poison',
+    'Volador': 'Flying'
+};
+
+const CLASES_EN = {
+    'At. Especial': 'Sp. Attacker', 'Atacante': 'Attacker', 'Auxiliar': 'Support',
+    'Defensa': 'Defender', 'Equilibrado': 'Balanced', 'Movimiento': 'Mobility', 'Ágil': 'Agile'
+};
+
+window.tTipo = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return TIPOS_EN[n] || n;
+};
+
+window.tClase = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return CLASES_EN[n] || n;
+};
+
+// Traduce el nombre de una sinergia, sea tipo o clase
+window.tSinergia = function (n) {
+    if (window.idiomaJuego !== 'en') return n;
+    return TIPOS_EN[n] || CLASES_EN[n] || n;
+};
