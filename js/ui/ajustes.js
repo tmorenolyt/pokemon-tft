@@ -391,3 +391,56 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             }
         } catch (e) { }
     })();
+
+    // ============================================================
+    // IDIOMA (es / en) + CONTROLES
+    // ============================================================
+    (function idiomaYControles() {
+        const KEY_IDIOMA = 'pktft_idioma';
+
+        function leerIdioma() {
+            try { return localStorage.getItem(KEY_IDIOMA) || 'es'; } catch (e) { return 'es'; }
+        }
+
+        window.idiomaJuego = leerIdioma();
+
+        function aplicarIdioma() {
+            const lang = window.idiomaJuego || 'es';
+            try { document.documentElement.setAttribute('lang', lang); } catch (e) { }
+            document.querySelectorAll('#ajustesOverlay [data-es][data-en]').forEach(el => {
+                const txt = el.getAttribute(lang === 'en' ? 'data-en' : 'data-es');
+                if (txt) el.textContent = txt;
+            });
+            const sel = document.getElementById('ajIdioma');
+            if (sel) sel.value = lang;
+            if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+        }
+
+        const sel = document.getElementById('ajIdioma');
+        if (sel) {
+            sel.addEventListener('change', function () {
+                window.idiomaJuego = sel.value === 'en' ? 'en' : 'es';
+                try { localStorage.setItem(KEY_IDIOMA, window.idiomaJuego); } catch (e) { }
+                aplicarIdioma();
+            });
+        }
+
+        const btnReset = document.getElementById('btnResetAtajos');
+        if (btnReset) {
+            btnReset.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (typeof restablecerAtajos === 'function') restablecerAtajos();
+                if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+                if (typeof addConsoleMessage === 'function') {
+                    addConsoleMessage('⌨️ Controles restablecidos', 'info');
+                }
+            });
+        }
+
+        // al abrir ajustes se repinta todo con el idioma actual
+        document.querySelectorAll('#btnAjustesMenu, #btnAjustesMenuSeleccion, #btnAjustesMenuPerfil, #btnAjustesMenuPokedex, #btnAjustesMenuDetalle, #btnAjustes, #miBtnAjustesInicio').forEach(b => {
+            b.addEventListener('click', function () { setTimeout(aplicarIdioma, 30); });
+        });
+
+        setTimeout(aplicarIdioma, 0);
+    })();

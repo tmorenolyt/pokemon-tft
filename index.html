@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f9b385f56c" />
+    <link rel="stylesheet" href="css/bundle.css?v=e4467ce67b" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -1242,26 +1242,36 @@
             </div>
 
             <div class="aj-cuerpo">
-                <!-- Menu lateral de secciones -->
                 <nav class="aj-side">
                     <button type="button" class="aj-tab activo" data-aj="juego">
-                        <span class="aj-tab-ico">🎮</span><span>Juego</span>
+                        <span class="aj-tab-ico">🎮</span><span data-es="Juego" data-en="Game">Juego</span>
                     </button>
                     <button type="button" class="aj-tab" data-aj="graficos">
-                        <span class="aj-tab-ico">🖥️</span><span>Gráficos</span>
+                        <span class="aj-tab-ico">🖥️</span><span data-es="Gráficos" data-en="Graphics">Gráficos</span>
                     </button>
                     <button type="button" class="aj-tab" data-aj="sonido">
-                        <span class="aj-tab-ico">🔊</span><span>Sonido</span>
+                        <span class="aj-tab-ico">🔊</span><span data-es="Sonido" data-en="Sound">Sonido</span>
+                    </button>
+                    <button type="button" class="aj-tab" data-aj="controles">
+                        <span class="aj-tab-ico">⌨️</span><span data-es="Controles" data-en="Controls">Controles</span>
                     </button>
                 </nav>
 
-                <!-- Contenido -->
                 <div class="aj-main">
                     <!-- JUEGO -->
                     <div class="aj-panel activo" data-aj-panel="juego">
                         <div class="aj-row">
+                            <span class="aj-row-ico">🌐</span>
+                            <span class="aj-row-txt" data-es="Idioma" data-en="Language">Idioma</span>
+                            <select id="ajIdioma" class="aj-select">
+                                <option value="es">Español</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
                             <span class="aj-row-ico">⛶</span>
-                            <span class="aj-row-txt">Pantalla completa</span>
+                            <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
                             <button type="button" id="btnPantallaCompleta" class="aj-switch-btn" title="Pantalla completa">
                                 <span class="aj-switch"></span>
                             </button>
@@ -1269,15 +1279,16 @@
 
                         <div class="aj-row">
                             <span class="aj-row-ico">⚡</span>
-                            <span class="aj-row-txt">Modo rendimiento</span>
+                            <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
                             <button type="button" id="btnGraficosLigeros" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.">
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
-                        <div class="aj-nota">El modo rendimiento quita animaciones y sombras. Actívalo si notas tirones.</div>
+                        <div class="aj-nota" data-es="El modo rendimiento quita animaciones y sombras. Actívalo si notas tirones."
+                             data-en="Performance mode removes animations and shadows. Turn it on if the game stutters.">El modo rendimiento quita animaciones y sombras. Actívalo si notas tirones.</div>
 
                         <button type="button" class="aj-peligro" id="btnVolverMenuAjustes">
-                            <span>🏠</span><span>Volver al menú principal</span>
+                            <span>🏠</span><span data-es="Volver al menú principal" data-en="Back to main menu">Volver al menú principal</span>
                         </button>
                     </div>
 
@@ -1285,7 +1296,7 @@
                     <div class="aj-panel" data-aj-panel="graficos">
                         <div class="aj-row">
                             <span class="aj-row-ico">⚡</span>
-                            <span class="aj-row-txt">Modo rendimiento</span>
+                            <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
                             <button type="button" id="btnGraficosLigeros2" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras">
                                 <span class="aj-switch"></span>
                             </button>
@@ -1293,13 +1304,14 @@
 
                         <div class="aj-row">
                             <span class="aj-row-ico">⛶</span>
-                            <span class="aj-row-txt">Pantalla completa</span>
+                            <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
                             <button type="button" id="btnPantallaCompleta2" class="aj-switch-btn" title="Pantalla completa">
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
 
-                        <div class="aj-nota">Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados.</div>
+                        <div class="aj-nota" data-es="Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados."
+                             data-en="Performance mode uses static sprites (PNG) instead of animated GIFs.">Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados.</div>
                     </div>
 
                     <!-- SONIDO -->
@@ -1307,7 +1319,7 @@
                         <div class="aj-grupo">
                             <label class="aj-row aj-row-slider" for="sliderVolumenMusica">
                                 <span class="aj-row-ico">🎵</span>
-                                <span class="aj-row-txt">Música</span>
+                                <span class="aj-row-txt" data-es="Música" data-en="Music">Música</span>
                                 <span class="aj-valor" id="valorVolumenMusica">15%</span>
                             </label>
                             <input type="range" id="sliderVolumenMusica" class="aj-slider" min="0" max="100" value="15" step="1">
@@ -1316,7 +1328,7 @@
                         <div class="aj-grupo">
                             <label class="aj-row aj-row-slider" for="sliderVolumenEfectos">
                                 <span class="aj-row-ico">🔊</span>
-                                <span class="aj-row-txt">Efectos</span>
+                                <span class="aj-row-txt" data-es="Efectos" data-en="Effects">Efectos</span>
                                 <span class="aj-valor" id="valorVolumenEfectos">50%</span>
                             </label>
                             <input type="range" id="sliderVolumenEfectos" class="aj-slider" min="0" max="100" value="50" step="1">
@@ -1325,11 +1337,26 @@
                         <div class="aj-grupo">
                             <label class="aj-row aj-row-slider" for="sliderVolumenPokemon">
                                 <span class="aj-row-ico">🐾</span>
-                                <span class="aj-row-txt">Sonidos Pokémon</span>
+                                <span class="aj-row-txt" data-es="Sonidos Pokémon" data-en="Pokémon sounds">Sonidos Pokémon</span>
                                 <span class="aj-valor" id="valorVolumenPokemon">50%</span>
                             </label>
                             <input type="range" id="sliderVolumenPokemon" class="aj-slider" min="0" max="100" value="50" step="1">
                         </div>
+                    </div>
+
+                    <!-- CONTROLES -->
+                    <div class="aj-panel" data-aj-panel="controles">
+                        <div class="aj-nota aj-nota-top" data-es="Estos son los controles del juego. Pulsa una tecla para cambiarla."
+                             data-en="These are the game controls. Click a key to change it.">Estos son los controles del juego. Pulsa una tecla para cambiarla.</div>
+
+                        <div id="ajListaControles" class="aj-lista-controles"></div>
+
+                        <button type="button" class="aj-reset-ctrl" id="btnResetAtajos">
+                            <span>↺</span><span data-es="Restablecer controles" data-en="Reset controls">Restablecer controles</span>
+                        </button>
+
+                        <div class="aj-nota" data-es="Ratón: arrastra Pokémon del banco al tablero. En móvil usa el dedo. Las cartas se compran con los números 1-4."
+                             data-en="Mouse: drag Pokémon from the bench to the board. On mobile use your finger. Buy cards with keys 1-4.">Ratón: arrastra Pokémon del banco al tablero. En móvil usa el dedo. Las cartas se compran con los números 1-4.</div>
                     </div>
                 </div>
             </div>
@@ -1340,7 +1367,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=f9b385f56c"></script>
+    <script defer src="js/bundle.js?v=e4467ce67b"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

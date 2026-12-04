@@ -1300,8 +1300,8 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // E: comprar +4 EXP
-        if (key === 'e') {
+        // +4 XP (tecla configurable en Ajustes > Controles)
+        if (key === 'e' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'xp'))) {
             if (typeof adelantarNivel === 'function') {
                 adelantarNivel();
                 e.preventDefault();
@@ -1309,8 +1309,8 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // B (o T) abre/cierra la tienda
-        if (key === 'b' || key === 't') {
+        // Tienda (tecla configurable; T sigue funcionando)
+        if (key === 'b' || key === 't' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'tienda'))) {
             if (!combatiendo) {
                 toggleTienda();
                 e.preventDefault();
@@ -1318,16 +1318,16 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // R hace reroll solo con la tienda abierta
-        if (key === 'r') {
+        // Reroll (tecla configurable)
+        if (key === 'r' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'reroll'))) {
             if (!tiendaAbierta) return;
             refrescarTiendaIndependiente();
             e.preventDefault();
             return;
         }
 
-        // D abre/cierra el panel de datos
-        if (key === 'd') {
+        // Panel de datos (tecla configurable)
+        if (key === 'd' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'datos'))) {
             if (tiendaAbierta) return;
             if (typeof cartaAbierta !== 'undefined' && cartaAbierta) return;
             if (typeof window.togglePanelDatosCombate === 'function') {
@@ -1338,7 +1338,7 @@ function initTiendaIndependiente() {
         }
 
         // C combate; si la tienda está abierta, la cierra y combate
-        if (key === 'c') {
+        if (key === 'c' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'combatir'))) {
         // ?? El combate es automatico: la tecla C solo vale en creativo / historia.
         if (window.modoCreativo !== true && window.modoHistoria !== true) return;
             if (combatiendo) return;

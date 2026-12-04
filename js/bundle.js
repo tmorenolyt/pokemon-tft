@@ -32144,8 +32144,8 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // E: comprar +4 EXP
-        if (key === 'e') {
+        // +4 XP (tecla configurable en Ajustes > Controles)
+        if (key === 'e' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'xp'))) {
             if (typeof adelantarNivel === 'function') {
                 adelantarNivel();
                 e.preventDefault();
@@ -32153,8 +32153,8 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // B (o T) abre/cierra la tienda
-        if (key === 'b' || key === 't') {
+        // Tienda (tecla configurable; T sigue funcionando)
+        if (key === 'b' || key === 't' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'tienda'))) {
             if (!combatiendo) {
                 toggleTienda();
                 e.preventDefault();
@@ -32162,16 +32162,16 @@ function initTiendaIndependiente() {
             return;
         }
 
-        // R hace reroll solo con la tienda abierta
-        if (key === 'r') {
+        // Reroll (tecla configurable)
+        if (key === 'r' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'reroll'))) {
             if (!tiendaAbierta) return;
             refrescarTiendaIndependiente();
             e.preventDefault();
             return;
         }
 
-        // D abre/cierra el panel de datos
-        if (key === 'd') {
+        // Panel de datos (tecla configurable)
+        if (key === 'd' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'datos'))) {
             if (tiendaAbierta) return;
             if (typeof cartaAbierta !== 'undefined' && cartaAbierta) return;
             if (typeof window.togglePanelDatosCombate === 'function') {
@@ -32182,7 +32182,7 @@ function initTiendaIndependiente() {
         }
 
         // C combate; si la tienda está abierta, la cierra y combate
-        if (key === 'c') {
+        if (key === 'c' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'combatir'))) {
         // ?? El combate es automatico: la tecla C solo vale en creativo / historia.
         if (window.modoCreativo !== true && window.modoHistoria !== true) return;
             if (combatiendo) return;
@@ -44355,6 +44355,59 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         } catch (e) { }
     })();
 
+    // ============================================================
+    // IDIOMA (es / en) + CONTROLES
+    // ============================================================
+    (function idiomaYControles() {
+        const KEY_IDIOMA = 'pktft_idioma';
+
+        function leerIdioma() {
+            try { return localStorage.getItem(KEY_IDIOMA) || 'es'; } catch (e) { return 'es'; }
+        }
+
+        window.idiomaJuego = leerIdioma();
+
+        function aplicarIdioma() {
+            const lang = window.idiomaJuego || 'es';
+            try { document.documentElement.setAttribute('lang', lang); } catch (e) { }
+            document.querySelectorAll('#ajustesOverlay [data-es][data-en]').forEach(el => {
+                const txt = el.getAttribute(lang === 'en' ? 'data-en' : 'data-es');
+                if (txt) el.textContent = txt;
+            });
+            const sel = document.getElementById('ajIdioma');
+            if (sel) sel.value = lang;
+            if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+        }
+
+        const sel = document.getElementById('ajIdioma');
+        if (sel) {
+            sel.addEventListener('change', function () {
+                window.idiomaJuego = sel.value === 'en' ? 'en' : 'es';
+                try { localStorage.setItem(KEY_IDIOMA, window.idiomaJuego); } catch (e) { }
+                aplicarIdioma();
+            });
+        }
+
+        const btnReset = document.getElementById('btnResetAtajos');
+        if (btnReset) {
+            btnReset.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (typeof restablecerAtajos === 'function') restablecerAtajos();
+                if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+                if (typeof addConsoleMessage === 'function') {
+                    addConsoleMessage('⌨️ Controles restablecidos', 'info');
+                }
+            });
+        }
+
+        // al abrir ajustes se repinta todo con el idioma actual
+        document.querySelectorAll('#btnAjustesMenu, #btnAjustesMenuSeleccion, #btnAjustesMenuPerfil, #btnAjustesMenuPokedex, #btnAjustesMenuDetalle, #btnAjustes, #miBtnAjustesInicio').forEach(b => {
+            b.addEventListener('click', function () { setTimeout(aplicarIdioma, 30); });
+        });
+
+        setTimeout(aplicarIdioma, 0);
+    })();
+
 ;
 
 /* ==================== js/creative/creativePanel.js ==================== */
@@ -45977,6 +46030,190 @@ window.creativeAñadirObjeto = creativeAñadirObjeto;
         estado: function () { return document.body.classList.contains('graficos-ligeros'); }
     };
 })();
+
+;
+
+/* ==================== js/ui/controles.js ==================== */
+// ============================================================
+// CONTROLES / ATAJOS DE TECLADO (configurables)
+// ============================================================
+// Cada accion tiene una tecla por defecto y el jugador puede
+// cambiarla desde Ajustes > Controles. Se guarda en localStorage.
+// ============================================================
+
+const ATAJOS_DEFECTO = {
+    xp: 'e',        // comprar +4 XP
+    tienda: 'b',    // abrir/cerrar tienda
+    reroll: 'r',    // refrescar tienda
+    datos: 'd',     // panel de datos
+    combatir: 'c',  // combatir (creativo/historia)
+    cerrar: 'escape'
+};
+
+const ATAJOS_INFO = [
+    {
+        id: 'xp', icono: '⬆️',
+        es: { nombre: 'Comprar +4 XP', desc: 'Sube de nivel al instante' },
+        en: { nombre: 'Buy +4 XP', desc: 'Level up instantly' }
+    },
+    {
+        id: 'tienda', icono: '🛒',
+        es: { nombre: 'Abrir / cerrar tienda', desc: 'También con la tecla T' },
+        en: { nombre: 'Open / close shop', desc: 'Also with the T key' }
+    },
+    {
+        id: 'reroll', icono: '🔄',
+        es: { nombre: 'Refrescar tienda', desc: 'Solo con la tienda abierta' },
+        en: { nombre: 'Reroll shop', desc: 'Only with the shop open' }
+    },
+    {
+        id: 'datos', icono: '📊',
+        es: { nombre: 'Panel de datos', desc: 'Estadísticas de la partida' },
+        en: { nombre: 'Stats panel', desc: 'Match statistics' }
+    },
+    {
+        id: 'combatir', icono: '⚔️',
+        es: { nombre: 'Combatir', desc: 'Modo creativo / historia' },
+        en: { nombre: 'Fight', desc: 'Creative / story mode' }
+    },
+    {
+        id: 'cerrar', icono: '✖️',
+        es: { nombre: 'Cerrar carta / panel', desc: 'Escape' },
+        en: { nombre: 'Close card / panel', desc: 'Escape' }
+    }
+];
+
+const ATAJOS_KEY_STORE = 'pktft_atajos';
+
+// Teclas que NO se pueden asignar (navegacion del navegador etc.)
+const ATAJOS_RESERVADAS = ['tab', 'f5', 'f11', 'f12', 'contextmenu'];
+
+function _atajosCargar() {
+    const out = Object.assign({}, ATAJOS_DEFECTO);
+    try {
+        const raw = localStorage.getItem(ATAJOS_KEY_STORE);
+        if (raw) {
+            const obj = JSON.parse(raw);
+            Object.keys(out).forEach(k => {
+                if (obj && typeof obj[k] === 'string' && obj[k]) out[k] = obj[k];
+            });
+        }
+    } catch (e) { }
+    return out;
+}
+
+function _atajosGuardar(obj) {
+    try { localStorage.setItem(ATAJOS_KEY_STORE, JSON.stringify(obj)); } catch (e) { }
+}
+
+window.atajos = _atajosCargar();
+
+// Devuelve la tecla asignada a una accion
+window.teclaAtajo = function (accion) {
+    return (window.atajos && window.atajos[accion]) || ATAJOS_DEFECTO[accion] || '';
+};
+
+// Comprueba si el evento corresponde a la accion
+window.atajoCoincide = function (e, accion) {
+    const t = window.teclaAtajo(accion);
+    if (!t) return false;
+    const key = (e.key || '').toLowerCase();
+    if (key === t) return true;
+    // la tienda mantiene el atajo extra T
+    if (accion === 'tienda' && key === 't') return true;
+    return false;
+};
+
+// Cambia la tecla de una accion. Devuelve true si se aplicó.
+window.cambiarAtajo = function (accion, tecla) {
+    if (!accion || !tecla) return false;
+    const t = String(tecla).toLowerCase();
+    if (ATAJOS_RESERVADAS.includes(t)) return false;
+    // no permitir repetir tecla en otra accion
+    const repetida = Object.keys(window.atajos || {}).find(k => k !== accion && window.atajos[k] === t);
+    if (repetida) return false;
+    window.atajos[accion] = t;
+    _atajosGuardar(window.atajos);
+    return true;
+};
+
+window.restablecerAtajos = function () {
+    window.atajos = Object.assign({}, ATAJOS_DEFECTO);
+    _atajosGuardar(window.atajos);
+};
+
+// Tecla legible ("escape" -> "ESC", " " -> "ESPACIO")
+window.teclaBonita = function (t) {
+    if (!t) return '—';
+    const mapa = { escape: 'ESC', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', ' ': 'ESPACIO' };
+    if (mapa[t]) return mapa[t];
+    return t.length === 1 ? t.toUpperCase() : t.toUpperCase();
+};
+
+// ============================================================
+// PINTAR LA LISTA DE CONTROLES EN AJUSTES
+// ============================================================
+window.renderizarControlesAjustes = function () {
+    const cont = document.getElementById('ajListaControles');
+    if (!cont) return;
+    const esIngles = (window.idiomaJuego === 'en');
+    cont.innerHTML = ATAJOS_INFO.map(a => {
+        const t = window.teclaAtajo(a.id);
+        const info = esIngles ? a.en : a.es;
+        return '<div class="aj-ctrl" data-accion="' + a.id + '">' +
+            '<span class="aj-ctrl-ico">' + a.icono + '</span>' +
+            '<span class="aj-ctrl-txt"><b>' + info.nombre + '</b><small>' + info.desc + '</small></span>' +
+            '<button type="button" class="aj-tecla" data-accion="' + a.id + '">' + window.teclaBonita(t) + '</button>' +
+            '</div>';
+    }).join('');
+
+    cont.querySelectorAll('.aj-tecla').forEach(btn => {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            _escucharTecla(btn);
+        });
+    });
+};
+
+let _teclaEsperando = null;
+
+function _escucharTecla(boton) {
+    if (_teclaEsperando) {
+        _teclaEsperando.classList.remove('esperando');
+        _teclaEsperando.textContent = window.teclaBonita(window.teclaAtajo(_teclaEsperando.getAttribute('data-accion')));
+    }
+    _teclaEsperando = boton;
+    boton.classList.add('esperando');
+    boton.textContent = '…';
+}
+
+document.addEventListener('keydown', function (e) {
+    if (!_teclaEsperando) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const accion = _teclaEsperando.getAttribute('data-accion');
+    const tecla = (e.key || '').toLowerCase();
+    if (tecla === 'escape') {
+        // Escape cancela la captura (no la asigna)
+        _teclaEsperando.classList.remove('esperando');
+        _teclaEsperando.textContent = window.teclaBonita(window.teclaAtajo(accion));
+        _teclaEsperando = null;
+        return;
+    }
+    const ok = window.cambiarAtajo(accion, tecla);
+    _teclaEsperando.classList.remove('esperando');
+    if (ok) {
+        _teclaEsperando.textContent = window.teclaBonita(window.teclaAtajo(accion));
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage('⌨️ Tecla cambiada: ' + window.teclaBonita(window.teclaAtajo(accion)), 'info');
+        }
+    } else {
+        _teclaEsperando.textContent = '…';
+        _teclaEsperando.classList.add('error');
+        setTimeout(() => { if (_teclaEsperando) _teclaEsperando.classList.remove('error'); }, 700);
+    }
+    _teclaEsperando = null;
+}, true);
 
 ;
 

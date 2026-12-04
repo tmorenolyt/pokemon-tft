@@ -67,6 +67,7 @@
         "js/ui/wakeLock.js",
         "js/ui/fullscreen.js",
         "js/ui/rendimiento.js",
+    "js/ui/controles.js",
         "js/main/audio.js",
         "js/main/musicaMenu.js",
         "js/main/ronda.js",
