@@ -26544,6 +26544,33 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
 }
 
 
+/* ============================================================
+   CONTADOR DE UNIDADES EN MOVIL
+   Mas pequeno, centrado arriba y sin tapar el HUD.
+   ============================================================ */
+@media (max-width: 1100px), (max-height: 700px) {
+    #cuentaUnidades {
+        /* debajo de la barra superior, para no taparla */
+        top: 46px;
+        padding: 1px 10px 2px;
+        border-radius: 9px;
+    }
+    #cuentaUnidades .cu-num { font-size: 1.5rem; }
+    #cuentaUnidades .cu-sep,
+    #cuentaUnidades .cu-max { font-size: 1rem; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+    #cuentaUnidades {
+        top: 40px;
+        padding: 0 8px 1px;
+    }
+    #cuentaUnidades .cu-num { font-size: 1.15rem; }
+    #cuentaUnidades .cu-sep,
+    #cuentaUnidades .cu-max { font-size: 0.78rem; }
+}
+
+
 /* ==================== css/resumen-partida.css ==================== */
 /* ============================================================
    🏁 RESUMEN DE PARTIDA (pantalla previa a los resultados)
