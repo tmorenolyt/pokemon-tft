@@ -894,6 +894,17 @@ function initModoCreativo() {
     const btnResetSandbox = document.getElementById('btnResetSandbox');
     if (btnResetSandbox) btnResetSandbox.style.display = 'inline-flex';
 
+    // 🧪 Boton LAB: abre/cierra el panel creativo (tambien en movil)
+    const btnPanelCreative = document.getElementById('btnPanelCreative');
+    if (btnPanelCreative) {
+        btnPanelCreative.style.display = 'inline-flex';
+        btnPanelCreative.onclick = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            togglePanelCreativo();
+        };
+    }
+
     // 🧪 En creativo el ranking del torneo no pinta nada
     const rankingCreativo = document.getElementById('rankingTorneo');
     if (rankingCreativo) rankingCreativo.style.display = 'none';

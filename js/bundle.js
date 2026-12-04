@@ -45210,6 +45210,17 @@ function initModoCreativo() {
     const btnResetSandbox = document.getElementById('btnResetSandbox');
     if (btnResetSandbox) btnResetSandbox.style.display = 'inline-flex';
 
+    // 🧪 Boton LAB: abre/cierra el panel creativo (tambien en movil)
+    const btnPanelCreative = document.getElementById('btnPanelCreative');
+    if (btnPanelCreative) {
+        btnPanelCreative.style.display = 'inline-flex';
+        btnPanelCreative.onclick = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            togglePanelCreativo();
+        };
+    }
+
     // 🧪 En creativo el ranking del torneo no pinta nada
     const rankingCreativo = document.getElementById('rankingTorneo');
     if (rankingCreativo) rankingCreativo.style.display = 'none';
@@ -48790,6 +48801,8 @@ function reiniciarJuego() {
     modoCreativo = false;
     const btnResetSandboxReinicio = document.getElementById('btnResetSandbox');
     if (btnResetSandboxReinicio) btnResetSandboxReinicio.style.display = 'none';
+    const btnPanelCreativeReinicio = document.getElementById('btnPanelCreative');
+    if (btnPanelCreativeReinicio) btnPanelCreativeReinicio.style.display = 'none';
     const rankingReinicio = document.getElementById('rankingTorneo');
     if (rankingReinicio) rankingReinicio.style.display = '';
     if (typeof cerrarPanelCreativo === 'function') cerrarPanelCreativo();
@@ -49015,6 +49028,8 @@ function init() {
     modoCreativo = false;
     const btnResetSandboxInit = document.getElementById('btnResetSandbox');
     if (btnResetSandboxInit) btnResetSandboxInit.style.display = 'none';
+    const btnPanelCreativeInit = document.getElementById('btnPanelCreative');
+    if (btnPanelCreativeInit) btnPanelCreativeInit.style.display = 'none';
     const rankingInit = document.getElementById('rankingTorneo');
     if (rankingInit) rankingInit.style.display = '';
 

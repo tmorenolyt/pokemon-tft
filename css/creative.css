@@ -526,3 +526,94 @@
     .creative-lado-botones { flex-direction: column; }
     .creative-lado-btn { max-width: 100%; }
 }
+
+/* ============================================================
+   MODO CREATIVO EN MOVIL: panel a pantalla completa y compacto
+   ============================================================ */
+@media (max-width: 1100px), (max-height: 700px) {
+    .creative-panel {
+        padding: 0;
+        align-items: stretch;
+        justify-content: stretch;
+    }
+    .creative-modal {
+        max-width: 100%;
+        width: 100%;
+        max-height: 100%;
+        height: 100%;
+        border-radius: 0;
+        border: none;
+        padding: 8px 10px 10px;
+        gap: 8px;
+    }
+    .creative-header {
+        padding-bottom: 6px;
+    }
+    .creative-titulo {
+        font-size: 0.82rem;
+    }
+    .creative-cerrar {
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
+    }
+    .creative-tabs {
+        gap: 4px;
+    }
+    .creative-tab {
+        font-size: 0.66rem;
+        padding: 5px 8px;
+    }
+    .creative-contenido {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 4px 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+        gap: 6px;
+    }
+    /* en movil se oculta el selector de rival para dejar sitio a la lista */
+    #creativeSelectRival {
+        display: none !important;
+    }
+    .creative-acciones {
+        padding: 4px 6px !important;
+    }
+    .creative-grid {
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important;
+        gap: 6px !important;
+        padding: 3px 6px 3px 3px;
+    }
+    .creative-card {
+        padding: 4px !important;
+    }
+    .creative-card-nombre {
+        font-size: 0.55rem !important;
+    }
+    .creative-card-sprite {
+        width: 42px !important;
+        height: 42px !important;
+    }
+    .creative-acciones-titulo {
+        font-size: 0.66rem;
+    }
+    .creative-acciones-grid {
+        gap: 5px !important;
+    }
+    .creative-btn {
+        font-size: 0.62rem !important;
+        padding: 6px 8px !important;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+    .creative-modal { padding: 4px 8px 6px; gap: 5px; }
+    .creative-titulo { font-size: 0.72rem; }
+    .creative-tab { font-size: 0.6rem; padding: 4px 6px; }
+    .creative-card-sprite { width: 34px !important; height: 34px !important; }
+    .creative-grid {
+        grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)) !important;
+        gap: 4px !important;
+    }
+    .creative-btn { font-size: 0.56rem !important; padding: 5px 6px !important; }
+}
