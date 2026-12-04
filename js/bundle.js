@@ -7365,44 +7365,11 @@ function verificarTodasLasFusiones() {
 }
 
 function mostrarFlash3EstrellasJugador(nombrePokemon) {
+    // Solo aviso en consola: antes "secuestraba" el overlay de combate
+    // (fondo dorado a pantalla completa y temblor del tablero) y parecia
+    // que habia empezado una victoria/combate durante la tienda.
     if (typeof addConsoleMessage === 'function') {
-        addConsoleMessage(`⭐⭐⭐ ¡¡¡TIENES UN POKÉMON 3★!!! (${nombrePokemon})`, 'battle');
-    }
-
-    if (typeof playSonidoEvolucion === 'function') {
-        playSonidoEvolucion();
-    }
-
-    const overlay = document.getElementById('combatOverlay');
-    if (overlay) {
-        const estadoAnterior = {
-            className: overlay.className,
-            background: overlay.style.background,
-            display: overlay.style.display
-        };
-
-        overlay.className = 'combat-overlay active';
-        overlay.style.display = 'flex';
-        overlay.style.background = 'radial-gradient(circle, rgba(255,215,0,0.6), rgba(59,130,246,0.3))';
-
-        const tableroEl = document.getElementById('playerBoard');
-        if (tableroEl) {
-            tableroEl.style.transition = 'transform 0.15s ease';
-            tableroEl.style.transform = 'translateX(-6px)';
-            setTimeout(() => tableroEl.style.transform = 'translateX(6px)', 100);
-            setTimeout(() => tableroEl.style.transform = 'translateX(-4px)', 200);
-            setTimeout(() => tableroEl.style.transform = 'translateX(4px)', 300);
-            setTimeout(() => {
-                tableroEl.style.transform = 'translateX(0)';
-                tableroEl.style.transition = '';
-            }, 400);
-        }
-
-        setTimeout(() => {
-            overlay.className = estadoAnterior.className;
-            overlay.style.background = estadoAnterior.background;
-            overlay.style.display = estadoAnterior.display || 'none';
-        }, 1500);
+        addConsoleMessage(`\u2b50\u2b50\u2b50 \u00a1\u00a1\u00a1TIENES UN POK\u00c9MON 3\u2605!!! (${nombrePokemon})`, 'battle');
     }
 }
 
