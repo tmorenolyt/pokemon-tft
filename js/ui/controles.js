@@ -178,3 +178,35 @@ document.addEventListener('keydown', function (e) {
     }
     _teclaEsperando = null;
 }, true);
+
+
+// ============================================================
+// IDIOMA GLOBAL (es / en) - se aplica a todo el documento
+// ============================================================
+window.idiomaJuego = (function () {
+    try { return localStorage.getItem('pktft_idioma') || 'es'; } catch (e) { return 'es'; }
+})();
+
+window.aplicarIdiomaGlobal = function () {
+    const lang = (window.idiomaJuego === 'en') ? 'en' : 'es';
+    try { document.documentElement.setAttribute('lang', lang); } catch (e) { }
+    document.querySelectorAll('[data-es][data-en]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en' : 'data-es');
+        if (txt !== null && txt !== undefined) el.innerHTML = txt;
+    });
+    const sel = document.getElementById('ajIdioma');
+    if (sel && sel.value !== lang) sel.value = lang;
+    if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+};
+
+window.definirIdioma = function (lang) {
+    window.idiomaJuego = (lang === 'en') ? 'en' : 'es';
+    try { localStorage.setItem('pktft_idioma', window.idiomaJuego); } catch (e) { }
+    window.aplicarIdiomaGlobal();
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { window.aplicarIdiomaGlobal(); });
+} else {
+    window.aplicarIdiomaGlobal();
+}
