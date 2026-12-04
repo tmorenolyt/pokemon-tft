@@ -307,18 +307,3 @@
     }
 }
 
-
-/* Borrar una partida del historial (junto a la lupa) */
-.perfil-hist-del {
-    flex: 0 0 30px;
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    border: 1px solid rgba(248, 113, 113, 0.45);
-    background: rgba(248, 113, 113, 0.10);
-    color: #fca5a5;
-    font-size: 0.82rem;
-    cursor: pointer;
-    margin-left: 6px;
-}
-.perfil-hist-del:hover { background: rgba(248, 113, 113, 0.22); }
