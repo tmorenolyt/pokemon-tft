@@ -86,11 +86,15 @@
     }
 
     function actualizarBoton() {
-        const b = document.getElementById('btnPantallaCompleta');
-        if (!b) return;
-        b.textContent = document.fullscreenElement
-            ? '⛶ Salir de pantalla completa'
-            : '⛶ Pantalla completa';
+        // El boton es un interruptor: refleja si estamos en pantalla completa
+        const on = !!document.fullscreenElement;
+        ['btnPantallaCompleta', 'btnPantallaCompleta2'].forEach(function (id) {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.title = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+        });
     }
 
     window.pantallaCompleta = { pedir, salir, alternar, esTactil, enApp };

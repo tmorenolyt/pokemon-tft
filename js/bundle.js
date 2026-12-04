@@ -44311,6 +44311,50 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     });
 }
 
+    // ============================================================
+    // PESTANAS DEL PANEL (Juego / Graficos / Sonido)
+    // ============================================================
+    (function conectarPestanasAjustes() {
+        try {
+            const tabs = document.querySelectorAll('#ajustesOverlay .aj-tab');
+            const paneles = document.querySelectorAll('#ajustesOverlay .aj-panel');
+            if (!tabs.length || !paneles.length) return;
+            const activar = function (id) {
+                tabs.forEach(t => t.classList.toggle('activo', t.getAttribute('data-aj') === id));
+                paneles.forEach(p => p.classList.toggle('activo', p.getAttribute('data-aj-panel') === id));
+            };
+            tabs.forEach(t => {
+                t.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    activar(t.getAttribute('data-aj'));
+                });
+            });
+            activar('juego');
+        } catch (e) { }
+    })();
+
+    // Botones espejo de la pestana Graficos
+    (function espejosAjustes() {
+        try {
+            const bGraficos2 = document.getElementById('btnGraficosLigeros2');
+            if (bGraficos2) {
+                bGraficos2.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const b1 = document.getElementById('btnGraficosLigeros');
+                    if (b1) b1.click();
+                });
+            }
+            const bFull2 = document.getElementById('btnPantallaCompleta2');
+            if (bFull2) {
+                bFull2.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const b1 = document.getElementById('btnPantallaCompleta');
+                    if (b1) b1.click();
+                });
+            }
+        } catch (e) { }
+    })();
+
 ;
 
 /* ==================== js/creative/creativePanel.js ==================== */
@@ -45733,11 +45777,15 @@ window.creativeAñadirObjeto = creativeAñadirObjeto;
     }
 
     function actualizarBoton() {
-        const b = document.getElementById('btnPantallaCompleta');
-        if (!b) return;
-        b.textContent = document.fullscreenElement
-            ? '⛶ Salir de pantalla completa'
-            : '⛶ Pantalla completa';
+        // El boton es un interruptor: refleja si estamos en pantalla completa
+        const on = !!document.fullscreenElement;
+        ['btnPantallaCompleta', 'btnPantallaCompleta2'].forEach(function (id) {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.title = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+        });
     }
 
     window.pantallaCompleta = { pedir, salir, alternar, esTactil, enApp };
@@ -45810,10 +45858,18 @@ window.creativeAñadirObjeto = creativeAñadirObjeto;
         try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { }
     }
     function actualizarBoton(on) {
+        // Ahora el boton es un interruptor (switch): solo cambia de estado
         const b = document.getElementById(BTN);
-        if (!b) return;
-        b.textContent = on ? '⚡ Modo rendimiento: ON' : '⚡ Modo rendimiento: OFF';
-        b.title = 'Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.';
+        if (b) {
+            b.classList.toggle('on', !!on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.title = 'Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.';
+        }
+        const b2 = document.getElementById('btnGraficosLigeros2');
+        if (b2) {
+            b2.classList.toggle('on', !!on);
+            b2.setAttribute('aria-checked', on ? 'true' : 'false');
+        }
     }
     function aplicar(on) {
         on = !!on;

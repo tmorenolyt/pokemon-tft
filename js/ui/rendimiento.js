@@ -30,10 +30,18 @@
         try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { }
     }
     function actualizarBoton(on) {
+        // Ahora el boton es un interruptor (switch): solo cambia de estado
         const b = document.getElementById(BTN);
-        if (!b) return;
-        b.textContent = on ? '⚡ Modo rendimiento: ON' : '⚡ Modo rendimiento: OFF';
-        b.title = 'Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.';
+        if (b) {
+            b.classList.toggle('on', !!on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.title = 'Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.';
+        }
+        const b2 = document.getElementById('btnGraficosLigeros2');
+        if (b2) {
+            b2.classList.toggle('on', !!on);
+            b2.setAttribute('aria-checked', on ? 'true' : 'false');
+        }
     }
     function aplicar(on) {
         on = !!on;

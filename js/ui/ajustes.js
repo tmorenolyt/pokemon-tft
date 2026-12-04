@@ -347,3 +347,47 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         setTimeout(initAjustes, 100);
     });
 }
+
+    // ============================================================
+    // PESTANAS DEL PANEL (Juego / Graficos / Sonido)
+    // ============================================================
+    (function conectarPestanasAjustes() {
+        try {
+            const tabs = document.querySelectorAll('#ajustesOverlay .aj-tab');
+            const paneles = document.querySelectorAll('#ajustesOverlay .aj-panel');
+            if (!tabs.length || !paneles.length) return;
+            const activar = function (id) {
+                tabs.forEach(t => t.classList.toggle('activo', t.getAttribute('data-aj') === id));
+                paneles.forEach(p => p.classList.toggle('activo', p.getAttribute('data-aj-panel') === id));
+            };
+            tabs.forEach(t => {
+                t.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    activar(t.getAttribute('data-aj'));
+                });
+            });
+            activar('juego');
+        } catch (e) { }
+    })();
+
+    // Botones espejo de la pestana Graficos
+    (function espejosAjustes() {
+        try {
+            const bGraficos2 = document.getElementById('btnGraficosLigeros2');
+            if (bGraficos2) {
+                bGraficos2.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const b1 = document.getElementById('btnGraficosLigeros');
+                    if (b1) b1.click();
+                });
+            }
+            const bFull2 = document.getElementById('btnPantallaCompleta2');
+            if (bFull2) {
+                bFull2.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const b1 = document.getElementById('btnPantallaCompleta');
+                    if (b1) b1.click();
+                });
+            }
+        } catch (e) { }
+    })();
