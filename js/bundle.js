@@ -31701,11 +31701,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             try { await window._animacionEvolucionActiva; } catch (e) {}
         }
 
-        // La tienda ya NO se cierra al fusionar: se queda abierta con las
-        // cartas que queden (antes se cerraba y al reabrir salia una tienda
-        // nueva, gastando el reroll sin querer).
         const fusionEnTablero = copiasNivel1.some(c => c.ubicacion === 'tablero');
-        if (false && fusionEnTablero) cerrarTienda();
+        if (fusionEnTablero) cerrarTienda();
 
         return;
     }
@@ -31760,7 +31757,16 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 
         if (fase === 2 && !tiendaRonda2Comprada) {
             tiendaRonda2Comprada = true;
-            addConsoleMessage(`✅ ¡Primer Pokémon comprado! Ya puedes seguir comprando`, 'success');
+            addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada`, 'success');
+            // Cerrar la tienda y dejar lista una tienda NUEVA de 4 Pokémon:
+            // al volver a pulsar el botón se abre con 4 diferentes.
+            try {
+                tienda = [];
+                for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
+                _shinyYaSonadoEstaTienda = false;
+                tiendaActualizada = false;
+            } catch (e) { }
+            try { cerrarTienda(); } catch (e) { }
         }
     } else {
         devolverAlPool(pokemon.id);
