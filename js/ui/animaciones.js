@@ -1622,7 +1622,7 @@ function animarEvolucionPokemon(datosPokemon) {
             // dura ~4 s). Se corta al finalizar.
             window._evolveCompletedPromise = null;
             _finalizarAnimacion();
-        }, 2300);
+        }, 3300);
 
     });
 }
