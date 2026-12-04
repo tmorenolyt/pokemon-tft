@@ -779,8 +779,8 @@ function animarBarraVidaPokemon(elemento, hp, maxHp) {
             @keyframes evolStarPop { 0%{transform:scale(0) rotate(-180deg);opacity:0;} 60%{transform:scale(1.3) rotate(10deg);opacity:1;} 100%{transform:scale(1) rotate(0deg);opacity:1;} }
             @keyframes evolQuestion { 0%{opacity:0;transform:scale(0.3) rotate(-15deg);} 20%{opacity:1;transform:scale(1.3) rotate(5deg);} 40%{transform:scale(1) rotate(0deg);} 70%{opacity:1;transform:scale(1.05) rotate(-3deg);} 100%{opacity:0;transform:scale(1.4) rotate(0deg);} }
             @keyframes evolFlashRadial { 0%{opacity:0;transform:scale(0.2);} 20%{opacity:1;transform:scale(0.8);} 50%{opacity:1;transform:scale(1.15);} 100%{opacity:0;transform:scale(1.6);} }
-        @keyframes evolFoilSweep { 0%{transform:translateX(0) rotate(8deg);opacity:0;} 10%{opacity:1;} 100%{transform:translateX(420%) rotate(8deg);opacity:0;} }
-        @keyframes evolPixelSpark { 0%{opacity:0;transform:scale(0.2);} 40%{opacity:1;transform:scale(1);} 100%{opacity:0;transform:scale(0.6);} }
+        @keyframes evolHalo { 0%{opacity:0;transform:scale(0.35);} 25%{opacity:1;transform:scale(0.9);} 60%{opacity:0.85;transform:scale(1.12);} 100%{opacity:0;transform:scale(1.5);} }
+        @keyframes evolHumo { 0%{opacity:0;transform:scale(0.35) translateY(6px);} 25%{opacity:0.9;transform:scale(0.8) translateY(0px);} 100%{opacity:0;transform:scale(1.45) translateY(-22px);} }
             @keyframes shockwaveRing { 0%{opacity:0.85;transform:translate(-50%,-50%) scale(0.1);} 100%{opacity:0;transform:translate(-50%,-50%) scale(1);} }
             @keyframes typeImpactFlash { 0%{opacity:0.9;transform:translate(-50%,-50%) scale(0.2);} 60%{opacity:0.5;transform:translate(-50%,-50%) scale(1.4);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.2);} }
         `;
@@ -1488,73 +1488,74 @@ function animarEvolucionPokemon(datosPokemon) {
                 spriteNuevo.style.animation = 'evolSiluetaTemblor 0.15s ease-in-out infinite';
             }
 
-            // Destello estilo carta holografica: un brillo diagonal barre la
-            // carta + chispas pixeladas alrededor del marco (sin circulos).
-            const foil = document.createElement('div');
-            foil.style.cssText = `
+            // Estilo evolución de Pokémon: el Pokémon se envuelve en una luz
+            // blanca y salen "nubes" de humo/energía alrededor del sprite.
+            const humoWrap = document.createElement('div');
+            humoWrap.style.cssText = `
                 position: absolute;
-                inset: 0;
-                border-radius: 22px;
-                overflow: hidden;
+                left: 50%;
+                top: 46%;
+                width: 0;
+                height: 0;
                 pointer-events: none;
                 z-index: 26;
             `;
-            const banda = document.createElement('div');
-            banda.style.cssText = `
+
+            // Halo blanco que envuelve al Pokémon
+            const halo = document.createElement('div');
+            halo.style.cssText = `
                 position: absolute;
-                top: -40%;
-                left: -60%;
-                width: 45%;
-                height: 180%;
-                background: linear-gradient(105deg,
-                    transparent 0%,
-                    rgba(255,255,255,0.05) 25%,
-                    rgba(255,255,255,0.75) 48%,
-                    rgba(255,255,255,0.95) 52%,
-                    rgba(255,255,255,0.05) 72%,
-                    transparent 100%);
-                transform: rotate(8deg);
-                mix-blend-mode: screen;
-                animation: evolFoilSweep 0.75s ease-out forwards;
+                left: -130px;
+                top: -130px;
+                width: 260px;
+                height: 260px;
+                border-radius: 50%;
+                background: radial-gradient(circle,
+                    rgba(255, 255, 255, 0.95) 0%,
+                    rgba(255, 255, 255, 0.55) 35%,
+                    rgba(255, 255, 255, 0.18) 60%,
+                    transparent 78%);
+                filter: blur(6px);
+                animation: evolHalo 0.9s ease-out forwards;
             `;
-            foil.appendChild(banda);
-            carta.appendChild(foil);
+            humoWrap.appendChild(halo);
 
-            // Chispas pixeladas (cuadraditos) alrededor del marco
-            const coloresChispa = esNivel3
-                ? ['#fde68a', '#fbbf24', '#ffffff']
-                : ['#e2e8f0', '#cbd5e1', '#ffffff'];
-            for (let i = 0; i < 14; i++) {
-                const lado = (i % 4);
-                let x, y;
-                if (lado === 0) { x = 6 + Math.random() * 88; y = 2 + Math.random() * 4; }
-                else if (lado === 1) { x = 6 + Math.random() * 88; y = 94 + Math.random() * 4; }
-                else if (lado === 2) { x = 2 + Math.random() * 4; y = 6 + Math.random() * 88; }
-                else { x = 94 + Math.random() * 4; y = 6 + Math.random() * 88; }
-
-                const tam = 3 + Math.round(Math.random() * 4);
-                const chispa = document.createElement('div');
-                chispa.style.cssText = `
+            // Nubes de humo (varias bolitas difuminadas que suben y se abren)
+            const nubes = 13;
+            for (let i = 0; i < nubes; i++) {
+                const ang = (i / nubes) * Math.PI * 2 + (Math.random() * 0.55 - 0.275);
+                const dist = 28 + Math.random() * 58;
+                const x = Math.cos(ang) * dist;
+                const y = Math.sin(ang) * dist * 0.85;
+                const tam = 70 + Math.round(Math.random() * 70);
+                const nube = document.createElement('div');
+                nube.style.cssText = `
                     position: absolute;
-                    left: ${x}%;
-                    top: ${y}%;
+                    left: ${x.toFixed(1)}px;
+                    top: ${y.toFixed(1)}px;
                     width: ${tam}px;
                     height: ${tam}px;
-                    background: ${coloresChispa[i % coloresChispa.length]};
-                    box-shadow: 0 0 6px ${esNivel3 ? 'rgba(251,191,36,0.9)' : 'rgba(226,232,240,0.9)'};
-                    pointer-events: none;
-                    z-index: 27;
+                    margin-left: ${(-tam / 2).toFixed(1)}px;
+                    margin-top: ${(-tam / 2).toFixed(1)}px;
+                    border-radius: 50%;
+                    background: radial-gradient(circle,
+                        rgba(255, 255, 255, 0.98) 0%,
+                        rgba(245, 250, 255, 0.75) 40%,
+                        rgba(225, 236, 255, 0.25) 66%,
+                        transparent 80%);
+                    filter: blur(${(5 + Math.random() * 6).toFixed(0)}px);
                     opacity: 0;
-                    animation: evolPixelSpark ${(0.35 + Math.random() * 0.35).toFixed(2)}s steps(3, end) forwards;
-                    animation-delay: ${(Math.random() * 0.35).toFixed(2)}s;
+                    animation: evolHumo ${(0.7 + Math.random() * 0.35).toFixed(2)}s ease-out forwards;
+                    animation-delay: ${(Math.random() * 0.22).toFixed(2)}s;
                 `;
-                carta.appendChild(chispa);
-                _later(() => { if (chispa.parentNode) chispa.remove(); }, 900);
+                humoWrap.appendChild(nube);
             }
 
+            carta.appendChild(humoWrap);
+
             _later(() => {
-                if (foil.parentNode) foil.remove();
-            }, 900);
+                if (humoWrap.parentNode) humoWrap.remove();
+            }, 1200);
         }, 800);
 
                 _later(() => {
