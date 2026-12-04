@@ -53761,7 +53761,89 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     // 🏆 Pantalla final del torneo online: igual que la del 1J
     //    (posición · entrenador · equipo con estrellas y objetos · sinergias)
-    function mostrarFinTorneoOnline(posiciones) {
+    // ------------------------------------------------------------
+    // FIN DE TORNEO: 1) resumen con TU puesto, equipo y sinergias
+    //                2) ranking completo con el resto de rivales
+    // ------------------------------------------------------------
+    function _mostrarResumenPuesto(posiciones, siguiente) {
+        try {
+            const lista = Array.isArray(posiciones) ? posiciones : [];
+            const mia = lista.findIndex(function (x) { return x && x.id === pid; });
+            const puesto = (mia >= 0) ? (mia + 1) : (lista.length || 8);
+            const total = lista.length || 8;
+
+            const esTop1 = (puesto === 1);
+            const tituloP = esTop1 ? '\uD83C\uDFC6 \u00a1VICTORIA TOTAL!' :
+                ((puesto === 2) ? '\uD83E\uDD48 \u00a1SUBCAMPE\u00d3N!' :
+                    ((puesto === 3) ? '\uD83E\uDD49 \u00a1TERCER PUESTO!' : '\uD83C\uDFC6 TORNEO FINALIZADO'));
+
+            // Tu equipo
+            let equipoHtml = '';
+            try {
+                const t = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.filter(Boolean) : [];
+                t.slice(0, 10).forEach(function (u) {
+                    const poke = (u && u.pokemon) ? u.pokemon : {};
+                    const nombre = poke.nombre || '';
+                    const spr = (typeof getSpriteUrl === 'function') ? getSpriteUrl(poke.spriteId || poke.id, nombre, u.esShiny === true || poke.shiny === true) : '';
+                    let est = '';
+                    for (let k = 0; k < Math.max(1, Math.min(3, u.nivel || 1)); k++) est += '\u2605';
+                    equipoHtml += '<div style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:3px;">' +
+                        (spr ? '<img src="' + spr + '" alt="" style="width:46px;height:46px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
+                        '<span style="font-size:.62rem;color:#fbbf24;font-weight:800;">' + est + '</span></div>';
+                });
+            } catch (e) { }
+
+            // Tus sinergias
+            let sinHtml = '';
+            try {
+                const sin = ((window.sinergiasActuales && window.sinergiasActuales.player) || []).slice(0, 8);
+                sin.forEach(function (x) {
+                    let ico = '';
+                    if (x.esClase || x.tipo === 'clase') {
+                        if (typeof getIconoClase === 'function') ico = getIconoClase(x.nombre);
+                    } else if (typeof getIconoTipo === 'function') {
+                        ico = getIconoTipo(x.nombre);
+                    }
+                    sinHtml += '<span style="display:inline-flex;align-items:center;gap:4px;background:#12233c;border:1px solid #2a4066;border-radius:999px;padding:4px 10px;margin:3px;">' +
+                        '<span>' + ico + '</span><b style="color:#e2e8f0;font-size:.78rem;">' + (x.nivelActual || x.nivel || 1) + '</b></span>';
+                });
+            } catch (e) { }
+
+            const medalla = (puesto === 1) ? '\uD83E\uDD47' : ((puesto === 2) ? '\uD83E\uDD48' : ((puesto === 3) ? '\uD83E\uDD49' : (puesto + '\u00ba')));
+
+            let ov = document.getElementById('finTorneoResumen');
+            if (ov) ov.remove();
+            ov = document.createElement('div');
+            ov.id = 'finTorneoResumen';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:130500;background:rgba(4,10,22,.96);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,system-ui,sans-serif;';
+            ov.innerHTML =
+                '<div style="max-width:720px;width:100%;background:linear-gradient(180deg,#0e1c30,#0a1424);border:2px solid #2a4066;' +
+                'border-radius:22px;padding:26px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);">' +
+                '<div style="font-size:1.5rem;font-weight:900;color:#fbbf24;letter-spacing:.02em;">' + tituloP + '</div>' +
+                '<div style="margin:14px 0 6px;font-size:3.2rem;font-weight:900;color:#fff;line-height:1;">' + medalla + '</div>' +
+                '<div style="font-size:1.05rem;font-weight:800;color:#cfe4ff;">Has quedado <b style="color:#fbbf24;">' + puesto + '\u00ba</b> de ' + total + '</div>' +
+                (equipoHtml ? ('<div style="margin:18px 0 6px;font-size:.72rem;letter-spacing:.14em;color:#8fb0d6;font-weight:800;">TU EQUIPO</div>' +
+                    '<div>' + equipoHtml + '</div>') : '') +
+                (sinHtml ? ('<div style="margin:14px 0 4px;font-size:.72rem;letter-spacing:.14em;color:#8fb0d6;font-weight:800;">TUS SINERGIAS</div>' +
+                    '<div>' + sinHtml + '</div>') : '') +
+                '<button id="finTorneoVerRanking" style="margin-top:22px;background:linear-gradient(180deg,#fbbf24,#f59e0b);border:none;' +
+                'color:#1a1305;font-weight:900;border-radius:12px;padding:14px 26px;font-size:.95rem;cursor:pointer;width:100%;">' +
+                '\uD83C\uDFC6 VER RANKING COMPLETO</button>' +
+                '</div>';
+            document.body.appendChild(ov);
+            try { if (typeof window.ocultarPanelesFinPartida === 'function') window.ocultarPanelesFinPartida(); } catch (e) { }
+
+            const b = document.getElementById('finTorneoVerRanking');
+            if (b) b.onclick = function () {
+                try { ov.remove(); } catch (e) { }
+                try { siguiente(); } catch (e) { }
+            };
+        } catch (e) {
+            try { siguiente(); } catch (e2) { }
+        }
+    }
+
+    function _pintarRankingFinalOnline(posiciones) {
         try {
             const overlay = document.getElementById('pantallaResultadosFinales');
             const lista = document.getElementById('resultadosLista');
@@ -53900,6 +53982,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     window.aplicarModoEspectador = aplicarModoEspectador;
     window.espectarCombateAmigo = _espectarCombateAmigo;
+    // Flujo de fin de torneo: primero el resumen con tu puesto, luego el ranking
+    function mostrarFinTorneoOnline(posiciones) {
+        _mostrarResumenPuesto(posiciones, function () { _pintarRankingFinalOnline(posiciones); });
+    }
+
     window.mostrarFinTorneoOnline = mostrarFinTorneoOnline;
 
     function _esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
