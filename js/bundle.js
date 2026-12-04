@@ -34814,6 +34814,9 @@ function animarBarraVidaPokemon(elemento, hp, maxHp) {
             @keyframes evolStarPop { 0%{transform:scale(0) rotate(-180deg);opacity:0;} 60%{transform:scale(1.3) rotate(10deg);opacity:1;} 100%{transform:scale(1) rotate(0deg);opacity:1;} }
             @keyframes evolQuestion { 0%{opacity:0;transform:scale(0.3) rotate(-15deg);} 20%{opacity:1;transform:scale(1.3) rotate(5deg);} 40%{transform:scale(1) rotate(0deg);} 70%{opacity:1;transform:scale(1.05) rotate(-3deg);} 100%{opacity:0;transform:scale(1.4) rotate(0deg);} }
             @keyframes evolFlashRadial { 0%{opacity:0;transform:scale(0.2);} 20%{opacity:1;transform:scale(0.8);} 50%{opacity:1;transform:scale(1.15);} 100%{opacity:0;transform:scale(1.6);} }
+        @keyframes evolRayosBurst { 0%{opacity:0;transform:scale(0.3) rotate(0deg);} 15%{opacity:0.95;} 60%{opacity:0.55;} 100%{opacity:0;transform:scale(1.5) rotate(45deg);} }
+        @keyframes evolAnilloBurst { 0%{opacity:0.9;transform:scale(0.35);} 70%{opacity:0.35;} 100%{opacity:0;transform:scale(1.9);} }
+        @keyframes evolChispaFly { 0%{opacity:0;transform:translateY(-20px) scale(0.2);} 25%{opacity:1;} 100%{opacity:0;transform:translateY(-170px) scale(1.1);} }
             @keyframes shockwaveRing { 0%{opacity:0.85;transform:translate(-50%,-50%) scale(0.1);} 100%{opacity:0;transform:translate(-50%,-50%) scale(1);} }
             @keyframes typeImpactFlash { 0%{opacity:0.9;transform:translate(-50%,-50%) scale(0.2);} 60%{opacity:0.5;transform:translate(-50%,-50%) scale(1.4);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.2);} }
         `;
@@ -35521,31 +35524,96 @@ function animarEvolucionPokemon(datosPokemon) {
                 spriteNuevo.style.animation = 'evolSiluetaTemblor 0.15s ease-in-out infinite';
             }
 
-            const flashRadial = document.createElement('div');
-            flashRadial.style.cssText = `
+            // (el circulo plano anterior se sustituye por un estallido de rayos
+            //  + anillo expansivo + chispas)
+            const burst = document.createElement('div');
+            burst.style.cssText = `
                 position: absolute;
                 left: 50%;
                 top: 50%;
-                width: 400px;
-                height: 400px;
-                margin-left: -200px;
-                margin-top: -200px;
-                border-radius: 50%;
-                background: radial-gradient(circle,
-                    rgba(255, 255, 255, 1) 0%,
-                    rgba(255, 255, 255, 0.9) 20%,
-                    rgba(255, 220, 120, 0.7) 45%,
-                    rgba(251, 191, 36, 0.4) 65%,
-                    transparent 85%);
+                width: 320px;
+                height: 320px;
+                margin-left: -160px;
+                margin-top: -160px;
                 pointer-events: none;
                 z-index: 25;
-                animation: evolFlashRadial 0.9s ease-out forwards;
             `;
-            carta.appendChild(flashRadial);
+
+            // Rayos de luz
+            const rayos = document.createElement('div');
+            rayos.style.cssText = `
+                position: absolute;
+                inset: -60px;
+                border-radius: 50%;
+                background: repeating-conic-gradient(from 0deg,
+                    rgba(255, 255, 255, 0.9) 0deg 1.6deg,
+                    transparent 1.6deg 15deg);
+                -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0.45) 42%, transparent 68%);
+                mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0.45) 42%, transparent 68%);
+                animation: evolRayosBurst 0.85s ease-out forwards;
+                mix-blend-mode: screen;
+            `;
+            burst.appendChild(rayos);
+
+            // Anillo que se expande
+            const anillo = document.createElement('div');
+            anillo.style.cssText = `
+                position: absolute;
+                inset: 30px;
+                border-radius: 50%;
+                border: 3px solid ${COLOR_MARCO_SUAVE};
+                box-shadow: 0 0 22px ${COLOR_GLOW_HALO_FONDO}, inset 0 0 18px ${COLOR_GLOW_HALO_FONDO};
+                animation: evolAnilloBurst 0.85s ease-out forwards;
+            `;
+            burst.appendChild(anillo);
+
+            // Resplandor central suave
+            const brillo = document.createElement('div');
+            brillo.style.cssText = `
+                position: absolute;
+                inset: 60px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(255,255,255,0.85) 0%, ${COLOR_GLOW_HALO_FONDO} 45%, transparent 75%);
+                animation: evolFlashRadial 0.8s ease-out forwards;
+            `;
+            burst.appendChild(brillo);
+
+            // Chispas que salen en abanico
+            for (let i = 0; i < 10; i++) {
+                const ang = (i * 36) + (Math.random() * 10 - 5);
+                const cont = document.createElement('div');
+                cont.style.cssText = `
+                    position: absolute;
+                    left: 50%;
+                    top: 50%;
+                    width: 0; height: 0;
+                    transform: rotate(${ang}deg);
+                `;
+                const chispa = document.createElement('div');
+                chispa.textContent = '\u2726';
+                chispa.style.cssText = `
+                    position: absolute;
+                    left: -9px;
+                    top: -9px;
+                    width: 18px;
+                    height: 18px;
+                    line-height: 18px;
+                    text-align: center;
+                    font-size: ${12 + Math.round(Math.random() * 8)}px;
+                    color: ${esNivel3 ? '#fde68a' : '#e2e8f0'};
+                    text-shadow: 0 0 10px ${COLOR_GLOW_1};
+                    animation: evolChispaFly ${0.55 + Math.random() * 0.35}s ease-out forwards;
+                    animation-delay: ${(Math.random() * 0.12).toFixed(2)}s;
+                `;
+                cont.appendChild(chispa);
+                burst.appendChild(cont);
+            }
+
+            carta.appendChild(burst);
 
             _later(() => {
-                if (flashRadial.parentNode) flashRadial.remove();
-            }, 500);
+                if (burst.parentNode) burst.remove();
+            }, 1000);
         }, 800);
 
                 _later(() => {
