@@ -35424,6 +35424,17 @@ function animarEvolucionPokemon(datosPokemon) {
 
         // ⏭ Saltar animación: la fusión/evolución YA está hecha; esto solo
         // acelera la parte visual. Limpia timers y sonidos pendientes.
+        // Si queda poco tiempo de la cuenta atras de preparacion, no se
+        // reproduce la animacion (la fusion ya esta hecha): se salta sola.
+        try {
+            const _prep = (typeof _raPrepFin !== 'undefined' && _raPrepFin > 0)
+                ? Math.ceil((_raPrepFin - performance.now()) / 1000) : null;
+            if (_prep !== null && _prep <= 6) {
+                _finalizarAnimacion();
+                return;
+            }
+        } catch (e) { }
+
         function _finalizarAnimacion() {
             if (_finalizado) return;
             _finalizado = true;
@@ -35587,8 +35598,8 @@ function animarEvolucionPokemon(datosPokemon) {
 
             _later(() => {
                 if (flashRadial.parentNode) flashRadial.remove();
-            }, 1400);
-        }, 4200);
+            }, 700);
+        }, 1500);
 
                 _later(() => {
             try {
@@ -35637,7 +35648,7 @@ function animarEvolucionPokemon(datosPokemon) {
 
             bannerEvol.style.opacity = '1';
             bannerEvol.style.transform = 'translateY(0)';
-        }, 5600);
+        }, 2400);
 
         _later(() => {
             carta.style.transition = 'box-shadow 0.8s ease';
@@ -35670,20 +35681,15 @@ function animarEvolucionPokemon(datosPokemon) {
                     if (spriteNuevo) spriteNuevo.style.transform = 'scale(1)';
                 }
             }, 1200);
-        }, 6600);
+        }, 3100);
 
-        _later(async () => {
-            try {
-                if (window._evolveCompletedPromise) {
-                    await window._evolveCompletedPromise;
-                    window._evolveCompletedPromise = null;
-                }
-            } catch (e) {
-                console.warn('⚠️ Error esperando evolve-completed:', e);
-            }
-
+        _later(() => {
+            // No se espera a que acabe el sonido: si no, la animacion se
+            // alargaba varios segundos mas (el audio de "evolucion completada"
+            // dura ~4 s). Se corta al finalizar.
+            window._evolveCompletedPromise = null;
             _finalizarAnimacion();
-        }, 8600);
+        }, 4000);
 
     });
 }
