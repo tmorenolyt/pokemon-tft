@@ -41,6 +41,7 @@
         pointerId: null,
         coloresAplicados: false,
         indiceHover: null,
+        celdaMarcada: null,
         grabX: null,
         grabY: null,
         origenW: 0,
@@ -490,7 +491,39 @@
         dragState.offsetY = Math.max(40, r.height) / 2;
     }
 
+    // Marca la casilla destino ENTERA en amarillo (borde + brillo + fondo).
+    // Se usa estilo inline porque durante el arrastre los colores de seleccion
+    // tambien van inline y taparian la regla CSS.
+    const AMARILLO_CELDA = '#fbbf24';
+    const BRILLO_AMARILLO = '0 0 26px rgba(251, 191, 36, 0.6), inset 0 0 24px rgba(251, 191, 36, 0.22)';
+
+    function _marcarCasillaDestino(cell) {
+        if (!cell) return;
+        if (dragState.celdaMarcada && dragState.celdaMarcada !== cell) {
+            _desmarcarCasillaDestino(dragState.celdaMarcada);
+        }
+        cell.classList.add('drag-over-valida');
+        try {
+            cell.style.setProperty('border', '3px solid ' + AMARILLO_CELDA, 'important');
+            cell.style.setProperty('box-shadow', BRILLO_AMARILLO, 'important');
+            cell.style.setProperty('background', 'rgba(251, 191, 36, 0.14)', 'important');
+        } catch (e) { }
+        dragState.celdaMarcada = cell;
+    }
+
+    function _desmarcarCasillaDestino(cell) {
+        if (!cell) return;
+        try {
+            cell.classList.remove('drag-over-valida');
+            cell.style.removeProperty('border');
+            cell.style.removeProperty('box-shadow');
+            cell.style.removeProperty('background');
+        } catch (e) { }
+        if (dragState.celdaMarcada === cell) dragState.celdaMarcada = null;
+    }
+
     function resaltarCeldaDestino(e) {
+        if (dragState.celdaMarcada) _desmarcarCasillaDestino(dragState.celdaMarcada);
         document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
             c.classList.remove('drag-over-valida');
             c.classList.remove('drag-over-invalida');
@@ -537,7 +570,7 @@
             return;
         }
         if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
-            cell.classList.add('drag-over-valida');
+            _marcarCasillaDestino(cell);
             // El fantasma mantiene SIEMPRE su tamano (antes cambiaba al
             // entrar en cada casilla y parecia que daba saltos).
             if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
@@ -681,6 +714,7 @@
             c.classList.remove('drag-over-invalida');
         });
 
+        if (dragState.celdaMarcada) { _desmarcarCasillaDestino(dragState.celdaMarcada); }
         if (dragState.coloresAplicados) {
             limpiarColoresDeSeleccion();
         }
