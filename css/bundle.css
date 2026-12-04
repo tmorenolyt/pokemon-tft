@@ -18168,11 +18168,11 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
    Naranja mientras falte espacio; blanco cuando esta lleno.
    ============================================================ */
 #cuentaUnidades {
-    position: absolute;
-    top: 0;
+    position: fixed;
+    top: 12%;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 6;
+    z-index: 40;
     display: inline-flex;
     align-items: baseline;
     gap: 2px;
@@ -18188,7 +18188,7 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 }
 
 #cuentaUnidades .cu-num {
-    font-size: 2rem;
+    font-size: 2.7rem;
     font-weight: 900;
     letter-spacing: -1px;
     font-variant-numeric: tabular-nums;
@@ -18202,7 +18202,7 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 
 #cuentaUnidades .cu-sep,
 #cuentaUnidades .cu-max {
-    font-size: 1.3rem;
+    font-size: 1.8rem;
     font-weight: 900;
     color: #ffffff;
     margin-left: 2px;
@@ -18224,6 +18224,13 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
         3px 3px 6px rgba(0, 0, 0, 0.6);
 }
 
+
+
+/* El contador desaparece en cuanto colocas una unidad en el tablero
+   (solo sirve de aviso de "puedes colocar N") */
+#cuentaUnidades.cu-oculto {
+    display: none !important;
+}
 
 
 /* ==================== css/ajustes.css ==================== */

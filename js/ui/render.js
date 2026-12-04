@@ -397,6 +397,9 @@ function renderizarTableroJugador() {
             if (numEl) numEl.textContent = usadas;
             if (maxEl) maxEl.textContent = _maxU;
             cont.classList.toggle('cu-lleno', usadas >= _maxU);
+            // Solo es un aviso de "puedes colocar N": en cuanto hay una unidad
+            // en el tablero desaparece.
+            cont.classList.toggle('cu-oculto', usadas > 0);
         }
     } catch (e) { }
 
