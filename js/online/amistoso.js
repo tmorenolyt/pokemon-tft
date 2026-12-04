@@ -362,6 +362,15 @@
         let xp = 0;
         const copias = new Map();   // "nombre|estrella" -> numero de copias
 
+        // Ronda minima para cada nivel de estrellas segun el coste.
+        // (en el juego real un 3★ de coste 1 no sale antes de la ronda 5)
+        function _minRondaEstrella(estrella, coste) {
+            const c = Math.max(1, Math.min(5, coste || 1));
+            if (estrella <= 1) return 1;
+            if (estrella === 2) return (c <= 1) ? 2 : (c === 2 ? 3 : 4);
+            return (c <= 1) ? 5 : (c === 2 ? 7 : (c === 3 ? 9 : 11));
+        }
+
         function fusionar() {
             let otra = true;
             while (otra) {
@@ -372,6 +381,10 @@
                     const nombre = partes[0];
                     const estrella = Number(partes[1]) || 1;
                     if (estrella >= 3) continue;    // 3 estrellas es el maximo
+                    // No se sube de estrellas antes de la ronda que toca
+                    const _pk = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombre) : null;
+                    const _costePk = (_pk && _pk.coste) ? _pk.coste : 1;
+                    if (rondaActual < _minRondaEstrella(estrella + 1, _costePk)) continue;
                     copias.set(k, n - 3);
                     if (copias.get(k) <= 0) copias.delete(k);
                     const k2 = nombre + '|' + (estrella + 1);
@@ -412,7 +425,8 @@
                 : (typeof SHOP_ODDS !== 'undefined' ? (SHOP_ODDS[Math.min(8, level)] || SHOP_ODDS[8]) : { 1: 100 });
 
             const maxTotal = 9 + ((typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[level]) || 1);
-            const tiendas = 2 + (rnd() < 0.5 ? 1 : 0);
+            // En la ronda 1 solo hay una tienda (como el jugador)
+        const tiendas = (r <= 1) ? 1 : (2 + (rnd() < 0.5 ? 1 : 0));
 
             for (let t = 0; t < tiendas; t++) {
                 for (let s = 0; s < 5; s++) {

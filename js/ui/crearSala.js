@@ -89,12 +89,10 @@
             '          <button class="cs-next" type="button" data-cs="arena-next">\u203A</button></div>' +
             '      </div>' +
             '      <div class="cs-fila" data-fila="jugadores">' +
-            '        <span class="cs-ico">\uD83C\uDFC6</span>' +
-            '        <div class="cs-txt"><b>Número de jugadores</b><small>¿Cuántos jugadores podrán unirse?</small></div>' +
-            '        <div class="cs-sel"><button class="cs-prev" type="button" data-cs="jug-prev">\u2039</button>' +
-            '          <span class="cs-val" id="csJugVal">8</span>' +
-            '          <button class="cs-next" type="button" data-cs="jug-next">\u203A</button></div>' +
-            '      </div>' +
+'        <span class="cs-ico">\uD83C\uDFC6</span>' +
+'        <div class="cs-txt"><b>Participantes</b><small>2 humanos + 6 rivales IA = 8 en el torneo</small></div>' +
+'        <div class="cs-sel"><span class="cs-val" id="csJugVal">8</span></div>' +
+'      </div>' +
             '      <div class="cs-fila" data-fila="privacidad">' +
             '        <span class="cs-ico">\uD83D\uDD12</span>' +
             '        <div class="cs-txt"><b>Privacidad</b><small>¿Quién puede unirse?</small></div>' +
