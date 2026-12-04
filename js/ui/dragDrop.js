@@ -237,14 +237,13 @@
 
             // 🖱️ Al pasar el ratón (hover) NO se marcan las casillas del banco;
             // solo al ARRASTRAR se resalta el banco como posible destino.
-            if (!esHover) {
-                document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                    cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
-                    cell.style.setProperty('box-shadow',
-                        '0 0 20px rgba(' + AZUL_RGB + ', 0.3), inset 0 0 20px rgba(' + AZUL_RGB + ', 0.08)',
-                        'important');
-                });
-            }
+            // El banco NO se marca al mover una unidad del tablero:
+            // solo se resalta el tablero (y la casilla destino en amarillo).
+            document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
+                cell.style.removeProperty('border');
+                cell.style.removeProperty('box-shadow');
+                cell.style.removeProperty('background');
+            });
         }
 
         if (tipoOrigen === 'banquillo') {
