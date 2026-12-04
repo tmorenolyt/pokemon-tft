@@ -41,6 +41,10 @@
         pointerId: null,
         coloresAplicados: false,
         indiceHover: null,
+        grabX: null,
+        grabY: null,
+        origenW: 0,
+        origenH: 0,
     };
 
     const UMBRAL_DRAG = 6;
@@ -435,8 +439,17 @@
 
         document.body.appendChild(ghost);
 
-        dragState.offsetX = ghost.offsetWidth / 2;
-        dragState.offsetY = ghost.offsetHeight / 2;
+        // Mantener el punto de agarre: si coges la esquina, la carta se
+        // queda en la esquina (antes saltaba al centro del cursor).
+        if (dragState.grabX !== null && dragState.grabX !== undefined && dragState.origenW > 0) {
+            const escX = ghost.offsetWidth / dragState.origenW;
+            const escY = ghost.offsetHeight / (dragState.origenH || dragState.origenW);
+            dragState.offsetX = dragState.grabX * (isFinite(escX) && escX > 0 ? escX : 1);
+            dragState.offsetY = dragState.grabY * (isFinite(escY) && escY > 0 ? escY : 1);
+        } else {
+            dragState.offsetX = ghost.offsetWidth / 2;
+            dragState.offsetY = ghost.offsetHeight / 2;
+        }
         ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
         ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
 
@@ -490,7 +503,7 @@
         const cell = el && el.closest('.board-cell, .bank-cell');
 
         if (!cell) {
-            ajustarTamanoFantasma(null);
+            if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
             if (dragState.tipoOrigen === 'tablero' && dragState.indiceHover !== null) {
                 dragState.indiceHover = null;
                 aplicarColoresDeSeleccion(
@@ -525,11 +538,10 @@
         }
         if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
             cell.classList.add('drag-over-valida');
-            // La carta se ajusta al tamano EXACTO de la casilla destino
-            ajustarTamanoFantasma(cell);
+            // El fantasma mantiene SIEMPRE su tamano (antes cambiaba al
+            // entrar en cada casilla y parecia que daba saltos).
             if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
         } else {
-            ajustarTamanoFantasma(null);
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
             cell.classList.add('drag-over-invalida');
         }
@@ -562,6 +574,22 @@
         dragState.celdaOrigen = cell;
         dragState.startX = e.clientX;
         dragState.startY = e.clientY;
+        // Punto exacto donde se agarra la carta (evita el salto al centro)
+        try {
+            const r = cell && cell.getBoundingClientRect ? cell.getBoundingClientRect() : null;
+            if (r && r.width > 0) {
+                dragState.grabX = e.clientX - r.left;
+                dragState.grabY = e.clientY - r.top;
+                dragState.origenW = r.width;
+                dragState.origenH = r.height;
+            } else {
+                dragState.grabX = null;
+                dragState.grabY = null;
+            }
+        } catch (err) {
+            dragState.grabX = null;
+            dragState.grabY = null;
+        }
         dragState.umbralSuperado = false;
         dragState.pointerId = e.pointerId;
         dragState.coloresAplicados = false;

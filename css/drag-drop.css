@@ -661,7 +661,8 @@ body.dragging-active .board-cell:hover .unit-sprite {
     border-radius: 10px;
     /* Sin rotacion ni escala: coincide al pixel con la casilla */
     transform: none !important;
-    transition: left 0.04s linear, top 0.04s linear, opacity 0.12s ease, filter 0.12s ease;
+    /* Sin transicion en left/top: el fantasma sigue al cursor al instante */
+    transition: opacity 0.12s ease, filter 0.12s ease;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
     will-change: left, top;
 }
