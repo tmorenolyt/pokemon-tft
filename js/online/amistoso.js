@@ -795,6 +795,13 @@
                     setStatus('👁️ Eliminado · espectando la partida');
                 } else if (typeof msg.round === 'number') {
                     setStatus('Ronda ' + msg.round + ': prepara y pulsa COMBATIR (Listo).');
+                    try {
+                        if (typeof iniciarPrepAuto === 'function') {
+                            const rest = (msg.prepUntil && msg.prepUntil > Date.now())
+                                ? Math.max(3, Math.round((msg.prepUntil - Date.now()) / 1000)) : null;
+                            if (rest) iniciarPrepAuto(rest); else iniciarPrepAuto();
+                        }
+                    } catch (e) { }
                 } else {
                     setStatus('Prepara y pulsa COMBATIR (Listo).');
                 }
@@ -1518,6 +1525,36 @@
     }
 
     // ---------- Entrada ----------
+
+    // ---------- Respaldo por sondeo ----------
+    // Si por lo que sea se pierde un evento SSE (nextRound), el estado del
+    // servidor manda: si va por delante en la ronda, el cliente se pone al dia.
+    let _syncSondeoTimer = null;
+
+    function iniciarSondeoRonda() {
+        if (_syncSondeoTimer) clearInterval(_syncSondeoTimer);
+        _syncSondeoTimer = setInterval(async function () {
+            if (!window._modoOnline || !sala) return;
+            try {
+                const r = await fetch('/api/state?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid), { cache: 'no-store' });
+                const d = await r.json();
+                if (!d) return;
+                if (typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
+                    fase = d.round;
+                    ronda = d.round;
+                    if (d.phase === 'prep') {
+                        const rest = (d.prepUntil && d.prepUntil > Date.now())
+                            ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000)) : null;
+                        if (typeof iniciarPrepAuto === 'function') {
+                            if (rest) iniciarPrepAuto(rest); else iniciarPrepAuto();
+                        }
+                    }
+                    try { if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador(); } catch (e) { }
+                }
+            } catch (e) { }
+        }, 2500);
+    }
+
     function iniciar(salaArg) {
         sala = (salaArg || '').trim().toUpperCase();
         if (!sala) return;
@@ -1540,6 +1577,7 @@
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
         estadoOnline = 'prep';
         panel(); conectar(); iniciarSync(); hookCombatir(); hookInfoEnemigo(); _hookRankingOnline();
+        iniciarSondeoRonda();
         // (La cuenta atras de preparacion arranca al entrar en el tablero,
         //  no en la sala de espera: la partida empieza cuando los dos estan listos.)
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';

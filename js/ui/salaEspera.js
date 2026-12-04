@@ -243,7 +243,10 @@
                 // La partida ya ha empezado en el servidor: cerrar la espera
                 if (document.getElementById('vistaSalaEspera') &&
                     document.getElementById('vistaSalaEspera').classList.contains('activa')) {
-                    entrarAlJuego();
+                    const restante = (d.prepUntil && d.prepUntil > Date.now())
+                        ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000))
+                        : null;
+                    entrarAlJuego(restante);
                 }
                 return;
             }
@@ -368,7 +371,7 @@
     }
 
     // Cierra la sala de espera y deja ver el tablero (cuando la partida arranca)
-    function entrarAlJuego() {
+    function entrarAlJuego(restanteSeg) {
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.remove('activa');
@@ -389,8 +392,15 @@
             if (typeof init === 'function') init();
         } catch (e) { }
 
-        // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE)
-        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE).
+        // Si el servidor ya fijo la hora de fin, se usa el tiempo restante para
+        // que los dos clientes cuenten igual.
+        try {
+            if (typeof iniciarPrepAuto === 'function') {
+                if (typeof restanteSeg === 'number' && restanteSeg > 0) iniciarPrepAuto(restanteSeg);
+                else iniciarPrepAuto();
+            }
+        } catch (e) { }
     }
 
     function pintarBotonEmpezar() {
@@ -422,7 +432,15 @@
             if (!d || d.ok !== true) {
                 if (b) { b.disabled = false; }
                 pintarBotonEmpezar();
+                return;
             }
+            // Entrar YA (sin esperar al sondeo), con el tiempo que quede
+            try {
+                const restante = (d.prepUntil && d.prepUntil > Date.now())
+                    ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000))
+                    : null;
+                entrarAlJuego(restante);
+            } catch (e) { }
         } catch (e) {
             if (b) b.disabled = false;
         }

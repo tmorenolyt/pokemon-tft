@@ -71,6 +71,7 @@ function roomState(room) {
         round: room.round || 1,
         phase: room.phase || 'prep',
         started: room.started === true,
+        prepUntil: room.prepUntil || 0,
         allReady: (function () {
             const act = Object.keys(room.players || {}).filter(x => !_humanoEliminado(room, x));
             return act.length > 0 && act.every(x => room.players[x].ready);
@@ -901,6 +902,7 @@ const server = http.createServer((req, res) => {
         _cancelarAutoPrep(room);
             room.started = true;
             room.phase = 'combat';
+            room.prepUntil = 0;
             const r = room.round || 1;
             const pve = (r === 1 || (r >= 6 && (r - 6) % 6 === 0));
             room._roundType = pve ? 'pve' : 'pvp';
@@ -1076,9 +1078,10 @@ const server = http.createServer((req, res) => {
                 // que queda vivo (el caído pasa a espectador).
                 room.round = (room.round || 1) + 1;
                 room.phase = 'prep';
+                room.prepUntil = Date.now() + (((room.round || 1) === 1) ? 10000 : 29000);
                 _programarAutoPrep(room);
                 pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
-                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
+                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo, prepUntil: room.prepUntil || 0 });
             } else if (dead.length >= 1) {
                 room.phase = 'ended';
                 const win = (dead.length === 1) ? pids.find(x => x !== dead[0]) : null;
@@ -1086,9 +1089,10 @@ const server = http.createServer((req, res) => {
             } else {
                 room.round = (room.round || 1) + 1;
                 room.phase = 'prep';
+                room.prepUntil = Date.now() + (((room.round || 1) === 1) ? 10000 : 29000);
                 _programarAutoPrep(room);
                 pids.forEach(x => { room.players[x].ready = false; room.players[x].hp = room.matchHp[x]; });
-                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo });
+                broadcast(room, { type: 'nextRound', round: room.round, hp: hpArr, torneo: room.torneo, prepUntil: room.prepUntil || 0 });
             }
         return true;
     }
@@ -1105,9 +1109,13 @@ const server = http.createServer((req, res) => {
             if (!pidsActivos.every(x => room.players[x].ready)) { send(res, { ok: false, error: 'faltan listos' }, 409); return; }
             room.started = true;
             room.phase = 'prep';
+            room.prepUntil = Date.now() + (((room.round || 1) === 1) ? 10000 : 29000);
+            // El "Listo" de la sala de espera no cuenta para la ronda 1: cada
+            // jugador avisa desde el tablero cuando acaba su preparacion.
+            Object.keys(room.players).forEach(function (x) { room.players[x].ready = false; });
             _cancelarAutoPrep(room);
             try { broadcast(room, { type: 'state', ...roomState(room) }); } catch (e) { }
-            send(res, { ok: true });
+            send(res, { ok: true, prepUntil: room.prepUntil || 0 });
         });
         return;
     }

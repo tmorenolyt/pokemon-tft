@@ -100,14 +100,16 @@ function lanzarCombateAuto() {
     }
 }
 
-function iniciarPrepAuto() {
+function iniciarPrepAuto(segundosOverride) {
     pararPrepAuto();
     if (window._finPartidaMostrada) return;
     // Online lo gobierna el servidor; creativo mantiene su flujo manual.
     if (window.modoCreativo === true) return;
     // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
-    const total = esRonda1 ? 10 : RONDA_AUTO_PREP;
+    const total = (typeof segundosOverride === 'number' && segundosOverride > 0)
+        ? segundosOverride
+        : (esRonda1 ? 10 : RONDA_AUTO_PREP);
     _raPrepFin = performance.now() + total * 1000;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);

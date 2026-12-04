@@ -26013,14 +26013,16 @@ function lanzarCombateAuto() {
     }
 }
 
-function iniciarPrepAuto() {
+function iniciarPrepAuto(segundosOverride) {
     pararPrepAuto();
     if (window._finPartidaMostrada) return;
     // Online lo gobierna el servidor; creativo mantiene su flujo manual.
     if (window.modoCreativo === true) return;
     // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
-    const total = esRonda1 ? 10 : RONDA_AUTO_PREP;
+    const total = (typeof segundosOverride === 'number' && segundosOverride > 0)
+        ? segundosOverride
+        : (esRonda1 ? 10 : RONDA_AUTO_PREP);
     _raPrepFin = performance.now() + total * 1000;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
@@ -53215,6 +53217,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     setStatus('👁️ Eliminado · espectando la partida');
                 } else if (typeof msg.round === 'number') {
                     setStatus('Ronda ' + msg.round + ': prepara y pulsa COMBATIR (Listo).');
+                    try {
+                        if (typeof iniciarPrepAuto === 'function') {
+                            const rest = (msg.prepUntil && msg.prepUntil > Date.now())
+                                ? Math.max(3, Math.round((msg.prepUntil - Date.now()) / 1000)) : null;
+                            if (rest) iniciarPrepAuto(rest); else iniciarPrepAuto();
+                        }
+                    } catch (e) { }
                 } else {
                     setStatus('Prepara y pulsa COMBATIR (Listo).');
                 }
@@ -53938,6 +53947,36 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     // ---------- Entrada ----------
+
+    // ---------- Respaldo por sondeo ----------
+    // Si por lo que sea se pierde un evento SSE (nextRound), el estado del
+    // servidor manda: si va por delante en la ronda, el cliente se pone al dia.
+    let _syncSondeoTimer = null;
+
+    function iniciarSondeoRonda() {
+        if (_syncSondeoTimer) clearInterval(_syncSondeoTimer);
+        _syncSondeoTimer = setInterval(async function () {
+            if (!window._modoOnline || !sala) return;
+            try {
+                const r = await fetch('/api/state?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid), { cache: 'no-store' });
+                const d = await r.json();
+                if (!d) return;
+                if (typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
+                    fase = d.round;
+                    ronda = d.round;
+                    if (d.phase === 'prep') {
+                        const rest = (d.prepUntil && d.prepUntil > Date.now())
+                            ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000)) : null;
+                        if (typeof iniciarPrepAuto === 'function') {
+                            if (rest) iniciarPrepAuto(rest); else iniciarPrepAuto();
+                        }
+                    }
+                    try { if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador(); } catch (e) { }
+                }
+            } catch (e) { }
+        }, 2500);
+    }
+
     function iniciar(salaArg) {
         sala = (salaArg || '').trim().toUpperCase();
         if (!sala) return;
@@ -53960,6 +53999,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
         estadoOnline = 'prep';
         panel(); conectar(); iniciarSync(); hookCombatir(); hookInfoEnemigo(); _hookRankingOnline();
+        iniciarSondeoRonda();
         // (La cuenta atras de preparacion arranca al entrar en el tablero,
         //  no en la sala de espera: la partida empieza cuando los dos estan listos.)
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';
@@ -56886,7 +56926,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 // La partida ya ha empezado en el servidor: cerrar la espera
                 if (document.getElementById('vistaSalaEspera') &&
                     document.getElementById('vistaSalaEspera').classList.contains('activa')) {
-                    entrarAlJuego();
+                    const restante = (d.prepUntil && d.prepUntil > Date.now())
+                        ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000))
+                        : null;
+                    entrarAlJuego(restante);
                 }
                 return;
             }
@@ -57011,7 +57054,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     // Cierra la sala de espera y deja ver el tablero (cuando la partida arranca)
-    function entrarAlJuego() {
+    function entrarAlJuego(restanteSeg) {
         if (poll) { clearInterval(poll); poll = null; }
         const vista = document.getElementById('vistaSalaEspera');
         if (vista) vista.classList.remove('activa');
@@ -57032,8 +57075,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (typeof init === 'function') init();
         } catch (e) { }
 
-        // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE)
-        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // Arranca la preparacion de la ronda 1 (colocar Pokemon y luego la oleada PvE).
+        // Si el servidor ya fijo la hora de fin, se usa el tiempo restante para
+        // que los dos clientes cuenten igual.
+        try {
+            if (typeof iniciarPrepAuto === 'function') {
+                if (typeof restanteSeg === 'number' && restanteSeg > 0) iniciarPrepAuto(restanteSeg);
+                else iniciarPrepAuto();
+            }
+        } catch (e) { }
     }
 
     function pintarBotonEmpezar() {
@@ -57065,7 +57115,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             if (!d || d.ok !== true) {
                 if (b) { b.disabled = false; }
                 pintarBotonEmpezar();
+                return;
             }
+            // Entrar YA (sin esperar al sondeo), con el tiempo que quede
+            try {
+                const restante = (d.prepUntil && d.prepUntil > Date.now())
+                    ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000))
+                    : null;
+                entrarAlJuego(restante);
+            } catch (e) { }
         } catch (e) {
             if (b) b.disabled = false;
         }
