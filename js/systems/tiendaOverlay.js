@@ -53,11 +53,6 @@ async function abrirTienda(mostrarObjetos = false) {
         return;
     }
 
-    if (fase === 2 && tiendaRonda2Comprada && !modoTiendaObjetos) {
-        addConsoleMessage('🛒 Ya compraste tu pokémon. La tienda vuelve en la ronda 3.', 'info');
-        return;
-    }
-
     if (typeof panelDatosCombateAbierto !== 'undefined' && panelDatosCombateAbierto) {
         if (typeof cerrarPanelDatosCombate === 'function') cerrarPanelDatosCombate();
     }
@@ -380,11 +375,6 @@ function cerrarTienda() {
 function toggleTienda() {
     if (fase <= 1) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
-        return;
-    }
-
-    if (fase === 2 && tiendaRonda2Comprada && !tiendaAbierta) {
-        addConsoleMessage('🛒 Ya compraste tu pokémon. La tienda vuelve en la ronda 3.', 'info');
         return;
     }
 
@@ -720,11 +710,6 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
     // Durante el combate se permite comprar.
     if (!combatiendo && !puedeInteractuar()) return;
 
-    if (fase === 2 && tiendaRonda2Comprada) {
-        addConsoleMessage(`🛒 Ya compraste tu pokémon en la ronda 2.`, 'error');
-        return;
-    }
-
     // 🆕 FIX: Usamos el índice original que nos pasa la tienda.
     // Ya NO hacemos 'findIndex' ni 'splice', dejamos el null en el array.
     if (!tienda[idx] || tienda[idx].id !== pokemon.id) return;
@@ -899,8 +884,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 
         if (fase === 2 && !tiendaRonda2Comprada) {
             tiendaRonda2Comprada = true;
-            addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada hasta ronda 3`, 'success');
-            cerrarTienda();
+            addConsoleMessage(`✅ ¡Primer Pokémon comprado! Ya puedes seguir comprando`, 'success');
         }
     } else {
         devolverAlPool(pokemon.id);
@@ -979,7 +963,6 @@ function mostrarTiendaPostRonda() {
         } catch (e) { return; }
     }
     if (fase <= 1) return;
-    if (fase === 2 && tiendaRonda2Comprada) return;
 
     // 🆕 FIX: en rondas PvE la tienda también debe regenerarse y abrirse igual
     // que en PvP. Antes se salía aquí si el monstruo PvE seguía vivo, lo que
@@ -1137,11 +1120,8 @@ function actualizarVisibilidadBotonTienda() {
     }
 
     if (fase === 2) {
-        if (tiendaRonda2Comprada) {
-            if (btnAbrirAccion) { btnAbrirAccion.disabled = true; btnAbrirAccion.style.opacity = '0.4'; }
-        } else {
-            if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
-        }
+        // En ronda 2 la tienda sigue disponible despues de la primera compra
+        if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
         // 🆕 Desde la ronda 2 ya se puede comprar +4 EXP.
         if (btnAdelantar) { btnAdelantar.disabled = false; btnAdelantar.style.opacity = '1'; }
         return;
