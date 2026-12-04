@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=abd7575401" />
+    <link rel="stylesheet" href="css/bundle.css?v=18e74144a8" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -543,7 +543,7 @@
                 <!-- Título centrado (igual que al entrar en 1 JUGADOR) -->
                 <div class="sel-title-container perfil-vista-titulo">
                     <h1>PANEL DE USUARIO</h1>
-                    <p>Personaliza tu perfil y estilo</p>
+                    <p data-es="Personaliza tu perfil y estilo" data-en="Customize your profile and style">Personaliza tu perfil y estilo</p>
                 </div>
 
                 <!-- Panel (lo rellena perfilPanel.js) -->
@@ -577,7 +577,7 @@
             <!-- CONTENIDO DE LA POKÉDEX -->
             <div class="pokedex-contenido">
                                 <div class="pokedex-header">
-                    <span class="pokedex-titulo">📖 POKÉDEX</span>
+                    <span class="pokedex-titulo" data-es="📖 POKÉDEX" data-en="📖 POKÉDEX">📖 POKÉDEX</span>
                     <span class="pokedex-progreso" id="pokedexProgreso"></span>
                 </div>
 
@@ -1024,14 +1024,14 @@
 
                 <div class="pd-cabecera">
                     <button type="button" class="pd-lado-btn" id="pdCambiarLado" aria-label="Ver equipo rival" title="Ver equipo rival">›</button>
-                    <span class="pd-titulo" id="panelDatosTituloFiltro">Daño infligido</span>
+                    <span class="pd-titulo" id="panelDatosTituloFiltro" data-es="Daño infligido" data-en="Damage dealt">Daño infligido</span>
                     <button type="button" class="pd-cerrar" id="btnCerrarPanelDatos" aria-label="Cerrar datos de combate">✕</button>
                 </div>
 
                 <div class="pd-cuerpo">
                     <div class="pd-lado" id="pdLadoJugador">
                         <div class="pd-grupo-head yo">
-                            <span class="pd-grupo-nombre" id="panelDatosNombreJugador">Tú</span>
+                            <span class="pd-grupo-nombre" id="panelDatosNombreJugador" data-es="Tú" data-en="You">Tú</span>
                             <b class="pd-grupo-total" id="panelDatosTotalJugador">0</b>
                         </div>
                         <div class="pd-lista" id="panelDatosListaJugador"></div>
@@ -1039,7 +1039,7 @@
 
                     <div class="pd-lado" id="pdLadoEnemigo" style="display:none;">
                         <div class="pd-grupo-head vs">
-                            <span class="pd-grupo-nombre" id="panelDatosNombreEnemigo">Rival</span>
+                            <span class="pd-grupo-nombre" id="panelDatosNombreEnemigo" data-es="Rival" data-en="Rival">Rival</span>
                             <b class="pd-grupo-total" id="panelDatosTotalEnemigo">0</b>
                         </div>
                         <div class="pd-lista" id="panelDatosListaEnemigo"></div>
@@ -1047,13 +1047,13 @@
                 </div>
 
                 <div class="pd-tabs">
-                    <button class="panel-datos-filtro activo" data-filtro="damage" title="Daño infligido">
+                    <button class="panel-datos-filtro activo" data-filtro="damage" title="Daño infligido" data-es-titulo="Daño infligido" data-en-titulo="Damage dealt">
                         <span class="filtro-icono">⚔️</span>
                     </button>
-                    <button class="panel-datos-filtro" data-filtro="received" title="Daño recibido">
+                    <button class="panel-datos-filtro" data-filtro="received" title="Daño recibido" data-es-titulo="Daño recibido" data-en-titulo="Damage taken">
                         <span class="filtro-icono">🛡️</span>
                     </button>
-                    <button class="panel-datos-filtro" data-filtro="heal" title="Curaciones">
+                    <button class="panel-datos-filtro" data-filtro="heal" title="Curaciones" data-es-titulo="Curaciones" data-en-titulo="Healing">
                         <span class="filtro-icono">💚</span>
                     </button>
                 </div>
@@ -1065,48 +1065,48 @@
             <div class="game-over-modal">
                 <div class="game-over-header">
                     <div class="titulo victoria" id="gameOverTitulo">🏆 ¡VICTORIA TOTAL!</div>
-                    <div class="subtitulo" id="gameOverSubtitulo">¡Has derrotado a todos los enemigos!</div>
+                    <div class="subtitulo" id="gameOverSubtitulo" data-es="¡Has derrotado a todos los enemigos!" data-en="You defeated every enemy!">¡Has derrotado a todos los enemigos!</div>
                 </div>
                 <div class="game-over-stats">
                     <div class="game-over-stat">
                         <span class="stat-icon">⚔️</span>
                         <span class="stat-value" id="statTotalDaño">0</span>
-                        <span class="stat-label">Daño Total</span>
+                        <span class="stat-label" data-es="Daño Total" data-en="Total Damage">Daño Total</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">🛡️</span>
                         <span class="stat-value" id="statTotalRecibido">0</span>
-                        <span class="stat-label">Daño Recibido</span>
+                        <span class="stat-label" data-es="Daño Recibido" data-en="Damage Taken">Daño Recibido</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">💚</span>
                         <span class="stat-value" id="statTotalCuracion">0</span>
-                        <span class="stat-label">Curaciones</span>
+                        <span class="stat-label" data-es="Curaciones" data-en="Healing">Curaciones</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">🏆</span>
                         <span class="stat-value" id="statVictorias">0</span>
-                        <span class="stat-label">Victorias</span>
+                        <span class="stat-label" data-es="Victorias" data-en="Wins">Victorias</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">⏱️</span>
                         <span class="stat-value" id="statRondas">0</span>
-                        <span class="stat-label">Rondas</span>
+                        <span class="stat-label" data-es="Rondas" data-en="Rounds">Rondas</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">⭐</span>
                         <span class="stat-value" id="statMVP">-</span>
-                        <span class="stat-label">MVP</span>
+                        <span class="stat-label" data-es="MVP" data-en="MVP">MVP</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">🔥</span>
                         <span class="stat-value" id="statTopDaño">0</span>
-                        <span class="stat-label">Top Daño</span>
+                        <span class="stat-label" data-es="Top Daño" data-en="Top Damage">Top Daño</span>
                     </div>
                     <div class="game-over-stat">
                         <span class="stat-icon">🛡️</span>
                         <span class="stat-value" id="statTopRecibido">0</span>
-                        <span class="stat-label">Top Recibido</span>
+                        <span class="stat-label" data-es="Top Recibido" data-en="Top Taken">Top Recibido</span>
                     </div>
                 </div>
                 <div class="game-over-tabs">
@@ -1367,7 +1367,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=abd7575401"></script>
+    <script defer src="js/bundle.js?v=18e74144a8"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

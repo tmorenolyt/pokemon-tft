@@ -1461,7 +1461,9 @@
 
             if (titulo) {
                 const ganeTorneo = !!(posiciones && posiciones[0] && posiciones[0].id === pid);
-                titulo.textContent = ganeTorneo ? '🏆 ¡VICTORIA TOTAL!' : '🏆 TORNEO FINALIZADO';
+                titulo.textContent = ganeTorneo
+                    ? ((typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!')
+                    : ((typeof tJuego === 'function') ? tJuego('🏆 TORNEO FINALIZADO', '🏆 TOURNAMENT OVER') : '🏆 TORNEO FINALIZADO');
                 titulo.style.color = '#fbbf24';
             }
 
@@ -1687,7 +1689,7 @@
             const miPos = jugadores.findIndex(j => j.yo) + 1;
             if (titulo) {
                 if (opts.empate) { titulo.textContent = '🤝 EMPATE'; titulo.style.color = '#fbbf24'; }
-                else if (miPos === 1) { titulo.textContent = '🏆 ¡VICTORIA TOTAL!'; titulo.style.color = '#fbbf24'; }
+                else if (miPos === 1) { titulo.textContent = (typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!'; titulo.style.color = '#fbbf24'; }
                 else { titulo.textContent = `#${miPos} Lugar`; titulo.style.color = '#e2e8f0'; }
             }
             if (tiempoEl) tiempoEl.textContent = (typeof opts.ronda === 'number') ? `⏱️ Ronda ${opts.ronda}` : 'Fin de partida';

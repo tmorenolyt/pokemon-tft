@@ -2460,7 +2460,7 @@ function mostrarPantallaResultadosFinales(datosFinales) {
         ? (Number(datosFinales.puesto) || 0)
         : (todosLosJugadores.findIndex(j => j.esJugador) + 1);
     if (miPosicion === 1) {
-        titulo.textContent = "🏆 ¡VICTORIA TOTAL!";
+        titulo.textContent = (typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!';
         titulo.style.color = "#fbbf24";
     } else {
         titulo.textContent = `#${miPosicion} Lugar`;

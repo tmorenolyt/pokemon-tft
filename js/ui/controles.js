@@ -194,9 +194,32 @@ window.aplicarIdiomaGlobal = function () {
         const txt = el.getAttribute(lang === 'en' ? 'data-en' : 'data-es');
         if (txt !== null && txt !== undefined) el.innerHTML = txt;
     });
+    // Titulos (atributo title) traducibles
+    document.querySelectorAll('[data-es-titulo][data-en-titulo]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en-titulo' : 'data-es-titulo');
+        if (txt !== null && txt !== undefined) el.setAttribute('title', txt);
+    });
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+
+    // Titulos dinamicos de resultado
+    try {
+        const r = document.getElementById('resultText');
+        if (r) {
+            const esVic = (r.textContent || '').toUpperCase().indexOf('VICTORIA') >= 0 || (r.textContent || '').toUpperCase().indexOf('VICTORY') >= 0;
+            r.textContent = esVic
+                ? ((window.idiomaJuego === 'en') ? 'VICTORY!' : '¡VICTORIA!')
+                : ((window.idiomaJuego === 'en') ? 'DEFEAT!' : '¡DERROTA!');
+        }
+        const go = document.getElementById('gameOverTitulo');
+        if (go) {
+            const t = (go.textContent || '').toUpperCase();
+            if (t.indexOf('VICTORIA') >= 0 || t.indexOf('VICTORY') >= 0) {
+                go.textContent = (window.idiomaJuego === 'en') ? '🏆 TOTAL VICTORY!' : '🏆 ¡VICTORIA TOTAL!';
+            }
+        }
+    } catch (e) { }
 
     // Si estamos dentro de la partida, repintar para que los textos
     // generados por JS (sinergias, tablero, etc.) salgan en el idioma nuevo
@@ -262,3 +285,4 @@ window.tSinergia = function (n) {
     if (window.idiomaJuego !== 'en') return n;
     return TIPOS_EN[n] || CLASES_EN[n] || n;
 };
+
