@@ -57470,12 +57470,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             '          <img class="cs-mini" id="csArenaImg" alt="Arena">' +
             '          <button class="cs-next" type="button" data-cs="arena-next">\u203A</button></div>' +
             '      </div>' +
-            '      <div class="cs-fila" data-fila="jugadores">' +
-'        <span class="cs-ico">\uD83C\uDFC6</span>' +
-'        <div class="cs-txt"><b>Participantes</b><small>2 humanos + 6 rivales IA = 8 en el torneo</small></div>' +
-'        <div class="cs-sel"><span class="cs-val" id="csJugVal">8</span></div>' +
-'      </div>' +
-            '      <div class="cs-fila" data-fila="privacidad">' +
+                        '      <div class="cs-fila" data-fila="privacidad">' +
             '        <span class="cs-ico">\uD83D\uDD12</span>' +
             '        <div class="cs-txt"><b>Privacidad</b><small>¿Quién puede unirse?</small></div>' +
             '        <div class="cs-sel"><button class="cs-prev" type="button" data-cs="priv-prev">\u2039</button>' +
@@ -57515,8 +57510,6 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 if (accion === 'modo-next') estado.modo = (estado.modo + 1) % MODOS.length;
                 if (accion === 'arena-prev') estado.arena = (estado.arena + arenas().length - 1) % arenas().length;
                 if (accion === 'arena-next') estado.arena = (estado.arena + 1) % arenas().length;
-                if (accion === 'jug-prev') estado.jugadores = (estado.jugadores + JUGADORES.length - 1) % JUGADORES.length;
-                if (accion === 'jug-next') estado.jugadores = (estado.jugadores + 1) % JUGADORES.length;
                 if (accion === 'priv-prev') estado.privacidad = (estado.privacidad + PRIVACIDAD.length - 1) % PRIVACIDAD.length;
                 if (accion === 'priv-next') estado.privacidad = (estado.privacidad + 1) % PRIVACIDAD.length;
                 pintar();
@@ -57543,10 +57536,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         const setTxt = function (id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; };
         setTxt('csModoVal', modo.nombre);
-        setTxt('csJugVal', String(jug));
         setTxt('csPrivVal', PRIVACIDAD[estado.privacidad]);
         setTxt('csModoTitulo', modo.titulo);
-        setTxt('csModoDesc', modo.desc + (jug === 2 ? ' Duelo de 2 con relleno de IA.' : ''));
+        setTxt('csModoDesc', modo.desc + ' · 8 participantes (2 humanos + 6 IA)');
 
         const img = document.getElementById('csArenaImg');
         if (img) img.src = urlArena(a);
