@@ -1090,7 +1090,28 @@ function actualizarInfoJugador() {
     actualizarBotonVenderCarta();
 
     const playerHealthDisplayInfo = document.getElementById("playerHealthDisplayInfo");
-    if (playerHealthDisplayInfo) playerHealthDisplayInfo.innerHTML = `${vidaJugador}`;
+    if (playerHealthDisplayInfo) {
+        // 🩸 Aviso flotante cuando se pierde vida ("-4 ❤️")
+        try {
+            const _prev = (typeof window._vidaPreviaRender === 'number') ? window._vidaPreviaRender : vidaJugador;
+            if (vidaJugador < _prev) {
+                const perdida = _prev - vidaJugador;
+                const panel = document.getElementById('playerInfoPanel');
+                if (panel) {
+                    const flotante = document.createElement('div');
+                    flotante.className = 'hp-perdida-flotante';
+                    flotante.textContent = '-' + perdida + ' ❤️';
+                    panel.appendChild(flotante);
+                    setTimeout(function () { if (flotante.parentNode) flotante.parentNode.removeChild(flotante); }, 1600);
+                }
+                // historial para el tracker de rondas
+                window._histDanoRondas = window._histDanoRondas || {};
+                try { window._histDanoRondas[fase] = perdida; } catch (e) { }
+            }
+            window._vidaPreviaRender = vidaJugador;
+        } catch (e) { }
+        playerHealthDisplayInfo.innerHTML = `${vidaJugador}`;
+    }
 
         const playerHealthBarInfo = document.getElementById("playerHealthBarInfo");
     if (playerHealthBarInfo) {

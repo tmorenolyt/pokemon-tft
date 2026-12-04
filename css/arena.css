@@ -2151,3 +2151,35 @@ body.tft-layout #juegoContainer .coin-panel-grid {
 .board-cell::before {
     z-index: 6;
 }
+
+
+/* ============================================================
+   AVISO DE VIDA PERDIDA (-N ❤️ flotante sobre el panel del jugador)
+   ============================================================ */
+.player-info-panel {
+    position: relative;
+    overflow: visible;
+}
+
+.hp-perdida-flotante {
+    position: absolute;
+    top: 62px;
+    right: 14px;
+    z-index: 12;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #f87171;
+    text-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.9),
+        0 0 14px rgba(248, 113, 113, 0.75);
+    pointer-events: none;
+    animation: hpPerdidaSube 1.5s ease-out forwards;
+}
+
+@keyframes hpPerdidaSube {
+    0%   { opacity: 0; transform: translateY(8px) scale(0.85); }
+    18%  { opacity: 1; transform: translateY(0) scale(1.12); }
+    55%  { opacity: 1; transform: translateY(-6px) scale(1); }
+    100% { opacity: 0; transform: translateY(-24px) scale(0.95); }
+}

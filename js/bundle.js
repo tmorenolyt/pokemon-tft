@@ -41292,7 +41292,28 @@ function actualizarInfoJugador() {
     actualizarBotonVenderCarta();
 
     const playerHealthDisplayInfo = document.getElementById("playerHealthDisplayInfo");
-    if (playerHealthDisplayInfo) playerHealthDisplayInfo.innerHTML = `${vidaJugador}`;
+    if (playerHealthDisplayInfo) {
+        // 🩸 Aviso flotante cuando se pierde vida ("-4 ❤️")
+        try {
+            const _prev = (typeof window._vidaPreviaRender === 'number') ? window._vidaPreviaRender : vidaJugador;
+            if (vidaJugador < _prev) {
+                const perdida = _prev - vidaJugador;
+                const panel = document.getElementById('playerInfoPanel');
+                if (panel) {
+                    const flotante = document.createElement('div');
+                    flotante.className = 'hp-perdida-flotante';
+                    flotante.textContent = '-' + perdida + ' ❤️';
+                    panel.appendChild(flotante);
+                    setTimeout(function () { if (flotante.parentNode) flotante.parentNode.removeChild(flotante); }, 1600);
+                }
+                // historial para el tracker de rondas
+                window._histDanoRondas = window._histDanoRondas || {};
+                try { window._histDanoRondas[fase] = perdida; } catch (e) { }
+            }
+            window._vidaPreviaRender = vidaJugador;
+        } catch (e) { }
+        playerHealthDisplayInfo.innerHTML = `${vidaJugador}`;
+    }
 
         const playerHealthBarInfo = document.getElementById("playerHealthBarInfo");
     if (playerHealthBarInfo) {
@@ -49052,7 +49073,12 @@ function renderizarTrackerRondas() {
 
     const _rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
     const _proxTxt = (typeof tJuego === 'function') ? tJuego(' (proxima)', ' (next)') : ' (proxima)';
-    let html = '<span class="rt-ronda" title="' + _rondaTxt + '">' + _rondaTxt + ' ' + actual + '</span>';
+    const _tablaDano = (typeof tJuego === 'function')
+        ? tJuego(
+            'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)',
+            'Damage on loss — R1-9: 2 + alive · R10-12: 3 + alive · R13-19: 4 + alive · R20: 5 + alive · R21+: 7 + alive (max 20)')
+        : 'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)';
+    let html = '<span class="rt-ronda" title="' + _tablaDano + '">' + _rondaTxt + ' ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
@@ -49063,7 +49089,9 @@ function renderizarTrackerRondas() {
         // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
         const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
-        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '');
+        const _danoHist = (window._histDanoRondas && window._histDanoRondas[r]) ? window._histDanoRondas[r] : null;
+        const _danoTxt = _danoHist ? (' · -' + _danoHist + ' HP') : '';
+        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '') + _danoTxt;
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;

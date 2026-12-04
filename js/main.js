@@ -332,7 +332,12 @@ function renderizarTrackerRondas() {
 
     const _rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
     const _proxTxt = (typeof tJuego === 'function') ? tJuego(' (proxima)', ' (next)') : ' (proxima)';
-    let html = '<span class="rt-ronda" title="' + _rondaTxt + '">' + _rondaTxt + ' ' + actual + '</span>';
+    const _tablaDano = (typeof tJuego === 'function')
+        ? tJuego(
+            'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)',
+            'Damage on loss — R1-9: 2 + alive · R10-12: 3 + alive · R13-19: 4 + alive · R20: 5 + alive · R21+: 7 + alive (max 20)')
+        : 'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)';
+    let html = '<span class="rt-ronda" title="' + _tablaDano + '">' + _rondaTxt + ' ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
@@ -343,7 +348,9 @@ function renderizarTrackerRondas() {
         // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
         const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
-        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '');
+        const _danoHist = (window._histDanoRondas && window._histDanoRondas[r]) ? window._histDanoRondas[r] : null;
+        const _danoTxt = _danoHist ? (' · -' + _danoHist + ' HP') : '';
+        const titulo = _rondaTxt + ' ' + r + ': ' + etiqueta + (esFutura ? _proxTxt : '') + _danoTxt;
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;
