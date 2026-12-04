@@ -2345,53 +2345,63 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 
 
 /* ============================================================
-   CONTADOR DE UNIDADES DEL TABLERO (estilo TFT, neon)
+   CONTADOR DE UNIDADES DEL TABLERO (centrado, estilo banco)
+   Naranja mientras falte espacio; blanco cuando esta lleno.
    ============================================================ */
 #cuentaUnidades {
     position: absolute;
-    top: 2px;
-    left: 6px;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 6;
     display: inline-flex;
     align-items: baseline;
     gap: 2px;
-    padding: 2px 12px 3px;
-    border-radius: 10px;
-    background: rgba(8, 16, 32, 0.55);
-    border: 1px solid rgba(120, 200, 255, 0.28);
-    box-shadow: 0 0 18px rgba(80, 180, 255, 0.25), inset 0 0 14px rgba(80, 180, 255, 0.10);
+    padding: 2px 14px 4px;
+    border-radius: 12px;
+    background: rgba(8, 16, 32, 0.45);
+    border: 1px solid rgba(120, 200, 255, 0.22);
+    box-shadow: 0 0 16px rgba(80, 180, 255, 0.18);
     pointer-events: none;
     user-select: none;
     font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
     line-height: 1;
 }
 
-#cuentaUnidades .cu-num,
+#cuentaUnidades .cu-num {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+    color: #f97316;
+    text-shadow:
+        -2px -2px 0 #000, 2px -2px 0 #000,
+        -2px  2px 0 #000, 2px  2px 0 #000,
+        0 0 14px rgba(249, 115, 22, 0.55),
+        3px 3px 6px rgba(0, 0, 0, 0.6);
+}
+
+#cuentaUnidades .cu-sep,
 #cuentaUnidades .cu-max {
-    font-size: 1.55rem;
+    font-size: 1.3rem;
     font-weight: 900;
-    color: #eaf7ff;
-    letter-spacing: 0.5px;
+    color: #ffffff;
+    margin-left: 2px;
     text-shadow:
-        0 0 6px rgba(140, 220, 255, 0.95),
-        0 0 16px rgba(90, 190, 255, 0.85),
-        0 0 28px rgba(60, 150, 255, 0.6),
-        0 1px 2px rgba(0, 0, 0, 0.9);
+        -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000, 1.5px  1.5px 0 #000,
+        2px 2px 4px rgba(0, 0, 0, 0.6);
 }
 
-#cuentaUnidades .cu-sep {
-    font-size: 1.35rem;
-    font-weight: 900;
-    color: rgba(180, 230, 255, 0.85);
-    margin: 0 1px;
-    transform: skewX(-14deg);
-    text-shadow: 0 0 8px rgba(120, 200, 255, 0.8);
-}
+#cuentaUnidades .cu-sep { margin-left: 0; margin-right: -1px; opacity: 0.9; }
 
+/* Tablero lleno: el numero pasa a blanco (como en el banco) */
 #cuentaUnidades.cu-lleno .cu-num {
-    color: #fde68a;
+    color: #ffffff;
     text-shadow:
-        0 0 8px rgba(251, 191, 36, 0.95),
-        0 0 20px rgba(251, 191, 36, 0.7),
-        0 1px 2px rgba(0, 0, 0, 0.9);
+        -2px -2px 0 #000, 2px -2px 0 #000,
+        -2px  2px 0 #000, 2px  2px 0 #000,
+        0 0 12px rgba(200, 230, 255, 0.5),
+        3px 3px 6px rgba(0, 0, 0, 0.6);
 }
+
