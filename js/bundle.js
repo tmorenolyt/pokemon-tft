@@ -35161,9 +35161,11 @@ function animarEvolucionPokemon(datosPokemon) {
 
         const esNivel3 = (nivelFinal >= 3);
 
+        // El marco de la carta es SIEMPRE dorado (antes en 2 estrellas salia
+        // azulado).
         const COLOR_MARCO_SUAVE = esNivel3
-            ? 'rgba(251, 191, 36, 0.75)'
-            : 'rgba(200, 220, 245, 0.85)';
+            ? 'rgba(251, 191, 36, 1)'
+            : 'rgba(251, 191, 36, 0.9)';
         const COLOR_GLOW_1 = esNivel3
             ? 'rgba(251, 191, 36, 0.9)'
             : 'rgba(220, 230, 245, 0.9)';
