@@ -1236,30 +1236,6 @@ function animarEvolucionPokemon(datosPokemon) {
         `;
         carta.appendChild(glowCarta);
 
-        const signo = document.createElement('div');
-        signo.textContent = '?';
-        signo.style.cssText = `
-            position: absolute;
-            bottom: -110px;
-            left: 30%;
-            transform: translateX(-50%);
-            font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
-            font-weight: 900;
-            font-size: 72px;
-            line-height: 1;
-            color: #ffffff;
-            text-shadow:
-                -3px -3px 0 #4a0d6b,
-                 3px -3px 0 #4a0d6b,
-                -3px  3px 0 #4a0d6b,
-                 3px  3px 0 #4a0d6b,
-                 0 0 30px rgba(167, 139, 250, 1),
-                 0 0 60px rgba(139, 92, 246, 0.7);
-            animation: evolQuestion 3s ease-in-out forwards;
-            z-index: 20;
-            pointer-events: none;
-        `;
-
         const spriteWrap = document.createElement('div');
         spriteWrap.style.cssText = `
             position: relative;
@@ -1319,7 +1295,6 @@ function animarEvolucionPokemon(datosPokemon) {
         };
         spriteWrap.appendChild(spriteNuevo);
 
-        spriteWrap.appendChild(signo);
         carta.appendChild(spriteWrap);
 
         let flickerActivo = true;
