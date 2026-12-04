@@ -35239,8 +35239,11 @@ function animarEvolucionPokemon(datosPokemon) {
         const carta = document.createElement('div');
         carta.style.cssText = `
             position: relative;
-            width: min(280px, 76vw);
-            height: min(350px, 58vh);
+            /* Tamano FIJO y proporcional; en movil se reduce con zoom
+               desde css/mobile.css para que quepa sin descuadrarse. */
+            width: 280px;
+            height: 350px;
+            max-width: 76vw;
             background: linear-gradient(145deg, #1a2236, #0f172a);
             border-radius: 24px;
             border: 3px solid ${COLOR_MARCO_SUAVE};
