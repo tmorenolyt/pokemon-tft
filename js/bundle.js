@@ -40586,6 +40586,26 @@ function renderizarTableroJugador() {
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
 
+    // estilo TFT: numero en cada casilla que puedes usar segun tu nivel
+    let _maxU = 1;
+    try { _maxU = (typeof maxUnidadesTablero === 'function') ? maxUnidadesTablero() : 1; } catch (e) { _maxU = 1; }
+    // si acabas de subir de nivel (mas espacio), la casilla nueva se resalta
+    const _prevMax = (typeof window._maxUnidadesRenderPrev === 'number') ? window._maxUnidadesRenderPrev : _maxU;
+    if (_maxU > _prevMax) {
+        window._slotNuevoHasta = Date.now() + 4500;
+        window._slotNuevoIndice = _maxU - 1;
+        try {
+            if (typeof addConsoleMessage === 'function') {
+                addConsoleMessage('\u2b06\ufe0f \u00a1Nivel ' + (typeof nivelJugador !== 'undefined' ? nivelJugador : '?')
+                    + '! Nuevo hueco en el tablero (' + _maxU + ' unidades)', 'level');
+            }
+        } catch (e) { }
+    }
+    window._maxUnidadesRenderPrev = _maxU;
+    const _nuevaHasta = (typeof window._slotNuevoHasta === 'number') ? window._slotNuevoHasta : 0;
+    const _nuevaIdx = (typeof window._slotNuevoIndice === 'number') ? window._slotNuevoIndice : -1;
+    const _resaltarNueva = (Date.now() < _nuevaHasta) ? _nuevaIdx : -1;
+
         for (let i = 0; i < tablero.length; i++) {
         const u = tablero[i];
         const cell = document.createElement('div');
@@ -40638,8 +40658,18 @@ function renderizarTableroJugador() {
             });
 
         } else {
-            cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▢</span>';
-            cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;';
+            if (i < _maxU) {
+                // casilla disponible: muestra su numero (estilo TFT)
+                const esNueva = (i === _resaltarNueva);
+                cell.classList.add('slot-libre');
+                if (esNueva) cell.classList.add('slot-nueva');
+                cell.innerHTML = '<span class="slot-num">' + (i + 1) + '</span>';
+                cell.style.cssText = 'font-size:0.8rem;color:#cfe4ff;background:transparent;border:2px dashed rgba(120,170,230,0.45);box-shadow:none;';
+            } else {
+                cell.classList.add('slot-bloqueado');
+                cell.innerHTML = '<span class="slot-num-bloq">' + (i + 1) + '</span>';
+                cell.style.cssText = 'font-size:0.8rem;color:#3d5573;background:transparent;border:2px solid rgba(42,58,90,0.7);box-shadow:none;opacity:0.55;';
+            }
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
         }
                 grid.appendChild(cell);

@@ -18121,6 +18121,48 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 }
 
 
+/* ============================================================
+   CASILLAS NUMERADAS DEL TABLERO (estilo TFT)
+   ============================================================ */
+.board-cell .slot-num {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+    user-select: none;
+    text-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.85),
+        0 0 16px rgba(0, 0, 0, 0.55),
+        0 0 26px rgba(120, 180, 255, 0.45);
+}
+.board-cell .slot-num-bloq {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: rgba(230, 240, 255, 0.55);
+    line-height: 1;
+    user-select: none;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.board-cell.slot-libre:hover .slot-num {
+    color: #fbbf24;
+    text-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+}
+
+/* Casilla recien desbloqueada al subir de nivel */
+.board-cell.slot-nueva {
+    animation: slotNuevaPulse 1s ease-in-out infinite;
+    border-color: #fbbf24 !important;
+}
+.board-cell.slot-nueva .slot-num {
+    color: #fbbf24;
+    text-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
+}
+@keyframes slotNuevaPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+    50%      { box-shadow: 0 0 22px rgba(251, 191, 36, 0.55); }
+}
+
+
 /* ==================== css/ajustes.css ==================== */
 /* ============================================================
    MODAL DE AJUSTES (⚙️)
