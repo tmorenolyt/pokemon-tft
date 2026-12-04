@@ -672,10 +672,11 @@ body.dragging-active .board-cell:hover .unit-sprite {
     will-change: left, top;
 }
 
+/* Sin brillo verde al pasar por una casilla: la carta se queda igual */
 .drag-ghost.ghost-snap {
     transform: none !important;
-    filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.65));
-    opacity: 0.97;
+    filter: none;
+    opacity: 1;
 }
 
 /* La casilla valida se rellena de amarillo por DENTRO.
