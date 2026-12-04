@@ -976,11 +976,39 @@
    ============================================================ */
 #vistaMenu > .menu-container {
     position: relative;
-    background-image: url('../assets/backgrounds/menu-inicio.webp');
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
+    background: transparent;
     overflow: hidden;
+    z-index: 1;
+}
+
+/* Fondo del menu: la imagen se ve COMPLETA (contain) y los margenes que
+   sobran se rellenan con la misma imagen desenfocada. Asi se ve bien en
+   cualquier tamano de ventana, no solo a pantalla completa. */
+#vistaMenu .menu-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+    background: #060c1c;
+}
+#vistaMenu .menu-bg-blur {
+    position: absolute;
+    inset: -60px;
+    width: calc(100% + 120px);
+    height: calc(100% + 120px);
+    object-fit: cover;
+    object-position: center center;
+    filter: blur(30px) brightness(0.55) saturate(1.15);
+    transform: scale(1.04);
+}
+#vistaMenu .menu-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
 }
 
 /* Velo para que el texto se lea sobre el fondo */

@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=dfb3c38b50" />
+    <link rel="stylesheet" href="css/bundle.css?v=de8762fbc6" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -180,6 +180,11 @@
         
         <!-- VISTA 1: MENÚ PRINCIPAL (Tarjetas) -->
         <div id="vistaMenu" class="menu-vista activa">
+            <!-- Fondo del menu: imagen completa (sin recortar) + relleno desenfocado -->
+            <div class="menu-bg" aria-hidden="true">
+                <img class="menu-bg-blur" src="assets/backgrounds/menu-inicio.webp" alt="" draggable="false">
+                <img class="menu-bg-img" src="assets/backgrounds/menu-inicio.webp" alt="" draggable="false">
+            </div>
             <div class="menu-container">
                                 <!-- HEADER -->
                 <header class="menu-header">
@@ -1302,7 +1307,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=dfb3c38b50"></script>
+    <script defer src="js/bundle.js?v=de8762fbc6"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
