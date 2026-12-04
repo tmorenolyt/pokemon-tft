@@ -2399,3 +2399,16 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 #cuentaUnidades.cu-oculto {
     display: none !important;
 }
+
+
+/* ============================================================
+   Ninguna casilla VACIA se marca con borde dorado/naranja
+   (blindaje: aunque quede una clase antigua en cache, no se pinta)
+   ============================================================ */
+#playerBoard .board-cell.slot-nueva,
+#banquilloGrid .bank-cell.slot-nueva {
+    border-color: rgba(120, 150, 220, 0.22) !important;
+    border-style: solid !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
