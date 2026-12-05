@@ -14,6 +14,26 @@ let _raPrepFin = 0;        // instante (performance.now) en que acaba
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
 
+// 🔔 Sonido de cuenta atras en los ultimos 4 segundos
+let _raUltimoSegSonado = -1;
+
+function _raSonidoCuentaAtras(segundos) {
+    try {
+        if (typeof playSound !== 'function') return;
+        if (typeof iniciarAudio === 'function' && (!window.audioContext && !window.audioCtx)) {
+            try { iniciarAudio(); } catch (e) { }
+        }
+        const volEf = (typeof window._volumenEfectosActual === 'number') ? window._volumenEfectosActual : 0.5;
+        let vol = 0.16 * (volEf / 0.5);
+        vol = Math.max(0, Math.min(0.30, vol));
+        if (vol <= 0.001) return;
+        // 4,3,2 -> tic corto; 1 -> tono mas agudo y largo
+        const esUltimo = (segundos === 1);
+        const freq = esUltimo ? 1320 : (860 + (4 - segundos) * 90);
+        playSound(freq, esUltimo ? 0.20 : 0.10, vol);
+    } catch (e) { }
+}
+
 function _raPintarPrep(restante) {
     const h = _raHeaderEl();
     const v = _raValorEl();
@@ -23,9 +43,18 @@ function _raPintarPrep(restante) {
         else h.classList.remove('overtime');
     }
     if (v) v.textContent = Math.max(0, restante) + 's';
+
+    // Cuenta atras sonora: solo en los ultimos 4 segundos, un tic por segundo
+    try {
+        if (restante > 0 && restante <= 4 && restante !== _raUltimoSegSonado) {
+            _raUltimoSegSonado = restante;
+            _raSonidoCuentaAtras(restante);
+        }
+    } catch (e) { }
 }
 
 function pararPrepAuto() {
+    _raUltimoSegSonado = -1;
     if (_raTimerPrep) {
         clearInterval(_raTimerPrep);
         _raTimerPrep = null;
@@ -111,6 +140,7 @@ function iniciarPrepAuto(segundosOverride) {
         ? segundosOverride
         : (esRonda1 ? 10 : RONDA_AUTO_PREP);
     _raPrepFin = performance.now() + total * 1000;
+    _raUltimoSegSonado = -1;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
         _raPintarPrep(restante);
