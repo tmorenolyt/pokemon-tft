@@ -54783,7 +54783,57 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     window.espectarCombateAmigo = _espectarCombateAmigo;
     // Fin de torneo: ranking final directo (igual que en 1 jugador)
     function mostrarFinTorneoOnline(posiciones) {
-        _pintarRankingFinalOnline(posiciones);   // como en 1 jugador: ranking directo
+        // Igual que en 1 jugador: primero el resumen (puesto + tu equipo)
+        // y al pulsar SIGUIENTE, el ranking final con todos los equipos.
+        try {
+            const miId = (typeof pid !== 'undefined' && pid) ? pid : (window._onlinePid || '');
+            const mia = Array.isArray(posiciones)
+                ? posiciones.findIndex(function (x) { return x && (x.id === miId || x.id === window._onlinePid); })
+                : -1;
+            const puesto = mia >= 0 ? (mia + 1) : ((posiciones && posiciones.length) || 1);
+            const total = (Array.isArray(posiciones) ? posiciones.length : 8) || 8;
+            const miFila = (mia >= 0) ? posiciones[mia] : null;
+            const equipoResumen = (miFila && Array.isArray(miFila.board)) ? miFila.board.map(function (it) {
+                const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
+                return {
+                    pokemon: { nombre: it.nombre, spriteId: it.spriteId || (d && d.spriteId) || it.baseId },
+                    nivel: it.nivel || 1,
+                    esShiny: it.shiny === true,
+                    objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
+                };
+            }) : null;
+    
+            // Sinergias del equipo online (para la seccion COMBINACION)
+            let sinResumen = null;
+            try {
+                const sinAct = (window.sinergiasActuales && window.sinergiasActuales.player) || null;
+                if (Array.isArray(sinAct) && sinAct.length) {
+                    sinResumen = sinAct.map(function (x) {
+                        return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
+                    });
+                }
+            } catch (e) { }
+
+            window._resumenDatos = {
+                puesto: puesto,
+                total: total,
+                sinergias: sinResumen,
+                sub: (puesto === 1)
+                    ? ((typeof tJuego === 'function') ? tJuego('¡Has ganado el torneo!', 'You won the tournament!') : '¡Has ganado el torneo!')
+                    : (((typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda') + ' ' + ((typeof fase !== 'undefined') ? fase : '-') + ' · ' + puesto + 'º de ' + total),
+                equipo: equipoResumen
+            };
+            window._resumenSiguiente = function () {
+                window._resumenDatos = null;
+                _pintarRankingFinalOnline(posiciones);
+            };
+            if (typeof mostrarResumenPartida === 'function') {
+                mostrarResumenPartida(puesto === 1 ? 'victoria' : 'derrota');
+                return;
+            }
+        } catch (e) { }
+        window._resumenDatos = null;
+        _pintarRankingFinalOnline(posiciones);
     }
 
     window.mostrarFinTorneoOnline = mostrarFinTorneoOnline;
@@ -55859,6 +55909,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     //    y el historial guardan el puesto de verdad aunque el resultado se
     //    haya marcado antes de tiempo.
     function _posicionReal() {
+        // Modo online: el servidor ya sabe el puesto final
+        try {
+            const d = window._resumenDatos;
+            if (d && typeof d.puesto === 'number' && d.puesto > 0) return d.puesto;
+        } catch (e) { }
+
         try {
             const ordenJugador = Number(window._ordenEliminacionJugador) || 0;
             const rivales = Array.isArray(window.torneoRivales) ? window.torneoRivales : [];
@@ -55918,6 +55974,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     function _datosSinergias() {
+        // Modo online: las sinergias vienen dadas (el tablero es remoto)
+        try {
+            const ext = window._resumenDatos && window._resumenDatos.sinergias;
+            if (Array.isArray(ext)) {
+                return ext.map(function (s) { return { nombre: s.nombre, nivel: s.nivel || 1, esClase: !!s.esClase }; })
+                    .sort(function (a, b) { return b.nivel - a.nivel; });
+            }
+        } catch (e) { }
+
         if (typeof getSinergiasActivas !== 'function') return [];
         const act = getSinergiasActivas() || { types: {}, classes: {} };
         const chips = [];
@@ -55998,6 +56063,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             ov.classList.remove('visible');
             ov.style.display = 'none';
         }
+        // Modo online: el siguiente paso es el ranking final del torneo
+        try {
+            if (typeof window._resumenSiguiente === 'function') {
+                const fn = window._resumenSiguiente;
+                window._resumenSiguiente = null;
+                fn();
+                return;
+            }
+        } catch (e) { }
         if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
@@ -56023,9 +56097,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         ov.querySelector('#rpNombre').textContent = nombre;
 
         const ronda = (typeof fase !== 'undefined') ? fase : '-';
-        ov.querySelector('#rpSub').textContent = (_resultado === 'victoria')
+        const _subExt = (window._resumenDatos && window._resumenDatos.sub) ? window._resumenDatos.sub : null;
+        ov.querySelector('#rpSub').textContent = _subExt ? _subExt : ((_resultado === 'victoria')
             ? '\u00A1Has ganado el torneo!'
-            : ('Ronda ' + ronda + ' \u00B7 ' + (puesto) + '\u00BA de 8');
+            : ('Ronda ' + ronda + ' \u00B7 ' + (puesto) + '\u00BA de 8'));
 
         const av = ov.querySelector('#rpAvatar');
         av.style.display = '';
@@ -56034,7 +56109,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         const cont = ov.querySelector('#rpEquipo');
         // 🏆 En la victoria del torneo se listan solo los Pokémon del tablero.
-        const unidades = _unidadesEquipo(_resultado === 'victoria');
+        const _extEq = (window._resumenDatos && Array.isArray(window._resumenDatos.equipo)) ? window._resumenDatos.equipo : null;
+        const unidades = _extEq || _unidadesEquipo(_resultado === 'victoria');
         if (unidades.length === 0) {
             cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
         } else {

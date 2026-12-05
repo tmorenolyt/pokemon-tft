@@ -1603,7 +1603,57 @@
     window.espectarCombateAmigo = _espectarCombateAmigo;
     // Fin de torneo: ranking final directo (igual que en 1 jugador)
     function mostrarFinTorneoOnline(posiciones) {
-        _pintarRankingFinalOnline(posiciones);   // como en 1 jugador: ranking directo
+        // Igual que en 1 jugador: primero el resumen (puesto + tu equipo)
+        // y al pulsar SIGUIENTE, el ranking final con todos los equipos.
+        try {
+            const miId = (typeof pid !== 'undefined' && pid) ? pid : (window._onlinePid || '');
+            const mia = Array.isArray(posiciones)
+                ? posiciones.findIndex(function (x) { return x && (x.id === miId || x.id === window._onlinePid); })
+                : -1;
+            const puesto = mia >= 0 ? (mia + 1) : ((posiciones && posiciones.length) || 1);
+            const total = (Array.isArray(posiciones) ? posiciones.length : 8) || 8;
+            const miFila = (mia >= 0) ? posiciones[mia] : null;
+            const equipoResumen = (miFila && Array.isArray(miFila.board)) ? miFila.board.map(function (it) {
+                const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
+                return {
+                    pokemon: { nombre: it.nombre, spriteId: it.spriteId || (d && d.spriteId) || it.baseId },
+                    nivel: it.nivel || 1,
+                    esShiny: it.shiny === true,
+                    objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
+                };
+            }) : null;
+    
+            // Sinergias del equipo online (para la seccion COMBINACION)
+            let sinResumen = null;
+            try {
+                const sinAct = (window.sinergiasActuales && window.sinergiasActuales.player) || null;
+                if (Array.isArray(sinAct) && sinAct.length) {
+                    sinResumen = sinAct.map(function (x) {
+                        return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
+                    });
+                }
+            } catch (e) { }
+
+            window._resumenDatos = {
+                puesto: puesto,
+                total: total,
+                sinergias: sinResumen,
+                sub: (puesto === 1)
+                    ? ((typeof tJuego === 'function') ? tJuego('¡Has ganado el torneo!', 'You won the tournament!') : '¡Has ganado el torneo!')
+                    : (((typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda') + ' ' + ((typeof fase !== 'undefined') ? fase : '-') + ' · ' + puesto + 'º de ' + total),
+                equipo: equipoResumen
+            };
+            window._resumenSiguiente = function () {
+                window._resumenDatos = null;
+                _pintarRankingFinalOnline(posiciones);
+            };
+            if (typeof mostrarResumenPartida === 'function') {
+                mostrarResumenPartida(puesto === 1 ? 'victoria' : 'derrota');
+                return;
+            }
+        } catch (e) { }
+        window._resumenDatos = null;
+        _pintarRankingFinalOnline(posiciones);
     }
 
     window.mostrarFinTorneoOnline = mostrarFinTorneoOnline;
