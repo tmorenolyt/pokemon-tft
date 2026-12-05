@@ -983,7 +983,7 @@
                         const mia = msg.posiciones.findIndex(function (x) { return x && x.id === pid; });
                         puesto = mia >= 0 ? (mia + 1) : total;
                     }
-                    _registrarHistorialOnline({ victoria: puesto === 1, puesto: puesto, total: total, ronda: (typeof fase !== 'undefined' ? fase : 1) });
+                    _registrarHistorialOnline({ victoria: puesto === 1, puesto: puesto, total: total, ronda: (typeof fase !== 'undefined' ? fase : 1), posiciones: msg.posiciones });
                 } catch (e) { }
                 try { mostrarFinTorneoOnline(msg.posiciones); } catch (e) { }
             } else if (msg.type === 'torneoReset') {
@@ -1113,7 +1113,14 @@
                 let jugadoresSnap = [];
                 try {
                     const tor = window._torneoOnline || null;
-                    const parts = (tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : [];
+                    // El servidor manda el ranking final con el tablero real de cada humano
+                    const posFinales = Array.isArray(opts.posiciones) ? opts.posiciones.slice() : null;
+                    const parts = posFinales
+                        ? posFinales.map(function (p3) {
+                            return { id: p3.id, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
+                                     hp: p3.hp, nivel: p3.nivel, seed: p3.seed, board: p3.board, eliminado: false };
+                          })
+                        : ((tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : []);
                     const rondaFin = (typeof fase !== 'undefined') ? fase : (opts.ronda || 1);
                     const orden = parts.slice().sort(function (a, b) {
                         const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
@@ -1126,8 +1133,13 @@
                         if (esYo) {
                             equipoJ = equipo;
                         } else if (p2.tipo === 'humano') {
-                            const amigo = (typeof amigo !== undefined && amigo) ? amigo : (window._amigo || null);
-                            const boardJ = (amigo && Array.isArray(amigo.board)) ? amigo.board : [];
+                            // (ojo: antes la variable local se llamaba igual que la
+                            //  de fuera y se auto-referenciaba -> TDZ error y el
+                            //  snapshot de rivales quedaba vacio)
+                            const amigoObj = amigo || window._amigo || null;
+                            const boardJ = (Array.isArray(p2.board) && p2.board.length)
+                                ? p2.board
+                                : ((amigoObj && Array.isArray(amigoObj.board)) ? amigoObj.board : []);
                             equipoJ = boardJ.map(function (it) {
                                 const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
                                 return {
@@ -1171,7 +1183,7 @@
                             sinergias: sinMap
                         };
                     });
-                } catch (e) { }
+                } catch (e) { window._histSnapshotErr = (e && e.message) || String(e); }
 
                 window.HistorialPartidas.registrar({
                     puesto: opts.puesto || 1,
@@ -1586,11 +1598,12 @@
         } catch (e) { }
     }
 
+    window._registrarHistorialOnline = _registrarHistorialOnline;
     window.aplicarModoEspectador = aplicarModoEspectador;
     window.espectarCombateAmigo = _espectarCombateAmigo;
-    // Flujo de fin de torneo: primero el resumen con tu puesto, luego el ranking
+    // Fin de torneo: ranking final directo (igual que en 1 jugador)
     function mostrarFinTorneoOnline(posiciones) {
-        _mostrarResumenPuesto(posiciones, function () { _pintarRankingFinalOnline(posiciones); });
+        _pintarRankingFinalOnline(posiciones);   // como en 1 jugador: ranking directo
     }
 
     window.mostrarFinTorneoOnline = mostrarFinTorneoOnline;

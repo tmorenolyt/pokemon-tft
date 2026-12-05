@@ -107,11 +107,19 @@ function _esRondaPvETorneo(r) {
 }
 
 function _danoBaseTorneo(r) {
-    if (r >= 21) return 7;
-    if (r >= 20) return 5;
-    if (r >= 13) return 4;
-    if (r >= 10) return 3;
-    return 2;
+    // Misma tabla que el modo 1 jugador (config.js -> getDañoBasePorRonda):
+    //   R2-4 +1 · R5-8 +2 · R9-11 +3 · R13-15 +4 · R16-17 +5
+    //   R19 +7 · R20-21 +8 · R22-23 +10 (y +10 en adelante)
+    if (r <= 1) return 0;
+    if (r <= 4) return 1;
+    if (r <= 8) return 2;
+    if (r <= 11) return 3;
+    if (r <= 15) return 4;
+    if (r <= 17) return 5;
+    if (r === 18) return 5;
+    if (r === 19) return 7;
+    if (r <= 21) return 8;
+    return 10;
 }
 
 // Mantiene el nombre/avatar del humano al día dentro del torneo.
