@@ -25950,7 +25950,7 @@ function _raPintarPrep(restante) {
 
     // Cuenta atras sonora: solo en los ultimos 4 segundos, un tic por segundo
     try {
-        if (restante >= 0 && restante <= 3 && restante !== _raUltimoSegSonado) {
+        if (restante >= 0 && restante <= 4 && restante !== _raUltimoSegSonado) {
             if (restante === 0 && window._raFinSonado) {
                 // el pitido final ya sono en esta cuenta atras
             } else {
