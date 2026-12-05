@@ -27,10 +27,13 @@ function _raSonidoCuentaAtras(segundos) {
         let vol = 0.16 * (volEf / 0.5);
         vol = Math.max(0, Math.min(0.30, vol));
         if (vol <= 0.001) return;
-        // 4,3,2 -> tic corto; 1 -> tono mas agudo y largo
-        const esUltimo = (segundos === 1);
-        const freq = esUltimo ? 1320 : (860 + (4 - segundos) * 90);
-        playSound(freq, esUltimo ? 0.20 : 0.10, vol);
+        if (segundos <= 0) {
+            // Fin del tiempo: pitido final mas agudo y largo
+            playSound(880, 0.35, vol);
+        } else {
+            // 3, 2 y 1: pitido corto de tono medio
+            playSound(440, 0.10, vol);
+        }
     } catch (e) { }
 }
 
@@ -46,9 +49,14 @@ function _raPintarPrep(restante) {
 
     // Cuenta atras sonora: solo en los ultimos 4 segundos, un tic por segundo
     try {
-        if (restante > 0 && restante <= 4 && restante !== _raUltimoSegSonado) {
-            _raUltimoSegSonado = restante;
-            _raSonidoCuentaAtras(restante);
+        if (restante >= 0 && restante <= 3 && restante !== _raUltimoSegSonado) {
+            if (restante === 0 && window._raFinSonado) {
+                // el pitido final ya sono en esta cuenta atras
+            } else {
+                if (restante === 0) window._raFinSonado = true;
+                _raUltimoSegSonado = restante;
+                _raSonidoCuentaAtras(restante);
+            }
         }
     } catch (e) { }
 }
@@ -141,6 +149,7 @@ function iniciarPrepAuto(segundosOverride) {
         : (esRonda1 ? 10 : RONDA_AUTO_PREP);
     _raPrepFin = performance.now() + total * 1000;
     _raUltimoSegSonado = -1;
+    window._raFinSonado = false;
     const tick = function () {
         const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
         _raPintarPrep(restante);
