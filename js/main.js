@@ -332,11 +332,9 @@ function renderizarTrackerRondas() {
 
     const _rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
     const _proxTxt = (typeof tJuego === 'function') ? tJuego(' (proxima)', ' (next)') : ' (proxima)';
-    const _tablaDano = (typeof tJuego === 'function')
-        ? tJuego(
-            'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)',
-            'Damage on loss — R1-9: 2 + alive · R10-12: 3 + alive · R13-19: 4 + alive · R20: 5 + alive · R21+: 7 + alive (max 20)')
-        : 'Daño al perder — R1-9: 2 + vivos · R10-12: 3 + vivos · R13-19: 4 + vivos · R20: 5 + vivos · R21+: 7 + vivos (máx 20)';
+    const _tablaES = 'Daño al perder (base + vivos) — R2-4: 1 · R5-8: 2 · R9-11: 3 · R13-15: 4 · R16-17: 5 · R19: 7 · R20-21: 8 · R22-23: 10';
+    const _tablaEN = 'Damage on loss (base + alive) — R2-4: 1 · R5-8: 2 · R9-11: 3 · R13-15: 4 · R16-17: 5 · R19: 7 · R20-21: 8 · R22-23: 10';
+    const _tablaDano = (typeof tJuego === 'function') ? tJuego(_tablaES, _tablaEN) : _tablaES;
     let html = '<span class="rt-ronda" title="' + _tablaDano + '">' + _rondaTxt + ' ' + actual + '</span>';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
