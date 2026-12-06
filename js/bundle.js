@@ -60015,9 +60015,18 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         setBoton(true);
     }
 
+    // Hasta que el texto no dice quién es, arriba se muestra "?"
+    function revelarIdentidad() {
+        const img = document.getElementById('bienvenidaNombreImg');
+        const txt = document.getElementById('bienvenidaNombreTxt');
+        if (img) img.style.display = '';
+        if (txt) txt.textContent = 'Profesor Oak';
+    }
+
     function escribirLinea() {
         if (!textoEl) return;
         if (typing) { clearInterval(typing); typing = null; }
+        if (linea >= 1) revelarIdentidad();
         setBoton(false);
         const frase = LINEAS[linea] || '';
         textoEl.textContent = '';
@@ -60096,7 +60105,7 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '<img src="assets/avatars/personajes/oakfull.webp" alt="Profesor Oak" draggable="false">' +
             '</div>' +
             '<div class="bienvenida-dialogo">' +
-            '<div class="bienvenida-nombre"><img src="assets/avatars/rivales/oak.webp" alt="" draggable="false">Profesor Oak</div>' +
+            '<div class="bienvenida-nombre"><img id="bienvenidaNombreImg" src="assets/avatars/rivales/oak.webp" alt="" draggable="false" style="display:none;"><span id="bienvenidaNombreTxt">?</span></div>' +
             '<div class="bienvenida-texto" id="bienvenidaTexto"></div>' +
             '<div class="bienvenida-pie">' +
             '<button type="button" class="bienvenida-btn" id="bienvenidaBtn">Continuar ▸</button>' +

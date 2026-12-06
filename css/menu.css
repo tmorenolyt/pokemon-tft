@@ -5055,7 +5055,7 @@ body.se-espera #rankingTorneo {
     }
 }
 
-/* Aviso de primer inicio: crear avatar (señala el botón MI AVATAR) */
+/* Jugador nuevo: MI AVATAR resaltado (el aviso va en la bienvenida) */
 #miBtnMiAvatar.perfil-nuevo {
     position: relative;
     border-color: rgba(255, 213, 74, 0.85);
@@ -5067,36 +5067,6 @@ body.se-espera #rankingTorneo {
     0%, 100% { box-shadow: 0 0 0 2px rgba(255, 213, 74, 0.18), 0 0 18px rgba(255, 200, 60, 0.25); }
     50%      { box-shadow: 0 0 0 4px rgba(255, 213, 74, 0.35), 0 0 30px rgba(255, 200, 60, 0.55); }
 }
-#miBtnMiAvatar.perfil-nuevo::after {
-    content: '✨ ¡Crea tu avatar!';
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    white-space: nowrap;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #ffd54a, #f5a623);
-    color: #2b1a05;
-    font-size: 0.74rem;
-    font-weight: 900;
-    letter-spacing: 0.2px;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 200, 60, 0.4);
-    pointer-events: none;
-    animation: miAvisoLatido 1.8s ease-in-out infinite;
-}
-@keyframes miAvisoLatido {
-    0%, 100% { transform: translateY(-50%) scale(1); }
-    50%      { transform: translateY(-50%) scale(1.04); }
-}
-@media (max-width: 900px), (max-height: 560px) {
-    #miBtnMiAvatar.perfil-nuevo::after {
-        font-size: 0.58rem;
-        padding: 4px 8px;
-        right: 10px;
-    }
-}
-
 /* Distintivo ALPHA junto al logo del menú principal */
 #vistaMenu .logo-text h1::after {
     content: 'ALPHA';
