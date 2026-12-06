@@ -4979,7 +4979,7 @@ html.intro-pendiente #vistaMenu .footer {
     position: relative;
     width: min(720px, 90vw);
     /* Alto fijo: la etiqueta del nombre no se mueve al cambiar de frase */
-    height: 200px;
+    height: 172px;
     display: flex;
     flex-direction: column;
     padding: 20px 24px 16px 118px;
@@ -5072,7 +5072,7 @@ html.intro-pendiente #vistaMenu .footer {
     }
     .bienvenida-dialogo {
         width: min(560px, 72vw);
-        height: 170px;
+        height: 148px;
         padding: 16px 14px 12px 86px;
     }
     .bienvenida-nombre {
