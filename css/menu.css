@@ -4922,6 +4922,73 @@ body.se-espera #rankingTorneo {
     #vistaColeccion .det-stat small { font-size: 0.46rem; }
 }
 
+/* Aviso de primer inicio: crear avatar (señala el botón MI AVATAR) */
+#miBtnMiAvatar.perfil-nuevo {
+    position: relative;
+    border-color: rgba(255, 213, 74, 0.85);
+    animation: miAvatarPulse 1.8s ease-in-out infinite;
+}
+@keyframes miAvatarPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(255, 213, 74, 0.18), 0 0 18px rgba(255, 200, 60, 0.25); }
+    50%      { box-shadow: 0 0 0 4px rgba(255, 213, 74, 0.35), 0 0 30px rgba(255, 200, 60, 0.55); }
+}
+#miBtnMiAvatar.perfil-nuevo::after {
+    content: '👉 ¡Crea tu avatar!';
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    color: #2b1a05;
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 200, 60, 0.4);
+    pointer-events: none;
+    animation: miAvisoLatido 1.8s ease-in-out infinite;
+}
+@keyframes miAvisoLatido {
+    0%, 100% { transform: translateY(-50%) scale(1); }
+    50%      { transform: translateY(-50%) scale(1.04); }
+}
+@media (max-width: 900px), (max-height: 560px) {
+    #miBtnMiAvatar.perfil-nuevo::after {
+        font-size: 0.6rem;
+        padding: 5px 10px;
+        right: calc(100% + 8px);
+    }
+}
+
+/* Distintivo ALPHA junto al logo del menú principal */
+#vistaMenu .logo-text h1::after {
+    content: 'ALPHA';
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.55rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    line-height: 1.2;
+    color: #2b1a05;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    box-shadow: 0 0 12px rgba(255, 200, 60, 0.4);
+    vertical-align: middle;
+    text-shadow: none;
+    transform: translateY(-2px);
+}
+@media (max-width: 900px), (max-height: 560px) {
+    #vistaMenu .logo-text h1::after {
+        margin-left: 6px;
+        padding: 1px 6px;
+        font-size: 0.46rem;
+        letter-spacing: 0.8px;
+    }
+}
+
 /* Lema "Forma tu equipo…" visible también en móvil */
 @media (max-width: 900px), (max-height: 560px) {
     .mi-lema {

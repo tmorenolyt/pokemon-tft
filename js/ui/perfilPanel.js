@@ -1015,6 +1015,12 @@
 
         render();
         mostrarAviso('✅ Cambios guardados');
+
+        // Ya tiene perfil guardado: quitar el aviso de "crea tu avatar"
+        try {
+            const btnAv = document.getElementById('miBtnMiAvatar');
+            if (btnAv) btnAv.classList.remove('perfil-nuevo');
+        } catch (e) { }
     }
 
     // ============================================================

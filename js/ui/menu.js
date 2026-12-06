@@ -438,6 +438,9 @@ function volverAlMenu() {
         LogrosUI.actualizarMapSelector();
     }
 
+    // Al volver al menú, re-comprobar si ya tiene perfil (o sigue siendo nuevo)
+    try { if (typeof window.actualizarAvisoAvatarPerfil === 'function') window.actualizarAvisoAvatarPerfil(); } catch (e) { }
+
     if (typeof playButtonSound === 'function') playButtonSound();
 }
 
@@ -664,7 +667,7 @@ function initVersionBadge() {
         // Abriendo index.html con doble clic (file://) no hay servidor: el fetch
         // a /api/version provocaba errores CORS en consola. Ahí no se consulta.
         if (location.protocol === 'file:') {
-            el.textContent = 'v0.2.0 · local';
+            el.textContent = 'v0.2.0 · ALPHA · local';
             el.title = 'Abierto como archivo local: la versión del servidor no está disponible.';
             return;
         }
@@ -678,7 +681,7 @@ function initVersionBadge() {
             try { localStorage.setItem('pktft_version', clave); } catch (e) { }
 
             const arranque = d.bootedAt ? new Date(d.bootedAt).toLocaleString('es-ES') : '—';
-            el.textContent = `v${d.version || '?'} · ${d.commit || 'dev'}${nueva ? ' · 🆕 ACTUALIZADO' : ''}`;
+            el.textContent = `v${d.version || '?'} · ALPHA · ${d.commit || 'dev'}${nueva ? ' · 🆕 ACTUALIZADO' : ''}`;
             el.title =
                 `Versión: ${d.version || '?'}\n` +
                 `Commit: ${d.commit || 'dev'}${d.branch ? ' (' + d.branch + ')' : ''}\n` +
@@ -732,11 +735,24 @@ function initMenu() {
         btnMiAvatar.dataset.bound = '1';
         btnMiAvatar.addEventListener('click', function (e) {
             e.preventDefault();
+            btnMiAvatar.classList.remove('perfil-nuevo');
             if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
                 window.PerfilUsuario.abrir('perfil');
             }
         });
     }
+
+    // 🆕 Jugadores nuevos: aviso "Crea tu avatar" señalando MI AVATAR
+    window.actualizarAvisoAvatarPerfil = function () {
+        const b = document.getElementById('miBtnMiAvatar');
+        if (!b) return;
+        // Si localStorage no está disponible (file:// en incógnito, etc.)
+        // se trata como jugador nuevo para que el aviso sí aparezca.
+        let hayPerfil = false;
+        try { hayPerfil = !!localStorage.getItem('pktft_perfil_v1'); } catch (e) { hayPerfil = false; }
+        b.classList.toggle('perfil-nuevo', !hayPerfil);
+    };
+    window.actualizarAvisoAvatarPerfil();
 
     // 🌐 Lobby online dentro de la selección de 2 jugadores
     const btnEntrarSala = document.getElementById('btnEntrarSala');
