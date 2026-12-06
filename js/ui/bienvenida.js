@@ -213,7 +213,8 @@
         const fin = function () {
             if (hecho) return;
             hecho = true;
-            const espera = Math.max(0, 900 - (performance.now() - inicio));
+            // La barra amarilla tarda ~3 s en llenarse
+            const espera = Math.max(0, 3000 - (performance.now() - inicio));
             setTimeout(function () {
                 ocultarPantallaCarga();
                 if (hayIntro) setTimeout(mostrar, 260);
