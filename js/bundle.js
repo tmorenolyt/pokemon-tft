@@ -60151,14 +60151,38 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         debeMostrar: debeMostrar
     };
 
+    function ocultarPantallaCarga() {
+        const el = document.getElementById('pantallaCarga');
+        if (!el || el.__oculta) return;
+        el.__oculta = true;
+        el.classList.add('oculta');
+        setTimeout(function () {
+            if (el.parentNode) el.remove();
+        }, 420);
+    }
+
     function arrancar() {
-        if (!debeMostrar()) {
+        const hayIntro = debeMostrar();
+        if (!hayIntro) {
             // Por si la marca se puso antes, no dejar el menú oculto
             try { document.documentElement.classList.remove('intro-pendiente'); } catch (e) { }
-            return;
         }
-        // Sin espera: el menú está oculto y se muestra ya el diálogo.
-        mostrar();
+        // Se espera a que termine la carga real (o 5 s como máximo),
+        // se quita la pantalla de carga y, si toca, habla Oak.
+        const inicio = performance.now();
+        let hecho = false;
+        const fin = function () {
+            if (hecho) return;
+            hecho = true;
+            const espera = Math.max(0, 900 - (performance.now() - inicio));
+            setTimeout(function () {
+                ocultarPantallaCarga();
+                if (hayIntro) setTimeout(mostrar, 260);
+            }, espera);
+        };
+        if (document.readyState === 'complete') fin();
+        else window.addEventListener('load', fin, { once: true });
+        setTimeout(fin, 5000);
     }
 
     if (document.readyState === 'complete' || document.readyState === 'interactive') {

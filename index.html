@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=15a005dfba" />
+    <link rel="stylesheet" href="css/bundle.css?v=d822eb8944" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -170,8 +170,88 @@
             -webkit-transform: translateX(var(--sprite-offset-x, 0px)) scaleX(1) scale(var(--sprite-scale, 1)) !important;
         }
     </style>
+    <style>
+        /* Pantalla de carga previa (inline para que aparezca al instante) */
+        #pantallaCarga {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: url('assets/backgrounds/menu-inicio.webp') center / cover no-repeat;
+            font-family: 'Inter', system-ui, sans-serif;
+            transition: opacity 0.35s ease;
+        }
+        #pantallaCarga::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 45%, rgba(10, 30, 70, 0.35), rgba(4, 10, 26, 0.82));
+        }
+        #pantallaCarga.oculta { opacity: 0; pointer-events: none; }
+        #pantallaCarga .pc-caja { position: relative; text-align: center; padding: 20px; }
+        #pantallaCarga .pc-logo {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #fff;
+            text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 26px rgba(96,165,250,.55);
+        }
+        #pantallaCarga .pc-spinner {
+            width: 52px;
+            height: 52px;
+            margin: 18px auto 12px;
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,.14);
+            border-top-color: #ffd54a;
+            animation: pcGirar .9s linear infinite;
+        }
+        #pantallaCarga .pc-texto {
+            font-size: .8rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #cfe3ff;
+        }
+        #pantallaCarga .pc-barra {
+            width: 220px;
+            height: 6px;
+            margin: 14px auto 0;
+            border-radius: 999px;
+            background: rgba(255,255,255,.12);
+            overflow: hidden;
+        }
+        #pantallaCarga .pc-barra i {
+            display: block;
+            height: 100%;
+            width: 45%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ffd54a, #fff2b0);
+            box-shadow: 0 0 12px rgba(255, 213, 74, .7);
+            animation: pcBarra 1.1s ease-in-out infinite;
+        }
+        @keyframes pcGirar { to { transform: rotate(360deg); } }
+        @keyframes pcBarra {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(330%); }
+        }
+        @media (max-width: 900px), (max-height: 560px) {
+            #pantallaCarga .pc-logo { font-size: 1.4rem; }
+            #pantallaCarga .pc-spinner { width: 42px; height: 42px; }
+            #pantallaCarga .pc-barra { width: 180px; }
+        }
+    </style>
 </head>
 <body>
+<div id="pantallaCarga">
+    <div class="pc-caja">
+        <div class="pc-logo">⚡ POKÉMON TFT</div>
+        <div class="pc-spinner"></div>
+        <div class="pc-texto">Cargando…</div>
+        <div class="pc-barra"><i></i></div>
+    </div>
+</div>
 <script>
     // Primer inicio (sin perfil): oculta el menú hasta que hable el Profesor Oak.
     try {
@@ -1382,7 +1462,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=15a005dfba"></script>
+    <script defer src="js/bundle.js?v=d822eb8944"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
