@@ -5559,7 +5559,7 @@ html.intro-pendiente #vistaMenu .footer {
 
 .bienvenida-nombre {
     position: absolute;
-    top: -18px;
+    top: -6px;
     left: 4px;
     z-index: 3;
     display: inline-flex;
@@ -5643,7 +5643,7 @@ html.intro-pendiente #vistaMenu .footer {
         padding: 16px 14px 12px 86px;
     }
     .bienvenida-nombre {
-        top: -14px;
+        top: -4px;
         left: 4px;
         font-size: 0.72rem;
         padding: 4px 10px;
