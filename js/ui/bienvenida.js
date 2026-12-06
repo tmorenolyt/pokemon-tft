@@ -56,9 +56,7 @@
 
     // Hasta que el texto no dice quién es, arriba se muestra "?"
     function revelarIdentidad() {
-        const img = document.getElementById('bienvenidaNombreImg');
         const txt = document.getElementById('bienvenidaNombreTxt');
-        if (img) img.style.display = '';
         if (txt) txt.textContent = 'Profesor Oak';
     }
 
@@ -144,7 +142,7 @@
             '<img src="assets/avatars/personajes/oakfull.webp" alt="Profesor Oak" draggable="false">' +
             '</div>' +
             '<div class="bienvenida-dialogo">' +
-            '<div class="bienvenida-nombre"><img id="bienvenidaNombreImg" src="assets/avatars/rivales/oak.webp" alt="" draggable="false" style="display:none;"><span id="bienvenidaNombreTxt">?</span></div>' +
+            '<div class="bienvenida-nombre"><img id="bienvenidaNombreImg" src="assets/avatars/rivales/oak.webp" alt="" draggable="false"><span id="bienvenidaNombreTxt">?</span></div>' +
             '<div class="bienvenida-texto" id="bienvenidaTexto"></div>' +
             '<div class="bienvenida-pie">' +
             '<button type="button" class="bienvenida-btn" id="bienvenidaBtn">Continuar ▸</button>' +
