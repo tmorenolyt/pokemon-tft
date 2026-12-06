@@ -90,7 +90,8 @@
         "js/ui/unirseSala.js",
         "js/ui/salaEspera.js",
         "js/data/descripcionesPokemon.js",
-        "js/ui/coleccion.js"
+        "js/ui/coleccion.js",
+        "js/ui/bienvenida.js"
     ],
     "css": [
         "css/base.css",

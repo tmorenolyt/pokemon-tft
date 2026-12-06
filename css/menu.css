@@ -4922,6 +4922,129 @@ body.se-espera #rankingTorneo {
     #vistaColeccion .det-stat small { font-size: 0.46rem; }
 }
 
+/* ============================================================
+   BIENVENIDA DEL PROFESOR OAK (primer inicio)
+   ============================================================ */
+.bienvenida-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 3vh 4vw 5vh;
+    background:
+        linear-gradient(180deg, rgba(4, 10, 26, 0.55), rgba(4, 10, 26, 0.82)),
+        url('../assets/backgrounds/menu-inicio.webp') center / cover no-repeat;
+    font-family: 'Inter', system-ui, sans-serif;
+    animation: bienvenidaIn 0.35s ease both;
+}
+@keyframes bienvenidaIn { from { opacity: 0; } to { opacity: 1; } }
+
+.bienvenida-oak {
+    position: absolute;
+    left: 2vw;
+    bottom: 0;
+    height: min(82vh, 700px);
+    pointer-events: none;
+    filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.6));
+}
+.bienvenida-oak img {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+}
+
+.bienvenida-dialogo {
+    position: relative;
+    width: min(720px, 90vw);
+    padding: 20px 24px 16px;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 213, 74, 0.8);
+    background: linear-gradient(180deg, rgba(10, 20, 40, 0.96), rgba(6, 12, 26, 0.98));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 34px rgba(255, 200, 60, 0.2);
+    color: #eaf3ff;
+}
+
+.bienvenida-nombre {
+    position: absolute;
+    top: -18px;
+    left: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px 5px 6px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    color: #2b1a05;
+    font-weight: 900;
+    font-size: 0.85rem;
+    letter-spacing: 0.4px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.bienvenida-nombre img {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff3c4;
+}
+
+.bienvenida-texto {
+    min-height: 3.2em;
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.bienvenida-pie {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+.bienvenida-btn {
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    padding: 9px 20px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 0.85rem;
+    letter-spacing: 0.3px;
+    color: #2b1a05;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    box-shadow: 0 6px 18px rgba(255, 200, 60, 0.35);
+}
+.bienvenida-btn:disabled { opacity: 0.55; cursor: default; }
+.bienvenida-btn:not(:disabled):hover { filter: brightness(1.06); }
+
+@media (max-width: 900px), (max-height: 560px) {
+    .bienvenida-overlay {
+        padding: 10px;
+        justify-content: flex-end;
+    }
+    .bienvenida-oak {
+        height: 60vh;
+        left: 0;
+        opacity: 0.95;
+    }
+    .bienvenida-dialogo {
+        width: min(560px, 68vw);
+        padding: 16px 14px 12px;
+    }
+    .bienvenida-nombre {
+        top: -14px;
+        font-size: 0.72rem;
+        padding: 4px 10px 4px 4px;
+    }
+    .bienvenida-nombre img { width: 20px; height: 20px; }
+    .bienvenida-texto {
+        font-size: 0.82rem;
+        min-height: 4.2em;
+    }
+}
+
 /* Aviso de primer inicio: crear avatar (señala el botón MI AVATAR) */
 #miBtnMiAvatar.perfil-nuevo {
     position: relative;
