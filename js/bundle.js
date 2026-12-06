@@ -60094,6 +60094,8 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         if (overlay && overlay.parentNode) overlay.remove();
         overlay = null;
         mostrando = false;
+        // Se muestra el menú y se reproduce su animación de entrada
+        try { document.documentElement.classList.remove('intro-pendiente'); } catch (e) { }
         reanimarMenu();
         if (abrirPerfil && window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
             window.PerfilUsuario.abrir('perfil');
@@ -60150,8 +60152,13 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     };
 
     function arrancar() {
-        if (!debeMostrar()) return;
-        setTimeout(mostrar, 700);
+        if (!debeMostrar()) {
+            // Por si la marca se puso antes, no dejar el menú oculto
+            try { document.documentElement.classList.remove('intro-pendiente'); } catch (e) { }
+            return;
+        }
+        // Sin espera: el menú está oculto y se muestra ya el diálogo.
+        mostrar();
     }
 
     if (document.readyState === 'complete' || document.readyState === 'interactive') {

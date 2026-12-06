@@ -5489,6 +5489,15 @@ body.se-espera #rankingTorneo {
     #vistaColeccion .det-stat small { font-size: 0.46rem; }
 }
 
+/* Mientras habla el Profesor Oak, el menú queda oculto (solo el fondo) */
+html.intro-pendiente #vistaMenu .menu-header,
+html.intro-pendiente #vistaMenu .mi-nav,
+html.intro-pendiente #vistaMenu .mi-lema,
+html.intro-pendiente #vistaMenu .footer {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 /* ============================================================
    BIENVENIDA DEL PROFESOR OAK (primer inicio)
    ============================================================ */
