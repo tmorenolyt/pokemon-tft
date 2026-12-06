@@ -1793,11 +1793,14 @@ body.mi-modos #vistaMenu .footer { display: none; }
     opacity: 0;
     animation: miEntraLado 0.42s cubic-bezier(0.22, 0.7, 0.3, 1) both;
 }
-.mi-nav .mi-btn:nth-child(1) { animation-delay: 0.08s; }
-.mi-nav .mi-btn:nth-child(2) { animation-delay: 0.16s; }
-.mi-nav .mi-btn:nth-child(3) { animation-delay: 0.24s; }
-.mi-nav .mi-btn:nth-child(4) { animation-delay: 0.32s; }
-.mi-nav .mi-btn:nth-child(5) { animation-delay: 0.40s; }
+/* Entrada en cascada de arriba abajo: JUGAR → SALIR */
+.mi-nav .mi-btn:nth-child(1) { animation-delay: 0.05s; }
+.mi-nav .mi-btn:nth-child(2) { animation-delay: 0.15s; }
+.mi-nav .mi-btn:nth-child(3) { animation-delay: 0.25s; }
+.mi-nav .mi-btn:nth-child(4) { animation-delay: 0.35s; }
+.mi-nav .mi-btn:nth-child(5) { animation-delay: 0.45s; }
+.mi-nav .mi-btn:nth-child(6) { animation-delay: 0.55s; }
+.mi-nav .mi-btn:nth-child(7) { animation-delay: 0.65s; }
 
 .mi-lema { opacity: 0; animation: miEntra 0.6s ease 0.5s both; }
 
@@ -5542,6 +5545,10 @@ html.intro-pendiente #vistaMenu .footer {
 .bienvenida-dialogo {
     position: relative;
     width: min(720px, 90vw);
+    /* Alto fijo: la etiqueta del nombre no se mueve al cambiar de frase */
+    height: 200px;
+    display: flex;
+    flex-direction: column;
     padding: 20px 24px 16px 118px;
     border-radius: 18px;
     border: 2px solid rgba(255, 213, 74, 0.8);
@@ -5576,7 +5583,9 @@ html.intro-pendiente #vistaMenu .footer {
 }
 
 .bienvenida-texto {
-    min-height: 4.6em;
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: hidden;
     padding-top: 10px;
     font-size: 1.02rem;
     font-weight: 600;
@@ -5594,7 +5603,8 @@ html.intro-pendiente #vistaMenu .footer {
 .bienvenida-pie {
     display: flex;
     justify-content: flex-end;
-    margin-top: 10px;
+    margin-top: auto;
+    padding-top: 10px;
 }
 .bienvenida-btn {
     appearance: none;
@@ -5627,6 +5637,7 @@ html.intro-pendiente #vistaMenu .footer {
     }
     .bienvenida-dialogo {
         width: min(560px, 72vw);
+        height: 170px;
         padding: 16px 14px 12px 86px;
     }
     .bienvenida-nombre {
@@ -5638,7 +5649,7 @@ html.intro-pendiente #vistaMenu .footer {
     .bienvenida-nombre img { width: 20px; height: 20px; }
     .bienvenida-texto {
         font-size: 0.8rem;
-        min-height: 5.2em;
+        min-height: 0;
         padding-top: 6px;
     }
 }
@@ -5647,9 +5658,10 @@ html.intro-pendiente #vistaMenu .footer {
 #miBtnMiAvatar.perfil-nuevo {
     position: relative;
     border-color: rgba(255, 213, 74, 0.85);
-    /* La animación de pulso sustituye a la de entrada, que dejaba opacity:0 */
-    opacity: 1 !important;
-    animation: miAvatarPulse 1.8s ease-in-out infinite;
+    /* Entra en cascada como los demás y luego pulsa */
+    animation:
+        miEntraLado 0.42s cubic-bezier(0.22, 0.7, 0.3, 1) 0.15s both,
+        miAvatarPulse 1.8s ease-in-out 0.7s infinite;
 }
 @keyframes miAvatarPulse {
     0%, 100% { box-shadow: 0 0 0 2px rgba(255, 213, 74, 0.18), 0 0 18px rgba(255, 200, 60, 0.25); }

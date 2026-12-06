@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=c443e5d47a" />
+    <link rel="stylesheet" href="css/bundle.css?v=195150ba42" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -192,11 +192,33 @@
         #pantallaCarga.oculta { opacity: 0; pointer-events: none; }
         #pantallaCarga .pc-caja { position: relative; text-align: center; padding: 20px; }
         #pantallaCarga .pc-logo {
-            font-size: 2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 2.6rem;
             font-weight: 900;
-            letter-spacing: 3px;
-            color: #fff;
-            text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 26px rgba(96,165,250,.55);
+            letter-spacing: 1px;
+            color: #ffe9a8;
+            text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(251, 191, 36, 0.35);
+        }
+        #pantallaCarga .pc-alpha {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.55rem;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            color: #2b1a05;
+            background: linear-gradient(180deg, #ffd54a, #f5a623);
+            box-shadow: 0 0 12px rgba(255, 200, 60, 0.4);
+            text-shadow: none;
+        }
+        #pantallaCarga .pc-sub {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #cfe3ff;
+            opacity: 0.9;
         }
         #pantallaCarga .pc-spinner {
             width: 52px;
@@ -237,7 +259,9 @@
             to { width: 100%; }
         }
         @media (max-width: 900px), (max-height: 560px) {
-            #pantallaCarga .pc-logo { font-size: 1.4rem; }
+            #pantallaCarga .pc-logo { font-size: 1.7rem; gap: 6px; }
+            #pantallaCarga .pc-alpha { font-size: 0.44rem; padding: 1px 6px; }
+            #pantallaCarga .pc-sub { font-size: 0.66rem; }
             #pantallaCarga .pc-spinner { width: 42px; height: 42px; }
             #pantallaCarga .pc-barra { width: 180px; }
         }
@@ -246,7 +270,8 @@
 <body>
 <div id="pantallaCarga">
     <div class="pc-caja">
-        <div class="pc-logo">⚡ POKÉMON TFT</div>
+        <div class="pc-logo">POKÉMON TFT <span class="pc-alpha">ALPHA</span></div>
+        <div class="pc-sub">Teamfight Tactics - Edición Pokémon</div>
         <div class="pc-spinner"></div>
         <div class="pc-texto">Cargando…</div>
         <div class="pc-barra"><i></i></div>
@@ -1462,7 +1487,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=c443e5d47a"></script>
+    <script defer src="js/bundle.js?v=195150ba42"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
