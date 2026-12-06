@@ -107,12 +107,33 @@
         terminar(false);
     }
 
+    // Reproduce de nuevo la animación de entrada del menú principal
+    // (cabecera, botones y lema) al cerrar la bienvenida.
+    function reanimarMenu() {
+        try {
+            const elementos = [];
+            const header = document.querySelector('#vistaMenu .menu-header');
+            const lema = document.querySelector('#vistaMenu .mi-lema');
+            if (header) elementos.push(header);
+            if (lema) elementos.push(lema);
+            document.querySelectorAll('#vistaMenu .mi-nav .mi-btn').forEach(function (b) {
+                elementos.push(b);
+            });
+            elementos.forEach(function (el) {
+                el.style.animation = 'none';
+                void el.offsetWidth;
+                el.style.animation = '';
+            });
+        } catch (e) { }
+    }
+
     function terminar(abrirPerfil) {
         document.removeEventListener('keydown', onKey);
         if (typing) { clearInterval(typing); typing = null; }
         if (overlay && overlay.parentNode) overlay.remove();
         overlay = null;
         mostrando = false;
+        reanimarMenu();
         if (abrirPerfil && window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
             window.PerfilUsuario.abrir('perfil');
         }
