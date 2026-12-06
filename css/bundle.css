@@ -5511,7 +5511,7 @@ html.intro-pendiente #vistaMenu .footer {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 2vh 4vw 0.8vh;
+    padding: 2vh 4vw 4vh;
     background:
         linear-gradient(180deg, rgba(4, 10, 26, 0.55), rgba(4, 10, 26, 0.82)),
         url('../assets/backgrounds/menu-inicio.webp') center / cover no-repeat;
