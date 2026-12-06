@@ -5558,15 +5558,16 @@ body.se-espera #rankingTorneo {
 }
 
 .bienvenida-texto {
-    min-height: 3.2em;
+    min-height: 4.6em;
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.5;
+    text-align: center;
 }
 
 .bienvenida-pie {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     margin-top: 10px;
 }
 .bienvenida-btn {
@@ -5607,8 +5608,8 @@ body.se-espera #rankingTorneo {
     }
     .bienvenida-nombre img { width: 20px; height: 20px; }
     .bienvenida-texto {
-        font-size: 0.82rem;
-        min-height: 4.2em;
+        font-size: 0.8rem;
+        min-height: 5.2em;
     }
 }
 

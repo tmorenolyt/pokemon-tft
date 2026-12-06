@@ -59972,10 +59972,11 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     const CLAVE_PERFIL = 'pktft_perfil_v1';
 
     const LINEAS = [
-        '¡Hola! Soy el Profesor Oak.',
-        'Bienvenido a Pokémon TFT: forma tu equipo y vence en la arena.',
-        'Antes de empezar, lo primero es crear tu avatar de entrenador.',
-        'Pulsa en «Crear mi avatar» y personalízalo a tu gusto.'
+        'Bienvenido a Pokémon TFT, entrenador. Soy el Profesor Oak.',
+        'En este juego formarás un equipo de Pokémon, activarás sinergias de tipo y clase y competirás en un torneo por rondas contra otros entrenadores.',
+        'Cada ronda tendrás oro para comprar unidades en la tienda: únelas para subirlas de estrellas, colócalas en el tablero y equípalas con objetos para ganar los combates.',
+        'Tu objetivo es mantenerte con vida mientras el resto de entrenadores cae; al final solo uno se proclama campeón.',
+        'Antes de tu primera partida, crea tu avatar con el botón «MI AVATAR» del menú para personalizar tu nombre e imagen. ¡Buena suerte!' 
     ];
 
     let overlay = null;
@@ -59999,7 +60000,7 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     function setBoton(activo) {
         if (!botonEl) return;
         botonEl.disabled = !activo;
-        botonEl.textContent = (linea >= LINEAS.length - 1) ? 'Crear mi avatar ▸' : 'Continuar ▸';
+        botonEl.textContent = (linea >= LINEAS.length - 1) ? 'Entendido ▸' : 'Continuar ▸';
     }
 
     function finLinea() {
@@ -60037,7 +60038,8 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             escribirLinea();
             return;
         }
-        terminar(true);
+        // Se cierra sin abrir el perfil: el jugador pulsa MI AVATAR en el menú.
+        terminar(false);
     }
 
     function terminar(abrirPerfil) {
