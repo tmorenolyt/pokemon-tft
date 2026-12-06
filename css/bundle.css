@@ -5493,6 +5493,8 @@ body.se-espera #rankingTorneo {
 #miBtnMiAvatar.perfil-nuevo {
     position: relative;
     border-color: rgba(255, 213, 74, 0.85);
+    /* La animación de pulso sustituye a la de entrada, que dejaba opacity:0 */
+    opacity: 1 !important;
     animation: miAvatarPulse 1.8s ease-in-out infinite;
 }
 @keyframes miAvatarPulse {
@@ -5500,9 +5502,9 @@ body.se-espera #rankingTorneo {
     50%      { box-shadow: 0 0 0 4px rgba(255, 213, 74, 0.35), 0 0 30px rgba(255, 200, 60, 0.55); }
 }
 #miBtnMiAvatar.perfil-nuevo::after {
-    content: '👉 ¡Crea tu avatar!';
+    content: '✨ ¡Crea tu avatar!';
     position: absolute;
-    right: calc(100% + 12px);
+    right: 14px;
     top: 50%;
     transform: translateY(-50%);
     white-space: nowrap;
@@ -5523,9 +5525,9 @@ body.se-espera #rankingTorneo {
 }
 @media (max-width: 900px), (max-height: 560px) {
     #miBtnMiAvatar.perfil-nuevo::after {
-        font-size: 0.6rem;
-        padding: 5px 10px;
-        right: calc(100% + 8px);
+        font-size: 0.58rem;
+        padding: 4px 8px;
+        right: 10px;
     }
 }
 
