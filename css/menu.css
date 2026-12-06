@@ -4941,24 +4941,32 @@ body.se-espera #rankingTorneo {
 }
 @keyframes bienvenidaIn { from { opacity: 0; } to { opacity: 1; } }
 
-.bienvenida-oak {
+/* Retrato pegado al lado izquierdo del cuadro, como en las partidas */
+.bienvenida-retrato {
     position: absolute;
-    left: 2vw;
-    bottom: 0;
-    height: min(82vh, 700px);
-    pointer-events: none;
-    filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.6));
+    left: -58px;
+    bottom: -2px;
+    width: 150px;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 3px solid #0a0a0a;
+    background: #0b0b0e;
+    box-shadow: 6px 6px 0 rgba(255, 200, 60, 0.9), 0 0 24px rgba(0, 0, 0, 0.5);
+    z-index: 1;
 }
-.bienvenida-oak img {
+.bienvenida-retrato img {
+    width: 100%;
     height: 100%;
-    width: auto;
-    object-fit: contain;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
 }
 
 .bienvenida-dialogo {
     position: relative;
     width: min(720px, 90vw);
-    padding: 20px 24px 16px;
+    padding: 20px 24px 16px 118px;
     border-radius: 18px;
     border: 2px solid rgba(255, 213, 74, 0.8);
     background: linear-gradient(180deg, rgba(10, 20, 40, 0.96), rgba(6, 12, 26, 0.98));
@@ -4968,8 +4976,9 @@ body.se-espera #rankingTorneo {
 
 .bienvenida-nombre {
     position: absolute;
-    top: -18px;
-    left: 20px;
+    top: -20px;
+    left: 4px;
+    z-index: 3;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -5033,17 +5042,20 @@ body.se-espera #rankingTorneo {
         padding: 10px;
         justify-content: center;
     }
-    .bienvenida-oak {
-        height: 60vh;
-        left: 0;
-        opacity: 0.95;
+    .bienvenida-retrato {
+        left: -34px;
+        width: 104px;
+        height: 104px;
+        border-radius: 12px;
+        box-shadow: 4px 4px 0 rgba(255, 200, 60, 0.9), 0 0 18px rgba(0, 0, 0, 0.5);
     }
     .bienvenida-dialogo {
-        width: min(560px, 68vw);
-        padding: 16px 14px 12px;
+        width: min(560px, 72vw);
+        padding: 16px 14px 12px 86px;
     }
     .bienvenida-nombre {
         top: -14px;
+        left: 4px;
         font-size: 0.72rem;
         padding: 4px 10px 4px 4px;
     }

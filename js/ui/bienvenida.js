@@ -138,10 +138,10 @@
         overlay = document.createElement('div');
         overlay.className = 'bienvenida-overlay';
         overlay.innerHTML = '' +
-            '<div class="bienvenida-oak">' +
+            '<div class="bienvenida-dialogo">' +
+            '<div class="bienvenida-retrato">' +
             '<img src="assets/avatars/personajes/oakfull.webp" alt="Profesor Oak" draggable="false">' +
             '</div>' +
-            '<div class="bienvenida-dialogo">' +
             '<div class="bienvenida-nombre"><img id="bienvenidaNombreImg" src="assets/avatars/rivales/oak.webp" alt="" draggable="false"><span id="bienvenidaNombreTxt">?</span></div>' +
             '<div class="bienvenida-texto" id="bienvenidaTexto"></div>' +
             '<div class="bienvenida-pie">' +
