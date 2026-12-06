@@ -5008,7 +5008,7 @@ body.se-espera #rankingTorneo {
 
 .bienvenida-pie {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     margin-top: 10px;
 }
 .bienvenida-btn {
