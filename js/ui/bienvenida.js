@@ -42,33 +42,47 @@
         botonEl.textContent = (linea >= LINEAS.length - 1) ? 'Entendido ▸' : 'Continuar ▸';
     }
 
-    // El texto se mantiene centrado, pero se revela de izquierda a derecha
-    // con un barrido (clip-path), no creciendo desde el centro.
+    // El texto se mantiene centrado y se revela carácter a carácter en el
+    // orden de lectura, así que va línea por línea y de izquierda a derecha.
     function finLinea() {
-        if (typing) { clearTimeout(typing); typing = null; }
+        if (typing) { clearInterval(typing); typing = null; }
         if (textoEl) {
-            textoEl.style.transition = 'none';
-            textoEl.style.clipPath = 'inset(0 0 0 0)';
+            textoEl.querySelectorAll('.bv-ch').forEach(function (s) {
+                s.classList.add('visible');
+            });
         }
         setBoton(true);
     }
 
     function escribirLinea() {
         if (!textoEl) return;
-        if (typing) { clearTimeout(typing); typing = null; }
+        if (typing) { clearInterval(typing); typing = null; }
         setBoton(false);
         const frase = LINEAS[linea] || '';
-        textoEl.textContent = frase;
-        textoEl.style.transition = 'none';
-        textoEl.style.clipPath = 'inset(0 100% 0 0)';
-        void textoEl.offsetWidth; // forzar reflow para reiniciar la animación
-        const dur = Math.max(700, frase.length * 30);
-        textoEl.style.transition = 'clip-path ' + dur + 'ms linear';
-        textoEl.style.clipPath = 'inset(0 0 0 0)';
-        typing = setTimeout(function () {
-            typing = null;
-            setBoton(true);
-        }, dur + 40);
+        textoEl.textContent = '';
+        const spans = [];
+        for (const ch of frase) {
+            if (ch === ' ') {
+                // Espacio real: permite el salto de línea natural
+                textoEl.appendChild(document.createTextNode(' '));
+                continue;
+            }
+            const s = document.createElement('span');
+            s.className = 'bv-ch';
+            s.textContent = ch;
+            textoEl.appendChild(s);
+            spans.push(s);
+        }
+        let i = 0;
+        typing = setInterval(function () {
+            if (i >= spans.length) {
+                clearInterval(typing);
+                typing = null;
+                setBoton(true);
+                return;
+            }
+            spans[i++].classList.add('visible');
+        }, 14);
     }
 
     function avanzar() {
@@ -88,7 +102,7 @@
 
     function terminar(abrirPerfil) {
         document.removeEventListener('keydown', onKey);
-        if (typing) { clearTimeout(typing); typing = null; }
+        if (typing) { clearInterval(typing); typing = null; }
         if (overlay && overlay.parentNode) overlay.remove();
         overlay = null;
         mostrando = false;
