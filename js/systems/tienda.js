@@ -484,8 +484,10 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
 }
 
 function toggleLockTienda() {
-    if (fase <= 2) {
-        addConsoleMessage(`🔒 No puedes bloquear la tienda todavía (disponible desde ronda 3)`, 'info');
+    // 🔒 El candado está disponible desde la ronda 2 (la primera con tienda).
+    // En ronda 1 no hay tienda, así que no tiene sentido bloquear nada.
+    if (fase <= 1) {
+        addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
         return;
     }
 

@@ -507,9 +507,10 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     } else {
         // 🪙 En derrota también se gana oro (5 + interés + racha), así que se
         //    muestra igual que en victoria: daño recibido + monedas ganadas.
+        // 🩸 El daño del perdedor se muestra aparte, en rojo y grande
         textoMonedasRachaDerrota = ganancia > 0
-            ? `-${daño} HP · +${ganancia} ${monedaHtml} · Racha ${rachaMostrar}`
-            : `-${daño} HP · Sin oro · Racha ${rachaMostrar}`;
+            ? `+${ganancia} ${monedaHtml} · Racha ${rachaMostrar}`
+            : `Sin oro · Racha ${rachaMostrar}`;
     }
     // 👥 En 2P SIEMPRE se muestra al GANADOR (nunca "DERROTA").
     const es2P = window.modoDosJugadores === true;
@@ -529,10 +530,83 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             </div>
         `;
     } else {
+        // 🆕 Ficha estilo TFT: avatar, nombre y barra de HP de jugador y rival
+        // con el daño del perdedor en rojo al lado de su vida.
+        let dueloHtml = '';
+        // 🩸 La ficha solo tiene sentido en un duelo PvP de torneo: en PvE,
+        // tutorial y 2P no se pierde HP (o no hay HP de rival), así que se
+        // muestra el cartel de siempre sin vidas inventadas.
+        let esDueloPvp = false;
+        try {
+            esDueloPvp = (!es2P && !esSandbox
+                && window.modoTutorial !== true
+                && window.enRondaPvE !== true
+                && window.rivalActual && !window.rivalActual.esMonstruo
+                && isFinite(enemyHealth));
+            if (esDueloPvp) {
+                const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
+                // 🩸 El daño se aplica DESPUÉS de mostrar el cartel: aquí se
+                // pinta la vida que le queda al perdedor (restándole el daño).
+                const vidaJugPost = victoria ? Number(vidaJugador) : (Number(vidaJugador) - daño);
+                const vidaRivPost = victoria ? (Number(enemyHealth) - daño) : Number(enemyHealth);
+                const hpJug = Math.max(0, Math.min(hpMax, vidaJugPost || 0));
+                const hpRiv = Math.max(0, Math.min(hpMax, vidaRivPost || 0));
+                const pctJug = Math.round((hpJug / hpMax) * 100);
+                const pctRiv = Math.round((hpRiv / hpMax) * 100);
+                const pierdeJugador = !victoria;
+                const escHud = function (t) {
+                    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+                        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+                    });
+                };
+                const nombreJug = window.nombreJugador && String(window.nombreJugador).trim() ? window.nombreJugador : 'Entrenador';
+                const nombreRiv = window.rivalActual.nombre || 'Rival';
+                // Avatar del jugador (id o archivo)
+                let idJug = window.avatarJugador;
+                if (idJug && typeof idJug === 'object') idJug = idJug.id;
+                idJug = idJug || 'rojo';
+                let archJug = idJug + '.webp';
+                try {
+                    if (typeof AVATARES_JUGADOR !== 'undefined') {
+                        const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
+                        if (av && av.archivo) archJug = av.archivo;
+                    }
+                } catch (e) { }
+                const urlJug = 'assets/avatars/jugador/' + archJug;
+                const urlRiv = window.rivalActual.avatar
+                    ? 'assets/avatars/rivales/' + window.rivalActual.avatar + '.webp'
+                    : 'assets/avatars/rivales/rojo.webp';
+                const ladoJug = `<div class="crd-lado ${pierdeJugador ? 'perdedor' : 'ganador'}">
+                        <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreJug)}</div>
+                            <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpJug}</div>
+                        ${pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                    </div>`;
+                const ladoRiv = `<div class="crd-lado ${pierdeJugador ? 'ganador' : 'perdedor'}">
+                        <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreRiv)}</div>
+                            <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpRiv}</div>
+                        ${!pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                    </div>`;
+                dueloHtml = `<div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>`;
+            }
+        } catch (e) { }
+
+        // 🩸 Fallback si la ficha fallara: negativo en ROJO del perdedor
+        const danoHtml = (esDueloPvp && !dueloHtml && daño > 0)
+            ? `<div class="combat-resultado-dano">-${daño} <small>HP</small></div>`
+            : '';
         ov.innerHTML = `
             <div class="combat-resultado-centrado">
                 <div class="combat-resultado-icono">${icono}</div>
                 <div class="combat-resultado-texto ${claseVictoria}">${texto}</div>
+                ${dueloHtml}${danoHtml}
                 <div class="combat-resultado-monedas">${textoMonedas}</div>
             </div>
         `;
@@ -553,5 +627,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             ov.style.opacity = '0';
             if (callback) callback();
         }, 350);
-    }, 3800);
+        // 🕒 El panel de resultado se queda 1 s más en pantalla (4,8 s).
+        //    En sandbox se mantiene en 3,8 s para no alargar la prueba.
+    }, esSandbox ? 3800 : 4800);
 }

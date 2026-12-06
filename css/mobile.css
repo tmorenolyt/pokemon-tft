@@ -3173,3 +3173,271 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     }
 }
 
+
+/* ============================================================
+   SELECCIÓN DE AVATAR EN MÓVIL (1 JUGADOR): misma composición
+   que en PC, escalada al móvil apaisado:
+   retrato grande enmarcado a la izquierda + tarjeta de opciones
+   a la derecha ocupando todo el alto + pie centrado como en PC
+   (VOLVER a la izquierda, COMENZAR AVENTURA y TUTORIAL al centro).
+   ============================================================ */
+@media (max-width: 900px), (max-height: 560px) {
+    body.modo-1j #menuPrincipal .seleccion-container {
+        display: flex !important;
+        flex-direction: column !important;
+        height: calc(100dvh - 46px) !important;
+        min-height: 0 !important;
+        padding: 4px 10px 6px !important;
+        gap: 6px !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+    }
+
+    /* Título: en flujo, arriba a la izquierda (antes era absoluto y flotaba) */
+    body.modo-1j .sel-title-container {
+        position: static !important;
+        top: auto !important;
+        left: auto !important;
+        transform: none !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        flex: 0 0 auto !important;
+        align-self: flex-start !important;
+        text-align: left !important;
+    }
+    body.modo-1j .sel-title-container h1 { font-size: 1.02rem !important; line-height: 1.1 !important; }
+    body.modo-1j .sel-title-container p { font-size: 0.64rem !important; margin: 1px 0 0 !important; }
+    body.modo-1j .sel-back {
+        width: 34px !important;
+        height: 34px !important;
+        flex-basis: 34px !important;
+        font-size: 1rem !important;
+    }
+
+    /* La zona jugador ocupa todo el alto que deja el pie */
+    body.modo-1j .vs-container {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        align-self: stretch !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        /* Una sola fila que ocupa el alto disponible (sin que la imagen
+           del personaje estire la tarjeta más allá de la pantalla).
+           Columnas: personaje+opciones | tarjeta de tutorial (como PC) */
+        grid-template-columns: minmax(0, 1fr) minmax(132px, 23%) !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        overflow: hidden !important;
+        gap: 10px !important;
+        margin: 0 !important;
+        width: 100% !important;
+    }
+    body.modo-1j #panelJ1 {
+        grid-column: 1 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+        align-self: stretch !important;
+        /* La fila interna nunca debe crecer más que la tarjeta */
+        grid-template-rows: minmax(0, 1fr) !important;
+        min-height: 0 !important;
+        align-items: stretch !important;
+        grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) !important;
+        gap: 10px !important;
+        padding: 0 !important;
+    }
+
+    /* Retrato: enmarcado y estirado al alto de la tarjeta, como en PC */
+    body.modo-1j #panelJ1 .character-image-container {
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        align-self: stretch !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 8px !important;
+        overflow: hidden !important;
+    }
+    body.modo-1j #panelJ1 .character-image-container img,
+    body.modo-1j #panelJ1 .character-image-container img[src*="full"] {
+        /* Ocupa el marco y se escala dentro sin desbordar (como en PC) */
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        max-width: 100% !important;
+        object-fit: contain !important;
+    }
+
+    /* Tarjeta de opciones a todo el alto (con el aire inferior de PC) */
+    body.modo-1j #panelJ1 .panel-content {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        width: auto !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        padding: 10px 12px !important;
+        gap: 6px !important;
+    }
+    body.modo-1j #panelJ1 .panel-content::before { font-size: 0.8rem !important; margin-bottom: 0 !important; }
+
+    /* Avatares en 2 filas de 4, cuadrados y centrados (más ordenado) */
+    body.modo-1j #panelJ1 .avatar-grid-container {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid {
+        /* Rejilla 4x2 que se ajusta al alto libre: celdas cuadradas hasta 76 px
+           y más pequeñas en pantallas muy bajas (nunca se corta la 2ª fila) */
+        --tile: 76px;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-auto-rows: minmax(0, 1fr) !important;
+        height: 100% !important;
+        aspect-ratio: auto !important;
+        max-height: calc(2 * var(--tile) + 6px) !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        min-width: 0 !important;
+        margin: 0 auto !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid > * {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        aspect-ratio: auto !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 9px !important;
+    }
+
+    /* Pie como en PC: VOLVER a la izquierda y el botón principal centrado */
+    body.modo-1j #menuPrincipal .bottom-actions {
+        flex: 0 0 auto !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 10px !important;
+        position: relative !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    body.modo-1j #menuPrincipal .start-actions {
+        justify-content: center !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+    }
+    body.modo-1j #menuPrincipal .footer-info {
+        position: absolute !important;
+        left: 0 !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        display: flex !important;
+        align-items: center !important;
+        height: auto !important;
+        width: auto !important;
+    }
+    body.modo-1j #menuPrincipal #btnJugar {
+        padding: 9px 30px !important;
+        font-size: 1rem !important;
+    }
+    body.modo-1j #menuPrincipal #btnVolverMenu {
+        position: static !important;
+        padding: 7px 14px !important;
+        font-size: 0.72rem !important;
+    }
+    /* El tutorial también accesible desde el pie (igual que en PC) */
+    /* Con la tarjeta de tutorial visible ya no hace falta el botón del pie */
+    body.modo-1j #menuPrincipal #btnTutorial1j { display: none !important; }
+
+    /* ---------- Tarjeta de TUTORIAL (derecha), como en PC ---------- */
+    body.modo-1j .j1-cards {
+        display: flex !important;
+        grid-column: 2 !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        gap: 0 !important;
+    }
+    body.modo-1j .j1-card.j1-recomp { display: none !important; }
+    body.modo-1j .j1-card.j1-tutorial {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 8px 9px !important;
+        gap: 5px !important;
+        border-radius: 12px !important;
+    }
+    body.modo-1j .j1-card-tit {
+        font-size: 0.76rem !important;
+        margin-bottom: 0 !important;
+        gap: 5px !important;
+        flex: 0 0 auto !important;
+    }
+    body.modo-1j .j1-img {
+        flex: 0 0 auto !important;
+        height: auto !important;
+        aspect-ratio: 16 / 10 !important;
+        min-height: 0 !important;
+        margin-bottom: 0 !important;
+        border-radius: 8px !important;
+        background-position: center 40% !important;
+    }
+    body.modo-1j .j1-txt {
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        font-size: 0.58rem !important;
+        line-height: 1.25 !important;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 3 !important;
+        -webkit-box-orient: vertical !important;
+        overflow: hidden !important;
+    }
+    body.modo-1j .j1-btn-tutorial {
+        flex: 0 0 auto !important;
+        margin-top: auto !important;
+        padding: 6px 8px !important;
+        font-size: 0.64rem !important;
+        border-radius: 9px !important;
+    }
+
+    /* El texto informativo no cabe al lado de VOLVER */
+    body.modo-1j #menuPrincipal .footer-info .info-text { display: none !important; }
+}
+
+/* Pantallas muy bajas (móviles pequeños en horizontal, 320–360 px de alto):
+   se compacta el contenido para que los 8 avatares sigan siendo legibles. */
+@media (max-height: 360px) {
+    body.modo-1j #panelJ1 .panel-content {
+        padding: 6px 8px !important;
+        gap: 4px !important;
+    }
+    body.modo-1j #panelJ1 .panel-content::before { font-size: 0.7rem !important; }
+    body.modo-1j #panelJ1 .input-group label { display: none !important; }
+    body.modo-1j #panelJ1 .menu-nombre-input {
+        padding: 4px 8px !important;
+        font-size: 0.76rem !important;
+    }
+    body.modo-1j .j1-card.j1-tutorial { padding: 6px 7px !important; gap: 3px !important; }
+    body.modo-1j .j1-card-tit { font-size: 0.7rem !important; }
+    body.modo-1j .j1-txt {
+        font-size: 0.52rem !important;
+        -webkit-line-clamp: 2 !important;
+    }
+    body.modo-1j .j1-btn-tutorial { padding: 4px 6px !important; font-size: 0.58rem !important; }
+}
+

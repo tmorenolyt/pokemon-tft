@@ -1117,16 +1117,27 @@
                     const posFinales = Array.isArray(opts.posiciones) ? opts.posiciones.slice() : null;
                     const parts = posFinales
                         ? posFinales.map(function (p3) {
-                            return { id: p3.id, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
+                            return { id: p3.id, pos: p3.pos, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
                                      hp: p3.hp, nivel: p3.nivel, seed: p3.seed, board: p3.board, eliminado: false };
                           })
                         : ((tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : []);
                     const rondaFin = (typeof fase !== 'undefined') ? fase : (opts.ronda || 1);
-                    const orden = parts.slice().sort(function (a, b) {
-                        const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
-                        if (ea !== eb) return ea - eb;
-                        return (b.hp || 0) - (a.hp || 0);
-                    });
+                    // 🏅 El servidor manda `posiciones` YA ordenadas por puesto.
+                    // Antes se reordenaba por HP y el historial podía mostrar
+                    // a los rivales (y a ti) en un orden incorrecto.
+                    let orden;
+                    if (posFinales) {
+                        const tienenPos = parts.length > 0 && parts.every(function (p) { return Number(p.pos) > 0; });
+                        orden = tienenPos
+                            ? parts.slice().sort(function (a, b) { return (Number(a.pos) || 0) - (Number(b.pos) || 0); })
+                            : parts.slice(); // ya vienen en orden de posición
+                    } else {
+                        orden = parts.slice().sort(function (a, b) {
+                            const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
+                            if (ea !== eb) return ea - eb;
+                            return (b.hp || 0) - (a.hp || 0);
+                        });
+                    }
                     jugadoresSnap = orden.map(function (p2) {
                         const esYo = (p2.id === pid);
                         let equipoJ = [];
@@ -1388,10 +1399,10 @@
             const puesto = (mia >= 0) ? (mia + 1) : (lista.length || 8);
             const total = lista.length || 8;
 
-            const esTop1 = (puesto === 1);
-            const tituloP = esTop1 ? '\uD83C\uDFC6 \u00a1VICTORIA TOTAL!' :
-                ((puesto === 2) ? '\uD83E\uDD48 \u00a1SUBCAMPE\u00d3N!' :
-                    ((puesto === 3) ? '\uD83E\uDD49 \u00a1TERCER PUESTO!' : '\uD83C\uDFC6 TORNEO FINALIZADO'));
+            // 🏅 Mismo texto que en 1 jugador: "Primera Posición", etc.
+            const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+            const _nombrePuesto = _nombresPuesto[puesto - 1];
+            const tituloP = _nombrePuesto ? (_nombrePuesto + ' Posición') : 'Torneo Finalizado';
 
             // Tu equipo
             let equipoHtml = '';
@@ -1472,11 +1483,14 @@
             } catch (e) { }
 
             if (titulo) {
-                const ganeTorneo = !!(posiciones && posiciones[0] && posiciones[0].id === pid);
-                titulo.textContent = ganeTorneo
-                    ? ((typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!')
-                    : ((typeof tJuego === 'function') ? tJuego('🏆 TORNEO FINALIZADO', '🏆 TOURNAMENT OVER') : '🏆 TORNEO FINALIZADO');
-                titulo.style.color = '#fbbf24';
+                // 🏅 Puesto del jugador en palabras, igual que en 1 jugador.
+                const _posJugador = (posiciones || []).findIndex(function (x) { return x && x.id === pid; });
+                const _puestoJugador = _posJugador >= 0 ? (_posJugador + 1) : 0;
+                const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+                const _nombrePuesto = _nombresPuesto[_puestoJugador - 1];
+                titulo.textContent = _nombrePuesto ? (_nombrePuesto + ' Posición') :
+                    ((typeof tJuego === 'function') ? tJuego('🏆 TORNEO FINALIZADO', '🏆 TOURNAMENT OVER') : '🏆 TORNEO FINALIZADO');
+                titulo.style.color = (_puestoJugador === 1) ? '#fbbf24' : '#e2e8f0';
             }
 
             // Puesto conseguido, destacado antes del ranking completo

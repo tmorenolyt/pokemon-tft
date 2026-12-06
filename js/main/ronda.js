@@ -38,6 +38,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         return;
     }
     window._finRondaEnCurso = true;
+    // 🎓 Tutorial: las rondas avanzan (para ver la tienda, objetos...), pero
+    // no hay simulación de rivales ni final de torneo ni game over.
+    const esTutorialRonda = (window.modoTutorial === true);
 
     // 🌐 ONLINE: el servidor gobierna el torneo (ranking de 8, emparejamientos,
     // HP, fin de partida). No se ejecuta la transición local del torneo de 1J
@@ -71,7 +74,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     // ronda (limpiar el tablero/baúl del rival, asignar otro, etc.):
     // snapshot final + igualar objetos + pantalla de victoria total ya.
     // Así no se ven durante segundos el rival siguiente ni su baúl.
-    if (window._torneoTerminado === true) {
+    if (window._torneoTerminado === true && !esTutorialRonda) {
         try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
         try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
         // comprobarFinTorneo también registra el logro de torneo ganado.
@@ -100,16 +103,20 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     //   · el rival nuevo siempre está vivo (no se pelea contra un eliminado)
     //   · las parejas de la ronda no incluyen rivales que acaban de caer
     //   · nadie queda marcado como eliminado y luego "revive" con 1 de vida
-    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && typeof simularCombatesRivales === 'function') {
+    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && !esTutorialRonda && typeof simularCombatesRivales === 'function') {
         try {
             simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
         } catch (e) {
             console.error('❌ Error simulando combates entre rivales:', e);
         }
 
+        // 🏅 Ya están todos los resultados de la ronda: el ranking puede
+        // enseñar de golpe todos los ✔ / ✖ / -X (nunca a medias).
+        window._rankingResultadosListos = true;
+
         // Si la simulación ha eliminado al último rival, se gana el torneo
         // aquí mismo (sin asignar un rival nuevo que ya no existe).
-        if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
+        if (!esTutorialRonda && typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
             try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
             try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
             window._finRondaEnCurso = false;
@@ -164,7 +171,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             }
             // 🆕 FIX: si el torneo ya terminó (sin rivales vivos), finalizar
             // en vez de seguir la ronda con un rival genérico / null.
-            if (window.torneoRivales && window.torneoRivales.length > 0
+            if (!esTutorialRonda && window.torneoRivales && window.torneoRivales.length > 0
                 && typeof comprobarFinTorneo === 'function'
                 && comprobarFinTorneo()) {
                 return;
@@ -214,6 +221,10 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
                 // se excluye a nadie y todos los rivales cobran su premio.
                 simularCombatesPvE(fase - 1, rivalRondaTerminada);
             }
+
+            // 🏅 Resultados de la ronda PvE completos (todos ganan):
+            // revelar los ✔ del ranking de golpe.
+            window._rankingResultadosListos = true;
 
             // 2) Objeto aleatorio de recompensa (igual que antes).
             // 3) Asegurar equipo inicial si no lo tiene.
@@ -282,6 +293,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // asignarRivalAleatorioInmediato() recalcule las parejas).
         // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
+        // 🏅 Red de seguridad: si algún camino no pasó por la simulación
+        // (tutorial, etc.), aquí ya no hay más resultados que calcular.
+        window._rankingResultadosListos = true;
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
         // Si este combate elimino al ultimo rival se guarda el snapshot, pero
         // NO se salta la espera: primero se ve la celebracion y el mensaje
@@ -299,6 +313,8 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         setTimeout(() => {
             window._ultimaVictoriaJugador = undefined;
             window._ultimoDanoRecibidoJugador = 0;
+            // 🏅 Preparado para la próxima ronda: sin marcas pendientes.
+            window._rankingResultadosListos = true;
             if (window.torneoRivales) {
                 window.torneoRivales.forEach(r => {
                     r._estadoRonda = null;
@@ -308,7 +324,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
         }, 5000); // 5 segundos visibles
 
-        if (typeof comprobarFinTorneo === 'function') {
+        if (!esTutorialRonda && typeof comprobarFinTorneo === 'function') {
             if (comprobarFinTorneo()) {
                 return;
             }

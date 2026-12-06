@@ -177,93 +177,237 @@ function emparejarTorneoOnline(room) {
     const t = room.torneo;
     if (!t) return;
 
-    // 🎲 Fase 2: se emparejan TODOS los vivos (humanos e IA) al azar.
-    //    Así a veces te toca tu amigo y otras una IA del torneo.
-    const vivos = t.participantes.filter(p => !p.eliminado);
-    for (let i = vivos.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [vivos[i], vivos[j]] = [vivos[j], vivos[i]];
+    const esPvP = (typeof _esRondaPvETorneo === 'function') ? !_esRondaPvETorneo(t.ronda) : true;
+    if (!esPvP) {
+        // En PvE no hay cruces: cada uno pelea contra el monstruo.
+        t.parejas = [];
+        t.sueltos = [];
+        t.rivales = {};
+        return;
     }
 
-    // 🤝 Evitar revanchas inmediatas: un participante no se empareja con su
-    // último rival si hay otra opción (como en el torneo de 1J).
-    // Se resuelve con backtracking (máx. 8 participantes), porque un greedy
-    // simple podía dejar al final dos que ya habían jugado entre sí.
+    const vivos = t.participantes.filter(p => !p.eliminado);
+    if (vivos.length < 2) {
+        t.parejas = [];
+        t.sueltos = [];
+        t.rivales = {};
+        return;
+    }
+
+    const clave = vivos.map(p => p.id).sort().join(',');
+    if (t._rrUltimaRonda === t.ronda && t._rrClave === clave && Array.isArray(t.parejas) && t.parejas.length > 0) {
+        return;
+    }
+
+    const mapa = new Map(t.participantes.map(p => [p.id, p]));
+    const historial = t._historialRivales || (t._historialRivales = {});
     const ultimoRival = t._ultimoRival || {};
-    function _matchingSinRevancha(lista) {
+
+    function esHumano(id) {
+        const p = mapa.get(id);
+        return !!(p && p.tipo === 'humano');
+    }
+
+    function veces(aId, bId) {
+        const arr = historial[aId] || [];
+        let n = 0;
+        for (const x of arr) if (x === bId) n++;
+        return n;
+    }
+
+    // Métricas de una combinación, en orden de prioridad:
+    //   1) humanos que repiten rival
+    //   2) humanos que descansan
+    //   3) repeticiones totales de humanos
+    //   4) repeticiones entre IA
+    //   5) revanchas inmediatas
+    function stats(pares, byeId) {
+        let hr = 0, hrt = 0, ar = 0, imm = 0;
+        for (const par of pares) {
+            const a = par[0], b = par[1];
+            const v = veces(a, b);
+            if (esHumano(a) || esHumano(b)) {
+                if (v > 0) hr++;
+                hrt += v;
+            } else {
+                ar += v;
+            }
+            if (ultimoRival[a] === b || ultimoRival[b] === a) imm++;
+        }
+        const hb = (byeId && esHumano(byeId)) ? 1 : 0;
+        return [hr, hb, hrt, ar, imm];
+    }
+
+    function cmpStats(A, B) {
+        for (let i = 0; i < A.length; i++) {
+            if (A[i] !== B[i]) return A[i] - B[i];
+        }
+        return 0;
+    }
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // Mejor emparejamiento de una lista PAR (objetos participantes).
+    function mejorMatching(lista) {
         const n = lista.length;
         if (n % 2 !== 0) return null;
+        const orden = shuffle(lista.slice());
         const usados = new Set();
-        const res = [];
+        const actual = [];
+        let mejor = null;
+        let mejorStats = null;
+
         function bt() {
+            if (actual.length === n / 2) {
+                const ids = actual.map(p => [p[0].id, p[1].id]);
+                const st = stats(ids, null);
+                if (!mejorStats || cmpStats(st, mejorStats) < 0) {
+                    mejorStats = st;
+                    mejor = ids;
+                }
+                return;
+            }
             let ia = -1;
-            for (let i = 0; i < n; i++) if (!usados.has(lista[i].id)) { ia = i; break; }
-            if (ia < 0) return true;
-            const a = lista[ia];
+            for (let i = 0; i < n; i++) {
+                if (!usados.has(orden[i].id)) { ia = i; break; }
+            }
+            if (ia < 0) return;
+            const a = orden[ia];
             usados.add(a.id);
             for (let ib = ia + 1; ib < n; ib++) {
-                const b = lista[ib];
+                const b = orden[ib];
                 if (usados.has(b.id)) continue;
-                if (ultimoRival[a.id] === b.id || ultimoRival[b.id] === a.id) continue;
                 usados.add(b.id);
-                res.push([a.id, b.id]);
-                if (bt()) return true;
-                res.pop();
+                actual.push([a, b]);
+                bt();
+                actual.pop();
                 usados.delete(b.id);
             }
             usados.delete(a.id);
-            return false;
         }
-        return bt() ? res : null;
+
+        bt();
+        return mejor ? { parejas: mejor, bye: null, stats: mejorStats } : null;
     }
 
-    let parejas = null;
-    let suelto = null;
-    if (vivos.length % 2 === 0) {
-        parejas = _matchingSinRevancha(vivos);
-    } else {
-        for (const s of vivos) {
-            const resto = vivos.filter(x => x !== s);
-            const m = _matchingSinRevancha(resto);
-            if (m) { parejas = m; suelto = s; break; }
+    // Mejor emparejamiento con un descanso (lista IMPAR).
+    function mejorConSuelto(lista) {
+        let mejor = null;
+        const orden = shuffle(lista.slice());
+        for (const s of orden) {
+            const resto = orden.filter(x => x.id !== s.id);
+            const m = mejorMatching(resto);
+            if (!m) continue;
+            const st = stats(m.parejas, s.id);
+            if (!mejor || cmpStats(st, mejor.stats) < 0) {
+                mejor = { parejas: m.parejas, bye: s.id, stats: st };
+            }
         }
-    }
-    // Respaldo si no existe combinación sin revancha (p. ej. solo 2 vivos).
-    if (!parejas) {
-        parejas = [];
-        const cola = vivos.slice();
-        suelto = null;
-        while (cola.length >= 2) {
-            const a = cola.shift();
-            let idx = cola.findIndex(b => ultimoRival[a.id] !== b.id);
-            if (idx < 0) idx = 0;
-            const b = cola.splice(idx, 1)[0];
-            parejas.push([a.id, b.id]);
-        }
-        if (cola.length === 1) suelto = cola[0];
+        return mejor;
     }
 
-    const enPareja = new Set(parejas.flat());
-    t.sueltos = suelto ? [suelto.id] : vivos.filter(p => !enPareja.has(p.id)).map(p => p.id);
-    t.parejas = parejas;
+    function mejorGlobal() {
+        return (vivos.length % 2 === 0) ? mejorMatching(vivos) : mejorConSuelto(vivos);
+    }
+
+    // 📅 Calendario round-robin (todos contra todos) para que en el ciclo
+    // completo cada uno vea a todos una vez antes de repetir.
+    let sched = t._rrSchedule;
+    if (!sched || sched.clave !== clave || !Array.isArray(sched.rondas) || sched.index >= sched.rondas.length) {
+        const arr = shuffle(vivos.map(p => p.id));
+        if (arr.length % 2 === 1) arr.push(null);
+        const n = arr.length;
+        const rondas = [];
+        for (let r = 0; r < n - 1; r++) {
+            const pares = [];
+            for (let i = 0; i < n / 2; i++) {
+                const a = arr[i], b = arr[n - 1 - i];
+                if (a && b) pares.push([a, b]);
+            }
+            rondas.push(pares);
+            arr.splice(1, 0, arr.pop());
+        }
+        shuffle(rondas);
+        // Las rondas con menos repeticiones de humanos, primero.
+        rondas.sort((A, B) => {
+            const byeA = vivos.find(p => !A.some(par => par.includes(p.id)));
+            const byeB = vivos.find(p => !B.some(par => par.includes(p.id)));
+            return cmpStats(stats(A, byeA && byeA.id), stats(B, byeB && byeB.id));
+        });
+        sched = { clave, rondas, index: 0 };
+        t._rrSchedule = sched;
+    }
+
+    let pares = (sched.rondas[sched.index++] || []).map(par => par.slice());
+    let byeId = null;
+    {
+        const enPareja = new Set(pares.flat());
+        const libres = vivos.filter(p => !enPareja.has(p.id));
+        byeId = libres.length ? libres[0].id : null;
+    }
+
+    // 🔎 Comprobación por ronda: solo se cambia el calendario si con ello se
+    // consigue que NINGÚN humano repita rival (0 human repeats) y el calendario
+    // sí repetía. Después de agotar el ciclo (todo son repeticiones) se
+    // mantiene el round-robin para que los humanos no se enfrenten siempre.
+    try {
+        const stSchedule = stats(pares, byeId);
+        const mejor = mejorGlobal();
+        if (mejor && mejor.stats[0] === 0 && stSchedule[0] > 0) {
+            pares = mejor.parejas;
+            byeId = mejor.bye;
+        }
+    } catch (e) { }
+
+    const enParejaFinal = new Set(pares.flat());
+    const sueltos = vivos.filter(p => !enParejaFinal.has(p.id)).map(p => p.id);
+
+    t.parejas = pares;
+    t.sueltos = sueltos;
+
+    // 🔗 Log de cruces para poder comprobarlos desde la consola del servidor.
+    try {
+        const _nom = (id) => { const p = mapa.get(id); return (p && p.nombre) ? p.nombre : id; };
+        console.log(`🔗 [TORNEO ONLINE] Ronda ${t.ronda}: ` +
+            pares.map(par => `${_nom(par[0])} vs ${_nom(par[1])}`).join(' | ') +
+            (sueltos.length ? ` (descansa ${_nom(sueltos[0])})` : ''));
+    } catch (e) { }
 
     // Semilla por pareja (equipo de IA determinista si hace falta)
     t.seeds = t.seeds || {};
-    parejas.forEach(par => {
+    pares.forEach(par => {
         const k = par.join('|');
         if (!t.seeds[k]) t.seeds[k] = Math.floor(Math.random() * 1e9) + 1;
     });
 
-    // Rival de cada participante + memoria para no repetir al mismo
-    // rival en rondas consecutivas.
+    // Rival de cada participante
     t.rivales = {};
-    t._ultimoRival = {};
-    parejas.forEach(par => {
+    pares.forEach(par => {
         t.rivales[par[0]] = par[1];
         t.rivales[par[1]] = par[0];
-        t._ultimoRival[par[0]] = par[1];
-        t._ultimoRival[par[1]] = par[0];
     });
+
+    // 📝 Registrar los cruces (solo PvP) para futuros calendarios.
+    if (t._historialRegistradoRonda !== t.ronda) {
+        pares.forEach(par => {
+            const [a, b] = par;
+            (historial[a] = historial[a] || []).push(b);
+            (historial[b] = historial[b] || []).push(a);
+            ultimoRival[a] = b;
+            ultimoRival[b] = a;
+        });
+        t._ultimoRival = ultimoRival;
+        t._historialRegistradoRonda = t.ronda;
+    }
+
+    t._rrUltimaRonda = t.ronda;
+    t._rrClave = clave;
 }
 
 function simularTorneoOnline(room, rondaJugada) {
@@ -337,6 +481,47 @@ function simularTorneoOnline(room, rondaJugada) {
             if (per.hp <= 0) marcarEliminadoTorneo(t, per);
             t.resultados.push({ ronda: r, ganador: gan.nombre, perdedor: per.nombre, dano });
         });
+
+        // 👻 IA que se queda sin pareja (descansa) → combate contra el EQUIPO
+        // FANTASMA de un humano vivo. El fantasma es una copia: el humano real
+        // sigue su propio combate y NO pierde HP. Si la IA pierde, recibe daño
+        // (y puede quedar eliminada); si gana, no pierde HP.
+        try {
+            const humanosVivos = t.participantes.filter(p => p.tipo === 'humano' && !p.eliminado);
+            const sueltosIA = (t.sueltos || []).map(id => mapa.get(id)).filter(p => p && p.tipo === 'ia' && !p.eliminado);
+            sueltosIA.forEach(ia => {
+                if (!humanosVivos.length) return;
+                const fantasma = humanosVivos[Math.floor(Math.random() * humanosVivos.length)];
+                const boardF = (room.players && room.players[fantasma.id] && Array.isArray(room.players[fantasma.id].board))
+                    ? room.players[fantasma.id].board : [];
+                const unidadesF = boardF.filter(Boolean).length;
+                const pa = ia.nivel * 100 + ia.victorias * 50 + ia.derrotas * 20;
+                const pb = fantasma.nivel * 100 + fantasma.victorias * 50 + fantasma.derrotas * 20 + unidadesF * 20;
+                const ganaIA = Math.random() < (pa / (pa + pb || 1));
+
+                if (ganaIA) {
+                    ia.estadoRonda = 'win';
+                    ia.victorias++;
+                    ia.racha = (ia.racha > 0) ? ia.racha + 1 : 1;
+                    // El fantasma es una copia: no se toca el HP del humano real.
+                    t.resultados.push({ ronda: r, ganador: ia.nombre, perdedor: fantasma.nombre, dano: 0, fantasma: true });
+                    console.log(`👻 [TORNEO ONLINE] ${ia.nombre} gana al EQUIPO FANTASMA de ${fantasma.nombre} (sin daño)`);
+                } else {
+                    // El daño depende de la ronda y de las unidades vivas del
+                    // equipo fantasma (como el daño real de TFT).
+                    const vivas = Math.max(1, Math.min(6, unidadesF || 4));
+                    const dano = Math.min(20, _danoBaseTorneo(r) + vivas);
+                    ia.hp = Math.max(0, ia.hp - dano);
+                    ia.danoRonda = dano;
+                    ia.estadoRonda = 'loss';
+                    ia.derrotas++;
+                    ia.racha = (ia.racha < 0) ? ia.racha - 1 : -1;
+                    if (ia.hp <= 0) marcarEliminadoTorneo(t, ia);
+                    t.resultados.push({ ronda: r, ganador: fantasma.nombre, perdedor: ia.nombre, dano, fantasma: true });
+                    console.log(`👻 [TORNEO ONLINE] ${ia.nombre} pierde contra el EQUIPO FANTASMA de ${fantasma.nombre} (-${dano} HP)`);
+                }
+            });
+        } catch (e) { }
     } else {
         // PvE: todos se enfrentan al monstruo, no hay daño entre rivales.
         // Todas las IA vivas cobran su recompensa (como en 1J).

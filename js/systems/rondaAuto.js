@@ -14,7 +14,7 @@ let _raPrepFin = 0;        // instante (performance.now) en que acaba
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
 
-// 🔔 Sonido de cuenta atras en los ultimos 4 segundos
+// 🔔 Sonido de cuenta atras en los ultimos 5 segundos
 let _raUltimoSegSonado = -1;
 
 function _raSonidoCuentaAtras(segundos) {
@@ -31,7 +31,7 @@ function _raSonidoCuentaAtras(segundos) {
             // Fin del tiempo: pitido final mas agudo y largo
             playSound(880, 0.35, vol);
         } else {
-            // 3, 2 y 1: pitido corto de tono medio
+            // 5, 4, 3, 2 y 1: pitido corto de tono medio
             playSound(440, 0.10, vol);
         }
     } catch (e) { }
@@ -47,9 +47,9 @@ function _raPintarPrep(restante) {
     }
     if (v) v.textContent = Math.max(0, restante) + 's';
 
-    // Cuenta atras sonora: solo en los ultimos 4 segundos, un tic por segundo
+    // Cuenta atras sonora: solo en los ultimos 5 segundos, un tic por segundo
     try {
-        if (restante >= 0 && restante <= 4 && restante !== _raUltimoSegSonado) {
+        if (restante >= 0 && restante <= 5 && restante !== _raUltimoSegSonado) {
             if (restante === 0 && window._raFinSonado) {
                 // el pitido final ya sono en esta cuenta atras
             } else {
@@ -142,6 +142,12 @@ function iniciarPrepAuto(segundosOverride) {
     if (window._finPartidaMostrada) return;
     // Online lo gobierna el servidor; creativo mantiene su flujo manual.
     if (window.modoCreativo === true) return;
+    // 🎓 Tutorial: sin cuenta atrás. El jugador pulsa COMBATIR cuando quiera.
+    if (window.modoTutorial === true) {
+        const h = _raHeaderEl();
+        if (h) h.style.display = 'none';
+        return;
+    }
     // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
     const total = (typeof segundosOverride === 'number' && segundosOverride > 0)
@@ -167,8 +173,12 @@ function iniciarPrepAuto(segundosOverride) {
 function actualizarBotonCombatir() {
     const btn = document.getElementById('btnCombatirFijo');
     const creativo = (window.modoCreativo === true);
-    if (creativo) pararPrepAuto();   // en creativo no hay cuenta atras
+    const tutorial = (window.modoTutorial === true);
+    if (creativo || tutorial) pararPrepAuto();   // sin cuenta atras
     if (btn) {
+        // En el tutorial NO se usa este botón (en partida normal no existe:
+        // el combate lo lanza la cuenta atrás). El tutorial ofrece su propio
+        // botón «Empezar combate» dentro del globo explicativo.
         const mostrar = (creativo || window.modoHistoria === true);
         btn.style.display = mostrar ? '' : 'none';
     }
@@ -176,12 +186,12 @@ function actualizarBotonCombatir() {
     const tracker = document.getElementById('rondasTracker');
     if (tracker) tracker.style.display = creativo ? 'none' : '';
     const reloj = document.getElementById('combateTimerHeader');
-    // ?? En creativo tampoco se muestra el reloj de duracion de la partida.
+    // ?? En creativo/tutorial tampoco se muestra el reloj de duracion de la partida.
     const relojPartida = document.getElementById('partidaTimerValue');
     if (relojPartida && relojPartida.parentElement) {
-        relojPartida.parentElement.style.display = creativo ? 'none' : '';
+        relojPartida.parentElement.style.display = (creativo || tutorial) ? 'none' : '';
     }
-    if (reloj && creativo) reloj.style.display = 'none';
+    if (reloj && (creativo || tutorial)) reloj.style.display = 'none';
 }
 
 window.actualizarBotonCombatir = actualizarBotonCombatir;

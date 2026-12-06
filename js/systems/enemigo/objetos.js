@@ -132,7 +132,17 @@ function enemyEquiparObjetos() {
     //    2 Roca del Rey, 2 Chip Planta, etc.
     enemyBaulObjetos = [...new Set(enemyBaulObjetos)];
 
-    if (enemyBaulObjetos.length === 0) return false;
+    // 🔁 Aunque el baúl esté vacío, hay que seguir si algún rival ya
+    // lleva un Disco equipado: puede que ahora haya una unidad mejor a
+    // la que reasignárselo (Machoke 2★ → Urshifu 2★).
+    const _hayDiscoEquipado = [...enemyBoard, ...enemyBanquillo].some(u => {
+        if (!u || !Array.isArray(u.objetos)) return false;
+        return u.objetos.some(o => {
+            const od = OBJETOS[o];
+            return !!(od && od.efecto && od.efecto.esDiscoUlti);
+        });
+    });
+    if (enemyBaulObjetos.length === 0 && !_hayDiscoEquipado) return false;
 
     let ordenPokemon = [];
     for (let i = 0; i < enemyBoard.length; i++) {
@@ -280,7 +290,18 @@ function enemyEquiparObjetos() {
             return discos.length === 0;
         });
         if (candidatosDisco.length > 0) {
-            candidatosDisco.sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
+            // 🧠 Elegir al que más partido saca a la ULTI: primero nivel
+            // (3★ > 2★), luego coste (Pokémon más fuertes) y, a igualdad,
+            // el que tenga más daño. Antes solo miraba el nivel y, si había
+            // varios 2★, se lo quedaba el primero del array (p. ej. Machoke
+            // en vez de Urshifu).
+            const _puntuacionDisco = (u) => {
+                const nivel = u.nivel || 1;
+                const coste = (u.pokemon && u.pokemon.coste) || 1;
+                const dano = Math.max(u.ataque || 0, u.ataqueEspecial || 0);
+                return nivel * 1000000 + coste * 100000 + dano;
+            };
+            candidatosDisco.sort((a, b) => _puntuacionDisco(b) - _puntuacionDisco(a));
             const targetDisco = candidatosDisco[0];
             if (aplicarObjeto(targetDisco, "Disco Definitivo")) {
                 enemyBaulObjetos.splice(idxDisco, 1);
@@ -411,6 +432,75 @@ function enemyEquiparObjetos() {
             }
         }
     }
+
+    // ============================================================
+    // 🔁 REASIGNAR EL DISCO SI APARECE UNA UNIDAD CLARAMENTE MEJOR
+    // ============================================================
+    // Ejemplo: Machoke 2★ tiene el Disco y más tarde aparece Urshifu 2★
+    // (coste mayor). El rival debe pasárselo. Solo se mueve si la mejora
+    // es de al menos un escalón de coste (100.000) o de nivel, para no
+    // cambiarlo cada ronda por diferencias mínimas de daño.
+    try {
+        const _maxDiscosReasignar = (typeof maxDiscosPorNivelEquipo === 'function')
+            ? maxDiscosPorNivelEquipo(enemyLevel)
+            : (enemyLevel >= 8 ? 2 : 1);
+        if (_maxDiscosReasignar > 0) {
+            const _esDisco = (o) => {
+                const od = OBJETOS[o];
+                return !!(od && od.efecto && od.efecto.esDiscoUlti);
+            };
+            const _datosDisco = (u) => ({
+                nivel: u.nivel || 1,
+                coste: (u.pokemon && u.pokemon.coste) || 1,
+                // Poder real aproximado: daño + una parte del HP.
+                poder: (u.ataque || 0) + (u.ataqueEspecial || 0) + (u.maxHp || 0) / 30
+            });
+            const _puntosDisco = (u) => {
+                const d = _datosDisco(u);
+                return d.nivel * 1000000 + d.coste * 100000 + d.poder;
+            };
+            const _elegibles = [...enemyBoard, ...enemyBanquillo].filter(u =>
+                u && !u.esZacian && !u.esArticuno && (u.nivel || 1) >= 2
+            );
+            const _conDisco = _elegibles.filter(u => (u.objetos || []).some(_esDisco));
+            const _sinDisco = _elegibles.filter(u => !(u.objetos || []).some(_esDisco));
+
+            if (_conDisco.length > 0 && _sinDisco.length > 0) {
+                const _peorCon = _conDisco.reduce((a, b) => (_puntosDisco(a) <= _puntosDisco(b) ? a : b));
+                const _mejorSin = _sinDisco.reduce((a, b) => (_puntosDisco(a) >= _puntosDisco(b) ? a : b));
+
+                const _dMejor = _datosDisco(_mejorSin);
+                const _dPeor = _datosDisco(_peorCon);
+                const _mejoraNivel = _dMejor.nivel > _dPeor.nivel;
+                const _mejoraCoste = _dMejor.coste > _dPeor.coste;
+                // Mismo coste (o mayor) y bastante más poder real: cubre el
+                // caso Machoke 2★ → Urshifu 2★ (mismo coste, mejores stats).
+                const _mejoraPoder = _dMejor.coste >= _dPeor.coste && _dMejor.poder >= _dPeor.poder + 30;
+                if (_mejoraNivel || _mejoraCoste || _mejoraPoder) {
+                    const _idxDiscoPeor = _peorCon.objetos.indexOf("Disco Definitivo");
+                    if (_idxDiscoPeor !== -1) {
+                        _peorCon.objetos.splice(_idxDiscoPeor, 1);
+                        if (typeof recalcularEfectosObjetos === 'function') recalcularEfectosObjetos(_peorCon);
+                        _peorCon.tieneDiscoUlti = false;
+                        _peorCon.ultiCarga = 0;
+                        _peorCon.ultiLista = false;
+                        _peorCon._ultiAvisada = false;
+
+                        if (aplicarObjeto(_mejorSin, "Disco Definitivo")) {
+                            addConsoleMessage(
+                                `🔁 ${rivalNombre()}: Disco Definitivo reasignado de ${_peorCon.pokemon.nombre} a ${_mejorSin.pokemon.nombre}`,
+                                'enemy'
+                            );
+                            equipado = true;
+                        } else if (enemyBaulObjetos.length < CONFIG.MAX_BAUL) {
+                            // Si no se pudo equipar, devolverlo al baúl.
+                            enemyBaulObjetos.push("Disco Definitivo");
+                        }
+                    }
+                }
+            }
+        }
+    } catch (e) { }
 
     return equipado;
 }

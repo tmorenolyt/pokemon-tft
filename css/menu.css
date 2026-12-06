@@ -1477,6 +1477,27 @@ body.mi-modos #vistaMenu .footer { display: none; }
     background: rgba(4, 10, 22, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.22);
 }
+.card-tipo img, .card-tipo .tipo-icon { width: 14px; height: 14px; object-fit: contain; }
+
+/* Icono de clase en la esquina superior derecha de la carta */
+.card-clase {
+    position: absolute;
+    top: 5px; right: 5px;
+    width: 22px; height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(4, 10, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 0.72rem;
+    line-height: 1;
+}
+.card-clase img,
+.card-clase .clase-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
 
 .card-sprite {
     width: 100%;
@@ -4340,3 +4361,696 @@ body.se-espera #rankingTorneo {
 }
 .resultados-puesto.visible { display: inline-block; }
 .resultados-puesto b { color: #ffffff; }
+
+/* ============================================================
+   🤝 TABLETS Y PORTÁTILES PEQUEÑOS (901–1239 px de ancho)
+   ------------------------------------------------------------
+   El layout de 3 columnas de "1 JUGADOR" (personaje | opciones |
+   tarjetas) no cabe a estos anchos y dejaba la rejilla de avatares
+   reducida a una franja de pocos píxeles. Aquí pasa a 2 zonas con
+   los 8 avatares en una sola fila. El acceso al tutorial se mantiene
+   con el botón TUTORIAL de abajo.
+   ============================================================ */
+@media (min-width: 901px) and (max-width: 1239px) and (min-height: 561px) {
+    body.modo-1j .vs-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    body.modo-1j .j1-cards { display: none !important; }
+    body.modo-1j #btnTutorial1j { display: inline-flex !important; }
+    body.modo-1j .footer-info .info-text { display: none !important; }
+
+    body.modo-1j #panelJ1 {
+        grid-column: 1 / -1 !important;
+        grid-template-columns: 240px minmax(0, 1fr) !important;
+        gap: 14px !important;
+        min-height: 0 !important;
+    }
+    body.modo-1j #panelJ1 .character-image-container {
+        min-height: 0 !important;
+        height: 100% !important;
+        max-height: 320px !important;
+        padding: 8px !important;
+    }
+    body.modo-1j #panelJ1 .character-image-container img[src*="full"] {
+        max-height: 300px !important;
+    }
+    body.modo-1j #panelJ1 .panel-content {
+        padding: 14px 16px !important;
+        gap: 10px !important;
+        min-width: 0 !important;
+    }
+    body.modo-1j #panelJ1 .panel-content::before {
+        font-size: 1rem !important;
+        margin-bottom: 2px !important;
+    }
+    body.modo-1j #panelJ1 .menu-nombre-input {
+        font-size: 1rem !important;
+        padding: 9px 12px !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid > * {
+        width: 100% !important;
+        height: auto !important;
+        min-width: 0 !important;
+    }
+    body.modo-1j #panelJ1 .menu-avatar-grid img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+    body.modo-1j #btnJugar { padding: 12px 30px !important; font-size: 1.05rem !important; }
+    body.modo-1j #btnVolverMenu { padding: 11px 24px !important; font-size: 0.92rem !important; }
+}
+
+/* ============================================================
+   1 JUGADOR en pantallas de poca altura (1240+ px de ancho y
+   hasta 820 px de alto, p. ej. portátiles 1280×720 / 1366×768):
+   se compacta el bloque inferior para que las tarjetas laterales
+   no se corten y el botón no se solape con el texto informativo.
+   ============================================================ */
+@media (min-width: 1240px) and (max-height: 820px) and (min-height: 561px) {
+    body.modo-1j .footer-info .info-text { display: none !important; }
+
+    body.modo-1j #panelJ1 .character-image-container { min-height: 0 !important; max-height: 420px !important; }
+    body.modo-1j #panelJ1 .character-image-container img[src*="full"] { max-height: 400px !important; }
+    body.modo-1j #panelJ1 .panel-content { padding: 14px 16px !important; gap: 10px !important; }
+    body.modo-1j #panelJ1 .panel-content::before { font-size: 1rem !important; margin-bottom: 2px !important; }
+    body.modo-1j #panelJ1 .menu-nombre-input { font-size: 1rem !important; padding: 9px 12px !important; }
+
+    body.modo-1j .j1-cards { gap: 10px !important; }
+    body.modo-1j .j1-card { padding: 10px 12px !important; }
+    body.modo-1j .j1-card-tit { font-size: 0.95rem !important; }
+    body.modo-1j .j1-img { height: 115px !important; }
+    body.modo-1j .j1-txt { font-size: 0.76rem !important; }
+    body.modo-1j .j1-btn-tutorial { padding: 9px 12px !important; font-size: 0.82rem !important; }
+    body.modo-1j .j1-recomp-icons i { width: 54px !important; height: 54px !important; }
+    body.modo-1j .j1-recomp-icons b { font-size: 1.1rem !important; }
+
+    body.modo-1j #btnJugar { padding: 12px 30px !important; font-size: 1.05rem !important; }
+    body.modo-1j #btnVolverMenu { padding: 11px 24px !important; font-size: 0.92rem !important; }
+}
+
+/* 2 JUGADORES en la misma franja (901–1239 px): sin el retrato grande
+   para que los 8 avatares quepan en una fila dentro de cada panel. */
+@media (min-width: 901px) and (max-width: 1239px) and (min-height: 561px) {
+    body:not(.modo-1j) #menuPrincipal #panelJ1 .character-image-container,
+    body:not(.modo-1j) #menuPrincipal #panelJ2 .character-image-container { display: none !important; }
+
+    body:not(.modo-1j) #menuPrincipal #panelJ1 .menu-avatar-grid,
+    body:not(.modo-1j) #menuPrincipal #panelJ2 .menu-avatar-grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        min-width: 0 !important;
+    }
+    body:not(.modo-1j) #menuPrincipal #panelJ1 .menu-avatar-grid > *,
+    body:not(.modo-1j) #menuPrincipal #panelJ2 .menu-avatar-grid > * {
+        width: 100% !important;
+        height: auto !important;
+        min-width: 0 !important;
+    }
+    body:not(.modo-1j) #menuPrincipal #panelJ1 .menu-avatar-grid img,
+    body:not(.modo-1j) #menuPrincipal #panelJ2 .menu-avatar-grid img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+}
+
+/* Franja 901–1239 px: cabecera y barra ONLINE compactas para que el
+   bloque inferior (JUGAR / COMENZAR) siempre quede dentro de pantalla. */
+@media (min-width: 901px) and (max-width: 1239px) and (min-height: 561px) {
+    #menuPrincipal #selTituloModo { font-size: 1.55rem !important; }
+    #menuPrincipal #selSubtituloModo { font-size: 0.8rem !important; }
+
+    #menuPrincipal .online-lobby-bar { padding: 4px 10px !important; gap: 4px !important; }
+    #menuPrincipal .olb-head { gap: 8px !important; }
+    #menuPrincipal .olb-title { font-size: 0.7rem !important; }
+    #menuPrincipal .olb-status { font-size: 0.66rem !important; }
+    #menuPrincipal .olb-controls { gap: 6px !important; }
+    #menuPrincipal .olb-input { padding: 5px 8px !important; font-size: 0.74rem !important; }
+    #menuPrincipal .olb-btn { padding: 5px 10px !important; font-size: 0.72rem !important; }
+}
+
+/* Franja 901–1239 px · 2 JUGADORES: compactar el pie para que quepa */
+@media (min-width: 901px) and (max-width: 1239px) and (min-height: 561px) {
+    body:not(.modo-1j) #menuPrincipal .seleccion-container { padding: 6px 22px 6px !important; }
+    body:not(.modo-1j) #menuPrincipal .bottom-actions { padding: 2px 0 !important; }
+    body:not(.modo-1j) #menuPrincipal .btn-start { padding: 10px 26px !important; font-size: 1rem !important; min-height: 0 !important; }
+    body:not(.modo-1j) #menuPrincipal #btnVolverMenu { padding: 9px 20px !important; font-size: 0.88rem !important; min-height: 0 !important; }
+    body:not(.modo-1j) #menuPrincipal .vs-container { gap: 10px !important; }
+}
+
+/* Franja 901–1239 px: la vista de selección no debe heredar height:100%
+   (con cabecera encima, el pie se salía de la pantalla). */
+@media (min-width: 901px) and (max-width: 1239px) and (min-height: 561px) {
+    #menuPrincipal .seleccion-container {
+        height: auto !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+    }
+}
+
+/* ============================================================
+   COLECCIÓN — mismo estilo que el Panel de Usuario
+   (título con flecha, menú lateral, contenido y detalle a la derecha)
+   ============================================================ */
+#vistaColeccion .col-wrap {
+    padding: 20px 40px;
+    gap: 8px;
+}
+#vistaColeccion .col-header {
+    justify-content: flex-end;
+    padding-bottom: 4px;
+}
+#vistaColeccion .col-logo { display: none; }
+
+/* Título tipo PANEL DE USUARIO */
+#vistaColeccion .col-titulo {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 16px;
+    row-gap: 2px;
+    margin: 6px 0 12px 2px;
+    text-align: left;
+}
+#vistaColeccion .col-back {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(140, 180, 255, 0.5);
+    background: rgba(10, 22, 44, 0.72);
+    color: #dcebff;
+    font-family: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.15s, transform 0.12s;
+}
+#vistaColeccion .col-back:hover {
+    background: rgba(37, 99, 235, 0.45);
+    transform: translateX(-3px);
+}
+#vistaColeccion .col-titulo h1 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    color: #ffffff;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(96, 165, 250, 0.45);
+}
+#vistaColeccion .col-titulo p {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 2px 0 0;
+    color: #cfe3ff;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+/* Cuerpo: menú lateral + contenido + detalle */
+#vistaColeccion .col-cuerpo {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 340px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px;
+}
+
+/* Menú lateral */
+#vistaColeccion .col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(124, 220, 255, 0.35);
+    background: rgba(9, 28, 78, 0.58);
+    overflow-y: auto;
+}
+#vistaColeccion .col-side-title {
+    padding: 2px 6px 4px;
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9fc8ff;
+}
+#vistaColeccion .col-side .col-tab {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(124, 220, 255, 0.22);
+    background: rgba(13, 30, 58, 0.6);
+    color: #d8e9ff;
+    font-size: 0.8rem;
+    letter-spacing: 0.3px;
+}
+#vistaColeccion .col-side .col-tab:hover {
+    background: rgba(80, 180, 255, 0.16);
+    border-color: rgba(124, 220, 255, 0.45);
+    color: #fff;
+}
+#vistaColeccion .col-side .col-tab.activo {
+    background: linear-gradient(90deg, #2cb7f6, #5b5bff);
+    border-color: #a5ecff;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(80, 190, 255, 0.45);
+}
+
+/* Columna central */
+#vistaColeccion .col-main {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(124, 220, 255, 0.35);
+    background: rgba(10, 30, 82, 0.58);
+}
+#vistaColeccion .col-main-head {
+    flex: 0 0 auto;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(77, 212, 247, 0.16);
+}
+#vistaColeccion .col-main-head h2 {
+    margin: 0;
+    color: #fbbf24;
+    font-size: 1.1rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+}
+#vistaColeccion .col-main-head p {
+    margin: 2px 0 0;
+    color: #93b4d6;
+    font-size: 0.7rem;
+}
+#vistaColeccion .col-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+    grid-auto-rows: 166px;
+    gap: 10px;
+    padding: 2px;
+    align-content: start;
+    scrollbar-width: thin;
+}
+#vistaColeccion .card-poke { height: 166px; }
+#vistaColeccion .card-sprite img { max-height: 96px; }
+
+#vistaColeccion .col-main-pie {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Panel de detalle (ficha a la derecha) */
+#vistaColeccion .col-detalle {
+    border-radius: 16px;
+    border: 1px solid rgba(124, 220, 255, 0.35);
+    background: rgba(10, 30, 82, 0.58);
+}
+
+@media (max-width: 1200px) {
+    #vistaColeccion .col-wrap { padding: 16px 22px; }
+    #vistaColeccion .col-cuerpo { grid-template-columns: 160px minmax(0, 1fr) 290px; gap: 10px; }
+}
+@media (max-width: 900px) {
+    #vistaColeccion .col-wrap { padding: 10px 12px; gap: 6px; }
+    #vistaColeccion .col-titulo { grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; }
+    #vistaColeccion .col-back { width: 38px; height: 38px; font-size: 1rem; }
+    #vistaColeccion .col-titulo h1 { font-size: 1.3rem; }
+    #vistaColeccion .col-titulo p { display: none; }
+    #vistaColeccion .col-cuerpo {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) minmax(0, 27vh);
+        gap: 6px;
+    }
+    #vistaColeccion .col-side { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px; gap: 4px; }
+    #vistaColeccion .col-side-title { display: none; }
+    #vistaColeccion .col-side .col-tab { width: auto; flex: 0 0 auto; padding: 7px 10px; font-size: 0.68rem; }
+    /* La ficha sigue visible abajo, para poder ver los detalles en el móvil */
+    #vistaColeccion .col-detalle {
+        display: flex;
+        max-height: 24vh;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+    #vistaColeccion .det-sprite { max-width: 110px; }
+    #vistaColeccion .det-sprite img {
+        width: auto !important;
+        height: auto !important;
+        max-width: 100%;
+        max-height: 110px !important;
+    }
+    #vistaColeccion .det-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+    #vistaColeccion .det-stat { padding: 4px 1px; }
+    #vistaColeccion .det-stat span { font-size: 0.7rem; }
+    #vistaColeccion .det-stat b { font-size: 0.7rem; }
+    #vistaColeccion .det-stat small { font-size: 0.5rem; }
+    #vistaColeccion .col-chip { font-size: 0.54rem; padding: 2px 6px; }
+    #vistaColeccion .col-chip img,
+    #vistaColeccion .col-chip .clase-icon { width: 12px; height: 12px; }
+    #vistaColeccion .det-nombre { font-size: 0.8rem; }
+    #vistaColeccion .det-desc { font-size: 0.62rem; }
+    #vistaColeccion .det-sub { font-size: 0.52rem; margin-bottom: 3px; }
+    #vistaColeccion .det-bloque { padding: 6px 8px; }
+    #vistaColeccion .det-btn { padding: 6px 10px; font-size: 0.66rem; }
+    #vistaColeccion .col-grid {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+        grid-auto-rows: 122px !important;
+        padding-top: 0 !important;
+        gap: 6px;
+    }
+    #vistaColeccion .card-poke { height: 122px !important; }
+    #vistaColeccion .card-sprite img { max-height: 64px; }
+    #vistaColeccion .col-cuerpo { grid-template-columns: minmax(0, 1fr) !important; }
+    #vistaColeccion .col-leyenda { display: none; }
+    #vistaColeccion .col-main { padding: 8px; gap: 6px; }
+    #vistaColeccion .col-main-head h2 { font-size: 0.92rem; }
+    #vistaColeccion .col-main-head p { display: none; }
+}
+
+/* Colección en móvil apaisado (cualquier ancho): tres columnas compactas */
+@media (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .col-wrap { padding: 4px 10px 6px; gap: 4px; }
+    #vistaColeccion .col-header { padding-bottom: 0; }
+    #vistaColeccion .col-titulo {
+        grid-template-columns: 32px minmax(0, 1fr);
+        column-gap: 8px;
+        margin: 0 0 4px 2px;
+    }
+    #vistaColeccion .col-back { width: 32px; height: 32px; font-size: 0.9rem; }
+    #vistaColeccion .col-titulo h1 { font-size: 1.05rem; letter-spacing: 1px; }
+    #vistaColeccion .col-titulo p { display: none; }
+    #vistaColeccion .col-cuerpo {
+        grid-template-columns: 132px minmax(0, 1fr) 260px;
+        grid-template-rows: minmax(0, 1fr);
+        gap: 6px;
+    }
+    #vistaColeccion .col-side {
+        flex-direction: column;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 5px;
+        gap: 3px;
+    }
+    #vistaColeccion .col-side-title { display: block; font-size: 0.55rem; padding: 0 4px 2px; }
+    #vistaColeccion .col-side .col-tab { width: 100%; padding: 5px 7px; font-size: 0.6rem; gap: 6px; }
+    #vistaColeccion .col-main { padding: 6px; gap: 5px; }
+    #vistaColeccion .col-main-head { padding-bottom: 3px; }
+    #vistaColeccion .col-main-head h2 { font-size: 0.85rem; }
+    #vistaColeccion .col-main-head p { display: none; }
+    #vistaColeccion .col-grid { grid-auto-rows: 132px; gap: 6px; }
+    #vistaColeccion .card-poke { height: 132px; }
+    #vistaColeccion .card-sprite img { max-height: 72px; }
+    #vistaColeccion .col-detalle {
+        display: flex;
+        max-height: none;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+    #vistaColeccion .det-sprite { max-width: 94px; }
+    #vistaColeccion .det-sprite img {
+        width: auto !important;
+        height: auto !important;
+        max-width: 100%;
+        max-height: 94px !important;
+    }
+    #vistaColeccion .det-nombre { font-size: 0.74rem; }
+    #vistaColeccion .det-stat { padding: 3px 1px; }
+    #vistaColeccion .det-stat span { font-size: 0.64rem; }
+    #vistaColeccion .det-stat b { font-size: 0.64rem; }
+    #vistaColeccion .det-stat small { font-size: 0.46rem; letter-spacing: 0.2px; }
+    #vistaColeccion .col-chip { font-size: 0.5rem; padding: 2px 5px; }
+    #vistaColeccion .col-chip img,
+    #vistaColeccion .col-chip .clase-icon { width: 11px; height: 11px; }
+    #vistaColeccion .det-desc { font-size: 0.58rem; }
+    #vistaColeccion .det-sub { font-size: 0.5rem; margin-bottom: 2px; }
+    #vistaColeccion .det-bloque { padding: 5px 7px; }
+    #vistaColeccion .det-hab-txt b { font-size: 0.68rem; }
+    #vistaColeccion .det-hab-txt em { font-size: 0.56rem; }
+    #vistaColeccion .det-btn { padding: 5px 8px; font-size: 0.6rem; }
+    #vistaColeccion .det-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+    #vistaColeccion .det-bloque { font-size: 0.6rem; }
+    #vistaColeccion .col-leyenda { display: none; }
+}
+
+/* Descripción del Pokémon y de sus movimientos: letra un pelín más pequeña */
+#vistaColeccion .det-desc {
+    font-size: 0.68rem;
+    line-height: 1.4;
+}
+#vistaColeccion .det-hab-txt em {
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+#vistaColeccion .det-hab-txt small { font-size: 0.7rem; }
+#vistaColeccion .det-hab-txt b { font-size: 0.95rem; }
+
+/* Estadísticas en dos filas de 5: HP/ATQ/ATQ ESP/DEF/DEF ESP
+   y CRÍT./CRÍT. DMG/VEL/ENERGÍA/COSTE */
+#vistaColeccion .det-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* En móvil el recuadro del sprite se ajusta a la imagen (sin huecos) */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .det-sprite {
+        aspect-ratio: auto;
+        height: auto;
+        min-height: 0;
+    }
+    /* Rareza más pequeña en móvil */
+    #vistaColeccion .det-rareza {
+        font-size: 0.5rem;
+        padding: 2px 7px;
+    }
+}
+
+/* Sprite de la ficha un pelín más grande en PC */
+#vistaColeccion .det-sprite { max-width: 240px; }
+#vistaColeccion .det-sprite img {
+    width: 188px;
+    height: 188px;
+    max-height: 188px;
+}
+@media (max-width: 1200px) {
+    #vistaColeccion .det-sprite img {
+        width: 160px;
+        height: 160px;
+        max-height: 160px;
+    }
+}
+
+/* Nombre y rareza en la misma línea (rareza a la derecha) */
+.det-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.det-cabecera .det-nombre { text-align: left; }
+.det-cabecera .det-rareza { align-self: center; }
+
+/* Sinergias (tipo/clase) de la ficha del Pokémon más pequeñas */
+#vistaColeccion .col-chip {
+    font-size: 0.62rem;
+    padding: 3px 8px;
+}
+#vistaColeccion .col-chip img,
+#vistaColeccion .col-chip .clase-icon {
+    width: 15px;
+    height: 15px;
+    vertical-align: -2px;
+}
+#vistaColeccion .det-chips { gap: 5px; }
+
+/* Estadísticas de la ficha un pelín más grandes */
+#vistaColeccion .det-stat {
+    padding: 7px 3px;
+    justify-content: center;
+    text-align: center;
+}
+#vistaColeccion .det-stat small { line-height: 1.15; }
+#vistaColeccion .det-stat span { font-size: 0.88rem; }
+#vistaColeccion .det-stat b { font-size: 0.9rem; }
+#vistaColeccion .det-stat small { font-size: 0.62rem; }
+
+/* En móvil se mantienen algo más compactas que en PC */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .col-chip { font-size: 0.54rem; padding: 2px 6px; }
+    #vistaColeccion .col-chip img,
+    #vistaColeccion .col-chip .clase-icon { width: 12px; height: 12px; }
+    #vistaColeccion .det-stat { padding: 4px 1px; }
+    #vistaColeccion .det-stat span,
+    #vistaColeccion .det-stat b { font-size: 0.7rem; }
+    #vistaColeccion .det-stat small { font-size: 0.5rem; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .col-chip { font-size: 0.5rem; padding: 2px 5px; }
+    #vistaColeccion .col-chip img,
+    #vistaColeccion .col-chip .clase-icon { width: 11px; height: 11px; }
+    #vistaColeccion .det-stat { padding: 3px 1px; }
+    #vistaColeccion .det-stat span,
+    #vistaColeccion .det-stat b { font-size: 0.64rem; }
+    #vistaColeccion .det-stat small { font-size: 0.46rem; }
+}
+
+/* Lema "Forma tu equipo…" visible también en móvil */
+@media (max-width: 900px), (max-height: 560px) {
+    .mi-lema {
+        display: block;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        right: 12px;
+        bottom: 8px;
+    }
+}
+
+/* Rareza en PC: un pelín más abajo y algo más grande */
+#vistaColeccion .det-rareza {
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    margin-top: 8px;
+}
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .det-rareza {
+        font-size: 0.5rem;
+        padding: 2px 7px;
+        margin-top: 0;
+    }
+}
+
+/* Icono de clase un pelín más abajo, a la altura de los tipos */
+#vistaColeccion .card-clase { top: 7px; }
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .card-clase { top: 4px; }
+}
+
+/* Entrada de cartas al cambiar de página: desde arriba, izq → dcha */
+@keyframes colCardIn {
+    from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+#vistaColeccion .card-poke.pagina-in {
+    animation: colCardIn 0.22s ease backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+    #vistaColeccion .card-poke.pagina-in { animation: none; }
+}
+
+/* La descripción del movimiento se muestra completa (sin puntos suspensivos) */
+#vistaColeccion .det-hab-txt em {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
+}
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .det-desc { font-size: 0.58rem; }
+    #vistaColeccion .det-hab-txt em { font-size: 0.52rem; }
+    #vistaColeccion .det-hab-txt small { font-size: 0.5rem; }
+    #vistaColeccion .det-hab-txt b { font-size: 0.68rem; }
+
+    /* Leyenda de rarezas visible también en móvil (compacta) */
+    #vistaColeccion .col-leyenda {
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.5rem;
+        line-height: 1.2;
+    }
+    #vistaColeccion .col-leyenda span { gap: 3px; }
+    #vistaColeccion .col-leyenda .punto { width: 7px; height: 7px; }
+    #vistaColeccion .col-main-pie {
+        flex-wrap: wrap;
+        row-gap: 4px;
+        justify-content: flex-start;
+    }
+    /* Contador de páginas más pequeño y a la izquierda */
+    #vistaColeccion .col-pag {
+        margin-right: auto;
+        gap: 3px;
+    }
+    #vistaColeccion .col-pag span {
+        font-size: 0.54rem !important;
+    }
+    #vistaColeccion .col-pag button {
+        width: 21px !important;
+        height: 21px !important;
+        font-size: 0.7rem !important;
+    }
+}
+
+/* Colección en móvil: fijar la vista al alto de pantalla (sin cortes)
+   y compactar tarjetas y cabecera para que la rejilla respire. */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion.activa {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+    #vistaColeccion .col-wrap {
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .col-header { padding-bottom: 0; }
+    #vistaColeccion .col-capsula { padding: 2px 8px 2px 3px; gap: 6px; }
+    #vistaColeccion .col-capsula-avatar { width: 22px; height: 22px; font-size: 0.7rem; }
+    #vistaColeccion .col-capsula-txt b { font-size: 0.62rem; }
+    #vistaColeccion .col-capsula-txt small { font-size: 0.5rem; }
+    #vistaColeccion .col-recurso { font-size: 0.62rem; }
+    #vistaColeccion .col-cuerpo {
+        grid-template-columns: 128px minmax(0, 1fr) 232px !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+    }
+    #vistaColeccion .col-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        grid-auto-rows: 104px !important;
+        padding-top: 0 !important;
+    }
+    /* Forma de carta (más alta que ancha), 5 por fila */
+    #vistaColeccion .card-poke { height: 104px !important; padding: 3px; }
+    #vistaColeccion .card-sprite img { max-height: 54px; }
+    #vistaColeccion .card-nombre { font-size: 0.5rem; }
+    #vistaColeccion .card-estrellas { font-size: 0.44rem; }
+    #vistaColeccion .card-tipos { top: 2px; left: 2px; gap: 1px; }
+    #vistaColeccion .card-tipo { width: 14px; height: 14px; }
+    #vistaColeccion .card-tipo img, #vistaColeccion .card-tipo .tipo-icon { width: 11px; height: 11px; }
+    #vistaColeccion .card-clase { top: 2px; right: 2px; width: 14px; height: 14px; }
+    #vistaColeccion .card-clase img { width: 10px; height: 10px; }
+    #vistaColeccion .col-pag button { width: 24px; height: 24px; font-size: 0.8rem; }
+    #vistaColeccion .col-pag span { font-size: 0.62rem; }
+    #vistaColeccion .col-main-pie { gap: 6px; }
+}

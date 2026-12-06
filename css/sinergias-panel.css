@@ -25,7 +25,9 @@
     /* Pegado al borde izquierdo, arrancando justo debajo del panel del
        entrenador (--spl-top/--spl-h los calcula el JS) para no taparlo
        ni tapar el banquillo. */
-    left: 8px;
+    /* A la derecha del banco (--spl-left lo calcula el JS) para que el banco
+       siga visible y se pueda arrastrar desde él. */
+    left: var(--spl-left, 8px);
     top: var(--spl-top, 264px);
     bottom: auto;
     width: 180px;
@@ -792,7 +794,7 @@
 body.baul-flotante-open #juegoContainer #objetosVerticalContainer {
     display: flex !important;
     position: fixed !important;
-    left: 8px !important;
+    left: var(--spl-left, 8px) !important;
     top: var(--spl-top, 264px) !important;
     right: auto !important;
     bottom: auto !important;

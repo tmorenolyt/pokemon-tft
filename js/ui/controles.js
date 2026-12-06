@@ -199,9 +199,26 @@ window.aplicarIdiomaGlobal = function () {
         const txt = el.getAttribute(lang === 'en' ? 'data-en-titulo' : 'data-es-titulo');
         if (txt !== null && txt !== undefined) el.setAttribute('title', txt);
     });
+    // Placeholders traducibles
+    document.querySelectorAll('[data-es-placeholder][data-en-placeholder]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en-placeholder' : 'data-es-placeholder');
+        if (txt !== null && txt !== undefined) el.setAttribute('placeholder', txt);
+    });
+    // Etiquetas de <optgroup> traducibles
+    document.querySelectorAll('[data-es-label][data-en-label]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en-label' : 'data-es-label');
+        if (txt !== null && txt !== undefined) el.setAttribute('label', txt);
+    });
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+    // Textos dinamicos del menu (vista de seleccion de modo) y aviso de rotacion
+    if (typeof window._refrescarTextosMenu === 'function') {
+        try { window._refrescarTextosMenu(); } catch (e) { }
+    }
+    if (typeof window._refrescarTextosRotacion === 'function') {
+        try { window._refrescarTextosRotacion(); } catch (e) { }
+    }
 
     // Titulos dinamicos de resultado
     try {

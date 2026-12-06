@@ -188,10 +188,14 @@ function _volumenResultadoActual() {
 
 function playVictoriaSound() {
     try {
-        const url = CONFIG.UI_SOUND_URL + 'victoria-ronda.mp3';
+        // 🎵 Versión recortada: el MP3 original tenía ~0,74 s de silencio al
+        // principio, así que la música sonaba tarde al ganar. Este archivo
+        // ya empieza directamente con la fanfarria.
+        const url = CONFIG.UI_SOUND_URL + 'victoria-ronda-sin-silencio.mp3';
         if (_victoriaAudioActual) { try { _victoriaAudioActual.pause(); _victoriaAudioActual.currentTime = 0; } catch (e) {} _victoriaAudioActual = null; }
         const audio = new Audio(url);
         audio.volume = _volumenResultadoActual();
+        audio.preload = 'auto';
         audio.loop = true; // 🆕 loop para que no se corte si el MP3 dura < 8.5s
         audio.addEventListener('error', function() { usarFallbackSonido('victoria-ronda.mp3'); });
         audio.play().catch(() => usarFallbackSonido('victoria-ronda.mp3'));
@@ -405,27 +409,108 @@ function usarFallbackSonidoMovimiento(idSonido, volumen = 0.15) {
     } catch (e) {}
 }
 
-function iniciarFondoPreparacion() {
-    if (fondoPreparacionActivo) return;
+// 🏆 FASE FINAL DEL TORNEO: con 4 o menos participantes vivos (tú + rivales)
+// se usa la música "final" de preparación y de combate.
+const JUGADORES_FASE_FINAL = 4;
+
+function esFaseFinalTorneo() {
+    // 2P y creativo no son torneo de 8: mantienen la música normal.
+    try { if (window.modoDosJugadores === true || window.modoCreativo === true) return false; } catch (e) { }
     try {
-        const url = CONFIG.UI_SOUND_URL + 'fondo-preparacion.mp3';
-        if (!fondoPreparacionAudio) {
-            fondoPreparacionAudio = new Audio(url);
-            fondoPreparacionAudio.loop = true;
-            const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
-            fondoPreparacionAudio.volume = volGuardado;
-            fondoPreparacionAudio.addEventListener('error', function () { fondoPreparacionAudio = null; });
+        // 🌐 Online: participantes del torneo que gobierna el servidor
+        if (window._modoOnline && window._torneoOnline && Array.isArray(window._torneoOnline.participantes)) {
+            const vivos = window._torneoOnline.participantes.filter(function (p) {
+                return p && !p.eliminado && !(Number(p.hp) <= 0);
+            }).length;
+            return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
         }
+        // 1 jugador: rivales vivos + tú
+        if (Array.isArray(window.torneoRivales)) {
+            const rivalesVivos = window.torneoRivales.filter(function (r) {
+                return r && !r.eliminado && !(Number(r.vida) <= 0);
+            }).length;
+            let jugadorVivo = 1;
+            try { if (typeof vidaJugador !== 'undefined' && Number(vidaJugador) <= 0) jugadorVivo = 0; } catch (e) {}
+            const vivos = rivalesVivos + jugadorVivo;
+            return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
+        }
+    } catch (e) {}
+    return false;
+}
+window.esFaseFinalTorneo = esFaseFinalTorneo;
+
+let fondoPreparacionAudioUrl = null;
+
+function _urlFondoPreparacion() {
+    return CONFIG.UI_SOUND_URL + (esFaseFinalTorneo() ? 'fondo-preparacion-final.mp3' : 'fondo-preparacion.mp3');
+}
+
+function _crearAudioFondoPreparacion(url) {
+    try {
+        const audio = new Audio(url);
+        audio.loop = true;
+        const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
+        audio.volume = volGuardado;
+        audio.addEventListener('error', function () {
+            if (fondoPreparacionAudio === audio) {
+                fondoPreparacionAudio = null;
+                fondoPreparacionAudioUrl = null;
+            }
+        });
+        fondoPreparacionAudio = audio;
+        fondoPreparacionAudioUrl = url;
+        fondoPreparacionActivo = false;
+    } catch (e) {}
+}
+
+function _asegurarFondoPreparacion() {
+    const url = _urlFondoPreparacion();
+    if (fondoPreparacionAudio && fondoPreparacionAudioUrl === url) return;
+    if (fondoPreparacionAudio) {
+        try { fondoPreparacionAudio.pause(); fondoPreparacionAudio.currentTime = 0; } catch (e) {}
+    }
+    _crearAudioFondoPreparacion(url);
+}
+
+function iniciarFondoPreparacion() {
+    // Cambia a la música final en cuanto quedan 4 o menos jugadores.
+    _asegurarFondoPreparacion();
+    if (fondoPreparacionActivo) return;
+    if (!fondoPreparacionAudio) return;
+    try {
         fondoPreparacionAudio.play().then(() => { fondoPreparacionActivo = true; }).catch(() => { fondoPreparacionActivo = false; });
     } catch (e) {}
 }
 
+// ⏳ Reanudación pendiente de la música de preparación: si la fanfarria de
+// victoria/derrota sigue sonando, la música de previa espera su turno para
+// no solaparse (especialmente tras ganar una ronda PvE, que avanza rápido).
+let _reanudarPreparacionPendiente = null;
+
+function _musicaResultadoSonando() {
+    if (typeof _victoriaAudioActual !== 'undefined' && _victoriaAudioActual) return _victoriaAudioActual;
+    if (typeof _derrotaAudioActual !== 'undefined' && _derrotaAudioActual) return _derrotaAudioActual;
+    return null;
+}
+
+function _cancelarReanudacionPreparacionPendiente() {
+    if (!_reanudarPreparacionPendiente) return;
+    try {
+        _reanudarPreparacionPendiente.audio.removeEventListener('ended', _reanudarPreparacionPendiente.handler);
+    } catch (e) {}
+    _reanudarPreparacionPendiente = null;
+}
+
 function pausarFondoPreparacion() {
+    // Si había una reanudación esperando a la fanfarria, se cancela.
+    _cancelarReanudacionPreparacionPendiente();
     if (!fondoPreparacionAudio) return;
     try { fondoPreparacionAudio.pause(); fondoPreparacionAudio.currentTime = 0; fondoPreparacionActivo = false; } catch (e) {}
 }
 
-function reanudarFondoPreparacion() {
+function _reanudarFondoPreparacionAhora() {
+    // Si la fase final empezó mientras la música estaba pausada, cambia la pista.
+    _asegurarFondoPreparacion();
     if (!fondoPreparacionAudio) {
         iniciarFondoPreparacion();
     } else {
@@ -440,20 +525,67 @@ function reanudarFondoPreparacion() {
     }
 }
 
+function reanudarFondoPreparacion() {
+    // 🎵 Si aún suena la música de victoria/derrota, esperar a que termine
+    // antes de arrancar la música de preparación de la ronda siguiente.
+    const audioResultado = _musicaResultadoSonando();
+    if (audioResultado) {
+        _cancelarReanudacionPreparacionPendiente();
+        const handler = function () {
+            _reanudarPreparacionPendiente = null;
+            // Si ya empezó un combate (o volvió a sonar OTRA fanfarria), no
+            // reanudar la música de preparación por encima. Si el audio que
+            // acaba de terminar sigue siendo este mismo, sí se reanuda.
+            if (typeof combatiendo !== 'undefined' && combatiendo === true) return;
+            const otraFanfarria = _musicaResultadoSonando();
+            if (otraFanfarria && otraFanfarria !== audioResultado) return;
+            if (otraFanfarria === audioResultado) {
+                try { audioResultado.pause(); audioResultado.currentTime = 0; } catch (e) {}
+                if (typeof _victoriaAudioActual !== 'undefined' && _victoriaAudioActual === audioResultado) _victoriaAudioActual = null;
+                if (typeof _derrotaAudioActual !== 'undefined' && _derrotaAudioActual === audioResultado) _derrotaAudioActual = null;
+            }
+            _reanudarFondoPreparacionAhora();
+        };
+        _reanudarPreparacionPendiente = { audio: audioResultado, handler: handler };
+        try { audioResultado.addEventListener('ended', handler, { once: true }); } catch (e) {}
+        // 🛟 Red de seguridad: si el evento 'ended' no llegara (audio roto),
+        // reanudar cuando la fanfarria ya debería haber terminado de sobra.
+        setTimeout(function () {
+            if (_reanudarPreparacionPendiente && _reanudarPreparacionPendiente.handler === handler) {
+                _cancelarReanudacionPreparacionPendiente();
+                if (!(typeof combatiendo !== 'undefined' && combatiendo === true)) {
+                    _reanudarFondoPreparacionAhora();
+                }
+            }
+        }, 10000);
+        return;
+    }
+    _cancelarReanudacionPreparacionPendiente();
+    _reanudarFondoPreparacionAhora();
+}
+
 // 🎵 Música de combate (combate.mp3): en bucle y con el volumen de MÚSICA.
 //    Se inicia SIEMPRE (aunque la música esté al 0%) para que, si el jugador
 //    sube el volumen durante el combate, se empiece a escuchar al momento.
 function reproducirMusicaCombate() {
+    // La música de combate manda: cancela cualquier previa pendiente.
+    _cancelarReanudacionPreparacionPendiente();
     if (!audioContext) iniciarAudio();
     if (!audioContext) return;
     try {
-        const url = CONFIG.UI_SOUND_URL + 'combate.mp3';
-        if (!combateAudioActual) {
-            combateAudioActual = uiAudioCache[url] || new Audio(url);
+        // 🏆 Combate final cuando quedan 4 o menos participantes.
+        const url = CONFIG.UI_SOUND_URL + (esFaseFinalTorneo() ? 'combate-final.mp3' : 'combate.mp3');
+        let audioDeseado = uiAudioCache[url];
+        if (!audioDeseado) {
+            audioDeseado = new Audio(url);
+            uiAudioCache[url] = audioDeseado;
         }
+        if (combateAudioActual && combateAudioActual !== audioDeseado) {
+            try { combateAudioActual.pause(); combateAudioActual.currentTime = 0; } catch (e) {}
+        }
+        combateAudioActual = audioDeseado;
         combateAudioActual.loop = true;
         combateAudioActual.preload = 'auto';
-        uiAudioCache[url] = combateAudioActual;
 
         combateAudioActual.volume = (typeof window._volumenMusicaActual === 'number')
             ? window._volumenMusicaActual * 0.9

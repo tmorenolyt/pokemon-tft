@@ -5284,6 +5284,9 @@ class Unidad {
         // Psíquico
         this.moveDamageStacks = 0;
         this.moveDamageMaxStacks = 10;
+        this.psychicMoveDamageBonus = 1; // x1 + 0.15 por stack (nivel 6)
+        this.energyPerSecond = 0;        // energía/s de la sinergia (todos los aliados)
+        this.psiquicoMovimientoInicial = false; // nivel 5: movimiento al inicio
 
         // Volador
         this.windBarrierActive = false;
@@ -6682,8 +6685,10 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
 }
 
 function toggleLockTienda() {
-    if (fase <= 2) {
-        addConsoleMessage(`🔒 No puedes bloquear la tienda todavía (disponible desde ronda 3)`, 'info');
+    // 🔒 El candado está disponible desde la ronda 2 (la primera con tienda).
+    // En ronda 1 no hay tienda, así que no tiene sentido bloquear nada.
+    if (fase <= 1) {
+        addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
         return;
     }
 
@@ -7554,6 +7559,7 @@ function _guardarBonusObjetos(unidad) {
     let deltaHpFijo = 0;
     let deltaDefense = 0;
     let deltaSpDefense = 0;
+    let deltaExtraMoveGauge = 0;
 
     if (unidad.objetos && unidad.objetos.length > 0) {
         for (let objNombre of unidad.objetos) {
@@ -7571,6 +7577,7 @@ function _guardarBonusObjetos(unidad) {
             if (ef.damageReduction) deltaDamageReduction *= (1 - ef.damageReduction);
             if (ef.damageReductionExtra) deltaDamageReduction *= (1 - ef.damageReductionExtra);
             if (ef.moveDamagePercent) deltaMoveDamage *= (1 + ef.moveDamagePercent);
+            if (ef.extraMoveGauge) deltaExtraMoveGauge += ef.extraMoveGauge;
         }
     }
 
@@ -7584,7 +7591,8 @@ function _guardarBonusObjetos(unidad) {
         deltaMoveDamage,
         deltaHpFijo,
         deltaDefense,
-        deltaSpDefense
+        deltaSpDefense,
+        deltaExtraMoveGauge
     };
 }
 
@@ -7619,6 +7627,10 @@ function _restaurarBonusObjetos(unidad, guardado) {
     unidad.bonusHpFijo = guardado.deltaHpFijo;
     unidad.bonusDefense = guardado.deltaDefense;
     unidad.bonusSpDefense = guardado.deltaSpDefense;
+    // 🧠 La energía extra por ataque solo puede venir de OBJETOS. La de la
+    // sinergia Psíquico va aparte (energyPerSecond), así que aquí se
+    // reconstruye desde cero y no se queda pegada al perder la sinergia.
+    unidad.extraMoveGauge = guardado.deltaExtraMoveGauge || 0;
 
     // 🆕 FIX E: recalcular maxHp tras restaurar bonusHpFijo
     // Antes el maxHp se quedaba con el valor del reset (sin hpBonus),
@@ -7999,7 +8011,10 @@ function aplicarSinergias() {
         }
 
         zacianExistente.actualizarStats();
-        zacianExistente.hp = Math.min(zacianExistente.hp, zacianExistente.maxHp);
+        // 🩹 Entre rondas Zacian debe empezar al máximo, como el resto del
+        // equipo. Antes conservaba el daño del combate anterior y aparecía
+        // a media vida en la ronda siguiente.
+        zacianExistente.hp = zacianExistente.maxHp;
 
         zacianUnidad = zacianExistente;
         zacianNivel = starLevel;
@@ -8126,6 +8141,9 @@ function aplicarSinergias() {
             unit.ghostTimer = 0;
             unit.moveDamageStacks = 0;
             unit.moveDamageMaxStacks = 10;
+            unit.psychicMoveDamageBonus = 1;
+            unit.psiquicoMovimientoInicial = false;
+            unit.energyPerSecond = 0;
             unit.inmuneImpedimentos = false;
 
             unit.lifesteal = objetosGuardados.lifesteal || 0;
@@ -8212,7 +8230,22 @@ function aplicarSinergias() {
                     // defenseReduction son la PENALIZACIÓN al rival, no un buff.
                     // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
                     // tus propios Siniestro) además de restarse al enemigo.
-                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
+                    if (tipo !== "Siniestro") {
+                        let bonusUnidad = bonus;
+                        if (tipo === "Psíquico" && bonus.extraMoveGauge) {
+                            // 🧠 La energía Psíquica va POR SEGUNDO a TODOS los
+                            // aliados (energyPerSecond), no por ataque. Se quita
+                            // aquí para que no se aplique dos veces.
+                            bonusUnidad = Object.assign({}, bonus);
+                            delete bonusUnidad.extraMoveGauge;
+                        }
+                        unit.aplicarBonus(bonusUnidad);
+                    }
+                    // 🧠 Nivel 5+: los Pokémon Psíquicos empiezan con el
+                    // movimiento listo (se consume al inicio del combate).
+                    if (tipo === "Psíquico" && bonus.moveAtStart) {
+                        unit.psiquicoMovimientoInicial = true;
+                    }
 
                     if (tipo === "Siniestro" && nivelSiniestro >= 2) {
                         // ⚠️ El bonus de Aura de Miedo se guarda SOLO en
@@ -8258,6 +8291,16 @@ function aplicarSinergias() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // 🧠 Psíquico: energía extra POR SEGUNDO para TODOS los aliados
+    // (no solo los Psíquicos), como dice la carta.
+    const psiquicoJugador = sinergias.types["Psíquico"];
+    const energiaPsiquicaJugador = (psiquicoJugador && psiquicoJugador.bonus && psiquicoJugador.bonus.extraMoveGauge)
+        ? psiquicoJugador.bonus.extraMoveGauge : 0;
+    for (let u of tablero) {
+        if (!u) continue;
+        u.energyPerSecond = energiaPsiquicaJugador;
     }
 
     // ============================================================
@@ -8512,6 +8555,11 @@ function aplicarSinergiasEnemigo() {
             unit.fixedDamage = false;
             unit.frostDamageBonus = 0;
             unit.shockStacksBonus = 0;
+            unit.moveDamageStacks = 0;
+            unit.moveDamageMaxStacks = 10;
+            unit.psychicMoveDamageBonus = 1;
+            unit.psiquicoMovimientoInicial = false;
+            unit.energyPerSecond = 0;
             unit.ghostPermanent = false;
             unit.ghostState = false;
             unit.ghostBonuses = { attackSpeed: 0, attackPercent: 0, spAttackPercent: 0, damageReduction: 0 };
@@ -8597,7 +8645,18 @@ function aplicarSinergiasEnemigo() {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
                     // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
-                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
+                    if (tipo !== "Siniestro") {
+                        let bonusUnidad = bonus;
+                        if (tipo === "Psíquico" && bonus.extraMoveGauge) {
+                            // 🧠 Energía Psíquica por segundo a todos los aliados.
+                            bonusUnidad = Object.assign({}, bonus);
+                            delete bonusUnidad.extraMoveGauge;
+                        }
+                        unit.aplicarBonus(bonusUnidad);
+                    }
+                    if (tipo === "Psíquico" && bonus.moveAtStart) {
+                        unit.psiquicoMovimientoInicial = true;
+                    }
 
                     if (tipo === "Siniestro" && nivelSiniestroEnemigo >= 2) {
                         // 🆕 El rival también recibe su propio bonus de Aura de
@@ -8640,6 +8699,15 @@ function aplicarSinergiasEnemigo() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // 🧠 Psíquico del rival: energía extra POR SEGUNDO para TODOS sus aliados
+    const psiquicoEnemigo = sinergias.types["Psíquico"];
+    const energiaPsiquicaEnemigo = (psiquicoEnemigo && psiquicoEnemigo.bonus && psiquicoEnemigo.bonus.extraMoveGauge)
+        ? psiquicoEnemigo.bonus.extraMoveGauge : 0;
+    for (let u of enemyBoard) {
+        if (!u) continue;
+        u.energyPerSecond = energiaPsiquicaEnemigo;
     }
 
     // ============================================================
@@ -8774,7 +8842,8 @@ function aplicarSinergiasEnemigo() {
             }
 
             zacianEnemigoExistente.actualizarStats();
-            zacianEnemigoExistente.hp = Math.min(zacianEnemigoExistente.hp, zacianEnemigoExistente.maxHp);
+            // 🩹 Igual que el Zacian del jugador: al máximo entre rondas.
+            zacianEnemigoExistente.hp = zacianEnemigoExistente.maxHp;
 
             window.zacianEnemigoUnidad = zacianEnemigoExistente;
 
@@ -9891,25 +9960,25 @@ window.autoDevolverObjetosAlBaul = autoDevolverObjetosAlBaul;
     // archivo = null significa "Automático" (según el rival).
     // ------------------------------------------------------------
     const MAPAS = [
-        { id: 'auto', nombre: 'Automático', icono: '🎲', archivo: 'terreno.webp', auto: true, siempreDesbloqueado: true, desc: 'Cambia según el rival' },
-        { id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp', siempreDesbloqueado: true, desc: 'El escenario clásico' },
-        { id: 'fuego', nombre: 'Volcán', icono: '🌋', archivo: 'terreno-fuego.webp', logro: 'primer_torneo' },
-        { id: 'agua', nombre: 'Costa', icono: '🌊', archivo: 'terreno-agua.webp', logro: 'sinergia_6' },
-        { id: 'planta', nombre: 'Bosque', icono: '🌲', archivo: 'terreno-planta.webp', logro: 'primera_3estrellas' },
-        { id: 'electrico', nombre: 'Tormenta', icono: '⚡', archivo: 'terreno-electrico.webp', logro: 'racha_5' },
-        { id: 'psiquico', nombre: 'Nebulosa', icono: '🔮', archivo: 'terreno-psiquico.webp', logro: 'nivel_8' },
-        { id: 'siniestro', nombre: 'Abismo', icono: '🌑', archivo: 'terreno-siniestro.webp', logro: 'contra_las_cuerdas' },
-        { id: 'hada', nombre: 'Jardín Feérico', icono: '🧚', archivo: 'terreno-hada.webp', logro: 'equipo_equilibrado' },
-        { id: 'fantasma', nombre: 'Ruinas', icono: '👻', archivo: 'terreno-fantasma.webp', logro: 'intocable' },
-        { id: 'lucha', nombre: 'Dojo', icono: '🥋', archivo: 'terreno-lucha.webp', logro: 'demoledor' },
-        { id: 'veneno', nombre: 'Pantano', icono: '☠️', archivo: 'terreno-veneno.webp', logro: 'cazamonstruos' },
-        { id: 'hielo', nombre: 'Glaciar', icono: '❄️', archivo: 'terreno-hielo.webp', logro: 'verdugo_jefes' },
-        { id: 'dragon', nombre: 'Santuario', icono: '🐉', archivo: 'terreno-dragon.webp', logro: 'mitico' },
-        { id: 'roca', nombre: 'Cañón', icono: '🪨', archivo: 'terreno-roca.webp', logro: 'arsenal' },
-        { id: 'volador', nombre: 'Cielo', icono: '☁️', archivo: 'terreno-volador.webp', logro: 'rival_superado' },
-        { id: 'acero', nombre: 'Forja', icono: '⚙️', archivo: 'terreno-acero.webp', logro: 'campeon' },
-        { id: 'eevee', nombre: 'Valle Evolutivo', icono: '🦊', archivo: 'terreno-eevee.webp', logro: 'coleccionista' },
-        { id: 'salvaje', nombre: 'Jungla', icono: '🌴', archivo: 'terreno-salvaje.webp', logro: 'leyenda' }
+        { id: 'auto', nombre: 'Automático', icono: '🎲', archivo: 'terreno.webp', auto: true, siempreDesbloqueado: true, desc: 'El escenario cambia solo en cada combate y se adapta al tipo del rival al que te enfrentas.' },
+        { id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp', siempreDesbloqueado: true, desc: 'El campo clásico del torneo: hierba abierta, cielo despejado y un terreno limpio donde nada distrae de la estrategia.' },
+        { id: 'fuego', nombre: 'Volcán', icono: '🌋', archivo: 'terreno-fuego.webp', logro: 'primer_torneo', desc: 'Rocas de lava y aire ardiente. El suelo cruje bajo tus unidades mientras la ceniza cae sobre el tablero.' },
+        { id: 'agua', nombre: 'Costa', icono: '🌊', archivo: 'terreno-agua.webp', logro: 'sinergia_6', desc: 'Arena mojada y olas suaves al fondo. Un campo fresco junto al mar, con el sonido del agua en cada ronda.' },
+        { id: 'planta', nombre: 'Bosque', icono: '🌲', archivo: 'terreno-planta.webp', logro: 'primera_3estrellas', desc: 'Un claro entre árboles centenarios, con la luz filtrándose por las copas y raíces asomando entre la hierba.' },
+        { id: 'electrico', nombre: 'Tormenta', icono: '⚡', archivo: 'terreno-electrico.webp', logro: 'racha_5', desc: 'Cielo cargado y chispas en el aire. La tormenta nunca cesa y el ambiente invita a descargas rápidas.' },
+        { id: 'psiquico', nombre: 'Nebulosa', icono: '🔮', archivo: 'terreno-psiquico.webp', logro: 'nivel_8', desc: 'Un vacío estrellado donde la gravedad parece jugar con el tablero. Combate entre energías que flotan en el aire.' },
+        { id: 'siniestro', nombre: 'Abismo', icono: '🌑', archivo: 'terreno-siniestro.webp', logro: 'contra_las_cuerdas', desc: 'Sombras profundas y un resplandor rojizo al fondo. El escenario perfecto para emboscadas y trampas.' },
+        { id: 'hada', nombre: 'Jardín Feérico', icono: '🧚', archivo: 'terreno-hada.webp', logro: 'equipo_equilibrado', desc: 'Flores, polvo brillante y luz rosada. Un escenario dulce en apariencia y engañosamente peligroso.' },
+        { id: 'fantasma', nombre: 'Ruinas', icono: '👻', archivo: 'terreno-fantasma.webp', logro: 'intocable', desc: 'Restos de un templo antiguo entre niebla y velas azules. Algo parece observar desde las sombras.' },
+        { id: 'lucha', nombre: 'Dojo', icono: '🥋', archivo: 'terreno-lucha.webp', logro: 'demoledor', desc: 'Un dojo de madera con tatami y farolillos. Aquí el combate cuerpo a cuerpo se siente en estado puro.' },
+        { id: 'veneno', nombre: 'Pantano', icono: '☠️', archivo: 'terreno-veneno.webp', logro: 'cazamonstruos', desc: 'Aguas turbias, burbujas y vegetación retorcida. Un terreno traicionero donde cada paso cuenta.' },
+        { id: 'hielo', nombre: 'Glaciar', icono: '❄️', archivo: 'terreno-hielo.webp', logro: 'verdugo_jefes', desc: 'Hielo azul, nieve y aire gélido. Cada movimiento resuena en el silencio del polo.' },
+        { id: 'dragon', nombre: 'Santuario', icono: '🐉', archivo: 'terreno-dragon.webp', logro: 'mitico', desc: 'Un santuario entre nubes con runas antiguas talladas en piedra. Solo los más fuertes llegan hasta aquí.' },
+        { id: 'roca', nombre: 'Cañón', icono: '🪨', archivo: 'terreno-roca.webp', logro: 'arsenal', desc: 'Paredes de roca rojiza, polvo en suspensión y eco entre las paredes. Un campo duro y seco.' },
+        { id: 'volador', nombre: 'Cielo', icono: '☁️', archivo: 'terreno-volador.webp', logro: 'rival_superado', desc: 'Plataformas suspendidas entre nubes a gran altura. Un escenario abierto con viento constante.' },
+        { id: 'acero', nombre: 'Forja', icono: '⚙️', archivo: 'terreno-acero.webp', logro: 'campeon', desc: 'Engranajes, chispas y metal candente. El taller donde se templan los equipos más resistentes.' },
+        { id: 'eevee', nombre: 'Valle Evolutivo', icono: '🦊', archivo: 'terreno-eevee.webp', logro: 'coleccionista', desc: 'Un valle tranquilo lleno de madrigueras y caminos. El hogar de las evoluciones de Eevee.' },
+        { id: 'salvaje', nombre: 'Jungla', icono: '🌴', archivo: 'terreno-salvaje.webp', logro: 'leyenda', desc: 'Vegetación densa, ruidos de fauna y luz verde filtrada. La prueba final para quienes lo han ganado todo.' }
     ];
 
     const LOGRO_POR_ID = {};
@@ -10740,8 +10809,15 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     const bonusMetronomo = (typeof atacante.metronomoBonus === 'number' && !isNaN(atacante.metronomoBonus) && atacante.metronomoBonus > 1)
         ? atacante.metronomoBonus : 1;
 
+    // 🧠 Psíquico nivel 6: +15% por cada uso de movimiento (máx. 10 stacks).
+    // Se aplica como multiplicador independiente para no machacar
+    // bonusMoveDamage (clase Movimiento, objetos...).
+    const bonusPsiquico = (typeof atacante.psychicMoveDamageBonus === 'number'
+        && isFinite(atacante.psychicMoveDamageBonus) && atacante.psychicMoveDamageBonus > 1)
+        ? atacante.psychicMoveDamageBonus : 1;
+
     // Multiplicador total
-    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo;
+    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo * bonusPsiquico;
 
     const dañoRaw = Math.floor(cantidad * multiplicadorTotal);
 
@@ -23856,9 +23932,10 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     } else {
         // 🪙 En derrota también se gana oro (5 + interés + racha), así que se
         //    muestra igual que en victoria: daño recibido + monedas ganadas.
+        // 🩸 El daño del perdedor se muestra aparte, en rojo y grande
         textoMonedasRachaDerrota = ganancia > 0
-            ? `-${daño} HP · +${ganancia} ${monedaHtml} · Racha ${rachaMostrar}`
-            : `-${daño} HP · Sin oro · Racha ${rachaMostrar}`;
+            ? `+${ganancia} ${monedaHtml} · Racha ${rachaMostrar}`
+            : `Sin oro · Racha ${rachaMostrar}`;
     }
     // 👥 En 2P SIEMPRE se muestra al GANADOR (nunca "DERROTA").
     const es2P = window.modoDosJugadores === true;
@@ -23878,10 +23955,83 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             </div>
         `;
     } else {
+        // 🆕 Ficha estilo TFT: avatar, nombre y barra de HP de jugador y rival
+        // con el daño del perdedor en rojo al lado de su vida.
+        let dueloHtml = '';
+        // 🩸 La ficha solo tiene sentido en un duelo PvP de torneo: en PvE,
+        // tutorial y 2P no se pierde HP (o no hay HP de rival), así que se
+        // muestra el cartel de siempre sin vidas inventadas.
+        let esDueloPvp = false;
+        try {
+            esDueloPvp = (!es2P && !esSandbox
+                && window.modoTutorial !== true
+                && window.enRondaPvE !== true
+                && window.rivalActual && !window.rivalActual.esMonstruo
+                && isFinite(enemyHealth));
+            if (esDueloPvp) {
+                const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
+                // 🩸 El daño se aplica DESPUÉS de mostrar el cartel: aquí se
+                // pinta la vida que le queda al perdedor (restándole el daño).
+                const vidaJugPost = victoria ? Number(vidaJugador) : (Number(vidaJugador) - daño);
+                const vidaRivPost = victoria ? (Number(enemyHealth) - daño) : Number(enemyHealth);
+                const hpJug = Math.max(0, Math.min(hpMax, vidaJugPost || 0));
+                const hpRiv = Math.max(0, Math.min(hpMax, vidaRivPost || 0));
+                const pctJug = Math.round((hpJug / hpMax) * 100);
+                const pctRiv = Math.round((hpRiv / hpMax) * 100);
+                const pierdeJugador = !victoria;
+                const escHud = function (t) {
+                    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+                        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+                    });
+                };
+                const nombreJug = window.nombreJugador && String(window.nombreJugador).trim() ? window.nombreJugador : 'Entrenador';
+                const nombreRiv = window.rivalActual.nombre || 'Rival';
+                // Avatar del jugador (id o archivo)
+                let idJug = window.avatarJugador;
+                if (idJug && typeof idJug === 'object') idJug = idJug.id;
+                idJug = idJug || 'rojo';
+                let archJug = idJug + '.webp';
+                try {
+                    if (typeof AVATARES_JUGADOR !== 'undefined') {
+                        const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
+                        if (av && av.archivo) archJug = av.archivo;
+                    }
+                } catch (e) { }
+                const urlJug = 'assets/avatars/jugador/' + archJug;
+                const urlRiv = window.rivalActual.avatar
+                    ? 'assets/avatars/rivales/' + window.rivalActual.avatar + '.webp'
+                    : 'assets/avatars/rivales/rojo.webp';
+                const ladoJug = `<div class="crd-lado ${pierdeJugador ? 'perdedor' : 'ganador'}">
+                        <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreJug)}</div>
+                            <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpJug}</div>
+                        ${pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                    </div>`;
+                const ladoRiv = `<div class="crd-lado ${pierdeJugador ? 'ganador' : 'perdedor'}">
+                        <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreRiv)}</div>
+                            <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpRiv}</div>
+                        ${!pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                    </div>`;
+                dueloHtml = `<div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>`;
+            }
+        } catch (e) { }
+
+        // 🩸 Fallback si la ficha fallara: negativo en ROJO del perdedor
+        const danoHtml = (esDueloPvp && !dueloHtml && daño > 0)
+            ? `<div class="combat-resultado-dano">-${daño} <small>HP</small></div>`
+            : '';
         ov.innerHTML = `
             <div class="combat-resultado-centrado">
                 <div class="combat-resultado-icono">${icono}</div>
                 <div class="combat-resultado-texto ${claseVictoria}">${texto}</div>
+                ${dueloHtml}${danoHtml}
                 <div class="combat-resultado-monedas">${textoMonedas}</div>
             </div>
         `;
@@ -23902,7 +24052,9 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             ov.style.opacity = '0';
             if (callback) callback();
         }, 350);
-    }, 3800);
+        // 🕒 El panel de resultado se queda 1 s más en pantalla (4,8 s).
+        //    En sandbox se mantiene en 3,8 s para no alargar la prueba.
+    }, esSandbox ? 3800 : 4800);
 }
 
 ;
@@ -23926,6 +24078,8 @@ async function combatir() {
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
     // ni tocar oro/HP/torneo. Guardamos el estado para restaurarlo.
     const _esSandbox = window.modoCreativo === true;
+    // 🎓 Tutorial: combate sin límite de tiempo y sin derrota.
+    const _esTutorial = (window.modoTutorial === true);
     const _sandboxEstado = _esSandbox ? {
         vidaJugador, enemyHealth, oro, racha, victorias, experiencia,
         nivelJugador, fase, ronda, enemyLevel, enemyGold,
@@ -24154,6 +24308,7 @@ async function combatir() {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'player'; n.metronomoBonus = 1; n.energiaLista = false;
             n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
@@ -24189,6 +24344,7 @@ async function combatir() {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'enemy'; n.metronomoBonus = 1; n.energiaLista = false;
             n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
@@ -24216,13 +24372,23 @@ async function combatir() {
         window.jugadoresIndices = jugadoresIndices; window.rivalesIndices = rivalesIndices;
 
         for (let j of jugadores) {
-            if (j.movimientoInicial && j.energy < j.energyGauge) {
-                j.energy = j.energyGauge; j.movimientoInicial = false;
-                addConsoleMessage(`🦞 ${j.pokemon.nombre} usa movimiento al inicio (Garra Rápida)`, 'battle');
+            // 🧠 Nivel 5 Psíquico: los Psíquicos empiezan con el movimiento listo.
+            if ((j.movimientoInicial || j.psiquicoMovimientoInicial) && j.energy < j.energyGauge) {
+                const eraGarra = j.movimientoInicial;
+                j.energy = j.energyGauge;
+                j.movimientoInicial = false;
+                j.psiquicoMovimientoInicial = false;
+                addConsoleMessage(eraGarra
+                    ? `🦞 ${j.pokemon.nombre} usa movimiento al inicio (Garra Rápida)`
+                    : `🧠 ${j.pokemon.nombre} usa movimiento al inicio (Sinergia Psíquico)`, 'battle');
             }
         }
         for (let r of rivales) {
-            if (r.movimientoInicial && r.energy < r.energyGauge) { r.energy = r.energyGauge; r.movimientoInicial = false; }
+            if ((r.movimientoInicial || r.psiquicoMovimientoInicial) && r.energy < r.energyGauge) {
+                r.energy = r.energyGauge;
+                r.movimientoInicial = false;
+                r.psiquicoMovimientoInicial = false;
+            }
         }
         jugadores.forEach(j => { if (j.tieneDiscoUlti) _dispararUltisDeInicio(j, jugadores, rivales); });
         rivales.forEach(r => { if (r.tieneDiscoUlti) _dispararUltisDeInicio(r, rivales, jugadores); });
@@ -24237,6 +24403,8 @@ async function combatir() {
         let duracion = 0;
         let ghostTimers = {};
         let windTimers = {};
+        // 🧠 Acumulador para la energía por segundo de la sinergia Psíquico.
+        let psychicEnergyAccumulator = 0;
         const tiempoInicioCombate = performance.now();
         // 🕒 Ronda automática: el combate dura 44 s (cuenta atrás en el header).
         const LIMITE_COMBATE_SEG = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
@@ -24244,15 +24412,17 @@ async function combatir() {
         const MULTIPLICADOR_OVERTIME = 3;
         const contadorHeader = document.getElementById('combateTimerHeader');
         const contadorHeaderValor = document.getElementById('combateTimerValor');
-        if (contadorHeader) { contadorHeader.style.display = _esSandbox ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
-        if (contadorHeaderValor && !_esSandbox) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
+        const _sinLimiteTiempo = (_esSandbox || _esTutorial);
+        if (contadorHeader) { contadorHeader.style.display = _sinLimiteTiempo ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
+        if (contadorHeaderValor && !_sinLimiteTiempo) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
         window._overtimeAnunciado = false;
-        addConsoleMessage(`⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
+        addConsoleMessage(_esTutorial ? '⚔️ ¡El combate comienza! (tutorial: sin límite de tiempo)' : `⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
         // 🆕 FIX: contador de segundos independiente del bucle de combate.
         // El bucle usa setTimeout (que el navegador puede retrasar con lag/GC),
         // así que si el contador dependía solo de él se congelaba y luego saltaba.
         const _combatTimerInterval = setInterval(() => {
+            if (_sinLimiteTiempo) return;
             const t = (performance.now() - tiempoInicioCombate) / 1000;
             const v = document.getElementById('combateTimerValor');
             if (v) v.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t)) + 's';
@@ -24265,7 +24435,7 @@ async function combatir() {
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
             // En creativo no hay limite de tiempo de combate.
-            if (!_esSandbox && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
+            if (!_esSandbox && !_esTutorial && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
             if (contadorHeaderValor) contadorHeaderValor.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido)) + 's';
             const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
@@ -24279,6 +24449,28 @@ async function combatir() {
             const MOVEMENT_DELAY_ACTUAL = COMBAT_CONFIG.MOVEMENT_DELAY / multiplicadorOvertime;
             tickCounter++;
             duracion += TICK_INTERVAL;
+
+            // --- 🧠 Energía Psíquica por segundo (todos los aliados) ---
+            psychicEnergyAccumulator += TICK_INTERVAL;
+            if (psychicEnergyAccumulator >= 1) {
+                const segundosPsiquico = Math.floor(psychicEnergyAccumulator);
+                psychicEnergyAccumulator -= segundosPsiquico;
+                const aplicarEnergiaPsiquica = (unidades) => {
+                    for (const u of unidades) {
+                        if (!u || u.hp <= 0 || u.muerto) continue;
+                        if (!(u.energyPerSecond > 0)) continue;
+                        if (u.energy >= u.energyGauge) continue;
+                        u.energy = Math.min(u.energyGauge, u.energy + u.energyPerSecond * segundosPsiquico);
+                        try {
+                            const pos = obtenerPosicionUnidadActual(u);
+                            if (pos && pos.elemento) actualizarBarraEnergia(pos.elemento, u.energy, u.energyGauge);
+                        } catch (e) { }
+                        if (u.esZacian && typeof actualizarBarrasZacian === 'function') actualizarBarrasZacian();
+                    }
+                };
+                aplicarEnergiaPsiquica(jugadores);
+                aplicarEnergiaPsiquica(rivales);
+            }
 
             // --- Escudos, regen, veneno, debilidad ---
             for (let j of jugadores) {
@@ -24599,15 +24791,9 @@ async function combatir() {
                     let baseDamage = (at.unidad.ataqueEspecial * multiplicadorCrit) + dañoExtraMaxHp;
                     let reduccion = target.defensaEspecial / (target.defensaEspecial + (window.DEFENSA_K || 100));
                     daño = Math.max(1, Math.floor(baseDamage * (1 - reduccion)));
-                    if (at.unidad.pokemon.tipos && at.unidad.pokemon.tipos.includes("Psíquico")) {
-                        const sinergiaPsiquica = getSinergiasActivas().types["Psíquico"];
-                        if (sinergiaPsiquica && sinergiaPsiquica.bonus.moveDamageStack) {
-                            at.unidad.moveDamageStacks = Math.min(at.unidad.moveDamageStacks + 1, 10);
-                            const bonus = at.unidad.moveDamageStacks * sinergiaPsiquica.bonus.moveDamageStack;
-                            at.unidad.bonusMoveDamage = 1 + bonus;
-                            at.unidad.actualizarStats();
-                        }
-                    }
+                    // 🧠 Psíquico nivel 6: los stacks de daño de movimiento se
+                    // acumulan al USAR un movimiento (ver más abajo), no con
+                    // los ataques básicos.
                 } else {
                     let baseDamage = (at.unidad.ataque * multiplicadorCrit) + dañoExtraMaxHp;
                     let reduccion = target.defensa / (target.defensa + (window.DEFENSA_K || 100));
@@ -24990,6 +25176,26 @@ async function combatir() {
                         if (murioExtra) { target.muerto = true; if (pos.elemento) ocultarUnidadMuerta(pos.elemento); }
                         if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, dañoExtra, target);
                     }
+                    // 🧠 Psíquico nivel 6: +15% daño de movimiento POR USO
+                    // (máx. 10 stacks). Se aplica a los movimientos siguientes,
+                    // nunca a los ataques básicos.
+                    if (movimientoEjecutado
+                        && at.unidad.pokemon && at.unidad.pokemon.tipos
+                        && at.unidad.pokemon.tipos.includes("Psíquico")) {
+                        try {
+                            const sinAtacante = (at.lado === 'player')
+                                ? getSinergiasActivas()
+                                : getSinergiasActivasEnemigo();
+                            const psyAtacante = sinAtacante && sinAtacante.types ? sinAtacante.types["Psíquico"] : null;
+                            const stackPct = (psyAtacante && psyAtacante.bonus) ? psyAtacante.bonus.moveDamageStack : 0;
+                            if (stackPct > 0) {
+                                const maxStacks = at.unidad.moveDamageMaxStacks || 10;
+                                at.unidad.moveDamageStacks = Math.min((at.unidad.moveDamageStacks || 0) + 1, maxStacks);
+                                at.unidad.psychicMoveDamageBonus = 1 + at.unidad.moveDamageStacks * stackPct;
+                                addConsoleMessage(`🧠 ${at.unidad.pokemon.nombre}: +${Math.round(stackPct * 100)}% daño de movimiento (${at.unidad.moveDamageStacks}/${maxStacks})`, 'battle');
+                            }
+                        } catch (e) { }
+                    }
                     if (at.unidad.escudoAllyPorcentaje > 0) {
                         let aliados = at.lado === 'player' ? jugadores : rivales;
                         let aliadoMasDebil = aliados.filter(a => a && a.hp > 0 && !a.muerto && a !== at.unidad).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -25220,6 +25426,10 @@ async function combatir() {
             }
         }
                 // 🆕 GUARDAR RESULTADOS PARA EL RANKING
+        // 🏅 Hasta que no se simulen los combates del resto de rivales, el
+        // ranking no debe enseñar el ✔/✖ ni el -X de esta ronda (se vería
+        // solo el tuyo y el de tu rival, con el resto sin resultado).
+        window._rankingResultadosListos = false;
         window._ultimaVictoriaJugador = victoria;
         window._ultimoDanoRecibidoJugador = victoria ? 0 : daño;
         // ---------------------------------------
@@ -25267,7 +25477,10 @@ async function combatir() {
         if (zacianUnidad) {
             const zacianEnJuego = jugadores.find(j => j && j.esZacian);
             if (zacianEnJuego) {
-                zacianUnidad.hp = zacianEnJuego.hp;
+                // 🩹 Zacian se cura al terminar el combate: la ronda siguiente
+                // debe empezar al máximo (antes arrastraba el daño y salía
+                // a media vida).
+                zacianUnidad.hp = zacianUnidad.maxHp;
                 zacianUnidad.energy = zacianEnJuego.energy || 0;
                 actualizarBarrasZacian();
             } else {
@@ -25310,8 +25523,11 @@ async function combatir() {
                 combateAudioActual.pause(); combateAudioActual.currentTime = 0; combateAudioActual = null;
             }
             if (typeof uiAudioCache !== 'undefined' && typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL) {
-                const urlCombate = CONFIG.UI_SOUND_URL + 'combate.mp3';
-                if (uiAudioCache[urlCombate]) { uiAudioCache[urlCombate].pause(); uiAudioCache[urlCombate].currentTime = 0; }
+                // 🏆 Parar también la pista de combate FINAL.
+                ['combate.mp3', 'combate-final.mp3'].forEach(function (nombre) {
+                    const urlCombate = CONFIG.UI_SOUND_URL + nombre;
+                    if (uiAudioCache[urlCombate]) { uiAudioCache[urlCombate].pause(); uiAudioCache[urlCombate].currentTime = 0; }
+                });
             }
         } catch (e) {}
 
@@ -25326,8 +25542,12 @@ async function combatir() {
             // 👥 En 2P SIEMPRE hay un ganador visible → sonido de victoria.
             playVictoriaSound();
         } else if (victoria) {
-            // PvE: al vencer al monstruo no suena la música de victoria.
-            if (enemyHealth > 0 && !_pveSinFanfarria) playVictoriaSound();
+            // 🎵 PvE: al vencer al monstruo también suena la música de victoria
+            if (_pveSinFanfarria) {
+                playVictoriaSound();
+            } else if (enemyHealth > 0) {
+                playVictoriaSound();
+            }
         } else {
             if (vidaJugador > 0) playDerrotaSound();
         }
@@ -25356,6 +25576,7 @@ async function combatir() {
 
             window._ultimaVictoriaJugador = undefined;
             window._ultimoDanoRecibidoJugador = 0;
+            window._rankingResultadosListos = true;
             window._ultimoRivalCombatido = null;
 
             document.body.classList.remove('celebrando');
@@ -25400,16 +25621,22 @@ async function combatir() {
                                     } else {
                 enemyLossStreak = 0; enemyWinStreak++;
                 racha = racha < 0 ? racha - 1 : -1;
-                vidaJugador = Math.max(0, vidaJugador - daño);
-                addConsoleMessage(`💀 DERROTA! -${daño} HP (${vidaJugador} HP restantes)`, 'error');
+                if (_esTutorial) {
+                    // 🎓 En el tutorial no se pierde HP ni se acaba la partida:
+                    // el jugador puede repetir el combate con calma.
+                    addConsoleMessage('🎓 Tutorial: combate perdido, pero no pierdes HP. ¡Pruébalo otra vez!', 'info');
+                } else {
+                    vidaJugador = Math.max(0, vidaJugador - daño);
+                    addConsoleMessage(`💀 DERROTA! -${daño} HP (${vidaJugador} HP restantes)`, 'error');
 
-                // 🆕 FIX: comprobar game over INMEDIATAMENTE tras restar HP
-                // (bloque duplicado eliminado: gameOver() se disparaba dos veces)
-                if (vidaJugador <= 0) {
-                    addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
-                    setTimeout(() => {
-                        if (typeof gameOver === 'function') gameOver();
-                    }, 500);
+                    // 🆕 FIX: comprobar game over INMEDIATAMENTE tras restar HP
+                    // (bloque duplicado eliminado: gameOver() se disparaba dos veces)
+                    if (vidaJugador <= 0) {
+                        addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
+                        setTimeout(() => {
+                            if (typeof gameOver === 'function') gameOver();
+                        }, 500);
+                    }
                 }
 
                 let expExtra = 0;
@@ -25591,35 +25818,15 @@ ronda = fase;
         if (_esPvEVictoria) {
             document.body.classList.remove('celebrando');
             document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
-            // La cuenta atras sigue viva hasta agotar los 44 s de la ronda.
-            const _restanteMs = Math.max(0, LIMITE_COMBATE_SEG * 1000 - (performance.now() - tiempoInicioCombate));
-
-            // Primero el mensaje del rival/monstruo y luego la tienda:
-            //    se abre con retraso para que de tiempo a leerlo.
-            window._pvEventanaObjetos = true;
-            const _retrasoTiendaPvE = Math.min(3000, Math.max(600, _restanteMs - 1500));
-            setTimeout(function () {
-                if (window._pvEventanaObjetos !== true) return;
-                try { if (typeof abrirTienda === 'function') abrirTienda(true); } catch (e) { }
-            }, _retrasoTiendaPvE);
-            const _t0pv = performance.now();
-            const _pintarPvE = () => {
-                const v = document.getElementById('combateTimerValor');
-                const h = document.getElementById('combateTimerHeader');
-                // La cuenta atras sigue visible aunque se abra la tienda.
-                if (h) h.style.display = 'inline-flex';
-                if (v) v.textContent = Math.max(0, Math.ceil((_restanteMs - (performance.now() - _t0pv)) / 1000)) + 's';
-            };
-            _pintarPvE();
-            const _ivPvE = setInterval(_pintarPvE, 250);
-            await new Promise(r => setTimeout(r, _restanteMs));
-            clearInterval(_ivPvE);
+            // 🎵 Victoria PvE: se pasa a la SIGUIENTE RONDA enseguida, sin
+            // esperar al reloj restante del monstruo. Así la tienda que toque
+            // (objetos primero y luego Pokémon) se abre automáticamente al
+            // empezar la ronda, en vez de quedarse mirando el tablero.
             window._pvEventanaObjetos = false;
-            // Al terminar la cuenta atrás del PvE vuelve la música de preparación.
-            try {
-                if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();
-                else if (typeof iniciarFondoPreparacion === 'function') iniciarFondoPreparacion();
-            } catch (e) { }
+            // Pausa breve para ver la victoria; la música de preparación la
+            // reanuda el orquestador de fin de ronda (así no se pisa con la
+            // fanfarria de victoria).
+            await new Promise(r => setTimeout(r, 1800));
         } else {
             // Si el torneo ha terminado se mantiene la celebración completa
             // para ver al rival y a los Pokémon celebrando antes del resumen.
@@ -25915,7 +26122,7 @@ let _raPrepFin = 0;        // instante (performance.now) en que acaba
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
 
-// 🔔 Sonido de cuenta atras en los ultimos 4 segundos
+// 🔔 Sonido de cuenta atras en los ultimos 5 segundos
 let _raUltimoSegSonado = -1;
 
 function _raSonidoCuentaAtras(segundos) {
@@ -25932,7 +26139,7 @@ function _raSonidoCuentaAtras(segundos) {
             // Fin del tiempo: pitido final mas agudo y largo
             playSound(880, 0.35, vol);
         } else {
-            // 3, 2 y 1: pitido corto de tono medio
+            // 5, 4, 3, 2 y 1: pitido corto de tono medio
             playSound(440, 0.10, vol);
         }
     } catch (e) { }
@@ -25948,9 +26155,9 @@ function _raPintarPrep(restante) {
     }
     if (v) v.textContent = Math.max(0, restante) + 's';
 
-    // Cuenta atras sonora: solo en los ultimos 4 segundos, un tic por segundo
+    // Cuenta atras sonora: solo en los ultimos 5 segundos, un tic por segundo
     try {
-        if (restante >= 0 && restante <= 4 && restante !== _raUltimoSegSonado) {
+        if (restante >= 0 && restante <= 5 && restante !== _raUltimoSegSonado) {
             if (restante === 0 && window._raFinSonado) {
                 // el pitido final ya sono en esta cuenta atras
             } else {
@@ -26043,6 +26250,12 @@ function iniciarPrepAuto(segundosOverride) {
     if (window._finPartidaMostrada) return;
     // Online lo gobierna el servidor; creativo mantiene su flujo manual.
     if (window.modoCreativo === true) return;
+    // 🎓 Tutorial: sin cuenta atrás. El jugador pulsa COMBATIR cuando quiera.
+    if (window.modoTutorial === true) {
+        const h = _raHeaderEl();
+        if (h) h.style.display = 'none';
+        return;
+    }
     // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);
     const total = (typeof segundosOverride === 'number' && segundosOverride > 0)
@@ -26068,8 +26281,12 @@ function iniciarPrepAuto(segundosOverride) {
 function actualizarBotonCombatir() {
     const btn = document.getElementById('btnCombatirFijo');
     const creativo = (window.modoCreativo === true);
-    if (creativo) pararPrepAuto();   // en creativo no hay cuenta atras
+    const tutorial = (window.modoTutorial === true);
+    if (creativo || tutorial) pararPrepAuto();   // sin cuenta atras
     if (btn) {
+        // En el tutorial NO se usa este botón (en partida normal no existe:
+        // el combate lo lanza la cuenta atrás). El tutorial ofrece su propio
+        // botón «Empezar combate» dentro del globo explicativo.
         const mostrar = (creativo || window.modoHistoria === true);
         btn.style.display = mostrar ? '' : 'none';
     }
@@ -26077,12 +26294,12 @@ function actualizarBotonCombatir() {
     const tracker = document.getElementById('rondasTracker');
     if (tracker) tracker.style.display = creativo ? 'none' : '';
     const reloj = document.getElementById('combateTimerHeader');
-    // ?? En creativo tampoco se muestra el reloj de duracion de la partida.
+    // ?? En creativo/tutorial tampoco se muestra el reloj de duracion de la partida.
     const relojPartida = document.getElementById('partidaTimerValue');
     if (relojPartida && relojPartida.parentElement) {
-        relojPartida.parentElement.style.display = creativo ? 'none' : '';
+        relojPartida.parentElement.style.display = (creativo || tutorial) ? 'none' : '';
     }
-    if (reloj && creativo) reloj.style.display = 'none';
+    if (reloj && (creativo || tutorial)) reloj.style.display = 'none';
 }
 
 window.actualizarBotonCombatir = actualizarBotonCombatir;
@@ -28404,7 +28621,17 @@ function enemyEquiparObjetos() {
     //    2 Roca del Rey, 2 Chip Planta, etc.
     enemyBaulObjetos = [...new Set(enemyBaulObjetos)];
 
-    if (enemyBaulObjetos.length === 0) return false;
+    // 🔁 Aunque el baúl esté vacío, hay que seguir si algún rival ya
+    // lleva un Disco equipado: puede que ahora haya una unidad mejor a
+    // la que reasignárselo (Machoke 2★ → Urshifu 2★).
+    const _hayDiscoEquipado = [...enemyBoard, ...enemyBanquillo].some(u => {
+        if (!u || !Array.isArray(u.objetos)) return false;
+        return u.objetos.some(o => {
+            const od = OBJETOS[o];
+            return !!(od && od.efecto && od.efecto.esDiscoUlti);
+        });
+    });
+    if (enemyBaulObjetos.length === 0 && !_hayDiscoEquipado) return false;
 
     let ordenPokemon = [];
     for (let i = 0; i < enemyBoard.length; i++) {
@@ -28552,7 +28779,18 @@ function enemyEquiparObjetos() {
             return discos.length === 0;
         });
         if (candidatosDisco.length > 0) {
-            candidatosDisco.sort((a, b) => (b.nivel || 1) - (a.nivel || 1));
+            // 🧠 Elegir al que más partido saca a la ULTI: primero nivel
+            // (3★ > 2★), luego coste (Pokémon más fuertes) y, a igualdad,
+            // el que tenga más daño. Antes solo miraba el nivel y, si había
+            // varios 2★, se lo quedaba el primero del array (p. ej. Machoke
+            // en vez de Urshifu).
+            const _puntuacionDisco = (u) => {
+                const nivel = u.nivel || 1;
+                const coste = (u.pokemon && u.pokemon.coste) || 1;
+                const dano = Math.max(u.ataque || 0, u.ataqueEspecial || 0);
+                return nivel * 1000000 + coste * 100000 + dano;
+            };
+            candidatosDisco.sort((a, b) => _puntuacionDisco(b) - _puntuacionDisco(a));
             const targetDisco = candidatosDisco[0];
             if (aplicarObjeto(targetDisco, "Disco Definitivo")) {
                 enemyBaulObjetos.splice(idxDisco, 1);
@@ -28683,6 +28921,75 @@ function enemyEquiparObjetos() {
             }
         }
     }
+
+    // ============================================================
+    // 🔁 REASIGNAR EL DISCO SI APARECE UNA UNIDAD CLARAMENTE MEJOR
+    // ============================================================
+    // Ejemplo: Machoke 2★ tiene el Disco y más tarde aparece Urshifu 2★
+    // (coste mayor). El rival debe pasárselo. Solo se mueve si la mejora
+    // es de al menos un escalón de coste (100.000) o de nivel, para no
+    // cambiarlo cada ronda por diferencias mínimas de daño.
+    try {
+        const _maxDiscosReasignar = (typeof maxDiscosPorNivelEquipo === 'function')
+            ? maxDiscosPorNivelEquipo(enemyLevel)
+            : (enemyLevel >= 8 ? 2 : 1);
+        if (_maxDiscosReasignar > 0) {
+            const _esDisco = (o) => {
+                const od = OBJETOS[o];
+                return !!(od && od.efecto && od.efecto.esDiscoUlti);
+            };
+            const _datosDisco = (u) => ({
+                nivel: u.nivel || 1,
+                coste: (u.pokemon && u.pokemon.coste) || 1,
+                // Poder real aproximado: daño + una parte del HP.
+                poder: (u.ataque || 0) + (u.ataqueEspecial || 0) + (u.maxHp || 0) / 30
+            });
+            const _puntosDisco = (u) => {
+                const d = _datosDisco(u);
+                return d.nivel * 1000000 + d.coste * 100000 + d.poder;
+            };
+            const _elegibles = [...enemyBoard, ...enemyBanquillo].filter(u =>
+                u && !u.esZacian && !u.esArticuno && (u.nivel || 1) >= 2
+            );
+            const _conDisco = _elegibles.filter(u => (u.objetos || []).some(_esDisco));
+            const _sinDisco = _elegibles.filter(u => !(u.objetos || []).some(_esDisco));
+
+            if (_conDisco.length > 0 && _sinDisco.length > 0) {
+                const _peorCon = _conDisco.reduce((a, b) => (_puntosDisco(a) <= _puntosDisco(b) ? a : b));
+                const _mejorSin = _sinDisco.reduce((a, b) => (_puntosDisco(a) >= _puntosDisco(b) ? a : b));
+
+                const _dMejor = _datosDisco(_mejorSin);
+                const _dPeor = _datosDisco(_peorCon);
+                const _mejoraNivel = _dMejor.nivel > _dPeor.nivel;
+                const _mejoraCoste = _dMejor.coste > _dPeor.coste;
+                // Mismo coste (o mayor) y bastante más poder real: cubre el
+                // caso Machoke 2★ → Urshifu 2★ (mismo coste, mejores stats).
+                const _mejoraPoder = _dMejor.coste >= _dPeor.coste && _dMejor.poder >= _dPeor.poder + 30;
+                if (_mejoraNivel || _mejoraCoste || _mejoraPoder) {
+                    const _idxDiscoPeor = _peorCon.objetos.indexOf("Disco Definitivo");
+                    if (_idxDiscoPeor !== -1) {
+                        _peorCon.objetos.splice(_idxDiscoPeor, 1);
+                        if (typeof recalcularEfectosObjetos === 'function') recalcularEfectosObjetos(_peorCon);
+                        _peorCon.tieneDiscoUlti = false;
+                        _peorCon.ultiCarga = 0;
+                        _peorCon.ultiLista = false;
+                        _peorCon._ultiAvisada = false;
+
+                        if (aplicarObjeto(_mejorSin, "Disco Definitivo")) {
+                            addConsoleMessage(
+                                `🔁 ${rivalNombre()}: Disco Definitivo reasignado de ${_peorCon.pokemon.nombre} a ${_mejorSin.pokemon.nombre}`,
+                                'enemy'
+                            );
+                            equipado = true;
+                        } else if (enemyBaulObjetos.length < CONFIG.MAX_BAUL) {
+                            // Si no se pudo equipar, devolverlo al baúl.
+                            enemyBaulObjetos.push("Disco Definitivo");
+                        }
+                    }
+                }
+            }
+        }
+    } catch (e) { }
 
     return equipado;
 }
@@ -31461,7 +31768,8 @@ function actualizarBotonCandado() {
     const btn = document.getElementById('btnLockShopTienda');
     if (!btn) return;
 
-    if (fase <= 2) {
+    // 🔒 Disponible desde la ronda 2 (la primera con tienda).
+    if (fase <= 1) {
         btn.disabled = true;
         btn.style.opacity = '0.4';
         btn.style.cursor = 'not-allowed';
@@ -31594,10 +31902,8 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
-            // 🆕 En PvE (rondas > 1) el objeto se compra dentro de los 44 s
-            // del monstruo: la tienda de Pokémon NO se abre aquí, se espera
-            // a la preparación de 29 s de la ronda siguiente.
-            if (window._pvEventanaObjetos === true) return;
+            // 🆕 También en PvE (rondas de monstruo): tras comprar el objeto
+            // se abre la tienda de Pokémon automáticamente, igual que en PvP.
             if (typeof abrirTienda === 'function') abrirTienda(false);
         }, 300);
     }, 400);
@@ -31788,9 +32094,13 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada`, 'success');
             // Cerrar la tienda y dejar lista una tienda NUEVA de 4 Pokémon:
             // al volver a pulsar el botón se abre con 4 diferentes.
+            // 🔒 Si el jugador ha bloqueado la tienda, se respeta el bloqueo:
+            // se conservan las cartas que quedan para la ronda siguiente.
             try {
-                tienda = [];
-                for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
+                if (!tiendaBloqueada) {
+                    tienda = [];
+                    for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
+                }
                 _shinyYaSonadoEstaTienda = false;
                 tiendaActualizada = false;
             } catch (e) { }
@@ -32097,9 +32407,9 @@ function initTiendaIndependiente() {
 
             console.log(`🔒 Click en candado. fase=${fase}, tiendaBloqueada=${tiendaBloqueada}`);
 
-            if (fase <= 2) {
+            if (fase <= 1) {
                 if (typeof addConsoleMessage === 'function') {
-                    addConsoleMessage(`🔒 El bloqueo de tienda está disponible desde la ronda 3`, 'info');
+                    addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
                 }
                 return;
             }
@@ -33086,14 +33396,37 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
 
-        // 🆕 En móvil el panel se coloca a la DERECHA del banco: si no, lo
-        // tapa y no se pueden arrastrar unidades desde él. En escritorio se
-        // queda pegado al borde izquierdo (8px).
+        // La LISTA se queda donde estaba: pegada al borde izquierdo en
+        // escritorio. Solo el DETALLE se aparta a la derecha del banco
+        // (ajustarDetalleDerechaBanco) para que no lo tape al abrirlo.
         const banco = col.querySelector('.bank-container-player');
         const rb = banco ? banco.getBoundingClientRect() : null;
         const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
         body.style.setProperty('--spl-left', izquierda + 'px');
+
+        // Si hay una sinergia abierta, recalcular su separación del banco
+        ajustarDetalleDerechaBanco();
+    }
+
+    // 🆕 La tarjeta de información de la sinergia se abre a la DERECHA del
+    // banco: la lista se queda igual, pero el detalle no debe taparlo.
+    function ajustarDetalleDerechaBanco() {
+        const det = ESTADO.detalleEl;
+        if (!det) return;
+        det.style.marginLeft = '';
+        if (!ESTADO.seleccion) return;
+        const lista = document.querySelector('#panelSinergiasOverlay .spl-list');
+        const banco = document.querySelector('#juegoContainer .side-column-player .bank-container-player');
+        if (!lista || !banco) return;
+        const rl = lista.getBoundingClientRect();
+        const rb = banco.getBoundingClientRect();
+        if (rl.width <= 0 || rb.width <= 0) return;
+        const shell = lista.parentElement;
+        const gapCss = parseFloat(getComputedStyle(shell).columnGap || '0') || 0;
+        // Espacio extra necesario para que el detalle empiece tras el banco
+        const extra = Math.max(0, Math.round(rb.right + 8 - (rl.right + gapCss)));
+        if (extra > 0) det.style.marginLeft = extra + 'px';
     }
 
     // Mantiene el panel abierto mientras se juega en escritorio.
@@ -33385,6 +33718,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         `;
 
         alinearDetalle();
+        ajustarDetalleDerechaBanco();
         actualizarPanelesExtra();
     }
 
@@ -37551,7 +37885,7 @@ function _aplicarEstadoLobbyOnline(info) {
     if (btnJugarLobby) {
         btnJugarLobby.disabled = !!sala && !amigo;
         btnJugarLobby.style.opacity = btnJugarLobby.disabled ? '.55' : '';
-        btnJugarLobby.title = btnJugarLobby.disabled ? 'Esperando al jugador 2…' : '';
+        btnJugarLobby.title = btnJugarLobby.disabled ? _txtMenu('Esperando al jugador 2…', 'Waiting for player 2…') : '';
     }
 
     if (input) {
@@ -37565,7 +37899,7 @@ function _aplicarEstadoLobbyOnline(info) {
     bar.classList.toggle('en-sala', !!sala);
 
     if (!sala) {
-        if (status) status.textContent = 'Local: pulsa JUGAR · Online: crea o entra en una sala.';
+        if (status) status.textContent = _txtMenu('Local: pulsa JUGAR · Online: crea o entra en una sala.', 'Local: press PLAY · Online: create or join a room.');
         if (btnJugarLobby) { btnJugarLobby.disabled = false; btnJugarLobby.style.opacity = ''; btnJugarLobby.title = ''; }
         if (panelJ2) panelJ2.classList.remove('online-guest');
         if (guest) guest.style.display = 'none';
@@ -37577,9 +37911,9 @@ function _aplicarEstadoLobbyOnline(info) {
 
     if (amigo) {
         const av = String(amigo.avatar || 'azul').toLowerCase();
-        const nombre = amigo.name || 'Amigo';
+        const nombre = amigo.name || _txtMenu('Amigo', 'Friend');
         if (gName) gName.textContent = nombre;
-        if (gStatus) gStatus.textContent = '✅ Conectado · Sala ' + sala;
+        if (gStatus) gStatus.textContent = _txtMenu('✅ Conectado · Sala ', '✅ Connected · Room ') + sala;
         if (gAvatar) { gAvatar.src = `assets/avatars/jugador/${av}.webp`; gAvatar.style.display = ''; }
         if (display2) display2.src = `assets/avatars/jugador/${av}.webp`;
         if (ch2) {
@@ -37587,12 +37921,12 @@ function _aplicarEstadoLobbyOnline(info) {
             ch2.src = `assets/avatars/personajes/${av}full.webp`;
             ch2.alt = nombre;
         }
-        if (status) status.textContent = `✅ ${nombre} conectado · Sala ${sala}`;
+        if (status) status.textContent = _txtMenu(`✅ ${nombre} conectado · Sala ${sala}`, `✅ ${nombre} connected · Room ${sala}`);
     } else {
-        if (gName) gName.textContent = 'Esperando…';
-        if (gStatus) gStatus.textContent = '⏳ Esperando jugador 2…';
+        if (gName) gName.textContent = _txtMenu('Esperando…', 'Waiting…');
+        if (gStatus) gStatus.textContent = _txtMenu('⏳ Esperando jugador 2…', '⏳ Waiting for player 2…');
         if (gAvatar) { gAvatar.src = 'assets/avatars/jugador/azul.webp'; gAvatar.style.display = ''; }
-        if (status) status.textContent = `⏳ Esperando jugador 2… ¡Comparte el código ${sala}!`;
+        if (status) status.textContent = _txtMenu(`⏳ Esperando jugador 2… ¡Comparte el código ${sala}!`, `⏳ Waiting for player 2… Share the code ${sala}!`);
     }
 }
 
@@ -37606,18 +37940,18 @@ function _iniciarSalaOnline(codigo) {
     const code = String(codigo || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
     const status = document.getElementById('onlineLobbyStatus');
     if (!code) {
-        if (status) status.textContent = '⚠️ Escribe un código de sala.';
+        if (status) status.textContent = _txtMenu('⚠️ Escribe un código de sala.', '⚠️ Enter a room code.');
         return;
     }
     if (!window.amistoso || typeof window.amistoso.iniciar !== 'function') {
-        if (status) status.textContent = '⚠️ El modo online no está disponible.';
+        if (status) status.textContent = _txtMenu('⚠️ El modo online no está disponible.', '⚠️ Online mode is not available.');
         return;
     }
     window._onlineSala = code;
     _onlineLobbyUltimo = null;
     const input = document.getElementById('onlineSalaInput');
     if (input) input.value = code;
-    if (status) status.textContent = `⏳ Conectando a la sala ${code}…`;
+    if (status) status.textContent = _txtMenu(`⏳ Conectando a la sala ${code}…`, `⏳ Connecting to room ${code}…`);
     try { window.amistoso.iniciar(code); } catch (e) { }
     // Recordar la sala para poder reconectar si se recarga la pagina
     try { if (window.recOnline && window.recOnline.guardar) setTimeout(function () { window.recOnline.guardar(code, window._onlinePid); }, 600); } catch (e) { }
@@ -37648,14 +37982,39 @@ function _salirSalaOnline() {
     if (inp2) inp2.value = nombreJugador2;
 }
 
+// Textos dinamicos de la vista de seleccion (ES/EN)
+function _txtMenu(es, en) {
+    return (typeof window.tJuego === 'function') ? window.tJuego(es, en) : es;
+}
+
+function _aplicarTextosSeleccion() {
+    const modo = modoMenuSeleccionado;
+    if (!modo) return;
+    const btn = document.getElementById('btnJugar');
+    if (btn) {
+        btn.textContent = (modo === '1j')
+            ? _txtMenu('\u2694\uFE0F Comenzar aventura', '\u2694\uFE0F Start adventure')
+            : _txtMenu('\u2694\uFE0F JUGAR', '\u2694\uFE0F PLAY');
+    }
+    const titulo = document.getElementById('selTituloModo');
+    const subtitulo = document.getElementById('selSubtituloModo');
+    if (titulo) {
+        titulo.textContent = (modo === '1j')
+            ? _txtMenu('1 JUGADOR', '1 PLAYER')
+            : _txtMenu('1 JUGADOR VS 2 JUGADORES', '1 PLAYER VS 2 PLAYERS');
+    }
+    if (subtitulo) {
+        subtitulo.textContent = (modo === '1j')
+            ? _txtMenu('Elige el modo de juego', 'Choose your game mode')
+            : _txtMenu('Selecciona tu avatar y tu nombre', 'Choose your avatar and name');
+    }
+}
+window._refrescarTextosMenu = _aplicarTextosSeleccion;
+
 function abrirSeleccion(modo) {
     document.body.classList.toggle('modo-1j', modo === '1j');
-    // Texto del boton principal segun el modo
-    const _btnJugarSel = document.getElementById('btnJugar');
-    if (_btnJugarSel) {
-        _btnJugarSel.textContent = (modo === '1j') ? '\u2694\uFE0F Comenzar aventura' : '\u2694\uFE0F JUGAR';
-    }
     modoMenuSeleccionado = modo;
+    _aplicarTextosSeleccion();
     window._iniciarTutorial1j = false;
 
     // Si se sale del lobby 2J hacia 1J, desconectar la sala para que el
@@ -37678,13 +38037,9 @@ function abrirSeleccion(modo) {
     const vsCenter = document.getElementById('vsCenter');
 
     if (modo === '1j') {
-        titulo.textContent = '1 JUGADOR';
-        subtitulo.textContent = 'Elige el modo de juego';
         if (panelJ2) panelJ2.classList.add('oculto');
         if (vsCenter) vsCenter.classList.add('oculto');
     } else {
-        titulo.textContent = '1 JUGADOR VS 2 JUGADORES';
-        subtitulo.textContent = 'Selecciona tu avatar y tu nombre';
         if (panelJ2) panelJ2.classList.remove('oculto');
         if (vsCenter) vsCenter.classList.remove('oculto');
     }
@@ -37709,8 +38064,26 @@ function abrirSeleccion(modo) {
 function volverAlMenu() {
     // La portada vuelve a su estado inicial
     try { document.body.classList.remove('mi-modos'); } catch (e) { }
+    // 🎓 Si se sale con el tutorial a medias, desactivar el modo tutorial
+    // (sin relojes ni cuentas atrás) para que no afecte a la siguiente partida.
+    if (window.modoTutorial === true) {
+        try { if (typeof window.finalizarTutorial1j === 'function') window.finalizarTutorial1j(true); } catch (e) { }
+        try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+        window.modoTutorial = false;
+    }
     // Si se sale a medias, la partida queda como 'sin terminar'.
     if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada();
+
+    // 🛑 Si venimos de una partida en curso, terminarla de verdad: parar la
+    // cuenta atrás de preparación (evita combates en segundo plano), el reloj
+    // y reiniciar el estado para que la próxima empiece limpia.
+    const juegoEl = document.getElementById('juegoContainer');
+    if (juegoEl && juegoEl.style.display !== 'none') {
+        try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+        try { if (typeof detenerCronometroPartida === 'function') detenerCronometroPartida(); } catch (e) { }
+        try { if (typeof reiniciarJuego === 'function') reiniciarJuego(); } catch (e) { }
+        juegoEl.style.display = 'none';
+    }
     // El panel de sinergias y el baúl viven siempre abiertos dentro de la
     // partida; al salir al menú se ocultan.
     if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
@@ -38020,6 +38393,18 @@ function initMenu() {
     document.getElementById('btnModo1j')?.addEventListener('click', () => abrirSeleccion('1j'));
     document.getElementById('btnModo2j')?.addEventListener('click', () => abrirSeleccion('2j'));
 
+    // Botón MI AVATAR del menú principal: abre el Panel de Usuario en Perfil.
+    const btnMiAvatar = document.getElementById('miBtnMiAvatar');
+    if (btnMiAvatar && !btnMiAvatar.dataset.bound) {
+        btnMiAvatar.dataset.bound = '1';
+        btnMiAvatar.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
+                window.PerfilUsuario.abrir('perfil');
+            }
+        });
+    }
+
     // 🌐 Lobby online dentro de la selección de 2 jugadores
     const btnEntrarSala = document.getElementById('btnEntrarSala');
     const btnCrearSala = document.getElementById('btnCrearSala');
@@ -38178,6 +38563,8 @@ function initMenu() {
 
             const esTutorial1j = (window._iniciarTutorial1j === true && modoMenuSeleccionado === '1j');
             window._iniciarTutorial1j = false;
+            // Cada partida empieza en modo normal; el tutorial lo activa luego.
+            window.modoTutorial = false;
 
             if (inputNombre) {
                 const valor = inputNombre.value.trim();
@@ -39214,10 +39601,13 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 // ============================================================
 // PANEL DE USUARIO
 // ------------------------------------------------------------
-// Perfil con:
-//   - Aparición: Arenas, Emotes, Personajes, Marcos, Efectos, Título
+// Perfil con estilo "panel mágico":
+//   - Perfil: tarjeta con nivel, estadísticas e insignias
+//   - Avatares, Arenas, Emotes, Marcos, Efectos, Título
 //   - Insignias: logros desbloqueados (hasta 4 en la tarjeta)
 //   - Detalles: nombre, título y frases personal/victoria/derrota
+//   - Historial de partidas
+//   - Sin pestaña de Personajes (solo avatares)
 // Guarda todo en localStorage['pktft_perfil_v1'].
 // ============================================================
 (function () {
@@ -39251,20 +39641,29 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         { id: 'fuego', nombre: 'Fuego', icono: '🔥' }
     ];
 
-    const SECCIONES = [
+    // Navegación lateral del panel (estilo TFT mágico).
+    // Avatares y Detalles ya están dentro de Perfil: no van en el menú izquierdo.
+    const TABS = [
+        { id: 'perfil', nombre: 'Perfil', icono: '👤' },
         { id: 'arenas', nombre: 'Arenas', icono: '🏔️' },
         { id: 'emotes', nombre: 'Emotes', icono: '😀' },
-        { id: 'personajes', nombre: 'Personajes', icono: '🧑' },
         { id: 'marcos', nombre: 'Marcos', icono: '🔲' },
         { id: 'efectos', nombre: 'Efectos', icono: '✨' },
-        { id: 'titulo', nombre: 'Título', icono: '👑' }
+        { id: 'titulo', nombre: 'Título', icono: '👑' },
+        { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
+        { id: 'historial', nombre: 'Historial', icono: '📜' }
     ];
+
+    const SECCIONES = TABS.filter(t =>
+        ['avatares', 'arenas', 'emotes', 'marcos', 'efectos', 'titulo'].includes(t.id)
+    );
 
     let datos = cargar();
     let draft = null;
-    let tabActiva = 'apariencia';
-    let seccionActiva = 'arenas';
+    let tabActiva = 'perfil';
+    let seccionActiva = 'avatares';
     let badgeDetalle = null;
+    let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
     let avisoTimer = null;
@@ -39435,8 +39834,15 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         };
         badgeDetalle = insignias[0] || (logros().find(l => desbloqueado(l.id)) || {}).id || null;
 
-        tabActiva = tabInicial || 'apariencia';
-        seccionActiva = seccionInicial || 'arenas';
+        // Compatibilidad: la antigua pestaña "apariencia" ahora se abre
+        // directamente en su sección. "personajes" pasa a llamarse "avatares".
+        if (tabInicial === 'apariencia') {
+            const sec = (seccionInicial === 'personajes') ? 'avatares' : seccionInicial;
+            tabActiva = (sec && TABS.some(t => t.id === sec)) ? sec : 'perfil';
+        } else {
+            tabActiva = TABS.some(t => t.id === tabInicial) ? tabInicial : 'perfil';
+        }
+        seccionActiva = 'avatares';
 
         crearOverlay();
         render();
@@ -39534,8 +39940,8 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
                 </div>
                 <footer class="perfil-footer">
                     <button type="button" class="perfil-btn" data-perfil-volver>← VOLVER</button>
-                    <span class="perfil-aviso" id="perfilAviso"></span>
-                    <button type="button" class="perfil-btn guardar" data-perfil-guardar>⚪ CONFIRMAR</button>
+                    <span class="perfil-aviso" id="perfilAvisoFooter" aria-hidden="true"></span>
+                    <button type="button" class="perfil-btn guardar" data-perfil-guardar>APLICAR</button>
                 </footer>
             </div>
         `;
@@ -39591,15 +39997,16 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         if (tabBtn) {
             tabActiva = tabBtn.getAttribute('data-perfil-tab');
             histAbierto = null;
-            if (tabActiva === 'apariencia' && !SECCIONES.some(s => s.id === seccionActiva)) seccionActiva = 'arenas';
+            mapaPreview = null;
             render();
             return;
         }
 
         const secBtn = e.target.closest('[data-perfil-seccion]');
         if (secBtn) {
-            seccionActiva = secBtn.getAttribute('data-perfil-seccion');
-            tabActiva = 'apariencia';
+            const sec = secBtn.getAttribute('data-perfil-seccion');
+            tabActiva = TABS.some(t => t.id === sec) ? sec : 'avatares';
+            mapaPreview = null;
             render();
             return;
         }
@@ -39608,11 +40015,16 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         if (mapCard) {
             const id = mapCard.getAttribute('data-perfil-mapa');
             if (!mapaDesbloqueado(id)) {
+                // Las arenas bloqueadas también se pueden previsualizar
+                // a la derecha (con candado), sin poder aplicarlas.
+                mapaPreview = id;
                 const m = mapaPorId(id);
                 const l = (m && m.logro) ? logroPorId(m.logro) : null;
-                mostrarAviso(l ? `🔒 Se desbloquea con «${l.nombre}»` : '🔒 Arena bloqueada');
+                mostrarAviso(l ? `🔒 Vista previa · se desbloquea con «${l.nombre}»` : '🔒 Vista previa de arena bloqueada');
+                render();
                 return;
             }
+            mapaPreview = null;
             draft.mapa = id;
             render();
             return;
@@ -39742,42 +40154,31 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         const chip = $('perfilChip');
         if (chip) chip.innerHTML = renderChip();
 
+        // La navegación ahora es la columna lateral (estilo panel mágico).
         const tabs = $('perfilTabs');
-        if (tabs) {
-            const lista = [
-                { id: 'apariencia', nombre: 'Apariencia', icono: '👤' },
-                { id: 'historial', nombre: 'Historial', icono: '📜' },
-                { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
-                { id: 'detalles', nombre: 'Detalles', icono: '✏️' }
-            ];
-            tabs.innerHTML = lista.map(t => `
-                <button type="button" class="perfil-tab ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
-                    ${t.icono} ${t.nombre}
-                </button>
-            `).join('');
-        }
-
-        const body = $('perfilBody');
-        if (body) body.classList.toggle('sin-side', tabActiva !== 'apariencia');
+        if (tabs) tabs.innerHTML = '';
 
         const side = $('perfilSide');
         if (side) {
-            if (tabActiva === 'apariencia') {
-                side.innerHTML = `<div class="perfil-side-title">Opciones</div>` + SECCIONES.map(s => `
-                    <button type="button" class="perfil-side-btn ${seccionActiva === s.id ? 'activa' : ''}" data-perfil-seccion="${s.id}">
-                        <span class="perfil-side-icon">${s.icono}</span><span>${s.nombre}</span>
-                    </button>
-                `).join('');
-            } else {
-                side.innerHTML = '';
-            }
+            side.innerHTML = `<div class="perfil-side-title">Menú</div>` + TABS.map(t => `
+                <button type="button" class="perfil-side-btn ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
+                    <span class="perfil-side-icon">${t.icono}</span><span>${t.nombre}</span>
+                </button>
+            `).join('');
         }
 
         const main = $('perfilMain');
         if (main) main.innerHTML = renderMain();
 
         const prev = $('perfilPreview');
-        if (prev) prev.innerHTML = renderPreview();
+        const prevHtml = renderPreview();
+        if (prev) prev.innerHTML = prevHtml;
+
+        const body = $('perfilBody');
+        if (body) {
+            body.classList.remove('sin-side');
+            body.classList.remove('sin-preview');
+        }
 
         // Contadores de los campos de Detalles
         actualizarContador('perfilContadorNombre', draft.nombre, LIMITES.nombre);
@@ -39798,19 +40199,35 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     }
 
     function renderMain() {
-        if (tabActiva === 'historial') return renderHistorial();
-        if (tabActiva === 'insignias') return renderInsignias();
-        if (tabActiva === 'detalles') return renderDetalles();
-
-        switch (seccionActiva) {
-            case 'personajes': return renderPersonajes();
-            case 'marcos': return renderMarcos();
+        switch (tabActiva) {
+            case 'avatares': return renderAvatares();
+            case 'arenas': return renderArenas();
             case 'emotes': return renderEmotes();
+            case 'marcos': return renderMarcos();
             case 'efectos': return renderEfectos();
             case 'titulo': return renderTitulos();
-            case 'arenas':
-            default: return renderArenas();
+            case 'insignias': return renderInsignias();
+            case 'detalles': return renderDetalles();
+            case 'historial': return renderHistorial();
+            case 'perfil':
+            default: return renderPerfilMain();
         }
+    }
+
+    function renderPerfilMain() {
+        // 🧑‍🎓 Perfil = mezcla de Avatares + Detalles. La ficha grande sigue
+        // siempre a la derecha.
+        return `<div class="perfil-perfil-main">
+            ${cabecera('Perfil', 'Personaliza tus datos de entrenador.')}
+            <div class="perfil-field perfil-nombre-top">
+                <label for="perfilNombre">Nombre de entrenador</label>
+                <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
+                <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
+            </div>
+            ${renderAvatares()}
+            <div class="perfil-perfil-sep"></div>
+            ${renderDetalles()}
+        </div>`;
     }
 
     function cabecera(titulo, sub) {
@@ -39841,15 +40258,15 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         return cabecera('Arenas', 'Elige el escenario donde jugarás tus partidas.') + `<div class="perfil-map-grid">${cards}</div>`;
     }
 
-    // ---------------- Personajes ----------------
-    function renderPersonajes() {
+    // ---------------- Avatares ----------------
+    function renderAvatares() {
         const cards = avatares().map(a => `
             <div class="perfil-avatar-card ${draft.avatar === a.id ? 'seleccionada' : ''}" data-perfil-avatar="${a.id}" title="${esc(a.nombre)}">
                 <img src="assets/avatars/jugador/${a.archivo}" alt="${esc(a.nombre)}" onerror="this.style.display='none'">
                 <span>${esc(a.nombre)}</span>
             </div>
         `).join('');
-        return cabecera('Personajes', 'Elige tu avatar de entrenador.') + `<div class="perfil-avatar-grid">${cards}</div>`;
+        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + `<div class="perfil-avatar-grid">${cards}</div>`;
     }
 
     // ---------------- Marcos ----------------
@@ -40033,21 +40450,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 
     // ---------------- Detalles ----------------
     function renderDetalles() {
-        const opciones = opcionesTitulo().map(t => `
-            <option value="${esc(t)}" ${draft.titulo === t ? 'selected' : ''}>${esc(t)}</option>
-        `).join('');
-
-        return cabecera('Detalles', 'Personaliza tu información de perfil.')
-            + `<div class="perfil-form">
-                <div class="perfil-field">
-                    <label for="perfilNombre">Nombre de entrenador</label>
-                    <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
-                    <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
-                </div>
-                <div class="perfil-field">
-                    <label for="perfilTituloSelect">Título</label>
-                    <select id="perfilTituloSelect">${opciones}</select>
-                </div>
+        return `<div class="perfil-form">
                 <div class="perfil-field">
                     <label for="perfilFrase">Frase personal</label>
                     <input id="perfilFrase" type="text" maxlength="${LIMITES.frase}" value="${esc(draft.frase)}" autocomplete="off" spellcheck="false">
@@ -40071,13 +40474,25 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     // VISTA PREVIA
     // ============================================================
     function renderPreview() {
-        if (tabActiva === 'insignias') return renderBadgePreview();
-        if (tabActiva === 'apariencia' && seccionActiva === 'arenas') return renderMapPreview();
-        return renderProfileCard();
+        // La ficha del entrenador se muestra a la derecha en todas las
+        // secciones… excepto en Arenas, donde se previsualiza el fondo
+        // seleccionado. APLICAR va siempre debajo.
+        const contenido = tabActiva === 'arenas' ? renderMapPreview() : renderProfileCard();
+        return `<div class="perfil-preview-contenido">
+            ${contenido}
+            <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
+            <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>
+        </div>`;
     }
 
     function renderProfileCard() {
         const info = nivelInfo();
+        let st = { total: 0, victorias: 0, pctVictorias: 0 };
+        try {
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.stats === 'function') {
+                st = window.HistorialPartidas.stats() || st;
+            }
+        } catch (e) { }
         const insignias = insigniasValidas();
         const medallas = [];
         for (let i = 0; i < MAX_INSIGNIAS; i++) {
@@ -40098,7 +40513,14 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
                     <img src="${spriteAvatar(avatarActual())}" alt="${esc(nombreActual())}" onerror="this.onerror=null;this.src='${fallbackAvatar(avatarActual())}'">
                 </div>
                 <div class="perfil-preview-name">${esc(nombreActual())}</div>
+                <div class="perfil-preview-xp" title="Experiencia"><span style="width:${Math.max(0, Math.min(100, Number(info.pct) || 0))}%"></span></div>
+                <div class="perfil-preview-exp-text">${info.enNivel || 0} / ${info.necesario || 100} EXP</div>
                 <div class="perfil-preview-title">👑 ${esc(tituloActual())}</div>
+                <div class="perfil-preview-stats">
+                    <div><b>${st.victorias || 0}</b><span>Victorias</span></div>
+                    <div><b>${st.total || 0}</b><span>Partidas</span></div>
+                    <div><b>${st.pctVictorias || 0}%</b><span>Ratio</span></div>
+                </div>
                 <div class="perfil-preview-badges">${medallas.join('')}</div>
                 <div class="perfil-preview-phrase">${esc(fraseActual())}</div>
             </div>
@@ -40106,17 +40528,24 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     }
 
     function renderMapPreview() {
-        const m = mapaPorId(draft.mapa) || mapaPorId('auto') || mapas()[0];
+        const idSel = mapaPreview || draft.mapa;
+        const m = mapaPorId(idSel) || mapaPorId('auto') || mapas()[0];
         if (!m) return `<div class="perfil-preview-empty">Sin arenas disponibles.</div>`;
         const l = m.logro ? logroPorId(m.logro) : null;
-        const req = m.logro && !mapaDesbloqueado(m.id)
-            ? `Se desbloquea con «${l ? l.nombre : m.logro}».`
-            : (m.desc || 'Un escenario para tus partidas.');
+        const disponible = mapaDesbloqueado(m.id) && !mapaPreview;
+        const bloqueo = disponible
+            ? ''
+            : `<span class="perfil-map-estado lock">🔒 Se desbloquea con «${esc(l ? l.nombre : 'un logro')}»</span>`;
+        const candado = disponible ? '' : '<span class="perfil-map-preview-lock">🔒</span>';
         return `
-            <div class="perfil-map-preview">
-                <img src="assets/backgrounds/${m.archivo}" alt="${esc(m.nombre)}">
+            <div class="perfil-map-preview${disponible ? '' : ' bloqueada'}">
+                <div class="perfil-map-preview-img">
+                    <img src="assets/backgrounds/${m.archivo}" alt="${esc(m.nombre)}">
+                    ${candado}
+                </div>
                 <h3>${m.icono || '🗺️'} ${esc(m.nombre)}</h3>
-                <p>${esc(req)}</p>
+                <p class="perfil-map-desc">${esc(m.desc || 'Un escenario para tus partidas.')}</p>
+                ${bloqueo}
             </div>
         `;
     }
@@ -40197,23 +40626,33 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         el.__perfilBound = true;
         el.addEventListener('click', (e) => {
             e.preventDefault();
-            abrir(tab || 'apariencia', seccion || 'arenas');
+            abrir(tab || 'perfil', seccion || null);
         });
     }
 
     function bindPerfil() {
-        bindBoton('btnPerfilMenu', 'apariencia', 'arenas');
-        bindBoton('btnPerfilSeleccion', 'apariencia', 'arenas');
-        bindBoton('profileCapsuleBtn', 'apariencia', 'arenas');
-        bindBoton('selCapsuleBtn', 'apariencia', 'arenas');
-        bindBoton('perfilCapsuleBtn2', 'apariencia', 'arenas');
+        // Flecha superior del Panel de Usuario: vuelve al menú.
+        const backPerfil = document.getElementById('perfilVistaBack');
+        if (backPerfil && !backPerfil.__perfilBackBound) {
+            backPerfil.__perfilBackBound = true;
+            backPerfil.addEventListener('click', function (e) {
+                e.preventDefault();
+                cerrar();
+            });
+        }
+
+        bindBoton('btnPerfilMenu', 'perfil', null);
+        bindBoton('btnPerfilSeleccion', 'perfil', null);
+        bindBoton('profileCapsuleBtn', 'perfil', null);
+        bindBoton('selCapsuleBtn', 'perfil', null);
+        bindBoton('perfilCapsuleBtn2', 'perfil', null);
 
         const perfilPokedex = document.querySelector('#pokedexOverlay button[title="Perfil"]');
         if (perfilPokedex && !perfilPokedex.__perfilBound) {
             perfilPokedex.__perfilBound = true;
             perfilPokedex.addEventListener('click', (e) => {
                 e.preventDefault();
-                abrir('apariencia', 'arenas');
+                abrir('perfil', null);
             });
         }
 
@@ -40224,7 +40663,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             cap.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    abrir('apariencia', 'arenas');
+                    abrir('perfil', null);
                 }
             });
         });
@@ -44207,6 +44646,11 @@ function abrirAjustes() {
     ajustesAbiertos = true;
     overlay.style.display = 'flex';
 
+    // 🔊 Al abrir Ajustes se muestra primero la pestaña de Sonido
+    if (typeof window.ajustesActivarPestana === 'function') {
+        window.ajustesActivarPestana('sonido');
+    }
+
     if (typeof playButtonSound === 'function') playButtonSound();
 }
 
@@ -44257,14 +44701,12 @@ function aplicarVolumenMusica(porcentaje) {
         combateAudioActual.volume = vol * 0.9;
     }
 
-    // 🆕 También el audio cacheado de combate.mp3
-    if (typeof uiAudioCache !== 'undefined' && uiAudioCache) {
-        const urlCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
-            ? CONFIG.UI_SOUND_URL + 'combate.mp3'
-            : null;
-        if (urlCombate && uiAudioCache[urlCombate]) {
-            uiAudioCache[urlCombate].volume = vol * 0.9;
-        }
+    // 🆕 También el audio cacheado de combate (normal y FINAL)
+    if (typeof uiAudioCache !== 'undefined' && uiAudioCache && typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL) {
+        ['combate.mp3', 'combate-final.mp3'].forEach(function (nombre) {
+            const urlCombate = CONFIG.UI_SOUND_URL + nombre;
+            if (uiAudioCache[urlCombate]) uiAudioCache[urlCombate].volume = vol * 0.9;
+        });
     }
 
     // Guardar el volumen real (no el del slider) para futuros audios
@@ -44275,8 +44717,10 @@ function aplicarVolumenMusica(porcentaje) {
 // 🐾 Sonidos de Pokémon (cries): slider propio e independiente de efectos.
 function aplicarVolumenPokemon(porcentaje) {
     const volSlider = Math.max(0, Math.min(1, porcentaje / 100));
-    // 50% → 0.20 real (antes los cries iban a 0.30 con efectos al 50%)
-    const vol = volSlider * 0.40;
+    // Mismo criterio que la música: el slider marca más de lo que suena.
+    //   Slider 50% → volumen real 0.10 (el slider sigue mostrando 50)
+    //   Slider 100% → volumen real 0.20
+    const vol = volSlider * 0.20;
     window._volumenPokemonActual = vol;
     window._volumenPokemonSlider = volSlider;
 
@@ -44294,17 +44738,19 @@ function aplicarVolumenPokemon(porcentaje) {
 }
 
 function aplicarVolumenEfectos(porcentaje) {
-    const vol = Math.max(0, Math.min(1, porcentaje / 100));
+    // Mismo criterio que la música y los cries: 50% → 0.10 real
+    // (el slider sigue mostrando 50) y 100% → 0.20.
+    const vol = Math.max(0, Math.min(1, porcentaje / 100)) * 0.20;
 
         // Audios de UI ya cacheados
     if (typeof uiAudioCache !== 'undefined' && uiAudioCache) {
-        // 🆕 Excluir combate.mp3 (lo controla el slider de música)
-        const urlCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
-            ? CONFIG.UI_SOUND_URL + 'combate.mp3'
-            : null;
+        // 🆕 Excluir las músicas de combate (las controla el slider de música)
+        const urlsCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
+            ? [CONFIG.UI_SOUND_URL + 'combate.mp3', CONFIG.UI_SOUND_URL + 'combate-final.mp3']
+            : [];
 
         for (let url in uiAudioCache) {
-            if (url === urlCombate) continue;  // 🆕 saltar la música de combate
+            if (urlsCombate.indexOf(url) !== -1) continue;  // 🆕 saltar la música de combate
 
             if (uiAudioCache[url] && uiAudioCache[url].volume !== undefined) {
                 if (uiAudioCache[url].volume > 0) {
@@ -44356,6 +44802,12 @@ function volverAlMenuDesdeAjustes() {
         detenerCronometroPartida();
     }
 
+    // 🛑 Terminar la partida en curso: parar la cuenta atrás de preparación
+    // (para que no siga en segundo plano ni lance combates) y registrarla
+    // como abandonada antes de reiniciar el estado.
+    try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+    try { if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada(); } catch (e) { }
+
     if (typeof reiniciarJuego === 'function') {
         reiniciarJuego();
     }
@@ -44404,13 +44856,15 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                 tabs.forEach(t => t.classList.toggle('activo', t.getAttribute('data-aj') === id));
                 paneles.forEach(p => p.classList.toggle('activo', p.getAttribute('data-aj-panel') === id));
             };
+            // Exponer para poder abrir siempre en Sonido
+            window.ajustesActivarPestana = activar;
             tabs.forEach(t => {
                 t.addEventListener('click', function (e) {
                     e.preventDefault();
                     activar(t.getAttribute('data-aj'));
                 });
             });
-            activar('juego');
+            activar('sonido');
         } catch (e) { }
     })();
 
@@ -45304,6 +45758,7 @@ function accionResetCompleto(forzar = false) {
 
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._ultimoRivalCombatido = null;
     window.fearAuraStacks = 0;
     window.enemyFearAuraStacks = 0;
@@ -46317,9 +46772,26 @@ window.aplicarIdiomaGlobal = function () {
         const txt = el.getAttribute(lang === 'en' ? 'data-en-titulo' : 'data-es-titulo');
         if (txt !== null && txt !== undefined) el.setAttribute('title', txt);
     });
+    // Placeholders traducibles
+    document.querySelectorAll('[data-es-placeholder][data-en-placeholder]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en-placeholder' : 'data-es-placeholder');
+        if (txt !== null && txt !== undefined) el.setAttribute('placeholder', txt);
+    });
+    // Etiquetas de <optgroup> traducibles
+    document.querySelectorAll('[data-es-label][data-en-label]').forEach(function (el) {
+        const txt = el.getAttribute(lang === 'en' ? 'data-en-label' : 'data-es-label');
+        if (txt !== null && txt !== undefined) el.setAttribute('label', txt);
+    });
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+    // Textos dinamicos del menu (vista de seleccion de modo) y aviso de rotacion
+    if (typeof window._refrescarTextosMenu === 'function') {
+        try { window._refrescarTextosMenu(); } catch (e) { }
+    }
+    if (typeof window._refrescarTextosRotacion === 'function') {
+        try { window._refrescarTextosRotacion(); } catch (e) { }
+    }
 
     // Titulos dinamicos de resultado
     try {
@@ -46598,10 +47070,14 @@ function _volumenResultadoActual() {
 
 function playVictoriaSound() {
     try {
-        const url = CONFIG.UI_SOUND_URL + 'victoria-ronda.mp3';
+        // 🎵 Versión recortada: el MP3 original tenía ~0,74 s de silencio al
+        // principio, así que la música sonaba tarde al ganar. Este archivo
+        // ya empieza directamente con la fanfarria.
+        const url = CONFIG.UI_SOUND_URL + 'victoria-ronda-sin-silencio.mp3';
         if (_victoriaAudioActual) { try { _victoriaAudioActual.pause(); _victoriaAudioActual.currentTime = 0; } catch (e) {} _victoriaAudioActual = null; }
         const audio = new Audio(url);
         audio.volume = _volumenResultadoActual();
+        audio.preload = 'auto';
         audio.loop = true; // 🆕 loop para que no se corte si el MP3 dura < 8.5s
         audio.addEventListener('error', function() { usarFallbackSonido('victoria-ronda.mp3'); });
         audio.play().catch(() => usarFallbackSonido('victoria-ronda.mp3'));
@@ -46815,27 +47291,108 @@ function usarFallbackSonidoMovimiento(idSonido, volumen = 0.15) {
     } catch (e) {}
 }
 
-function iniciarFondoPreparacion() {
-    if (fondoPreparacionActivo) return;
+// 🏆 FASE FINAL DEL TORNEO: con 4 o menos participantes vivos (tú + rivales)
+// se usa la música "final" de preparación y de combate.
+const JUGADORES_FASE_FINAL = 4;
+
+function esFaseFinalTorneo() {
+    // 2P y creativo no son torneo de 8: mantienen la música normal.
+    try { if (window.modoDosJugadores === true || window.modoCreativo === true) return false; } catch (e) { }
     try {
-        const url = CONFIG.UI_SOUND_URL + 'fondo-preparacion.mp3';
-        if (!fondoPreparacionAudio) {
-            fondoPreparacionAudio = new Audio(url);
-            fondoPreparacionAudio.loop = true;
-            const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
-            fondoPreparacionAudio.volume = volGuardado;
-            fondoPreparacionAudio.addEventListener('error', function () { fondoPreparacionAudio = null; });
+        // 🌐 Online: participantes del torneo que gobierna el servidor
+        if (window._modoOnline && window._torneoOnline && Array.isArray(window._torneoOnline.participantes)) {
+            const vivos = window._torneoOnline.participantes.filter(function (p) {
+                return p && !p.eliminado && !(Number(p.hp) <= 0);
+            }).length;
+            return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
         }
+        // 1 jugador: rivales vivos + tú
+        if (Array.isArray(window.torneoRivales)) {
+            const rivalesVivos = window.torneoRivales.filter(function (r) {
+                return r && !r.eliminado && !(Number(r.vida) <= 0);
+            }).length;
+            let jugadorVivo = 1;
+            try { if (typeof vidaJugador !== 'undefined' && Number(vidaJugador) <= 0) jugadorVivo = 0; } catch (e) {}
+            const vivos = rivalesVivos + jugadorVivo;
+            return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
+        }
+    } catch (e) {}
+    return false;
+}
+window.esFaseFinalTorneo = esFaseFinalTorneo;
+
+let fondoPreparacionAudioUrl = null;
+
+function _urlFondoPreparacion() {
+    return CONFIG.UI_SOUND_URL + (esFaseFinalTorneo() ? 'fondo-preparacion-final.mp3' : 'fondo-preparacion.mp3');
+}
+
+function _crearAudioFondoPreparacion(url) {
+    try {
+        const audio = new Audio(url);
+        audio.loop = true;
+        const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
+        audio.volume = volGuardado;
+        audio.addEventListener('error', function () {
+            if (fondoPreparacionAudio === audio) {
+                fondoPreparacionAudio = null;
+                fondoPreparacionAudioUrl = null;
+            }
+        });
+        fondoPreparacionAudio = audio;
+        fondoPreparacionAudioUrl = url;
+        fondoPreparacionActivo = false;
+    } catch (e) {}
+}
+
+function _asegurarFondoPreparacion() {
+    const url = _urlFondoPreparacion();
+    if (fondoPreparacionAudio && fondoPreparacionAudioUrl === url) return;
+    if (fondoPreparacionAudio) {
+        try { fondoPreparacionAudio.pause(); fondoPreparacionAudio.currentTime = 0; } catch (e) {}
+    }
+    _crearAudioFondoPreparacion(url);
+}
+
+function iniciarFondoPreparacion() {
+    // Cambia a la música final en cuanto quedan 4 o menos jugadores.
+    _asegurarFondoPreparacion();
+    if (fondoPreparacionActivo) return;
+    if (!fondoPreparacionAudio) return;
+    try {
         fondoPreparacionAudio.play().then(() => { fondoPreparacionActivo = true; }).catch(() => { fondoPreparacionActivo = false; });
     } catch (e) {}
 }
 
+// ⏳ Reanudación pendiente de la música de preparación: si la fanfarria de
+// victoria/derrota sigue sonando, la música de previa espera su turno para
+// no solaparse (especialmente tras ganar una ronda PvE, que avanza rápido).
+let _reanudarPreparacionPendiente = null;
+
+function _musicaResultadoSonando() {
+    if (typeof _victoriaAudioActual !== 'undefined' && _victoriaAudioActual) return _victoriaAudioActual;
+    if (typeof _derrotaAudioActual !== 'undefined' && _derrotaAudioActual) return _derrotaAudioActual;
+    return null;
+}
+
+function _cancelarReanudacionPreparacionPendiente() {
+    if (!_reanudarPreparacionPendiente) return;
+    try {
+        _reanudarPreparacionPendiente.audio.removeEventListener('ended', _reanudarPreparacionPendiente.handler);
+    } catch (e) {}
+    _reanudarPreparacionPendiente = null;
+}
+
 function pausarFondoPreparacion() {
+    // Si había una reanudación esperando a la fanfarria, se cancela.
+    _cancelarReanudacionPreparacionPendiente();
     if (!fondoPreparacionAudio) return;
     try { fondoPreparacionAudio.pause(); fondoPreparacionAudio.currentTime = 0; fondoPreparacionActivo = false; } catch (e) {}
 }
 
-function reanudarFondoPreparacion() {
+function _reanudarFondoPreparacionAhora() {
+    // Si la fase final empezó mientras la música estaba pausada, cambia la pista.
+    _asegurarFondoPreparacion();
     if (!fondoPreparacionAudio) {
         iniciarFondoPreparacion();
     } else {
@@ -46850,20 +47407,67 @@ function reanudarFondoPreparacion() {
     }
 }
 
+function reanudarFondoPreparacion() {
+    // 🎵 Si aún suena la música de victoria/derrota, esperar a que termine
+    // antes de arrancar la música de preparación de la ronda siguiente.
+    const audioResultado = _musicaResultadoSonando();
+    if (audioResultado) {
+        _cancelarReanudacionPreparacionPendiente();
+        const handler = function () {
+            _reanudarPreparacionPendiente = null;
+            // Si ya empezó un combate (o volvió a sonar OTRA fanfarria), no
+            // reanudar la música de preparación por encima. Si el audio que
+            // acaba de terminar sigue siendo este mismo, sí se reanuda.
+            if (typeof combatiendo !== 'undefined' && combatiendo === true) return;
+            const otraFanfarria = _musicaResultadoSonando();
+            if (otraFanfarria && otraFanfarria !== audioResultado) return;
+            if (otraFanfarria === audioResultado) {
+                try { audioResultado.pause(); audioResultado.currentTime = 0; } catch (e) {}
+                if (typeof _victoriaAudioActual !== 'undefined' && _victoriaAudioActual === audioResultado) _victoriaAudioActual = null;
+                if (typeof _derrotaAudioActual !== 'undefined' && _derrotaAudioActual === audioResultado) _derrotaAudioActual = null;
+            }
+            _reanudarFondoPreparacionAhora();
+        };
+        _reanudarPreparacionPendiente = { audio: audioResultado, handler: handler };
+        try { audioResultado.addEventListener('ended', handler, { once: true }); } catch (e) {}
+        // 🛟 Red de seguridad: si el evento 'ended' no llegara (audio roto),
+        // reanudar cuando la fanfarria ya debería haber terminado de sobra.
+        setTimeout(function () {
+            if (_reanudarPreparacionPendiente && _reanudarPreparacionPendiente.handler === handler) {
+                _cancelarReanudacionPreparacionPendiente();
+                if (!(typeof combatiendo !== 'undefined' && combatiendo === true)) {
+                    _reanudarFondoPreparacionAhora();
+                }
+            }
+        }, 10000);
+        return;
+    }
+    _cancelarReanudacionPreparacionPendiente();
+    _reanudarFondoPreparacionAhora();
+}
+
 // 🎵 Música de combate (combate.mp3): en bucle y con el volumen de MÚSICA.
 //    Se inicia SIEMPRE (aunque la música esté al 0%) para que, si el jugador
 //    sube el volumen durante el combate, se empiece a escuchar al momento.
 function reproducirMusicaCombate() {
+    // La música de combate manda: cancela cualquier previa pendiente.
+    _cancelarReanudacionPreparacionPendiente();
     if (!audioContext) iniciarAudio();
     if (!audioContext) return;
     try {
-        const url = CONFIG.UI_SOUND_URL + 'combate.mp3';
-        if (!combateAudioActual) {
-            combateAudioActual = uiAudioCache[url] || new Audio(url);
+        // 🏆 Combate final cuando quedan 4 o menos participantes.
+        const url = CONFIG.UI_SOUND_URL + (esFaseFinalTorneo() ? 'combate-final.mp3' : 'combate.mp3');
+        let audioDeseado = uiAudioCache[url];
+        if (!audioDeseado) {
+            audioDeseado = new Audio(url);
+            uiAudioCache[url] = audioDeseado;
         }
+        if (combateAudioActual && combateAudioActual !== audioDeseado) {
+            try { combateAudioActual.pause(); combateAudioActual.currentTime = 0; } catch (e) {}
+        }
+        combateAudioActual = audioDeseado;
         combateAudioActual.loop = true;
         combateAudioActual.preload = 'auto';
-        uiAudioCache[url] = combateAudioActual;
 
         combateAudioActual.volume = (typeof window._volumenMusicaActual === 'number')
             ? window._volumenMusicaActual * 0.9
@@ -46891,7 +47495,12 @@ function reproducirMusicaCombate() {
 (function () {
     'use strict';
 
-    const ARCHIVOS = ['menu.ogg', 'menu.mp3', 'menu.m4a'];
+    // 🎵 Música del menú activada: ya existe assets/sounds/ui/menu.mp3.
+    const HABILITADA = true;
+
+    // Se prueba primero el MP3 (el archivo actual) para no generar un 404
+    // intentando menu.ogg; luego quedan los otros formatos como respaldo.
+    const ARCHIVOS = ['menu.mp3', 'menu.ogg', 'menu.m4a'];
     const FACTOR_VOLUMEN = 0.18;   // igual que el resto de músicas del juego
     const FADE_MS = 1200;
 
@@ -46900,7 +47509,7 @@ function reproducirMusicaCombate() {
     let activo = false;            // pista cargada y sonando (o intentándolo)
     let enPartida = false;
     let fadeTimer = null;
-    let intentadoArrancar = false;
+    let avisoAutoplayMostrado = false;
 
     function baseUrl() {
         try {
@@ -46909,14 +47518,20 @@ function reproducirMusicaCombate() {
         return 'assets/sounds/ui/';
     }
 
-    // Volumen real (0..1) según el slider guardado
+    // Volumen real (0..1) según el slider guardado.
+    // ⚠️ `_volumenMusicaActual` YA es el volumen real (0..1) que calcula
+    // Ajustes (50% → 0.10). Antes se usaba `_volumenMusicaSlider`, que ya
+    // viene normalizado (0.5), y se dividía otra vez entre 100: el menú
+    // quedaba a 0.0009 (inaudible) aunque el log dijera "reproduciendo".
     function volumenObjetivo() {
+        if (typeof window._volumenMusicaActual === 'number' && isFinite(window._volumenMusicaActual)) {
+            return Math.max(0, Math.min(1, window._volumenMusicaActual));
+        }
         let pct = 50;
         try {
             const g = localStorage.getItem('volumenMusica');
-            if (g !== null && g !== undefined && g !== '') pct = Number(g);
+            if (g !== null && g !== undefined && g !== '' && !isNaN(Number(g))) pct = Number(g);
         } catch (e) { }
-        if (typeof window._volumenMusicaSlider === 'number') pct = window._volumenMusicaSlider;
         if (isNaN(pct)) pct = 50;
         return Math.max(0, Math.min(1, pct / 100)) * FACTOR_VOLUMEN;
     }
@@ -46969,17 +47584,32 @@ function reproducirMusicaCombate() {
     }
 
     function arrancar() {
+        if (!HABILITADA) return;
         if (!debeSonar()) return;
         const a = crearAudio();
         if (!a) return;
         if (!a.paused) { actualizarVolumen(); return; }
-        try { a.volume = 0; } catch (e) { }
+        // 🎚️ Poner el volumen objetivo ANTES de reproducir: si se empieza en 0
+        // y el fade no llega a ejecutarse (pestaña en segundo plano, etc.),
+        // el usuario no oye nada aunque el log diga "reproduciendo".
+        const volObjetivo = volumenObjetivo();
+        try { a.volume = volObjetivo; } catch (e) { }
         a.play().then(function () {
             activo = true;
-            fadeA(volumenObjetivo(), FADE_MS);
+            console.log('🎵 Música de menú: reproduciendo (' + a.src + ') · volumen=' + a.volume);
+            // Diagnóstico útil si no se escucha (pégalo en consola: musicaMenu.estado())
+            setTimeout(function () {
+                try {
+                    console.log('🎵 Menú diagnóstico:', JSON.stringify(window.musicaMenu.estado()));
+                } catch (e) { }
+            }, 1500);
         }).catch(function () {
             // Autoplay bloqueado: se reintenta en el primer clic/tecla
             activo = false;
+            if (!avisoAutoplayMostrado) {
+                avisoAutoplayMostrado = true;
+                console.warn('🎵 Música de menú: el navegador pide un clic para reproducir (norma de autoplay).');
+            }
         });
     }
 
@@ -47007,16 +47637,21 @@ function reproducirMusicaCombate() {
         pausar();
     }
 
-    // Primer gesto del usuario (los navegadores no dejan sonar solos)
+    // Primer gesto del usuario (los navegadores no dejan sonar solos).
+    // No se marca como "intentado" para siempre: si el primer gesto llega
+    // antes de que el menú esté listo (o el navegador rechaza el play),
+    // se reintenta en el siguiente clic/tecla.
     function primerGesto() {
-        if (intentadoArrancar) return;
-        intentadoArrancar = true;
         arrancar();
     }
 
     function init() {
-        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-            window.addEventListener(ev, primerGesto, { once: false, passive: true });
+        if (!HABILITADA) return; // sin pista: ni listas de espera ni peticiones
+        // Capture: se ejecuta antes de que cualquier botón pueda hacer
+        // stopPropagation(), así la música arranca con el primer gesto
+        // aunque sea sobre un botón del menú.
+        ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) {
+            window.addEventListener(ev, primerGesto, { once: false, passive: true, capture: true });
         });
 
         // Slider de volumen de música (Ajustes)
@@ -47040,8 +47675,34 @@ function reproducirMusicaCombate() {
             }
         } catch (e) { }
 
-        // Intentar arrancar al cargar (por si el navegador lo permite)
-        setTimeout(arrancar, 800);
+        // Intentar arrancar al cargar y en varios eventos por si el navegador
+        // lo permite (MEI, pestaña enfocada, etc.). Si no, arrancará solo con
+        // el primer clic/tecla en cualquier parte de la página.
+        setTimeout(arrancar, 600);
+        setTimeout(arrancar, 2000);
+        window.addEventListener('pageshow', arrancar);
+        window.addEventListener('focus', arrancar);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') arrancar();
+        });
+    }
+
+    function estado() {
+        let guardado = null;
+        try { guardado = localStorage.getItem('volumenMusica'); } catch (e) { guardado = 'ERROR'; }
+        return {
+            activo: activo,
+            enPartida: enPartida,
+            volume: audio ? audio.volume : null,
+            muted: audio ? audio.muted : null,
+            paused: audio ? audio.paused : null,
+            currentTime: audio ? Math.round(audio.currentTime * 100) / 100 : null,
+            objetivo: volumenObjetivo(),
+            slider: (typeof window._volumenMusicaSlider === 'number') ? window._volumenMusicaSlider : null,
+            guardado: guardado,
+            debeSonar: debeSonar(),
+            src: audio ? audio.src : null
+        };
     }
 
     window.musicaMenu = {
@@ -47050,7 +47711,8 @@ function reproducirMusicaCombate() {
         reanudar: reanudar,
         entrarPartida: entrarPartida,
         actualizarVolumen: actualizarVolumen,
-        activo: function () { return activo; }
+        activo: function () { return activo; },
+        estado: estado
     };
 
     if (document.readyState === 'loading') {
@@ -47103,6 +47765,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         return;
     }
     window._finRondaEnCurso = true;
+    // 🎓 Tutorial: las rondas avanzan (para ver la tienda, objetos...), pero
+    // no hay simulación de rivales ni final de torneo ni game over.
+    const esTutorialRonda = (window.modoTutorial === true);
 
     // 🌐 ONLINE: el servidor gobierna el torneo (ranking de 8, emparejamientos,
     // HP, fin de partida). No se ejecuta la transición local del torneo de 1J
@@ -47136,7 +47801,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     // ronda (limpiar el tablero/baúl del rival, asignar otro, etc.):
     // snapshot final + igualar objetos + pantalla de victoria total ya.
     // Así no se ven durante segundos el rival siguiente ni su baúl.
-    if (window._torneoTerminado === true) {
+    if (window._torneoTerminado === true && !esTutorialRonda) {
         try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
         try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
         // comprobarFinTorneo también registra el logro de torneo ganado.
@@ -47165,16 +47830,20 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
     //   · el rival nuevo siempre está vivo (no se pelea contra un eliminado)
     //   · las parejas de la ronda no incluyen rivales que acaban de caer
     //   · nadie queda marcado como eliminado y luego "revive" con 1 de vida
-    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && typeof simularCombatesRivales === 'function') {
+    if (!es2PFinRonda && !rondaRecienTerminadaEsPvE && !esTutorialRonda && typeof simularCombatesRivales === 'function') {
         try {
             simularCombatesRivales(rivalRondaTerminada, parejasRondaTerminada);
         } catch (e) {
             console.error('❌ Error simulando combates entre rivales:', e);
         }
 
+        // 🏅 Ya están todos los resultados de la ronda: el ranking puede
+        // enseñar de golpe todos los ✔ / ✖ / -X (nunca a medias).
+        window._rankingResultadosListos = true;
+
         // Si la simulación ha eliminado al último rival, se gana el torneo
         // aquí mismo (sin asignar un rival nuevo que ya no existe).
-        if (typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
+        if (!esTutorialRonda && typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
             try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
             try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
             window._finRondaEnCurso = false;
@@ -47229,7 +47898,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             }
             // 🆕 FIX: si el torneo ya terminó (sin rivales vivos), finalizar
             // en vez de seguir la ronda con un rival genérico / null.
-            if (window.torneoRivales && window.torneoRivales.length > 0
+            if (!esTutorialRonda && window.torneoRivales && window.torneoRivales.length > 0
                 && typeof comprobarFinTorneo === 'function'
                 && comprobarFinTorneo()) {
                 return;
@@ -47279,6 +47948,10 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
                 // se excluye a nadie y todos los rivales cobran su premio.
                 simularCombatesPvE(fase - 1, rivalRondaTerminada);
             }
+
+            // 🏅 Resultados de la ronda PvE completos (todos ganan):
+            // revelar los ✔ del ranking de golpe.
+            window._rankingResultadosListos = true;
 
             // 2) Objeto aleatorio de recompensa (igual que antes).
             // 3) Asegurar equipo inicial si no lo tiene.
@@ -47347,6 +48020,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // asignarRivalAleatorioInmediato() recalcule las parejas).
         // Así el ranking muestra "Tú vs Valeria / Erika vs Rojo / ..."
         // hasta que empiece la ronda 3.
+        // 🏅 Red de seguridad: si algún camino no pasó por la simulación
+        // (tutorial, etc.), aquí ya no hay más resultados que calcular.
+        window._rankingResultadosListos = true;
         if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
         // Si este combate elimino al ultimo rival se guarda el snapshot, pero
         // NO se salta la espera: primero se ve la celebracion y el mensaje
@@ -47364,6 +48040,8 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         setTimeout(() => {
             window._ultimaVictoriaJugador = undefined;
             window._ultimoDanoRecibidoJugador = 0;
+            // 🏅 Preparado para la próxima ronda: sin marcas pendientes.
+            window._rankingResultadosListos = true;
             if (window.torneoRivales) {
                 window.torneoRivales.forEach(r => {
                     r._estadoRonda = null;
@@ -47373,7 +48051,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
         }, 5000); // 5 segundos visibles
 
-        if (typeof comprobarFinTorneo === 'function') {
+        if (!esTutorialRonda && typeof comprobarFinTorneo === 'function') {
             if (comprobarFinTorneo()) {
                 return;
             }
@@ -49419,6 +50097,10 @@ function reiniciarJuego() {
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
                     addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
+                    // 🔊 Grito del Pokémon inicial al entrar en partida
+                    if (typeof playPokemonCry === 'function') {
+                        setTimeout(function () { try { playPokemonCry(pokemonInicial.id); } catch (e) { } }, 600);
+                    }
                 }
             }
         }
@@ -49460,6 +50142,7 @@ function reiniciarJuego() {
     window._parejasRanking = [];
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._rivalAsignadoUnaVez = false;
 
     if (window.modoDosJugadores !== true) {
@@ -49531,6 +50214,7 @@ function init() {
     window._parejasRanking = [];
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._ultimoRivalCombatido = null;
     window._rivalAsignadoUnaVez = false;
 
@@ -49654,6 +50338,10 @@ function init() {
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
                     addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
+                    // 🔊 Grito del Pokémon inicial al entrar en partida
+                    if (typeof playPokemonCry === 'function') {
+                        setTimeout(function () { try { playPokemonCry(pokemonInicial.id); } catch (e) { } }, 600);
+                    }
                 }
             }
         }
@@ -49834,9 +50522,19 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         },
         {
             titulo: 'Empieza el combate',
-            texto: 'Pulsa COMBATIR (tecla C). La ronda 1 es contra un monstruo PvE: todavía no hay tienda.',
-            target: '#btnCombatirFijo',
-            posicion: 'arriba',
+            // 🕒 En una partida normal no hay botón: cuando la cuenta atrás de
+            //    preparación llega a 0, el combate arranca solo. En el tutorial
+            //    se explica eso y se ofrece el botón para empezar sin prisa.
+            texto: 'En una partida normal no hay que pulsar nada: cuando la cuenta atrás de preparación llega a 0, el combate empieza solo. Aquí no hay prisa, así que prepárate y pulsa «Empezar combate» cuando quieras. La ronda 1 es contra un monstruo PvE: todavía no hay tienda.',
+            posicion: 'centro',
+            accionTexto: '⚔️ Empezar combate',
+            accion: function () {
+                if (typeof window.lanzarCombateAuto === 'function') {
+                    window.lanzarCombateAuto();
+                } else if (typeof combatir === 'function') {
+                    combatir();
+                }
+            },
             condicion: function () {
                 return typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true;
             }
@@ -49847,67 +50545,47 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
             target: '#tiendaGridTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'centro',
+            // Si se pasa de ronda sin comprar, el paso se salta en vez de
+            // bloquear el tutorial para siempre.
+            saltarSi: function () {
+                return (typeof fase !== 'undefined' && fase > 2) &&
+                    !(typeof tiendaRonda2Comprada !== 'undefined' && tiendaRonda2Comprada === true);
+            },
             condicion: function () {
                 return typeof tiendaRonda2Comprada !== 'undefined' && tiendaRonda2Comprada === true;
             }
         },
         {
-            titulo: 'Tienda de objetos',
-            texto: 'En las rondas de objetos esta tienda sale primero: elige 1 objeto gratis. Puedes cambiar los 3 una vez con "Cambiar objetos" y, al comprar, se abre sola la tienda de Pokémon.',
-            target: '#tiendaGridTienda',
-            alternativo: '#btnRerollObjetos',
-            esperar: function () {
-                return typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
-                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === true;
-            },
-            // Si por lo que sea se pasa de la ronda de objetos sin verlo, o ya
-            // había comprado el objeto, se salta en vez de quedarse esperando.
-            saltarSi: function () {
-                return (typeof fase !== 'undefined' && fase >= 4) ||
-                    (typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true);
-            },
-            condicion: function () {
-                return typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true;
-            }
-        },
-        {
-            titulo: 'Cambiar y candado',
-            texto: 'En la tienda de Pokémon, R cambia la tienda por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta cambiar siempre.',
-            target: '#btnRefrescarTienda',
-            alternativo: '#btnAbrirTiendaAccion',
-            posicion: 'arriba',
-            // 🔒 El candado NO existe hasta la ronda 3 (toggleLockTienda
-            // bloquea fase <= 2) y este paso es de la tienda de Pokémon,
-            // no de la de objetos. Se espera a ronda 3 + tienda de Pokémon
-            // abierta para que el resaltado apunte a un botón visible.
-            esperar: function () {
-                return typeof fase !== 'undefined' && fase >= 3 &&
-                    typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
-                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === false;
-            }
-        },
-        {
-            titulo: 'Objetos y baúl',
-            texto: 'Los objetos que compres se guardan en el baúl (📦 del dock de arriba). Arrástralos sobre un Pokémon para equiparlos: caben 2 por Pokémon, más un Disco Definitivo aparte.',
-            target: '#btnDockBaul',
-            alternativo: '#objetosVerticalContainer'
-        },
-        {
-            titulo: 'Activa sinergias',
-            texto: 'Las sinergias se activan con 2, 3 o 4 unidades del mismo tipo o clase. Mira el panel de la izquierda: ahí ves las activas.',
-            target: '#playerSinergiasTitulo',
+            titulo: 'Activa tus sinergias',
+            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Pulsa el botón ⚔️ del dock (arriba a la izquierda, junto al baúl) para ver las sinergias activas y cuánto te falta para la siguiente.',
+            target: '#btnDockSinergias',
+            alternativo: '#mobTraitsBtn',
             posicion: 'centro'
         },
         {
             titulo: 'Sube de nivel',
-            texto: 'E compra 4 XP. Más nivel significa más unidades en el tablero y mejores Pokémon en la tienda.',
+            texto: 'El botón +4 EXP (o la tecla E) compra 4 puntos de experiencia por 4 de oro. Al subir de nivel puedes llevar más unidades al tablero y aparecen Pokémon mejores en la tienda. Subir de nivel es una de las decisiones más importantes.',
             target: '#btnAdelantarNivel',
             posicion: 'arriba'
         },
         {
-            titulo: 'Objetivo del torneo',
-            texto: 'Empiezas con 50 HP y 7 rivales. Pierdes HP al perder combates; gana el último en pie. El ranking de la izquierda es la clasificación.',
+            titulo: 'Cambiar la tienda y el candado',
+            texto: 'En la tienda (ábrela con 🛒 o B si está cerrada), el botón de cambiar (o la tecla R) pide otros Pokémon por 2 de oro. El candado 🔒 deja la tienda fija para la siguiente ronda (desde la ronda 2). No hace falta cambiar siempre.',
+            target: '#btnRefrescarTienda',
+            alternativo: '#btnAbrirTiendaAccion',
+            posicion: 'arriba'
+        },
+        {
+            titulo: 'Objetos y baúl',
+            texto: 'Las rondas de objetos salen de vez en cuando: eliges 1 objeto gratis y los que compres se guardan en el baúl (📦 del dock de arriba). Arrástralos sobre un Pokémon para equiparlos: caben 2 por Pokémon, más un Disco Definitivo aparte.',
+            target: '#btnDockBaul',
+            alternativo: '#objetosVerticalContainer'
+        },
+        {
+            titulo: 'El ranking y el torneo',
+            texto: 'Empiezas con 50 HP y compites contra 7 rivales. Pierdes HP al perder combates y gana el último en pie. El ranking (🏆 en el dock, o la lista de la derecha) es la clasificación: fíjate en quién sube y baja cada ronda.',
             target: '#rankingTorneo',
+            alternativo: '#btnDockRanking',
             posicion: 'centro'
         }
     ];
@@ -49929,6 +50607,7 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
             <h3></h3>
             <p></p>
             <div class="tutorial1j-actions">
+                <button type="button" class="tutorial1j-cta">▶ Empezar combate</button>
                 <button type="button" class="tutorial1j-skip">Saltar tutorial</button>
                 <button type="button" class="tutorial1j-next">Siguiente</button>
             </div>
@@ -49940,6 +50619,15 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         });
         tooltip.querySelector('.tutorial1j-next').addEventListener('click', function () {
             avanzarTutorial();
+        });
+
+        // ▶ Acción contextual del paso (p. ej. empezar el combate sin prisa)
+        tooltip.querySelector('.tutorial1j-cta').addEventListener('click', function () {
+            const paso = PASOS[tutorialPaso];
+            if (!paso || typeof paso.accion !== 'function') return;
+            this.disabled = true;
+            this.textContent = '⏳ Combate en curso…';
+            try { paso.accion(); } catch (e) { }
         });
 
         if (!tutorialResizeBound) {
@@ -50048,8 +50736,8 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         }
 
         // ⏳ Paso que todavía no toca: se oculta el globo y se reintenta cada
-        // 400 ms hasta que `esperar()` devuelva true (p. ej. el candado, que no
-        // está disponible hasta la ronda 3). Así el tutorial no explica algo
+        // 400 ms hasta que `esperar()` devuelva true (p. ej. la tienda, que no
+        // está disponible hasta la ronda 2). Así el tutorial no explica algo
         // que el jugador aún no puede usar.
         if (typeof paso.esperar === 'function') {
             let listo = false;
@@ -50087,6 +50775,18 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         btnNext.textContent = (indice === PASOS.length - 1) ? 'Terminar' : 'Siguiente';
         btnNext.disabled = false;
 
+        // Botón de acción del paso (solo si el paso lo define)
+        const btnCta = tooltip.querySelector('.tutorial1j-cta');
+        if (btnCta) {
+            if (typeof paso.accion === 'function') {
+                btnCta.style.display = 'inline-flex';
+                btnCta.textContent = paso.accionTexto || '▶ Continuar';
+                btnCta.disabled = false;
+            } else {
+                btnCta.style.display = 'none';
+            }
+        }
+
         tooltip.style.display = 'block';
         posicionarTutorial();
 
@@ -50123,6 +50823,7 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         limpiarIntervalo();
         tutorialActivo = false;
         tutorialDone = false;
+        window.modoTutorial = false;
 
         const spot = document.getElementById('tutorial1jSpotlight');
         const tooltip = document.getElementById('tutorial1jTooltip');
@@ -50130,6 +50831,15 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
         if (tooltip) tooltip.remove();
 
         try { localStorage.setItem(CLAVE_VISTO, '1'); } catch (e) {}
+
+        // Volver al ritmo normal: relojes y cuenta atrás de preparación
+        try {
+            if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+            const juego = document.getElementById('juegoContainer');
+            if (juego && juego.style.display !== 'none' && !window._finPartidaMostrada) {
+                if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
+            }
+        } catch (e) { }
 
         if (typeof addConsoleMessage === 'function') {
             addConsoleMessage(
@@ -50151,6 +50861,17 @@ window.activarMovimientoDesdeCarta = activarMovimientoDesdeCarta;
 
         tutorialActivo = true;
         tutorialPaso = 0;
+        // 🎓 Modo tutorial: sin cuentas atrás ni final de partida. El jugador
+        // avanza a su ritmo y el combate se lanza con el botón COMBATIR.
+        window.modoTutorial = true;
+        try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
+        try {
+            const relojPrep = document.getElementById('combateTimerHeader');
+            if (relojPrep) relojPrep.style.display = 'none';
+            const relojPartida = document.getElementById('partidaTimerValue');
+            if (relojPartida && relojPartida.parentElement) relojPartida.parentElement.style.display = 'none';
+            if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+        } catch (e) { }
         moverInicialAlBanco();
         crearOverlay();
         mostrarPaso(0);
@@ -50756,6 +51477,7 @@ function seleccionarRivalesPonderados(rivales, cantidad) {
 // INICIALIZAR TORNEO
 // ============================================================
 function inicializarTorneo() {
+    window._rankingResultadosListos = true;
     const todosRivales = (window.RIVALES_INFO || []).slice();
     const rivalesTorneo = todosRivales.filter(r => r.nombre !== 'Rival');
     const rivalesElegidos = seleccionarRivalesPonderados(rivalesTorneo, 7);
@@ -52379,6 +53101,11 @@ function actualizarRankingTorneo() {
 
     const victoriaJugador = window._ultimaVictoriaJugador;
     const danoJugador = window._ultimoDanoRecibidoJugador || 0;
+    // 🏅 Los ✔ / ✖ / -X de la ronda solo se revelan cuando TODOS los
+    // combates de la ronda están resueltos (el tuyo + los simulados).
+    // Antes, al terminar tu combate se veía tu ✔ y el -X del rival
+    // mientras el resto aún no tenía resultado: un estado intermedio feo.
+    const resultadosRondaListos = (window._rankingResultadosListos !== false);
 
     let estadoJugador = null;
     if (victoriaJugador === true) estadoJugador = 'win';
@@ -52444,13 +53171,14 @@ function actualizarRankingTorneo() {
 
         const hpBar = Math.max(0, Math.min(100, (r.vida / vidaMaxTorneo) * 100));
 
-        let estadoHtml = '';
-        if (r.estadoRonda === 'win') estadoHtml = '<span class="ranking-estado win">✔</span>';
-        else if (r.estadoRonda === 'loss') estadoHtml = '<span class="ranking-estado loss">✖</span>';
-        else if (r.estadoRonda === 'bye') estadoHtml = '<span class="ranking-estado bye" title="Descansa esta ronda">–</span>';
-        else estadoHtml = '<span class="ranking-estado"></span>';
-
-        const danoHtml = r.danoRonda ? `<div class="ranking-dano">-${r.danoRonda}</div>` : '';
+        let estadoHtml = '<span class="ranking-estado"></span>';
+        let danoHtml = '';
+        if (resultadosRondaListos) {
+            if (r.estadoRonda === 'win') estadoHtml = '<span class="ranking-estado win">✔</span>';
+            else if (r.estadoRonda === 'loss') estadoHtml = '<span class="ranking-estado loss">✖</span>';
+            else if (r.estadoRonda === 'bye') estadoHtml = '<span class="ranking-estado bye" title="Descansa esta ronda">–</span>';
+            if (r.danoRonda) danoHtml = `<div class="ranking-dano">-${r.danoRonda}</div>`;
+        }
 
         const carpeta = r.esJugador ? 'jugador' : 'rivales';
         const srcAvatar = `assets/avatars/${carpeta}/${r.avatar}.webp`;
@@ -52900,6 +53628,9 @@ function construirJugadoresFinales() {
         avatar: window.avatarJugador || 'rojo',
         carpeta: 'jugador',
         vida: vidaJugador,
+        // 🏅 Sin esto el jugador contaba siempre como "vivo" al ordenar y
+        // aparecía 1º aunque hubiera quedado 2º/3º/...
+        eliminado: (typeof vidaJugador === 'number' && vidaJugador <= 0),
         equipo: tuEquipo,
         sinergias: sinergiasJugador,
         ordenEliminacion: window._ordenEliminacionJugador || 0
@@ -53071,6 +53802,19 @@ function mostrarPantallaResultadosFinales(datosFinales) {
 
     } // fin del bloque "live"
 
+    // 📜 HISTORIAL: las partidas antiguas guardaron al jugador primero
+    // aunque hubiera quedado 2º/3º (el orden se guardó mal). Se recoloca
+    // usando el puesto guardado, sin tocar el orden relativo de los rivales.
+    if (esHistorial) {
+        const puestoGuardado = Number(datosFinales.puesto) || 0;
+        const idxJugador = todosLosJugadores.findIndex(j => j.esJugador);
+        if (puestoGuardado >= 1 && idxJugador !== -1 && idxJugador !== puestoGuardado - 1) {
+            const yo = todosLosJugadores.splice(idxJugador, 1)[0];
+            const destino = Math.max(0, Math.min(todosLosJugadores.length, puestoGuardado - 1));
+            todosLosJugadores.splice(destino, 0, yo);
+        }
+    }
+
     // 🏅 POSICIONES FINALES por orden de eliminación (estilo TFT):
     //    1º el que queda vivo; después, el último en caer va 2º, etc.
     if (!esHistorial) {
@@ -53087,10 +53831,14 @@ function mostrarPantallaResultadosFinales(datosFinales) {
         ? (Number(datosFinales.puesto) || 0)
         : (todosLosJugadores.findIndex(j => j.esJugador) + 1);
     if (miPosicion === 1) {
-        titulo.textContent = (typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!';
+        // 🏅 También en palabras, igual que el resto de puestos.
+        titulo.textContent = 'Primera Posición';
         titulo.style.color = "#fbbf24";
     } else {
-        titulo.textContent = `#${miPosicion} Lugar`;
+        // 🏅 Puesto en palabras: 2º → "Segunda Posición", etc.
+        const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+        const _nombrePuesto = _nombresPuesto[miPosicion - 1];
+        titulo.textContent = _nombrePuesto ? `${_nombrePuesto} Posición` : `#${miPosicion} Lugar`;
         titulo.style.color = "#e2e8f0";
     }
 
@@ -54336,16 +55084,27 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     const posFinales = Array.isArray(opts.posiciones) ? opts.posiciones.slice() : null;
                     const parts = posFinales
                         ? posFinales.map(function (p3) {
-                            return { id: p3.id, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
+                            return { id: p3.id, pos: p3.pos, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
                                      hp: p3.hp, nivel: p3.nivel, seed: p3.seed, board: p3.board, eliminado: false };
                           })
                         : ((tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : []);
                     const rondaFin = (typeof fase !== 'undefined') ? fase : (opts.ronda || 1);
-                    const orden = parts.slice().sort(function (a, b) {
-                        const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
-                        if (ea !== eb) return ea - eb;
-                        return (b.hp || 0) - (a.hp || 0);
-                    });
+                    // 🏅 El servidor manda `posiciones` YA ordenadas por puesto.
+                    // Antes se reordenaba por HP y el historial podía mostrar
+                    // a los rivales (y a ti) en un orden incorrecto.
+                    let orden;
+                    if (posFinales) {
+                        const tienenPos = parts.length > 0 && parts.every(function (p) { return Number(p.pos) > 0; });
+                        orden = tienenPos
+                            ? parts.slice().sort(function (a, b) { return (Number(a.pos) || 0) - (Number(b.pos) || 0); })
+                            : parts.slice(); // ya vienen en orden de posición
+                    } else {
+                        orden = parts.slice().sort(function (a, b) {
+                            const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
+                            if (ea !== eb) return ea - eb;
+                            return (b.hp || 0) - (a.hp || 0);
+                        });
+                    }
                     jugadoresSnap = orden.map(function (p2) {
                         const esYo = (p2.id === pid);
                         let equipoJ = [];
@@ -54607,10 +55366,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             const puesto = (mia >= 0) ? (mia + 1) : (lista.length || 8);
             const total = lista.length || 8;
 
-            const esTop1 = (puesto === 1);
-            const tituloP = esTop1 ? '\uD83C\uDFC6 \u00a1VICTORIA TOTAL!' :
-                ((puesto === 2) ? '\uD83E\uDD48 \u00a1SUBCAMPE\u00d3N!' :
-                    ((puesto === 3) ? '\uD83E\uDD49 \u00a1TERCER PUESTO!' : '\uD83C\uDFC6 TORNEO FINALIZADO'));
+            // 🏅 Mismo texto que en 1 jugador: "Primera Posición", etc.
+            const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+            const _nombrePuesto = _nombresPuesto[puesto - 1];
+            const tituloP = _nombrePuesto ? (_nombrePuesto + ' Posición') : 'Torneo Finalizado';
 
             // Tu equipo
             let equipoHtml = '';
@@ -54691,11 +55450,14 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             } catch (e) { }
 
             if (titulo) {
-                const ganeTorneo = !!(posiciones && posiciones[0] && posiciones[0].id === pid);
-                titulo.textContent = ganeTorneo
-                    ? ((typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!')
-                    : ((typeof tJuego === 'function') ? tJuego('🏆 TORNEO FINALIZADO', '🏆 TOURNAMENT OVER') : '🏆 TORNEO FINALIZADO');
-                titulo.style.color = '#fbbf24';
+                // 🏅 Puesto del jugador en palabras, igual que en 1 jugador.
+                const _posJugador = (posiciones || []).findIndex(function (x) { return x && x.id === pid; });
+                const _puestoJugador = _posJugador >= 0 ? (_posJugador + 1) : 0;
+                const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+                const _nombrePuesto = _nombresPuesto[_puestoJugador - 1];
+                titulo.textContent = _nombrePuesto ? (_nombrePuesto + ' Posición') :
+                    ((typeof tJuego === 'function') ? tJuego('🏆 TORNEO FINALIZADO', '🏆 TOURNAMENT OVER') : '🏆 TORNEO FINALIZADO');
+                titulo.style.color = (_puestoJugador === 1) ? '#fbbf24' : '#e2e8f0';
             }
 
             // Puesto conseguido, destacado antes del ranking completo
@@ -55689,22 +56451,35 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // ------------------------------------------------------------
     // Aviso "gira el móvil" (bloquea el juego en vertical)
     // ------------------------------------------------------------
+    function _htmlAvisoRotacion() {
+        const _t = (es, en) => (typeof window.tJuego === 'function' ? window.tJuego(es, en) : es);
+        return `
+            <div class="mob-rotate-card">
+                <div class="mob-rotate-icon">📱</div>
+                <h3>${_t('Gira el móvil', 'Rotate your phone')}</h3>
+                <p>${_t('Pokémon TFT solo se puede jugar en <b>horizontal</b>: así ves los dos tableros, la tienda y los objetos a la vez.',
+                    'Pokémon TFT can only be played in <b>landscape</b>: that way you see both boards, the shop and the items at once.')}</p>
+                <button id="mobRotateFull" class="mob-rotate-full" type="button">${_t('⛶ Pantalla completa horizontal', '⛶ Landscape fullscreen')}</button>
+                <div class="mob-rotate-hint">${_t('Si el botón no hace nada (iPhone), gira el móvil manualmente.', 'If the button does nothing (iPhone), rotate your phone manually.')}</div>
+            </div>`;
+    }
+
+    // Repinta el aviso con el idioma activo (lo llama aplicarIdiomaGlobal).
+    function _pintarAvisoRotacion() {
+        const d = document.getElementById('mobRotate');
+        if (!d) return;
+        d.innerHTML = _htmlAvisoRotacion();
+        const btn = document.getElementById('mobRotateFull');
+        if (btn) btn.addEventListener('click', intentarHorizontal);
+    }
+    window._refrescarTextosRotacion = _pintarAvisoRotacion;
+
     function crearAvisoRotacion() {
         if (document.getElementById('mobRotate')) return;
         const d = document.createElement('div');
         d.id = 'mobRotate';
-        d.innerHTML = `
-            <div class="mob-rotate-card">
-                <div class="mob-rotate-icon">📱</div>
-                <h3>Gira el móvil</h3>
-                <p>Pokémon TFT solo se puede jugar en <b>horizontal</b>: así ves los dos tableros, la tienda y los objetos a la vez.</p>
-                <button id="mobRotateFull" class="mob-rotate-full" type="button">⛶ Pantalla completa horizontal</button>
-                <div class="mob-rotate-hint">Si el botón no hace nada (iPhone), gira el móvil manualmente.</div>
-            </div>`;
         document.body.appendChild(d);
-
-        const btn = document.getElementById('mobRotateFull');
-        if (btn) btn.addEventListener('click', intentarHorizontal);
+        _pintarAvisoRotacion();
     }
 
     // Intenta pantalla completa + bloqueo de orientación (solo Android/Chrome;
@@ -56132,6 +56907,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const puestoEl = ov.querySelector('#rpPuesto');
         puestoEl.textContent = puesto + '\u00BA';
         puestoEl.classList.toggle('campeon', puesto === 1);
+        // 🏅 También en palabras ("SEGUNDA POSICIÓN"), igual que el ranking.
+        try {
+            const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+            const _nombrePuesto = _nombresPuesto[puesto - 1];
+            const _labelPuesto = ov.querySelector('.rp-puesto-label');
+            if (_labelPuesto) _labelPuesto.textContent = _nombrePuesto ? (_nombrePuesto + ' Posición') : 'Puesto Final';
+        } catch (e) { }
 
         ov.querySelector('#rpNombre').textContent = nombre;
 
@@ -56147,9 +56929,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         av.src = _avatarJugador();
 
         const cont = ov.querySelector('#rpEquipo');
-        // 🏆 En la victoria del torneo se listan solo los Pokémon del tablero.
+        // 🏆 En el puesto final se listan SOLO los Pokémon del tablero
+        // (también al perder): el banquillo no debe aparecer.
         const _extEq = (window._resumenDatos && Array.isArray(window._resumenDatos.equipo)) ? window._resumenDatos.equipo : null;
-        const unidades = _extEq || _unidadesEquipo(_resultado === 'victoria');
+        const unidades = _extEq || _unidadesEquipo(true);
         if (unidades.length === 0) {
             cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
         } else {
@@ -56518,6 +57301,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 let d;
                 try { d = JSON.parse(ev.message); } catch (e) { return; }
                 if (!d || !d.nick) return;
+                // Los latidos de presencia no son partidas
+                if (d.tipo === 'presencia') return;
                 const clave = d.id || (d.nick + '|' + d.inicio);
                 const prev = mapa.get(clave);
                 if (!prev) { mapa.set(clave, d); return; }
@@ -56648,21 +57433,28 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     // ---------- pintado ----------
-    function filaHtml(p) {
-        let estado = 'Sin terminar';
-        let clase = 'up-estado up-interrumpida';
-        if (p.resultado === 'victoria') { estado = 'Terminada · victoria'; clase = 'up-estado up-ok'; }
-        else if (p.resultado === 'derrota') { estado = 'Terminada · derrota'; clase = 'up-estado up-mal'; }
-        else if (p.resultado === 'interrumpida') { estado = 'Sin terminar'; clase = 'up-estado up-interrumpida'; }
-        else { estado = 'En curso'; clase = 'up-estado up-curso'; }
+    function _t(es, en) { return (typeof window.tJuego === 'function') ? window.tJuego(es, en) : es; }
 
-        const dur = p.fin ? duracion(p.fin - p.inicio) : '—';
+    function filaHtml(p) {
+        let estado = _t('Sin terminar', 'Unfinished');
+        let clase = 'up-estado up-interrumpida';
+        if (p.resultado === 'victoria') { estado = _t('Terminada · victoria', 'Finished · victory'); clase = 'up-estado up-ok'; }
+        else if (p.resultado === 'derrota') { estado = _t('Terminada · derrota', 'Finished · defeat'); clase = 'up-estado up-mal'; }
+        else if (p.resultado === 'interrumpida') { estado = _t('Sin terminar', 'Unfinished'); clase = 'up-estado up-interrumpida'; }
+        else { estado = _t('En curso', 'In progress'); clase = 'up-estado up-curso'; }
+
+        // En las partidas en línea el inicio puede venir en `inicio` o,
+        // en mensajes antiguos, en `ts`. Si no hay fecha válida, se muestra —.
+        const tsInicio = Number(p.inicio) || Number(p.ts) || 0;
+        const dur = (p.fin && tsInicio) ? duracion(p.fin - tsInicio) : '—';
         const ronda = (typeof p.ronda === 'number' && p.ronda > 0) ? 'R' + p.ronda : '';
-        const nick = String(p.nick || 'Entrenador').replace(/[<>&]/g, '');
+        const nick = String(p.nick || _t('Entrenador', 'Trainer')).replace(/[<>&]/g, '');
+        const localeFecha = (window.idiomaJuego === 'en') ? 'en-GB' : 'es-ES';
 
         return '<div class="up-fila">' +
-            '<span class="up-cuando" title="' + new Date(p.inicio).toLocaleString('es-ES') + '">' +
-            '<b>' + horaCorta(p.inicio) + '</b><small>' + diaCorto(p.inicio) + '</small></span>' +
+            '<span class="up-cuando" title="' + (tsInicio ? new Date(tsInicio).toLocaleString(localeFecha) : '') + '">' +
+            '<b>' + (tsInicio ? horaCorta(tsInicio) : '—') + '</b>' +
+            '<small>' + (tsInicio ? diaCorto(tsInicio) : '') + '</small></span>' +
             '<span class="up-nick">' + nick + '</span>' +
             '<span class="' + clase + '">' + estado + '</span>' +
             '<span class="up-meta">' + (ronda ? ronda + ' · ' : '') + dur + '</span>' +
@@ -56674,7 +57466,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (!cont) return;
         const lista = leerTodas();
         if (!lista.length) {
-            cont.innerHTML = '<div class="up-vacio">Todavía no hay partidas registradas en este equipo.</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Todavía no hay partidas registradas en este equipo.', 'No matches recorded on this device yet.') + '</div>';
             actualizarBoton();
             return;
         }
@@ -56687,19 +57479,19 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (!cont) return;
 
         if (!ACTIVADO) {
-            cont.innerHTML = '<div class="up-vacio">El registro en línea está desactivado.</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('El registro en línea está desactivado.', 'Online logging is disabled.') + '</div>';
             return;
         }
         if (cargandoOnline) {
-            cont.innerHTML = '<div class="up-vacio">Cargando jugadores…</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Cargando jugadores…', 'Loading players…') + '</div>';
             return;
         }
         if (cacheOnline === null) {
-            cont.innerHTML = '<div class="up-vacio">No se pudo conectar. ¿Tienes internet?</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('No se pudo conectar. ¿Tienes internet?', "Couldn't connect. Are you online?") + '</div>';
             return;
         }
         if (!cacheOnline.length) {
-            cont.innerHTML = '<div class="up-vacio">Todavía no hay partidas en línea (o ya caducaron).</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Todavía no hay partidas en línea (o ya caducaron).', 'No online matches yet (or they expired).') + '</div>';
             return;
         }
 
@@ -56710,9 +57502,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         const nPart = cacheOnline.length;
         const nJug = jugadores;
-        let html = '<div class="up-resumen">🌐 ' + nPart + (nPart === 1 ? ' partida' : ' partidas') +
-            ' · ' + nJug + (nJug === 1 ? ' jugador' : ' jugadores') +
-            ' · ' + duracion(totalMs) + ' jugadas en total</div>';
+        let html = '<div class="up-resumen">🌐 ' + nPart + (nPart === 1
+            ? _t(' partida', ' match')
+            : _t(' partidas', ' matches')) +
+            ' · ' + nJug + (nJug === 1
+            ? _t(' jugador', ' player')
+            : _t(' jugadores', ' players')) +
+            ' · ' + duracion(totalMs) + _t(' jugadas en total', ' played in total') + '</div>';
         html += cacheOnline.slice(0, 30).map(filaHtml).join('');
         cont.innerHTML = html;
     }
@@ -56746,13 +57542,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const pie = document.querySelector('#ultimasPartidasOverlay .up-pie');
         if (sub) {
             sub.textContent = esOnline
-                ? 'Jugadores de todo el mundo que han jugado (compartido)'
-                : 'Jugadores y horas registrados en este equipo';
+                ? _t('Jugadores de todo el mundo que han jugado (compartido)', 'Players from all over the world who have played (shared)')
+                : _t('Jugadores y horas registrados en este equipo', 'Players and times recorded on this device');
         }
         if (pie) {
             pie.textContent = esOnline
-                ? 'Compartido entre todos los jugadores · se borra a las 48 h'
-                : 'Se guarda solo en este navegador · máximo 12 partidas';
+                ? _t('Compartido entre todos los jugadores · se borra a las 48 h', 'Shared by all players · deleted after 48 h')
+                : _t('Se guarda solo en este navegador · máximo 12 partidas', 'Saved only in this browser · up to 12 matches');
         }
         if (esOnline) cargarOnlineYpintar();
     }
@@ -56797,6 +57593,14 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 e.preventDefault();
                 upAbrirPanel();
             });
+        });
+        // 🕑 El panel de últimas partidas se abre con F1
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'F1') return;
+            const juego = document.getElementById('juegoContainer');
+            if (juego && juego.style.display !== 'none') return; // durante la partida, no
+            e.preventDefault();
+            upAbrirPanel();
         });
         const ov = document.getElementById('ultimasPartidasOverlay');
         if (ov) {
@@ -58683,6 +59487,25 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         return todos;
     }
 
+    // Cuántas cartas caben de verdad en la rejilla visible (se recalcula
+    // según el tamaño real de la columna central) para no dejar media
+    // página vacía ni obligar a pasar páginas de 10 en 10.
+    function cartasPorPagina() {
+        const grid = document.getElementById('colGrid');
+        if (!grid) return POR_PAGINA;
+        const w = grid.clientWidth || 0;
+        const h = grid.clientHeight || 0;
+        if (!w || !h) return POR_PAGINA;
+        const cs = window.getComputedStyle(grid);
+        const gap = parseFloat(cs.columnGap || cs.gap) || 10;
+        const rowGap = parseFloat(cs.rowGap || cs.gap) || 10;
+        const rowH = parseFloat(cs.gridAutoRows) || 178;
+        const minCol = 122;
+        const cols = Math.max(1, Math.floor((w + gap) / (minCol + gap)));
+        const rows = Math.max(1, Math.floor((h + rowGap) / (rowH + rowGap)));
+        return Math.max(POR_PAGINA, cols * rows);
+    }
+
     // ---------- construcción de la vista ----------
     function construir() {
         const vista = document.getElementById('vistaColeccion');
@@ -58704,18 +59527,26 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '<button class="menu-icon-btn" type="button" id="colAjustes" title="Ajustes">⚙️</button>' +
             '</div>' +
             '</header>' +
-            '<nav class="col-tabs">' +
-            '<button class="col-tab activo" type="button" data-col-tab="cartas">CARTAS</button>' +
-            '<button class="col-tab" type="button" data-col-tab="objetos">OBJETOS</button>' +
-            '<button class="col-tab" type="button" data-col-tab="emotes">EMOTES</button>' +
-            '<button class="col-tab" type="button" data-col-tab="aspectos">ASPECTOS</button>' +
-            '</nav>' +
-            '<div class="col-cuerpo">' +
-            '<div class="col-grid" id="colGrid"></div>' +
-            '<aside class="col-detalle" id="colDetalle"></aside>' +
+            '<div class="col-titulo">' +
+            '<button class="col-back" type="button" id="colBack" title="Volver">←</button>' +
+            '<h1>COLECCIÓN</h1>' +
+            '<p>Tu colección de cartas, objetos, emotes y aspectos.</p>' +
             '</div>' +
-            '<footer class="col-pie">' +
-            '<button class="col-btn" type="button" id="colVolver">‹ VOLVER</button>' +
+            '<div class="col-cuerpo">' +
+            '<aside class="col-side">' +
+            '<div class="col-side-title">Menú</div>' +
+            '<button class="col-tab activo" type="button" data-col-tab="cartas"><span>📚</span><span>Cartas</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="objetos"><span>🎁</span><span>Objetos</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="emotes"><span>😀</span><span>Emotes</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="aspectos"><span>✨</span><span>Aspectos</span></button>' +
+            '</aside>' +
+            '<main class="col-main">' +
+            '<div class="col-main-head">' +
+            '<h2 id="colMainTitulo">Cartas</h2>' +
+            '<p id="colMainSub">Todas las cartas de tu colección.</p>' +
+            '</div>' +
+            '<div class="col-grid" id="colGrid"></div>' +
+            '<div class="col-main-pie">' +
             '<div class="col-pag">' +
             '<button type="button" id="colPrev">‹</button>' +
             '<span id="colPag">1 / 1</span>' +
@@ -58728,10 +59559,19 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '<span><i class="punto r4"></i>Épico</span>' +
             '<span><i class="punto r5"></i>Legendario</span>' +
             '</div>' +
-            '</footer>' +
+            '</div>' +
+            '</main>' +
+            '<aside class="col-detalle" id="colDetalle"></aside>' +
+            '</div>' +
             '</div>';
 
         vista.addEventListener('click', onClick);
+
+        // Si cambia el tamaño de la ventana, se recalcula cuántas cartas
+        // caben por página (sin pasar de página en balde).
+        window.addEventListener('resize', function () {
+            if (vista.classList.contains('activa')) render();
+        });
     }
 
     function onClick(e) {
@@ -58747,16 +59587,24 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         if (card) {
             const id = card.dataset.colId;
             seleccion = listaPokemon().find(function (p) { return String(p.id) === String(id); }) || null;
-            render();
+            // Grito del Pokémon al pulsar su carta
+            if (seleccion && typeof window.playPokemonCry === 'function') {
+                try { window.playPokemonCry(seleccion.spriteId || seleccion.id); } catch (e) { }
+            }
+            // Solo refrescamos la marca y la ficha: el resto de cartas
+            // (imágenes y scroll) se quedan como están.
+            marcarSeleccion();
+            renderDetalle();
             return;
         }
         const obj = e.target.closest('[data-col-obj]');
         if (obj) {
             seleccion = { __objeto: obj.dataset.colObj };
-            render();
+            marcarSeleccion();
+            renderDetalle();
             return;
         }
-        if (e.target.closest('#colVolver')) {
+        if (e.target.closest('#colVolver') || e.target.closest('#colBack')) {
             if (typeof window.cerrarColeccion === 'function') window.cerrarColeccion();
             return;
         }
@@ -58772,6 +59620,40 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
                 window.abrirPokedexDetalle(seleccion);
             }
             return;
+        }
+    }
+
+    // Animación de entrada de las cartas al cambiar de página:
+    // aparecen desde arriba, de izquierda a derecha.
+    function animarPagina(grid) {
+        if (!grid) return;
+        grid.querySelectorAll('.card-poke').forEach(function (c, i) {
+            c.classList.add('pagina-in');
+            c.style.animationDelay = (i * 90) + 'ms';
+        });
+    }
+
+    // Marca la carta seleccionada sin repintar la rejilla entera
+    function marcarSeleccion() {
+        const grid = document.getElementById('colGrid');
+        if (!grid) return;
+        grid.querySelectorAll('.card-poke').forEach(function (b) {
+            const esPoke = b.dataset.colId && seleccion && String(seleccion.id) === b.dataset.colId;
+            const esObj = b.dataset.colObj && seleccion && seleccion.__objeto === b.dataset.colObj;
+            b.classList.toggle('activa', !!(esPoke || esObj));
+        });
+    }
+
+    // Actualiza solo el panel de detalle de la derecha
+    function renderDetalle() {
+        const det = document.getElementById('colDetalle');
+        if (!det) return;
+        if (seleccion && seleccion.__objeto) {
+            det.innerHTML = detalleObjetoHtml(seleccion.__objeto);
+        } else if (seleccion) {
+            det.innerHTML = detallePokemonHtml(seleccion);
+        } else {
+            det.innerHTML = '<div class="det-vacio">Sin cartas.</div>';
         }
     }
 
@@ -58794,9 +59676,13 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             return '<span class="card-tipo" title="' + esc(t) + '">' + iconoTipo(t) + '</span>';
         }).join('');
         const activa = seleccion && String(seleccion.id) === String(p.id) ? ' activa' : '';
+        const claseHtml = p.clase
+            ? '<span class="card-clase" title="' + esc(p.clase) + '">' + iconoClase(p.clase) + '</span>'
+            : '';
         return '' +
             '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
             '<span class="card-tipos">' + tipos + '</span>' +
+            claseHtml +
             '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></span>' +
             '<span class="card-pie">' +
@@ -58806,19 +59692,47 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '</button>';
     }
 
+    // Algunas evoluciones guardan las estadísticas por nivel de estrellas:
+    // hp: {2:1650, 3:2950}. Se toma el primer valor disponible.
+    function valorStat(v) {
+        if (v == null) return null;
+        if (Array.isArray(v)) return v.length ? v[0] : null;
+        if (typeof v === 'object') {
+            const claves = Object.keys(v).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+            return claves.length ? v[claves[0]] : null;
+        }
+        return v;
+    }
+
+    // Valor de la carta tal y como se ve en partida: una evolución hereda
+    // el coste de su forma base y se multiplica por 3 por cada evolución
+    // (2★ ×3, 3★ ×9). Así un Trevenant 2★ muestra 3, como en el juego.
+    function costeMostrado(p) {
+        let actual = p;
+        let pasos = 0;
+        while (!actual.base && pasos < 4) {
+            const prev = listaPokemon().find(function (x) { return x.evolucion === actual.nombre; });
+            if (!prev) break;
+            actual = prev;
+            pasos++;
+        }
+        if (!pasos) return p.coste;
+        return (actual.base ? actual.coste : p.coste) * Math.pow(3, pasos);
+    }
+
     function detallePokemonHtml(p) {
         const r = rarezaDe(p);
-        const hp = Array.isArray(p.hp) ? p.hp[0] : p.hp;
-        const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
-        const def = p.defense;
-        const vel = Math.round((p.attackSpeed || 0) * 100);
+        const hp = valorStat(p.hp);
+        const atk = valorStat(p.ataque);
+        const def = valorStat(p.defense);
+        const vel = Math.round((valorStat(p.attackSpeed) || 0) * 100);
         // Resto de estadísticas
-        const spa = Array.isArray(p.spAttack) ? p.spAttack[0] : (p.spAttack || 0);
-        const spd = p.spDefense || 0;
-        const crit = Math.round((p.critRate || 0) * 100);
-        const critDmg = (p.critDamage || 0).toFixed(1);
-        const eneIni = p.startingEnergy || 0;
-        const eneMax = p.energyGauge || 0;
+        const spa = valorStat(p.spAttack) || 0;
+        const spd = valorStat(p.spDefense) || 0;
+        const crit = Math.round((valorStat(p.critRate) || 0) * 100);
+        const critDmg = (valorStat(p.critDamage) || 0).toFixed(1);
+        const eneIni = valorStat(p.startingEnergy) || 0;
+        const eneMax = valorStat(p.energyGauge) || 0;
         // Tipos + clase (como en la referencia, con sus iconos)
         const chips = (p.tipos || []).map(function (t) {
             return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
@@ -58827,24 +59741,24 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             : '');
 
         return '' +
-            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
             '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
             '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>' +
+            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
             '<div class="det-chips">' + chips + '</div>' +
-            '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
-            '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
             '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
             movimientosHtml(p) + '</div>' +
             '<div class="det-stats">' +
-            statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
-            statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
+            statHtml('❤️', 'HP', hp) +
+            statHtml('⚔️', 'ATQ', atk) +
             statHtml('✨', 'ATQ ESP', spa) +
+            statHtml('🛡️', 'DEF', def) +
             statHtml('🔮', 'DEF ESP', spd) +
             statHtml('🎯', 'CRÍT.', crit + '%') +
             statHtml('💥', 'CRÍT. DMG', 'x' + critDmg) +
+            statHtml('💨', 'VEL', vel) +
             statHtml('⚡', 'ENERGÍA', eneIni + '/' + eneMax) +
-            statHtml('💰', 'COSTE', p.coste) +
+            statHtml('💰', 'COSTE', costeMostrado(p)) +
             '</div>' +
             '<button class="col-btn det-btn" type="button" id="colVerDetalles">🔍 VER DETALLES</button>';
     }
@@ -58930,6 +59844,7 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
                     '</span>' +
                     '</button>';
             }).join('');
+            animarPagina(grid);
             det.innerHTML = seleccion && seleccion.__objeto
                 ? detalleObjetoHtml(seleccion.__objeto)
                 : '<div class="det-vacio">Elige un objeto para ver su efecto.</div>';
@@ -58949,11 +59864,13 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
 
         // CARTAS
         const lista = listaPokemon();
-        const totalPag = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+        const porPagina = cartasPorPagina();
+        const totalPag = Math.max(1, Math.ceil(lista.length / porPagina));
         if (pagina > totalPag) pagina = totalPag;
-        const trozo = lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+        const trozo = lista.slice((pagina - 1) * porPagina, pagina * porPagina);
 
         grid.innerHTML = trozo.map(tarjetaHtml).join('');
+        animarPagina(grid);
         const pag = document.getElementById('colPag');
         if (pag) pag.textContent = pagina + ' / ' + totalPag;
 
@@ -58962,6 +59879,13 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         det.innerHTML = p ? detallePokemonHtml(p) : '<div class="det-vacio">Sin cartas.</div>';
     }
 
+    const SECCIONES = {
+        cartas: ['Cartas', 'Todas las cartas de tu colección.'],
+        objetos: ['Objetos', 'Objetos equipables y sus efectos.'],
+        emotes: ['Emotes', 'Próximamente: emotes desbloqueables.'],
+        aspectos: ['Aspectos', 'Próximamente: aspectos desbloqueables.']
+    };
+
     function render() {
         construir();
         const vista = document.getElementById('vistaColeccion');
@@ -58969,6 +59893,11 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
         vista.querySelectorAll('.col-tab').forEach(function (b) {
             b.classList.toggle('activo', b.dataset.colTab === tab);
         });
+        const sec = SECCIONES[tab] || SECCIONES.cartas;
+        const t = document.getElementById('colMainTitulo');
+        if (t) t.textContent = sec[0];
+        const s = document.getElementById('colMainSub');
+        if (s) s.textContent = sec[1];
         renderCabecera();
         renderGrid();
     }

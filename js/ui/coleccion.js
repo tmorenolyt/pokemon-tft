@@ -95,6 +95,25 @@
         return todos;
     }
 
+    // Cuántas cartas caben de verdad en la rejilla visible (se recalcula
+    // según el tamaño real de la columna central) para no dejar media
+    // página vacía ni obligar a pasar páginas de 10 en 10.
+    function cartasPorPagina() {
+        const grid = document.getElementById('colGrid');
+        if (!grid) return POR_PAGINA;
+        const w = grid.clientWidth || 0;
+        const h = grid.clientHeight || 0;
+        if (!w || !h) return POR_PAGINA;
+        const cs = window.getComputedStyle(grid);
+        const gap = parseFloat(cs.columnGap || cs.gap) || 10;
+        const rowGap = parseFloat(cs.rowGap || cs.gap) || 10;
+        const rowH = parseFloat(cs.gridAutoRows) || 178;
+        const minCol = 122;
+        const cols = Math.max(1, Math.floor((w + gap) / (minCol + gap)));
+        const rows = Math.max(1, Math.floor((h + rowGap) / (rowH + rowGap)));
+        return Math.max(POR_PAGINA, cols * rows);
+    }
+
     // ---------- construcción de la vista ----------
     function construir() {
         const vista = document.getElementById('vistaColeccion');
@@ -116,18 +135,26 @@
             '<button class="menu-icon-btn" type="button" id="colAjustes" title="Ajustes">⚙️</button>' +
             '</div>' +
             '</header>' +
-            '<nav class="col-tabs">' +
-            '<button class="col-tab activo" type="button" data-col-tab="cartas">CARTAS</button>' +
-            '<button class="col-tab" type="button" data-col-tab="objetos">OBJETOS</button>' +
-            '<button class="col-tab" type="button" data-col-tab="emotes">EMOTES</button>' +
-            '<button class="col-tab" type="button" data-col-tab="aspectos">ASPECTOS</button>' +
-            '</nav>' +
-            '<div class="col-cuerpo">' +
-            '<div class="col-grid" id="colGrid"></div>' +
-            '<aside class="col-detalle" id="colDetalle"></aside>' +
+            '<div class="col-titulo">' +
+            '<button class="col-back" type="button" id="colBack" title="Volver">←</button>' +
+            '<h1>COLECCIÓN</h1>' +
+            '<p>Tu colección de cartas, objetos, emotes y aspectos.</p>' +
             '</div>' +
-            '<footer class="col-pie">' +
-            '<button class="col-btn" type="button" id="colVolver">‹ VOLVER</button>' +
+            '<div class="col-cuerpo">' +
+            '<aside class="col-side">' +
+            '<div class="col-side-title">Menú</div>' +
+            '<button class="col-tab activo" type="button" data-col-tab="cartas"><span>📚</span><span>Cartas</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="objetos"><span>🎁</span><span>Objetos</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="emotes"><span>😀</span><span>Emotes</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="aspectos"><span>✨</span><span>Aspectos</span></button>' +
+            '</aside>' +
+            '<main class="col-main">' +
+            '<div class="col-main-head">' +
+            '<h2 id="colMainTitulo">Cartas</h2>' +
+            '<p id="colMainSub">Todas las cartas de tu colección.</p>' +
+            '</div>' +
+            '<div class="col-grid" id="colGrid"></div>' +
+            '<div class="col-main-pie">' +
             '<div class="col-pag">' +
             '<button type="button" id="colPrev">‹</button>' +
             '<span id="colPag">1 / 1</span>' +
@@ -140,10 +167,19 @@
             '<span><i class="punto r4"></i>Épico</span>' +
             '<span><i class="punto r5"></i>Legendario</span>' +
             '</div>' +
-            '</footer>' +
+            '</div>' +
+            '</main>' +
+            '<aside class="col-detalle" id="colDetalle"></aside>' +
+            '</div>' +
             '</div>';
 
         vista.addEventListener('click', onClick);
+
+        // Si cambia el tamaño de la ventana, se recalcula cuántas cartas
+        // caben por página (sin pasar de página en balde).
+        window.addEventListener('resize', function () {
+            if (vista.classList.contains('activa')) render();
+        });
     }
 
     function onClick(e) {
@@ -159,16 +195,24 @@
         if (card) {
             const id = card.dataset.colId;
             seleccion = listaPokemon().find(function (p) { return String(p.id) === String(id); }) || null;
-            render();
+            // Grito del Pokémon al pulsar su carta
+            if (seleccion && typeof window.playPokemonCry === 'function') {
+                try { window.playPokemonCry(seleccion.spriteId || seleccion.id); } catch (e) { }
+            }
+            // Solo refrescamos la marca y la ficha: el resto de cartas
+            // (imágenes y scroll) se quedan como están.
+            marcarSeleccion();
+            renderDetalle();
             return;
         }
         const obj = e.target.closest('[data-col-obj]');
         if (obj) {
             seleccion = { __objeto: obj.dataset.colObj };
-            render();
+            marcarSeleccion();
+            renderDetalle();
             return;
         }
-        if (e.target.closest('#colVolver')) {
+        if (e.target.closest('#colVolver') || e.target.closest('#colBack')) {
             if (typeof window.cerrarColeccion === 'function') window.cerrarColeccion();
             return;
         }
@@ -184,6 +228,40 @@
                 window.abrirPokedexDetalle(seleccion);
             }
             return;
+        }
+    }
+
+    // Animación de entrada de las cartas al cambiar de página:
+    // aparecen desde arriba, de izquierda a derecha.
+    function animarPagina(grid) {
+        if (!grid) return;
+        grid.querySelectorAll('.card-poke').forEach(function (c, i) {
+            c.classList.add('pagina-in');
+            c.style.animationDelay = (i * 90) + 'ms';
+        });
+    }
+
+    // Marca la carta seleccionada sin repintar la rejilla entera
+    function marcarSeleccion() {
+        const grid = document.getElementById('colGrid');
+        if (!grid) return;
+        grid.querySelectorAll('.card-poke').forEach(function (b) {
+            const esPoke = b.dataset.colId && seleccion && String(seleccion.id) === b.dataset.colId;
+            const esObj = b.dataset.colObj && seleccion && seleccion.__objeto === b.dataset.colObj;
+            b.classList.toggle('activa', !!(esPoke || esObj));
+        });
+    }
+
+    // Actualiza solo el panel de detalle de la derecha
+    function renderDetalle() {
+        const det = document.getElementById('colDetalle');
+        if (!det) return;
+        if (seleccion && seleccion.__objeto) {
+            det.innerHTML = detalleObjetoHtml(seleccion.__objeto);
+        } else if (seleccion) {
+            det.innerHTML = detallePokemonHtml(seleccion);
+        } else {
+            det.innerHTML = '<div class="det-vacio">Sin cartas.</div>';
         }
     }
 
@@ -206,9 +284,13 @@
             return '<span class="card-tipo" title="' + esc(t) + '">' + iconoTipo(t) + '</span>';
         }).join('');
         const activa = seleccion && String(seleccion.id) === String(p.id) ? ' activa' : '';
+        const claseHtml = p.clase
+            ? '<span class="card-clase" title="' + esc(p.clase) + '">' + iconoClase(p.clase) + '</span>'
+            : '';
         return '' +
             '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
             '<span class="card-tipos">' + tipos + '</span>' +
+            claseHtml +
             '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></span>' +
             '<span class="card-pie">' +
@@ -218,19 +300,47 @@
             '</button>';
     }
 
+    // Algunas evoluciones guardan las estadísticas por nivel de estrellas:
+    // hp: {2:1650, 3:2950}. Se toma el primer valor disponible.
+    function valorStat(v) {
+        if (v == null) return null;
+        if (Array.isArray(v)) return v.length ? v[0] : null;
+        if (typeof v === 'object') {
+            const claves = Object.keys(v).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+            return claves.length ? v[claves[0]] : null;
+        }
+        return v;
+    }
+
+    // Valor de la carta tal y como se ve en partida: una evolución hereda
+    // el coste de su forma base y se multiplica por 3 por cada evolución
+    // (2★ ×3, 3★ ×9). Así un Trevenant 2★ muestra 3, como en el juego.
+    function costeMostrado(p) {
+        let actual = p;
+        let pasos = 0;
+        while (!actual.base && pasos < 4) {
+            const prev = listaPokemon().find(function (x) { return x.evolucion === actual.nombre; });
+            if (!prev) break;
+            actual = prev;
+            pasos++;
+        }
+        if (!pasos) return p.coste;
+        return (actual.base ? actual.coste : p.coste) * Math.pow(3, pasos);
+    }
+
     function detallePokemonHtml(p) {
         const r = rarezaDe(p);
-        const hp = Array.isArray(p.hp) ? p.hp[0] : p.hp;
-        const atk = Array.isArray(p.ataque) ? p.ataque[0] : p.ataque;
-        const def = p.defense;
-        const vel = Math.round((p.attackSpeed || 0) * 100);
+        const hp = valorStat(p.hp);
+        const atk = valorStat(p.ataque);
+        const def = valorStat(p.defense);
+        const vel = Math.round((valorStat(p.attackSpeed) || 0) * 100);
         // Resto de estadísticas
-        const spa = Array.isArray(p.spAttack) ? p.spAttack[0] : (p.spAttack || 0);
-        const spd = p.spDefense || 0;
-        const crit = Math.round((p.critRate || 0) * 100);
-        const critDmg = (p.critDamage || 0).toFixed(1);
-        const eneIni = p.startingEnergy || 0;
-        const eneMax = p.energyGauge || 0;
+        const spa = valorStat(p.spAttack) || 0;
+        const spd = valorStat(p.spDefense) || 0;
+        const crit = Math.round((valorStat(p.critRate) || 0) * 100);
+        const critDmg = (valorStat(p.critDamage) || 0).toFixed(1);
+        const eneIni = valorStat(p.startingEnergy) || 0;
+        const eneMax = valorStat(p.energyGauge) || 0;
         // Tipos + clase (como en la referencia, con sus iconos)
         const chips = (p.tipos || []).map(function (t) {
             return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
@@ -239,24 +349,24 @@
             : '');
 
         return '' +
-            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
             '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
             '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>' +
+            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
             '<div class="det-chips">' + chips + '</div>' +
-            '<div class="det-bloque"><div class="det-sub">Descripción</div>' +
-            '<p class="det-desc">' + esc(descripcionDe(p)) + '</p></div>' +
             '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
             movimientosHtml(p) + '</div>' +
             '<div class="det-stats">' +
-            statHtml('❤️', 'HP', hp) + statHtml('⚔️', 'ATQ', atk) +
-            statHtml('🛡️', 'DEF', def) + statHtml('💨', 'VEL', vel) +
+            statHtml('❤️', 'HP', hp) +
+            statHtml('⚔️', 'ATQ', atk) +
             statHtml('✨', 'ATQ ESP', spa) +
+            statHtml('🛡️', 'DEF', def) +
             statHtml('🔮', 'DEF ESP', spd) +
             statHtml('🎯', 'CRÍT.', crit + '%') +
             statHtml('💥', 'CRÍT. DMG', 'x' + critDmg) +
+            statHtml('💨', 'VEL', vel) +
             statHtml('⚡', 'ENERGÍA', eneIni + '/' + eneMax) +
-            statHtml('💰', 'COSTE', p.coste) +
+            statHtml('💰', 'COSTE', costeMostrado(p)) +
             '</div>' +
             '<button class="col-btn det-btn" type="button" id="colVerDetalles">🔍 VER DETALLES</button>';
     }
@@ -342,6 +452,7 @@
                     '</span>' +
                     '</button>';
             }).join('');
+            animarPagina(grid);
             det.innerHTML = seleccion && seleccion.__objeto
                 ? detalleObjetoHtml(seleccion.__objeto)
                 : '<div class="det-vacio">Elige un objeto para ver su efecto.</div>';
@@ -361,11 +472,13 @@
 
         // CARTAS
         const lista = listaPokemon();
-        const totalPag = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+        const porPagina = cartasPorPagina();
+        const totalPag = Math.max(1, Math.ceil(lista.length / porPagina));
         if (pagina > totalPag) pagina = totalPag;
-        const trozo = lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+        const trozo = lista.slice((pagina - 1) * porPagina, pagina * porPagina);
 
         grid.innerHTML = trozo.map(tarjetaHtml).join('');
+        animarPagina(grid);
         const pag = document.getElementById('colPag');
         if (pag) pag.textContent = pagina + ' / ' + totalPag;
 
@@ -374,6 +487,13 @@
         det.innerHTML = p ? detallePokemonHtml(p) : '<div class="det-vacio">Sin cartas.</div>';
     }
 
+    const SECCIONES = {
+        cartas: ['Cartas', 'Todas las cartas de tu colección.'],
+        objetos: ['Objetos', 'Objetos equipables y sus efectos.'],
+        emotes: ['Emotes', 'Próximamente: emotes desbloqueables.'],
+        aspectos: ['Aspectos', 'Próximamente: aspectos desbloqueables.']
+    };
+
     function render() {
         construir();
         const vista = document.getElementById('vistaColeccion');
@@ -381,6 +501,11 @@
         vista.querySelectorAll('.col-tab').forEach(function (b) {
             b.classList.toggle('activo', b.dataset.colTab === tab);
         });
+        const sec = SECCIONES[tab] || SECCIONES.cartas;
+        const t = document.getElementById('colMainTitulo');
+        if (t) t.textContent = sec[0];
+        const s = document.getElementById('colMainSub');
+        if (s) s.textContent = sec[1];
         renderCabecera();
         renderGrid();
     }

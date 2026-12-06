@@ -16,6 +16,8 @@ async function combatir() {
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
     // ni tocar oro/HP/torneo. Guardamos el estado para restaurarlo.
     const _esSandbox = window.modoCreativo === true;
+    // 🎓 Tutorial: combate sin límite de tiempo y sin derrota.
+    const _esTutorial = (window.modoTutorial === true);
     const _sandboxEstado = _esSandbox ? {
         vidaJugador, enemyHealth, oro, racha, victorias, experiencia,
         nivelJugador, fase, ronda, enemyLevel, enemyGold,
@@ -244,6 +246,7 @@ async function combatir() {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'player'; n.metronomoBonus = 1; n.energiaLista = false;
             n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
@@ -279,6 +282,7 @@ async function combatir() {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'enemy'; n.metronomoBonus = 1; n.energiaLista = false;
             n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
@@ -306,13 +310,23 @@ async function combatir() {
         window.jugadoresIndices = jugadoresIndices; window.rivalesIndices = rivalesIndices;
 
         for (let j of jugadores) {
-            if (j.movimientoInicial && j.energy < j.energyGauge) {
-                j.energy = j.energyGauge; j.movimientoInicial = false;
-                addConsoleMessage(`🦞 ${j.pokemon.nombre} usa movimiento al inicio (Garra Rápida)`, 'battle');
+            // 🧠 Nivel 5 Psíquico: los Psíquicos empiezan con el movimiento listo.
+            if ((j.movimientoInicial || j.psiquicoMovimientoInicial) && j.energy < j.energyGauge) {
+                const eraGarra = j.movimientoInicial;
+                j.energy = j.energyGauge;
+                j.movimientoInicial = false;
+                j.psiquicoMovimientoInicial = false;
+                addConsoleMessage(eraGarra
+                    ? `🦞 ${j.pokemon.nombre} usa movimiento al inicio (Garra Rápida)`
+                    : `🧠 ${j.pokemon.nombre} usa movimiento al inicio (Sinergia Psíquico)`, 'battle');
             }
         }
         for (let r of rivales) {
-            if (r.movimientoInicial && r.energy < r.energyGauge) { r.energy = r.energyGauge; r.movimientoInicial = false; }
+            if ((r.movimientoInicial || r.psiquicoMovimientoInicial) && r.energy < r.energyGauge) {
+                r.energy = r.energyGauge;
+                r.movimientoInicial = false;
+                r.psiquicoMovimientoInicial = false;
+            }
         }
         jugadores.forEach(j => { if (j.tieneDiscoUlti) _dispararUltisDeInicio(j, jugadores, rivales); });
         rivales.forEach(r => { if (r.tieneDiscoUlti) _dispararUltisDeInicio(r, rivales, jugadores); });
@@ -327,6 +341,8 @@ async function combatir() {
         let duracion = 0;
         let ghostTimers = {};
         let windTimers = {};
+        // 🧠 Acumulador para la energía por segundo de la sinergia Psíquico.
+        let psychicEnergyAccumulator = 0;
         const tiempoInicioCombate = performance.now();
         // 🕒 Ronda automática: el combate dura 44 s (cuenta atrás en el header).
         const LIMITE_COMBATE_SEG = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
@@ -334,15 +350,17 @@ async function combatir() {
         const MULTIPLICADOR_OVERTIME = 3;
         const contadorHeader = document.getElementById('combateTimerHeader');
         const contadorHeaderValor = document.getElementById('combateTimerValor');
-        if (contadorHeader) { contadorHeader.style.display = _esSandbox ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
-        if (contadorHeaderValor && !_esSandbox) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
+        const _sinLimiteTiempo = (_esSandbox || _esTutorial);
+        if (contadorHeader) { contadorHeader.style.display = _sinLimiteTiempo ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
+        if (contadorHeaderValor && !_sinLimiteTiempo) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
         window._overtimeAnunciado = false;
-        addConsoleMessage(`⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
+        addConsoleMessage(_esTutorial ? '⚔️ ¡El combate comienza! (tutorial: sin límite de tiempo)' : `⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
         // 🆕 FIX: contador de segundos independiente del bucle de combate.
         // El bucle usa setTimeout (que el navegador puede retrasar con lag/GC),
         // así que si el contador dependía solo de él se congelaba y luego saltaba.
         const _combatTimerInterval = setInterval(() => {
+            if (_sinLimiteTiempo) return;
             const t = (performance.now() - tiempoInicioCombate) / 1000;
             const v = document.getElementById('combateTimerValor');
             if (v) v.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t)) + 's';
@@ -355,7 +373,7 @@ async function combatir() {
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
             // En creativo no hay limite de tiempo de combate.
-            if (!_esSandbox && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
+            if (!_esSandbox && !_esTutorial && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
             if (contadorHeaderValor) contadorHeaderValor.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido)) + 's';
             const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
@@ -369,6 +387,28 @@ async function combatir() {
             const MOVEMENT_DELAY_ACTUAL = COMBAT_CONFIG.MOVEMENT_DELAY / multiplicadorOvertime;
             tickCounter++;
             duracion += TICK_INTERVAL;
+
+            // --- 🧠 Energía Psíquica por segundo (todos los aliados) ---
+            psychicEnergyAccumulator += TICK_INTERVAL;
+            if (psychicEnergyAccumulator >= 1) {
+                const segundosPsiquico = Math.floor(psychicEnergyAccumulator);
+                psychicEnergyAccumulator -= segundosPsiquico;
+                const aplicarEnergiaPsiquica = (unidades) => {
+                    for (const u of unidades) {
+                        if (!u || u.hp <= 0 || u.muerto) continue;
+                        if (!(u.energyPerSecond > 0)) continue;
+                        if (u.energy >= u.energyGauge) continue;
+                        u.energy = Math.min(u.energyGauge, u.energy + u.energyPerSecond * segundosPsiquico);
+                        try {
+                            const pos = obtenerPosicionUnidadActual(u);
+                            if (pos && pos.elemento) actualizarBarraEnergia(pos.elemento, u.energy, u.energyGauge);
+                        } catch (e) { }
+                        if (u.esZacian && typeof actualizarBarrasZacian === 'function') actualizarBarrasZacian();
+                    }
+                };
+                aplicarEnergiaPsiquica(jugadores);
+                aplicarEnergiaPsiquica(rivales);
+            }
 
             // --- Escudos, regen, veneno, debilidad ---
             for (let j of jugadores) {
@@ -689,15 +729,9 @@ async function combatir() {
                     let baseDamage = (at.unidad.ataqueEspecial * multiplicadorCrit) + dañoExtraMaxHp;
                     let reduccion = target.defensaEspecial / (target.defensaEspecial + (window.DEFENSA_K || 100));
                     daño = Math.max(1, Math.floor(baseDamage * (1 - reduccion)));
-                    if (at.unidad.pokemon.tipos && at.unidad.pokemon.tipos.includes("Psíquico")) {
-                        const sinergiaPsiquica = getSinergiasActivas().types["Psíquico"];
-                        if (sinergiaPsiquica && sinergiaPsiquica.bonus.moveDamageStack) {
-                            at.unidad.moveDamageStacks = Math.min(at.unidad.moveDamageStacks + 1, 10);
-                            const bonus = at.unidad.moveDamageStacks * sinergiaPsiquica.bonus.moveDamageStack;
-                            at.unidad.bonusMoveDamage = 1 + bonus;
-                            at.unidad.actualizarStats();
-                        }
-                    }
+                    // 🧠 Psíquico nivel 6: los stacks de daño de movimiento se
+                    // acumulan al USAR un movimiento (ver más abajo), no con
+                    // los ataques básicos.
                 } else {
                     let baseDamage = (at.unidad.ataque * multiplicadorCrit) + dañoExtraMaxHp;
                     let reduccion = target.defensa / (target.defensa + (window.DEFENSA_K || 100));
@@ -1080,6 +1114,26 @@ async function combatir() {
                         if (murioExtra) { target.muerto = true; if (pos.elemento) ocultarUnidadMuerta(pos.elemento); }
                         if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, dañoExtra, target);
                     }
+                    // 🧠 Psíquico nivel 6: +15% daño de movimiento POR USO
+                    // (máx. 10 stacks). Se aplica a los movimientos siguientes,
+                    // nunca a los ataques básicos.
+                    if (movimientoEjecutado
+                        && at.unidad.pokemon && at.unidad.pokemon.tipos
+                        && at.unidad.pokemon.tipos.includes("Psíquico")) {
+                        try {
+                            const sinAtacante = (at.lado === 'player')
+                                ? getSinergiasActivas()
+                                : getSinergiasActivasEnemigo();
+                            const psyAtacante = sinAtacante && sinAtacante.types ? sinAtacante.types["Psíquico"] : null;
+                            const stackPct = (psyAtacante && psyAtacante.bonus) ? psyAtacante.bonus.moveDamageStack : 0;
+                            if (stackPct > 0) {
+                                const maxStacks = at.unidad.moveDamageMaxStacks || 10;
+                                at.unidad.moveDamageStacks = Math.min((at.unidad.moveDamageStacks || 0) + 1, maxStacks);
+                                at.unidad.psychicMoveDamageBonus = 1 + at.unidad.moveDamageStacks * stackPct;
+                                addConsoleMessage(`🧠 ${at.unidad.pokemon.nombre}: +${Math.round(stackPct * 100)}% daño de movimiento (${at.unidad.moveDamageStacks}/${maxStacks})`, 'battle');
+                            }
+                        } catch (e) { }
+                    }
                     if (at.unidad.escudoAllyPorcentaje > 0) {
                         let aliados = at.lado === 'player' ? jugadores : rivales;
                         let aliadoMasDebil = aliados.filter(a => a && a.hp > 0 && !a.muerto && a !== at.unidad).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -1310,6 +1364,10 @@ async function combatir() {
             }
         }
                 // 🆕 GUARDAR RESULTADOS PARA EL RANKING
+        // 🏅 Hasta que no se simulen los combates del resto de rivales, el
+        // ranking no debe enseñar el ✔/✖ ni el -X de esta ronda (se vería
+        // solo el tuyo y el de tu rival, con el resto sin resultado).
+        window._rankingResultadosListos = false;
         window._ultimaVictoriaJugador = victoria;
         window._ultimoDanoRecibidoJugador = victoria ? 0 : daño;
         // ---------------------------------------
@@ -1357,7 +1415,10 @@ async function combatir() {
         if (zacianUnidad) {
             const zacianEnJuego = jugadores.find(j => j && j.esZacian);
             if (zacianEnJuego) {
-                zacianUnidad.hp = zacianEnJuego.hp;
+                // 🩹 Zacian se cura al terminar el combate: la ronda siguiente
+                // debe empezar al máximo (antes arrastraba el daño y salía
+                // a media vida).
+                zacianUnidad.hp = zacianUnidad.maxHp;
                 zacianUnidad.energy = zacianEnJuego.energy || 0;
                 actualizarBarrasZacian();
             } else {
@@ -1400,8 +1461,11 @@ async function combatir() {
                 combateAudioActual.pause(); combateAudioActual.currentTime = 0; combateAudioActual = null;
             }
             if (typeof uiAudioCache !== 'undefined' && typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL) {
-                const urlCombate = CONFIG.UI_SOUND_URL + 'combate.mp3';
-                if (uiAudioCache[urlCombate]) { uiAudioCache[urlCombate].pause(); uiAudioCache[urlCombate].currentTime = 0; }
+                // 🏆 Parar también la pista de combate FINAL.
+                ['combate.mp3', 'combate-final.mp3'].forEach(function (nombre) {
+                    const urlCombate = CONFIG.UI_SOUND_URL + nombre;
+                    if (uiAudioCache[urlCombate]) { uiAudioCache[urlCombate].pause(); uiAudioCache[urlCombate].currentTime = 0; }
+                });
             }
         } catch (e) {}
 
@@ -1416,8 +1480,12 @@ async function combatir() {
             // 👥 En 2P SIEMPRE hay un ganador visible → sonido de victoria.
             playVictoriaSound();
         } else if (victoria) {
-            // PvE: al vencer al monstruo no suena la música de victoria.
-            if (enemyHealth > 0 && !_pveSinFanfarria) playVictoriaSound();
+            // 🎵 PvE: al vencer al monstruo también suena la música de victoria
+            if (_pveSinFanfarria) {
+                playVictoriaSound();
+            } else if (enemyHealth > 0) {
+                playVictoriaSound();
+            }
         } else {
             if (vidaJugador > 0) playDerrotaSound();
         }
@@ -1446,6 +1514,7 @@ async function combatir() {
 
             window._ultimaVictoriaJugador = undefined;
             window._ultimoDanoRecibidoJugador = 0;
+            window._rankingResultadosListos = true;
             window._ultimoRivalCombatido = null;
 
             document.body.classList.remove('celebrando');
@@ -1490,16 +1559,22 @@ async function combatir() {
                                     } else {
                 enemyLossStreak = 0; enemyWinStreak++;
                 racha = racha < 0 ? racha - 1 : -1;
-                vidaJugador = Math.max(0, vidaJugador - daño);
-                addConsoleMessage(`💀 DERROTA! -${daño} HP (${vidaJugador} HP restantes)`, 'error');
+                if (_esTutorial) {
+                    // 🎓 En el tutorial no se pierde HP ni se acaba la partida:
+                    // el jugador puede repetir el combate con calma.
+                    addConsoleMessage('🎓 Tutorial: combate perdido, pero no pierdes HP. ¡Pruébalo otra vez!', 'info');
+                } else {
+                    vidaJugador = Math.max(0, vidaJugador - daño);
+                    addConsoleMessage(`💀 DERROTA! -${daño} HP (${vidaJugador} HP restantes)`, 'error');
 
-                // 🆕 FIX: comprobar game over INMEDIATAMENTE tras restar HP
-                // (bloque duplicado eliminado: gameOver() se disparaba dos veces)
-                if (vidaJugador <= 0) {
-                    addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
-                    setTimeout(() => {
-                        if (typeof gameOver === 'function') gameOver();
-                    }, 500);
+                    // 🆕 FIX: comprobar game over INMEDIATAMENTE tras restar HP
+                    // (bloque duplicado eliminado: gameOver() se disparaba dos veces)
+                    if (vidaJugador <= 0) {
+                        addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
+                        setTimeout(() => {
+                            if (typeof gameOver === 'function') gameOver();
+                        }, 500);
+                    }
                 }
 
                 let expExtra = 0;
@@ -1681,35 +1756,15 @@ ronda = fase;
         if (_esPvEVictoria) {
             document.body.classList.remove('celebrando');
             document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
-            // La cuenta atras sigue viva hasta agotar los 44 s de la ronda.
-            const _restanteMs = Math.max(0, LIMITE_COMBATE_SEG * 1000 - (performance.now() - tiempoInicioCombate));
-
-            // Primero el mensaje del rival/monstruo y luego la tienda:
-            //    se abre con retraso para que de tiempo a leerlo.
-            window._pvEventanaObjetos = true;
-            const _retrasoTiendaPvE = Math.min(3000, Math.max(600, _restanteMs - 1500));
-            setTimeout(function () {
-                if (window._pvEventanaObjetos !== true) return;
-                try { if (typeof abrirTienda === 'function') abrirTienda(true); } catch (e) { }
-            }, _retrasoTiendaPvE);
-            const _t0pv = performance.now();
-            const _pintarPvE = () => {
-                const v = document.getElementById('combateTimerValor');
-                const h = document.getElementById('combateTimerHeader');
-                // La cuenta atras sigue visible aunque se abra la tienda.
-                if (h) h.style.display = 'inline-flex';
-                if (v) v.textContent = Math.max(0, Math.ceil((_restanteMs - (performance.now() - _t0pv)) / 1000)) + 's';
-            };
-            _pintarPvE();
-            const _ivPvE = setInterval(_pintarPvE, 250);
-            await new Promise(r => setTimeout(r, _restanteMs));
-            clearInterval(_ivPvE);
+            // 🎵 Victoria PvE: se pasa a la SIGUIENTE RONDA enseguida, sin
+            // esperar al reloj restante del monstruo. Así la tienda que toque
+            // (objetos primero y luego Pokémon) se abre automáticamente al
+            // empezar la ronda, en vez de quedarse mirando el tablero.
             window._pvEventanaObjetos = false;
-            // Al terminar la cuenta atrás del PvE vuelve la música de preparación.
-            try {
-                if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();
-                else if (typeof iniciarFondoPreparacion === 'function') iniciarFondoPreparacion();
-            } catch (e) { }
+            // Pausa breve para ver la victoria; la música de preparación la
+            // reanuda el orquestador de fin de ronda (así no se pisa con la
+            // fanfarria de victoria).
+            await new Promise(r => setTimeout(r, 1800));
         } else {
             // Si el torneo ha terminado se mantiene la celebración completa
             // para ver al rival y a los Pokémon celebrando antes del resumen.

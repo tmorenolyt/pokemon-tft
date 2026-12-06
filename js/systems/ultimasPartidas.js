@@ -97,6 +97,8 @@
                 let d;
                 try { d = JSON.parse(ev.message); } catch (e) { return; }
                 if (!d || !d.nick) return;
+                // Los latidos de presencia no son partidas
+                if (d.tipo === 'presencia') return;
                 const clave = d.id || (d.nick + '|' + d.inicio);
                 const prev = mapa.get(clave);
                 if (!prev) { mapa.set(clave, d); return; }
@@ -227,21 +229,28 @@
     }
 
     // ---------- pintado ----------
-    function filaHtml(p) {
-        let estado = 'Sin terminar';
-        let clase = 'up-estado up-interrumpida';
-        if (p.resultado === 'victoria') { estado = 'Terminada · victoria'; clase = 'up-estado up-ok'; }
-        else if (p.resultado === 'derrota') { estado = 'Terminada · derrota'; clase = 'up-estado up-mal'; }
-        else if (p.resultado === 'interrumpida') { estado = 'Sin terminar'; clase = 'up-estado up-interrumpida'; }
-        else { estado = 'En curso'; clase = 'up-estado up-curso'; }
+    function _t(es, en) { return (typeof window.tJuego === 'function') ? window.tJuego(es, en) : es; }
 
-        const dur = p.fin ? duracion(p.fin - p.inicio) : '—';
+    function filaHtml(p) {
+        let estado = _t('Sin terminar', 'Unfinished');
+        let clase = 'up-estado up-interrumpida';
+        if (p.resultado === 'victoria') { estado = _t('Terminada · victoria', 'Finished · victory'); clase = 'up-estado up-ok'; }
+        else if (p.resultado === 'derrota') { estado = _t('Terminada · derrota', 'Finished · defeat'); clase = 'up-estado up-mal'; }
+        else if (p.resultado === 'interrumpida') { estado = _t('Sin terminar', 'Unfinished'); clase = 'up-estado up-interrumpida'; }
+        else { estado = _t('En curso', 'In progress'); clase = 'up-estado up-curso'; }
+
+        // En las partidas en línea el inicio puede venir en `inicio` o,
+        // en mensajes antiguos, en `ts`. Si no hay fecha válida, se muestra —.
+        const tsInicio = Number(p.inicio) || Number(p.ts) || 0;
+        const dur = (p.fin && tsInicio) ? duracion(p.fin - tsInicio) : '—';
         const ronda = (typeof p.ronda === 'number' && p.ronda > 0) ? 'R' + p.ronda : '';
-        const nick = String(p.nick || 'Entrenador').replace(/[<>&]/g, '');
+        const nick = String(p.nick || _t('Entrenador', 'Trainer')).replace(/[<>&]/g, '');
+        const localeFecha = (window.idiomaJuego === 'en') ? 'en-GB' : 'es-ES';
 
         return '<div class="up-fila">' +
-            '<span class="up-cuando" title="' + new Date(p.inicio).toLocaleString('es-ES') + '">' +
-            '<b>' + horaCorta(p.inicio) + '</b><small>' + diaCorto(p.inicio) + '</small></span>' +
+            '<span class="up-cuando" title="' + (tsInicio ? new Date(tsInicio).toLocaleString(localeFecha) : '') + '">' +
+            '<b>' + (tsInicio ? horaCorta(tsInicio) : '—') + '</b>' +
+            '<small>' + (tsInicio ? diaCorto(tsInicio) : '') + '</small></span>' +
             '<span class="up-nick">' + nick + '</span>' +
             '<span class="' + clase + '">' + estado + '</span>' +
             '<span class="up-meta">' + (ronda ? ronda + ' · ' : '') + dur + '</span>' +
@@ -253,7 +262,7 @@
         if (!cont) return;
         const lista = leerTodas();
         if (!lista.length) {
-            cont.innerHTML = '<div class="up-vacio">Todavía no hay partidas registradas en este equipo.</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Todavía no hay partidas registradas en este equipo.', 'No matches recorded on this device yet.') + '</div>';
             actualizarBoton();
             return;
         }
@@ -266,19 +275,19 @@
         if (!cont) return;
 
         if (!ACTIVADO) {
-            cont.innerHTML = '<div class="up-vacio">El registro en línea está desactivado.</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('El registro en línea está desactivado.', 'Online logging is disabled.') + '</div>';
             return;
         }
         if (cargandoOnline) {
-            cont.innerHTML = '<div class="up-vacio">Cargando jugadores…</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Cargando jugadores…', 'Loading players…') + '</div>';
             return;
         }
         if (cacheOnline === null) {
-            cont.innerHTML = '<div class="up-vacio">No se pudo conectar. ¿Tienes internet?</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('No se pudo conectar. ¿Tienes internet?', "Couldn't connect. Are you online?") + '</div>';
             return;
         }
         if (!cacheOnline.length) {
-            cont.innerHTML = '<div class="up-vacio">Todavía no hay partidas en línea (o ya caducaron).</div>';
+            cont.innerHTML = '<div class="up-vacio">' + _t('Todavía no hay partidas en línea (o ya caducaron).', 'No online matches yet (or they expired).') + '</div>';
             return;
         }
 
@@ -289,9 +298,13 @@
 
         const nPart = cacheOnline.length;
         const nJug = jugadores;
-        let html = '<div class="up-resumen">🌐 ' + nPart + (nPart === 1 ? ' partida' : ' partidas') +
-            ' · ' + nJug + (nJug === 1 ? ' jugador' : ' jugadores') +
-            ' · ' + duracion(totalMs) + ' jugadas en total</div>';
+        let html = '<div class="up-resumen">🌐 ' + nPart + (nPart === 1
+            ? _t(' partida', ' match')
+            : _t(' partidas', ' matches')) +
+            ' · ' + nJug + (nJug === 1
+            ? _t(' jugador', ' player')
+            : _t(' jugadores', ' players')) +
+            ' · ' + duracion(totalMs) + _t(' jugadas en total', ' played in total') + '</div>';
         html += cacheOnline.slice(0, 30).map(filaHtml).join('');
         cont.innerHTML = html;
     }
@@ -325,13 +338,13 @@
         const pie = document.querySelector('#ultimasPartidasOverlay .up-pie');
         if (sub) {
             sub.textContent = esOnline
-                ? 'Jugadores de todo el mundo que han jugado (compartido)'
-                : 'Jugadores y horas registrados en este equipo';
+                ? _t('Jugadores de todo el mundo que han jugado (compartido)', 'Players from all over the world who have played (shared)')
+                : _t('Jugadores y horas registrados en este equipo', 'Players and times recorded on this device');
         }
         if (pie) {
             pie.textContent = esOnline
-                ? 'Compartido entre todos los jugadores · se borra a las 48 h'
-                : 'Se guarda solo en este navegador · máximo 12 partidas';
+                ? _t('Compartido entre todos los jugadores · se borra a las 48 h', 'Shared by all players · deleted after 48 h')
+                : _t('Se guarda solo en este navegador · máximo 12 partidas', 'Saved only in this browser · up to 12 matches');
         }
         if (esOnline) cargarOnlineYpintar();
     }
@@ -376,6 +389,14 @@
                 e.preventDefault();
                 upAbrirPanel();
             });
+        });
+        // 🕑 El panel de últimas partidas se abre con F1
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'F1') return;
+            const juego = document.getElementById('juegoContainer');
+            if (juego && juego.style.display !== 'none') return; // durante la partida, no
+            e.preventDefault();
+            upAbrirPanel();
         });
         const ov = document.getElementById('ultimasPartidasOverlay');
         if (ov) {

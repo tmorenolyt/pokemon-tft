@@ -218,7 +218,7 @@ function _aplicarEstadoLobbyOnline(info) {
     if (btnJugarLobby) {
         btnJugarLobby.disabled = !!sala && !amigo;
         btnJugarLobby.style.opacity = btnJugarLobby.disabled ? '.55' : '';
-        btnJugarLobby.title = btnJugarLobby.disabled ? 'Esperando al jugador 2…' : '';
+        btnJugarLobby.title = btnJugarLobby.disabled ? _txtMenu('Esperando al jugador 2…', 'Waiting for player 2…') : '';
     }
 
     if (input) {
@@ -232,7 +232,7 @@ function _aplicarEstadoLobbyOnline(info) {
     bar.classList.toggle('en-sala', !!sala);
 
     if (!sala) {
-        if (status) status.textContent = 'Local: pulsa JUGAR · Online: crea o entra en una sala.';
+        if (status) status.textContent = _txtMenu('Local: pulsa JUGAR · Online: crea o entra en una sala.', 'Local: press PLAY · Online: create or join a room.');
         if (btnJugarLobby) { btnJugarLobby.disabled = false; btnJugarLobby.style.opacity = ''; btnJugarLobby.title = ''; }
         if (panelJ2) panelJ2.classList.remove('online-guest');
         if (guest) guest.style.display = 'none';
@@ -244,9 +244,9 @@ function _aplicarEstadoLobbyOnline(info) {
 
     if (amigo) {
         const av = String(amigo.avatar || 'azul').toLowerCase();
-        const nombre = amigo.name || 'Amigo';
+        const nombre = amigo.name || _txtMenu('Amigo', 'Friend');
         if (gName) gName.textContent = nombre;
-        if (gStatus) gStatus.textContent = '✅ Conectado · Sala ' + sala;
+        if (gStatus) gStatus.textContent = _txtMenu('✅ Conectado · Sala ', '✅ Connected · Room ') + sala;
         if (gAvatar) { gAvatar.src = `assets/avatars/jugador/${av}.webp`; gAvatar.style.display = ''; }
         if (display2) display2.src = `assets/avatars/jugador/${av}.webp`;
         if (ch2) {
@@ -254,12 +254,12 @@ function _aplicarEstadoLobbyOnline(info) {
             ch2.src = `assets/avatars/personajes/${av}full.webp`;
             ch2.alt = nombre;
         }
-        if (status) status.textContent = `✅ ${nombre} conectado · Sala ${sala}`;
+        if (status) status.textContent = _txtMenu(`✅ ${nombre} conectado · Sala ${sala}`, `✅ ${nombre} connected · Room ${sala}`);
     } else {
-        if (gName) gName.textContent = 'Esperando…';
-        if (gStatus) gStatus.textContent = '⏳ Esperando jugador 2…';
+        if (gName) gName.textContent = _txtMenu('Esperando…', 'Waiting…');
+        if (gStatus) gStatus.textContent = _txtMenu('⏳ Esperando jugador 2…', '⏳ Waiting for player 2…');
         if (gAvatar) { gAvatar.src = 'assets/avatars/jugador/azul.webp'; gAvatar.style.display = ''; }
-        if (status) status.textContent = `⏳ Esperando jugador 2… ¡Comparte el código ${sala}!`;
+        if (status) status.textContent = _txtMenu(`⏳ Esperando jugador 2… ¡Comparte el código ${sala}!`, `⏳ Waiting for player 2… Share the code ${sala}!`);
     }
 }
 
@@ -273,18 +273,18 @@ function _iniciarSalaOnline(codigo) {
     const code = String(codigo || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
     const status = document.getElementById('onlineLobbyStatus');
     if (!code) {
-        if (status) status.textContent = '⚠️ Escribe un código de sala.';
+        if (status) status.textContent = _txtMenu('⚠️ Escribe un código de sala.', '⚠️ Enter a room code.');
         return;
     }
     if (!window.amistoso || typeof window.amistoso.iniciar !== 'function') {
-        if (status) status.textContent = '⚠️ El modo online no está disponible.';
+        if (status) status.textContent = _txtMenu('⚠️ El modo online no está disponible.', '⚠️ Online mode is not available.');
         return;
     }
     window._onlineSala = code;
     _onlineLobbyUltimo = null;
     const input = document.getElementById('onlineSalaInput');
     if (input) input.value = code;
-    if (status) status.textContent = `⏳ Conectando a la sala ${code}…`;
+    if (status) status.textContent = _txtMenu(`⏳ Conectando a la sala ${code}…`, `⏳ Connecting to room ${code}…`);
     try { window.amistoso.iniciar(code); } catch (e) { }
     // Recordar la sala para poder reconectar si se recarga la pagina
     try { if (window.recOnline && window.recOnline.guardar) setTimeout(function () { window.recOnline.guardar(code, window._onlinePid); }, 600); } catch (e) { }
@@ -315,14 +315,39 @@ function _salirSalaOnline() {
     if (inp2) inp2.value = nombreJugador2;
 }
 
+// Textos dinamicos de la vista de seleccion (ES/EN)
+function _txtMenu(es, en) {
+    return (typeof window.tJuego === 'function') ? window.tJuego(es, en) : es;
+}
+
+function _aplicarTextosSeleccion() {
+    const modo = modoMenuSeleccionado;
+    if (!modo) return;
+    const btn = document.getElementById('btnJugar');
+    if (btn) {
+        btn.textContent = (modo === '1j')
+            ? _txtMenu('\u2694\uFE0F Comenzar aventura', '\u2694\uFE0F Start adventure')
+            : _txtMenu('\u2694\uFE0F JUGAR', '\u2694\uFE0F PLAY');
+    }
+    const titulo = document.getElementById('selTituloModo');
+    const subtitulo = document.getElementById('selSubtituloModo');
+    if (titulo) {
+        titulo.textContent = (modo === '1j')
+            ? _txtMenu('1 JUGADOR', '1 PLAYER')
+            : _txtMenu('1 JUGADOR VS 2 JUGADORES', '1 PLAYER VS 2 PLAYERS');
+    }
+    if (subtitulo) {
+        subtitulo.textContent = (modo === '1j')
+            ? _txtMenu('Elige el modo de juego', 'Choose your game mode')
+            : _txtMenu('Selecciona tu avatar y tu nombre', 'Choose your avatar and name');
+    }
+}
+window._refrescarTextosMenu = _aplicarTextosSeleccion;
+
 function abrirSeleccion(modo) {
     document.body.classList.toggle('modo-1j', modo === '1j');
-    // Texto del boton principal segun el modo
-    const _btnJugarSel = document.getElementById('btnJugar');
-    if (_btnJugarSel) {
-        _btnJugarSel.textContent = (modo === '1j') ? '\u2694\uFE0F Comenzar aventura' : '\u2694\uFE0F JUGAR';
-    }
     modoMenuSeleccionado = modo;
+    _aplicarTextosSeleccion();
     window._iniciarTutorial1j = false;
 
     // Si se sale del lobby 2J hacia 1J, desconectar la sala para que el
@@ -345,13 +370,9 @@ function abrirSeleccion(modo) {
     const vsCenter = document.getElementById('vsCenter');
 
     if (modo === '1j') {
-        titulo.textContent = '1 JUGADOR';
-        subtitulo.textContent = 'Elige el modo de juego';
         if (panelJ2) panelJ2.classList.add('oculto');
         if (vsCenter) vsCenter.classList.add('oculto');
     } else {
-        titulo.textContent = '1 JUGADOR VS 2 JUGADORES';
-        subtitulo.textContent = 'Selecciona tu avatar y tu nombre';
         if (panelJ2) panelJ2.classList.remove('oculto');
         if (vsCenter) vsCenter.classList.remove('oculto');
     }
@@ -376,8 +397,26 @@ function abrirSeleccion(modo) {
 function volverAlMenu() {
     // La portada vuelve a su estado inicial
     try { document.body.classList.remove('mi-modos'); } catch (e) { }
+    // 🎓 Si se sale con el tutorial a medias, desactivar el modo tutorial
+    // (sin relojes ni cuentas atrás) para que no afecte a la siguiente partida.
+    if (window.modoTutorial === true) {
+        try { if (typeof window.finalizarTutorial1j === 'function') window.finalizarTutorial1j(true); } catch (e) { }
+        try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+        window.modoTutorial = false;
+    }
     // Si se sale a medias, la partida queda como 'sin terminar'.
     if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada();
+
+    // 🛑 Si venimos de una partida en curso, terminarla de verdad: parar la
+    // cuenta atrás de preparación (evita combates en segundo plano), el reloj
+    // y reiniciar el estado para que la próxima empiece limpia.
+    const juegoEl = document.getElementById('juegoContainer');
+    if (juegoEl && juegoEl.style.display !== 'none') {
+        try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+        try { if (typeof detenerCronometroPartida === 'function') detenerCronometroPartida(); } catch (e) { }
+        try { if (typeof reiniciarJuego === 'function') reiniciarJuego(); } catch (e) { }
+        juegoEl.style.display = 'none';
+    }
     // El panel de sinergias y el baúl viven siempre abiertos dentro de la
     // partida; al salir al menú se ocultan.
     if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
@@ -687,6 +726,18 @@ function initMenu() {
     document.getElementById('btnModo1j')?.addEventListener('click', () => abrirSeleccion('1j'));
     document.getElementById('btnModo2j')?.addEventListener('click', () => abrirSeleccion('2j'));
 
+    // Botón MI AVATAR del menú principal: abre el Panel de Usuario en Perfil.
+    const btnMiAvatar = document.getElementById('miBtnMiAvatar');
+    if (btnMiAvatar && !btnMiAvatar.dataset.bound) {
+        btnMiAvatar.dataset.bound = '1';
+        btnMiAvatar.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
+                window.PerfilUsuario.abrir('perfil');
+            }
+        });
+    }
+
     // 🌐 Lobby online dentro de la selección de 2 jugadores
     const btnEntrarSala = document.getElementById('btnEntrarSala');
     const btnCrearSala = document.getElementById('btnCrearSala');
@@ -845,6 +896,8 @@ function initMenu() {
 
             const esTutorial1j = (window._iniciarTutorial1j === true && modoMenuSeleccionado === '1j');
             window._iniciarTutorial1j = false;
+            // Cada partida empieza en modo normal; el tutorial lo activa luego.
+            window.modoTutorial = false;
 
             if (inputNombre) {
                 const valor = inputNombre.value.trim();

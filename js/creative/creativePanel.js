@@ -809,6 +809,7 @@ function accionResetCompleto(forzar = false) {
 
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._ultimoRivalCombatido = null;
     window.fearAuraStacks = 0;
     window.enemyFearAuraStacks = 0;

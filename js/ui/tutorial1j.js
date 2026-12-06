@@ -26,9 +26,19 @@
         },
         {
             titulo: 'Empieza el combate',
-            texto: 'Pulsa COMBATIR (tecla C). La ronda 1 es contra un monstruo PvE: todavía no hay tienda.',
-            target: '#btnCombatirFijo',
-            posicion: 'arriba',
+            // 🕒 En una partida normal no hay botón: cuando la cuenta atrás de
+            //    preparación llega a 0, el combate arranca solo. En el tutorial
+            //    se explica eso y se ofrece el botón para empezar sin prisa.
+            texto: 'En una partida normal no hay que pulsar nada: cuando la cuenta atrás de preparación llega a 0, el combate empieza solo. Aquí no hay prisa, así que prepárate y pulsa «Empezar combate» cuando quieras. La ronda 1 es contra un monstruo PvE: todavía no hay tienda.',
+            posicion: 'centro',
+            accionTexto: '⚔️ Empezar combate',
+            accion: function () {
+                if (typeof window.lanzarCombateAuto === 'function') {
+                    window.lanzarCombateAuto();
+                } else if (typeof combatir === 'function') {
+                    combatir();
+                }
+            },
             condicion: function () {
                 return typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true;
             }
@@ -39,67 +49,47 @@
             target: '#tiendaGridTienda',
             alternativo: '#btnAbrirTiendaAccion',
             posicion: 'centro',
+            // Si se pasa de ronda sin comprar, el paso se salta en vez de
+            // bloquear el tutorial para siempre.
+            saltarSi: function () {
+                return (typeof fase !== 'undefined' && fase > 2) &&
+                    !(typeof tiendaRonda2Comprada !== 'undefined' && tiendaRonda2Comprada === true);
+            },
             condicion: function () {
                 return typeof tiendaRonda2Comprada !== 'undefined' && tiendaRonda2Comprada === true;
             }
         },
         {
-            titulo: 'Tienda de objetos',
-            texto: 'En las rondas de objetos esta tienda sale primero: elige 1 objeto gratis. Puedes cambiar los 3 una vez con "Cambiar objetos" y, al comprar, se abre sola la tienda de Pokémon.',
-            target: '#tiendaGridTienda',
-            alternativo: '#btnRerollObjetos',
-            esperar: function () {
-                return typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
-                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === true;
-            },
-            // Si por lo que sea se pasa de la ronda de objetos sin verlo, o ya
-            // había comprado el objeto, se salta en vez de quedarse esperando.
-            saltarSi: function () {
-                return (typeof fase !== 'undefined' && fase >= 4) ||
-                    (typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true);
-            },
-            condicion: function () {
-                return typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true;
-            }
-        },
-        {
-            titulo: 'Cambiar y candado',
-            texto: 'En la tienda de Pokémon, R cambia la tienda por 2 de oro. El candado guarda la tienda para la siguiente ronda. No hace falta cambiar siempre.',
-            target: '#btnRefrescarTienda',
-            alternativo: '#btnAbrirTiendaAccion',
-            posicion: 'arriba',
-            // 🔒 El candado NO existe hasta la ronda 3 (toggleLockTienda
-            // bloquea fase <= 2) y este paso es de la tienda de Pokémon,
-            // no de la de objetos. Se espera a ronda 3 + tienda de Pokémon
-            // abierta para que el resaltado apunte a un botón visible.
-            esperar: function () {
-                return typeof fase !== 'undefined' && fase >= 3 &&
-                    typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true &&
-                    typeof modoTiendaObjetos !== 'undefined' && modoTiendaObjetos === false;
-            }
-        },
-        {
-            titulo: 'Objetos y baúl',
-            texto: 'Los objetos que compres se guardan en el baúl (📦 del dock de arriba). Arrástralos sobre un Pokémon para equiparlos: caben 2 por Pokémon, más un Disco Definitivo aparte.',
-            target: '#btnDockBaul',
-            alternativo: '#objetosVerticalContainer'
-        },
-        {
-            titulo: 'Activa sinergias',
-            texto: 'Las sinergias se activan con 2, 3 o 4 unidades del mismo tipo o clase. Mira el panel de la izquierda: ahí ves las activas.',
-            target: '#playerSinergiasTitulo',
+            titulo: 'Activa tus sinergias',
+            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Pulsa el botón ⚔️ del dock (arriba a la izquierda, junto al baúl) para ver las sinergias activas y cuánto te falta para la siguiente.',
+            target: '#btnDockSinergias',
+            alternativo: '#mobTraitsBtn',
             posicion: 'centro'
         },
         {
             titulo: 'Sube de nivel',
-            texto: 'E compra 4 XP. Más nivel significa más unidades en el tablero y mejores Pokémon en la tienda.',
+            texto: 'El botón +4 EXP (o la tecla E) compra 4 puntos de experiencia por 4 de oro. Al subir de nivel puedes llevar más unidades al tablero y aparecen Pokémon mejores en la tienda. Subir de nivel es una de las decisiones más importantes.',
             target: '#btnAdelantarNivel',
             posicion: 'arriba'
         },
         {
-            titulo: 'Objetivo del torneo',
-            texto: 'Empiezas con 50 HP y 7 rivales. Pierdes HP al perder combates; gana el último en pie. El ranking de la izquierda es la clasificación.',
+            titulo: 'Cambiar la tienda y el candado',
+            texto: 'En la tienda (ábrela con 🛒 o B si está cerrada), el botón de cambiar (o la tecla R) pide otros Pokémon por 2 de oro. El candado 🔒 deja la tienda fija para la siguiente ronda (desde la ronda 2). No hace falta cambiar siempre.',
+            target: '#btnRefrescarTienda',
+            alternativo: '#btnAbrirTiendaAccion',
+            posicion: 'arriba'
+        },
+        {
+            titulo: 'Objetos y baúl',
+            texto: 'Las rondas de objetos salen de vez en cuando: eliges 1 objeto gratis y los que compres se guardan en el baúl (📦 del dock de arriba). Arrástralos sobre un Pokémon para equiparlos: caben 2 por Pokémon, más un Disco Definitivo aparte.',
+            target: '#btnDockBaul',
+            alternativo: '#objetosVerticalContainer'
+        },
+        {
+            titulo: 'El ranking y el torneo',
+            texto: 'Empiezas con 50 HP y compites contra 7 rivales. Pierdes HP al perder combates y gana el último en pie. El ranking (🏆 en el dock, o la lista de la derecha) es la clasificación: fíjate en quién sube y baja cada ronda.',
             target: '#rankingTorneo',
+            alternativo: '#btnDockRanking',
             posicion: 'centro'
         }
     ];
@@ -121,6 +111,7 @@
             <h3></h3>
             <p></p>
             <div class="tutorial1j-actions">
+                <button type="button" class="tutorial1j-cta">▶ Empezar combate</button>
                 <button type="button" class="tutorial1j-skip">Saltar tutorial</button>
                 <button type="button" class="tutorial1j-next">Siguiente</button>
             </div>
@@ -132,6 +123,15 @@
         });
         tooltip.querySelector('.tutorial1j-next').addEventListener('click', function () {
             avanzarTutorial();
+        });
+
+        // ▶ Acción contextual del paso (p. ej. empezar el combate sin prisa)
+        tooltip.querySelector('.tutorial1j-cta').addEventListener('click', function () {
+            const paso = PASOS[tutorialPaso];
+            if (!paso || typeof paso.accion !== 'function') return;
+            this.disabled = true;
+            this.textContent = '⏳ Combate en curso…';
+            try { paso.accion(); } catch (e) { }
         });
 
         if (!tutorialResizeBound) {
@@ -240,8 +240,8 @@
         }
 
         // ⏳ Paso que todavía no toca: se oculta el globo y se reintenta cada
-        // 400 ms hasta que `esperar()` devuelva true (p. ej. el candado, que no
-        // está disponible hasta la ronda 3). Así el tutorial no explica algo
+        // 400 ms hasta que `esperar()` devuelva true (p. ej. la tienda, que no
+        // está disponible hasta la ronda 2). Así el tutorial no explica algo
         // que el jugador aún no puede usar.
         if (typeof paso.esperar === 'function') {
             let listo = false;
@@ -279,6 +279,18 @@
         btnNext.textContent = (indice === PASOS.length - 1) ? 'Terminar' : 'Siguiente';
         btnNext.disabled = false;
 
+        // Botón de acción del paso (solo si el paso lo define)
+        const btnCta = tooltip.querySelector('.tutorial1j-cta');
+        if (btnCta) {
+            if (typeof paso.accion === 'function') {
+                btnCta.style.display = 'inline-flex';
+                btnCta.textContent = paso.accionTexto || '▶ Continuar';
+                btnCta.disabled = false;
+            } else {
+                btnCta.style.display = 'none';
+            }
+        }
+
         tooltip.style.display = 'block';
         posicionarTutorial();
 
@@ -315,6 +327,7 @@
         limpiarIntervalo();
         tutorialActivo = false;
         tutorialDone = false;
+        window.modoTutorial = false;
 
         const spot = document.getElementById('tutorial1jSpotlight');
         const tooltip = document.getElementById('tutorial1jTooltip');
@@ -322,6 +335,15 @@
         if (tooltip) tooltip.remove();
 
         try { localStorage.setItem(CLAVE_VISTO, '1'); } catch (e) {}
+
+        // Volver al ritmo normal: relojes y cuenta atrás de preparación
+        try {
+            if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+            const juego = document.getElementById('juegoContainer');
+            if (juego && juego.style.display !== 'none' && !window._finPartidaMostrada) {
+                if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
+            }
+        } catch (e) { }
 
         if (typeof addConsoleMessage === 'function') {
             addConsoleMessage(
@@ -343,6 +365,17 @@
 
         tutorialActivo = true;
         tutorialPaso = 0;
+        // 🎓 Modo tutorial: sin cuentas atrás ni final de partida. El jugador
+        // avanza a su ritmo y el combate se lanza con el botón COMBATIR.
+        window.modoTutorial = true;
+        try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
+        try {
+            const relojPrep = document.getElementById('combateTimerHeader');
+            if (relojPrep) relojPrep.style.display = 'none';
+            const relojPartida = document.getElementById('partidaTimerValue');
+            if (relojPartida && relojPartida.parentElement) relojPartida.parentElement.style.display = 'none';
+            if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+        } catch (e) { }
         moverInicialAlBanco();
         crearOverlay();
         mostrarPaso(0);

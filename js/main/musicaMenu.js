@@ -12,7 +12,12 @@
 (function () {
     'use strict';
 
-    const ARCHIVOS = ['menu.ogg', 'menu.mp3', 'menu.m4a'];
+    // 🎵 Música del menú activada: ya existe assets/sounds/ui/menu.mp3.
+    const HABILITADA = true;
+
+    // Se prueba primero el MP3 (el archivo actual) para no generar un 404
+    // intentando menu.ogg; luego quedan los otros formatos como respaldo.
+    const ARCHIVOS = ['menu.mp3', 'menu.ogg', 'menu.m4a'];
     const FACTOR_VOLUMEN = 0.18;   // igual que el resto de músicas del juego
     const FADE_MS = 1200;
 
@@ -21,7 +26,7 @@
     let activo = false;            // pista cargada y sonando (o intentándolo)
     let enPartida = false;
     let fadeTimer = null;
-    let intentadoArrancar = false;
+    let avisoAutoplayMostrado = false;
 
     function baseUrl() {
         try {
@@ -30,14 +35,20 @@
         return 'assets/sounds/ui/';
     }
 
-    // Volumen real (0..1) según el slider guardado
+    // Volumen real (0..1) según el slider guardado.
+    // ⚠️ `_volumenMusicaActual` YA es el volumen real (0..1) que calcula
+    // Ajustes (50% → 0.10). Antes se usaba `_volumenMusicaSlider`, que ya
+    // viene normalizado (0.5), y se dividía otra vez entre 100: el menú
+    // quedaba a 0.0009 (inaudible) aunque el log dijera "reproduciendo".
     function volumenObjetivo() {
+        if (typeof window._volumenMusicaActual === 'number' && isFinite(window._volumenMusicaActual)) {
+            return Math.max(0, Math.min(1, window._volumenMusicaActual));
+        }
         let pct = 50;
         try {
             const g = localStorage.getItem('volumenMusica');
-            if (g !== null && g !== undefined && g !== '') pct = Number(g);
+            if (g !== null && g !== undefined && g !== '' && !isNaN(Number(g))) pct = Number(g);
         } catch (e) { }
-        if (typeof window._volumenMusicaSlider === 'number') pct = window._volumenMusicaSlider;
         if (isNaN(pct)) pct = 50;
         return Math.max(0, Math.min(1, pct / 100)) * FACTOR_VOLUMEN;
     }
@@ -90,17 +101,32 @@
     }
 
     function arrancar() {
+        if (!HABILITADA) return;
         if (!debeSonar()) return;
         const a = crearAudio();
         if (!a) return;
         if (!a.paused) { actualizarVolumen(); return; }
-        try { a.volume = 0; } catch (e) { }
+        // 🎚️ Poner el volumen objetivo ANTES de reproducir: si se empieza en 0
+        // y el fade no llega a ejecutarse (pestaña en segundo plano, etc.),
+        // el usuario no oye nada aunque el log diga "reproduciendo".
+        const volObjetivo = volumenObjetivo();
+        try { a.volume = volObjetivo; } catch (e) { }
         a.play().then(function () {
             activo = true;
-            fadeA(volumenObjetivo(), FADE_MS);
+            console.log('🎵 Música de menú: reproduciendo (' + a.src + ') · volumen=' + a.volume);
+            // Diagnóstico útil si no se escucha (pégalo en consola: musicaMenu.estado())
+            setTimeout(function () {
+                try {
+                    console.log('🎵 Menú diagnóstico:', JSON.stringify(window.musicaMenu.estado()));
+                } catch (e) { }
+            }, 1500);
         }).catch(function () {
             // Autoplay bloqueado: se reintenta en el primer clic/tecla
             activo = false;
+            if (!avisoAutoplayMostrado) {
+                avisoAutoplayMostrado = true;
+                console.warn('🎵 Música de menú: el navegador pide un clic para reproducir (norma de autoplay).');
+            }
         });
     }
 
@@ -128,16 +154,21 @@
         pausar();
     }
 
-    // Primer gesto del usuario (los navegadores no dejan sonar solos)
+    // Primer gesto del usuario (los navegadores no dejan sonar solos).
+    // No se marca como "intentado" para siempre: si el primer gesto llega
+    // antes de que el menú esté listo (o el navegador rechaza el play),
+    // se reintenta en el siguiente clic/tecla.
     function primerGesto() {
-        if (intentadoArrancar) return;
-        intentadoArrancar = true;
         arrancar();
     }
 
     function init() {
-        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-            window.addEventListener(ev, primerGesto, { once: false, passive: true });
+        if (!HABILITADA) return; // sin pista: ni listas de espera ni peticiones
+        // Capture: se ejecuta antes de que cualquier botón pueda hacer
+        // stopPropagation(), así la música arranca con el primer gesto
+        // aunque sea sobre un botón del menú.
+        ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) {
+            window.addEventListener(ev, primerGesto, { once: false, passive: true, capture: true });
         });
 
         // Slider de volumen de música (Ajustes)
@@ -161,8 +192,34 @@
             }
         } catch (e) { }
 
-        // Intentar arrancar al cargar (por si el navegador lo permite)
-        setTimeout(arrancar, 800);
+        // Intentar arrancar al cargar y en varios eventos por si el navegador
+        // lo permite (MEI, pestaña enfocada, etc.). Si no, arrancará solo con
+        // el primer clic/tecla en cualquier parte de la página.
+        setTimeout(arrancar, 600);
+        setTimeout(arrancar, 2000);
+        window.addEventListener('pageshow', arrancar);
+        window.addEventListener('focus', arrancar);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') arrancar();
+        });
+    }
+
+    function estado() {
+        let guardado = null;
+        try { guardado = localStorage.getItem('volumenMusica'); } catch (e) { guardado = 'ERROR'; }
+        return {
+            activo: activo,
+            enPartida: enPartida,
+            volume: audio ? audio.volume : null,
+            muted: audio ? audio.muted : null,
+            paused: audio ? audio.paused : null,
+            currentTime: audio ? Math.round(audio.currentTime * 100) / 100 : null,
+            objetivo: volumenObjetivo(),
+            slider: (typeof window._volumenMusicaSlider === 'number') ? window._volumenMusicaSlider : null,
+            guardado: guardado,
+            debeSonar: debeSonar(),
+            src: audio ? audio.src : null
+        };
     }
 
     window.musicaMenu = {
@@ -171,7 +228,8 @@
         reanudar: reanudar,
         entrarPartida: entrarPartida,
         actualizarVolumen: actualizarVolumen,
-        activo: function () { return activo; }
+        activo: function () { return activo; },
+        estado: estado
     };
 
     if (document.readyState === 'loading') {

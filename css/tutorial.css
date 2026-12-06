@@ -104,6 +104,26 @@
     transition: all 0.2s ease;
 }
 
+.tutorial1j-cta {
+    margin-right: auto;
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    color: #06210f;
+    box-shadow: 0 0 16px rgba(74, 222, 128, 0.3);
+    display: none;
+}
+
+.tutorial1j-cta:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 0 24px rgba(74, 222, 128, 0.5);
+}
+
+.tutorial1j-cta:disabled {
+    opacity: 0.75;
+    cursor: default;
+    filter: none;
+}
+
 .tutorial1j-skip {
     background: transparent;
     border: 1px solid rgba(148, 163, 184, 0.35);

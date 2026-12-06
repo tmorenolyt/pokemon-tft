@@ -625,6 +625,10 @@ function reiniciarJuego() {
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
                     addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
+                    // 🔊 Grito del Pokémon inicial al entrar en partida
+                    if (typeof playPokemonCry === 'function') {
+                        setTimeout(function () { try { playPokemonCry(pokemonInicial.id); } catch (e) { } }, 600);
+                    }
                 }
             }
         }
@@ -666,6 +670,7 @@ function reiniciarJuego() {
     window._parejasRanking = [];
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._rivalAsignadoUnaVez = false;
 
     if (window.modoDosJugadores !== true) {
@@ -737,6 +742,7 @@ function init() {
     window._parejasRanking = [];
     window._ultimaVictoriaJugador = undefined;
     window._ultimoDanoRecibidoJugador = 0;
+    window._rankingResultadosListos = true;
     window._ultimoRivalCombatido = null;
     window._rivalAsignadoUnaVez = false;
 
@@ -860,6 +866,10 @@ function init() {
                     let idxTiendaJugador = tienda.findIndex(p => p && p.id === pokemonInicial.id);
                     if (idxTiendaJugador !== -1) tienda.splice(idxTiendaJugador, 1);
                     addConsoleMessage(`🎁 Pokémon inicial: ${pokemonInicial.nombre} en el banco (arrástralo al tablero)`, 'info');
+                    // 🔊 Grito del Pokémon inicial al entrar en partida
+                    if (typeof playPokemonCry === 'function') {
+                        setTimeout(function () { try { playPokemonCry(pokemonInicial.id); } catch (e) { } }, 600);
+                    }
                 }
             }
         }

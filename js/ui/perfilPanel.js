@@ -1,10 +1,13 @@
 // ============================================================
 // PANEL DE USUARIO
 // ------------------------------------------------------------
-// Perfil con:
-//   - Aparición: Arenas, Emotes, Personajes, Marcos, Efectos, Título
+// Perfil con estilo "panel mágico":
+//   - Perfil: tarjeta con nivel, estadísticas e insignias
+//   - Avatares, Arenas, Emotes, Marcos, Efectos, Título
 //   - Insignias: logros desbloqueados (hasta 4 en la tarjeta)
 //   - Detalles: nombre, título y frases personal/victoria/derrota
+//   - Historial de partidas
+//   - Sin pestaña de Personajes (solo avatares)
 // Guarda todo en localStorage['pktft_perfil_v1'].
 // ============================================================
 (function () {
@@ -38,20 +41,29 @@
         { id: 'fuego', nombre: 'Fuego', icono: '🔥' }
     ];
 
-    const SECCIONES = [
+    // Navegación lateral del panel (estilo TFT mágico).
+    // Avatares y Detalles ya están dentro de Perfil: no van en el menú izquierdo.
+    const TABS = [
+        { id: 'perfil', nombre: 'Perfil', icono: '👤' },
         { id: 'arenas', nombre: 'Arenas', icono: '🏔️' },
         { id: 'emotes', nombre: 'Emotes', icono: '😀' },
-        { id: 'personajes', nombre: 'Personajes', icono: '🧑' },
         { id: 'marcos', nombre: 'Marcos', icono: '🔲' },
         { id: 'efectos', nombre: 'Efectos', icono: '✨' },
-        { id: 'titulo', nombre: 'Título', icono: '👑' }
+        { id: 'titulo', nombre: 'Título', icono: '👑' },
+        { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
+        { id: 'historial', nombre: 'Historial', icono: '📜' }
     ];
+
+    const SECCIONES = TABS.filter(t =>
+        ['avatares', 'arenas', 'emotes', 'marcos', 'efectos', 'titulo'].includes(t.id)
+    );
 
     let datos = cargar();
     let draft = null;
-    let tabActiva = 'apariencia';
-    let seccionActiva = 'arenas';
+    let tabActiva = 'perfil';
+    let seccionActiva = 'avatares';
     let badgeDetalle = null;
+    let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
     let avisoTimer = null;
@@ -222,8 +234,15 @@
         };
         badgeDetalle = insignias[0] || (logros().find(l => desbloqueado(l.id)) || {}).id || null;
 
-        tabActiva = tabInicial || 'apariencia';
-        seccionActiva = seccionInicial || 'arenas';
+        // Compatibilidad: la antigua pestaña "apariencia" ahora se abre
+        // directamente en su sección. "personajes" pasa a llamarse "avatares".
+        if (tabInicial === 'apariencia') {
+            const sec = (seccionInicial === 'personajes') ? 'avatares' : seccionInicial;
+            tabActiva = (sec && TABS.some(t => t.id === sec)) ? sec : 'perfil';
+        } else {
+            tabActiva = TABS.some(t => t.id === tabInicial) ? tabInicial : 'perfil';
+        }
+        seccionActiva = 'avatares';
 
         crearOverlay();
         render();
@@ -321,8 +340,8 @@
                 </div>
                 <footer class="perfil-footer">
                     <button type="button" class="perfil-btn" data-perfil-volver>← VOLVER</button>
-                    <span class="perfil-aviso" id="perfilAviso"></span>
-                    <button type="button" class="perfil-btn guardar" data-perfil-guardar>⚪ CONFIRMAR</button>
+                    <span class="perfil-aviso" id="perfilAvisoFooter" aria-hidden="true"></span>
+                    <button type="button" class="perfil-btn guardar" data-perfil-guardar>APLICAR</button>
                 </footer>
             </div>
         `;
@@ -378,15 +397,16 @@
         if (tabBtn) {
             tabActiva = tabBtn.getAttribute('data-perfil-tab');
             histAbierto = null;
-            if (tabActiva === 'apariencia' && !SECCIONES.some(s => s.id === seccionActiva)) seccionActiva = 'arenas';
+            mapaPreview = null;
             render();
             return;
         }
 
         const secBtn = e.target.closest('[data-perfil-seccion]');
         if (secBtn) {
-            seccionActiva = secBtn.getAttribute('data-perfil-seccion');
-            tabActiva = 'apariencia';
+            const sec = secBtn.getAttribute('data-perfil-seccion');
+            tabActiva = TABS.some(t => t.id === sec) ? sec : 'avatares';
+            mapaPreview = null;
             render();
             return;
         }
@@ -395,11 +415,16 @@
         if (mapCard) {
             const id = mapCard.getAttribute('data-perfil-mapa');
             if (!mapaDesbloqueado(id)) {
+                // Las arenas bloqueadas también se pueden previsualizar
+                // a la derecha (con candado), sin poder aplicarlas.
+                mapaPreview = id;
                 const m = mapaPorId(id);
                 const l = (m && m.logro) ? logroPorId(m.logro) : null;
-                mostrarAviso(l ? `🔒 Se desbloquea con «${l.nombre}»` : '🔒 Arena bloqueada');
+                mostrarAviso(l ? `🔒 Vista previa · se desbloquea con «${l.nombre}»` : '🔒 Vista previa de arena bloqueada');
+                render();
                 return;
             }
+            mapaPreview = null;
             draft.mapa = id;
             render();
             return;
@@ -529,42 +554,31 @@
         const chip = $('perfilChip');
         if (chip) chip.innerHTML = renderChip();
 
+        // La navegación ahora es la columna lateral (estilo panel mágico).
         const tabs = $('perfilTabs');
-        if (tabs) {
-            const lista = [
-                { id: 'apariencia', nombre: 'Apariencia', icono: '👤' },
-                { id: 'historial', nombre: 'Historial', icono: '📜' },
-                { id: 'insignias', nombre: 'Insignias', icono: '🏅' },
-                { id: 'detalles', nombre: 'Detalles', icono: '✏️' }
-            ];
-            tabs.innerHTML = lista.map(t => `
-                <button type="button" class="perfil-tab ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
-                    ${t.icono} ${t.nombre}
-                </button>
-            `).join('');
-        }
-
-        const body = $('perfilBody');
-        if (body) body.classList.toggle('sin-side', tabActiva !== 'apariencia');
+        if (tabs) tabs.innerHTML = '';
 
         const side = $('perfilSide');
         if (side) {
-            if (tabActiva === 'apariencia') {
-                side.innerHTML = `<div class="perfil-side-title">Opciones</div>` + SECCIONES.map(s => `
-                    <button type="button" class="perfil-side-btn ${seccionActiva === s.id ? 'activa' : ''}" data-perfil-seccion="${s.id}">
-                        <span class="perfil-side-icon">${s.icono}</span><span>${s.nombre}</span>
-                    </button>
-                `).join('');
-            } else {
-                side.innerHTML = '';
-            }
+            side.innerHTML = `<div class="perfil-side-title">Menú</div>` + TABS.map(t => `
+                <button type="button" class="perfil-side-btn ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
+                    <span class="perfil-side-icon">${t.icono}</span><span>${t.nombre}</span>
+                </button>
+            `).join('');
         }
 
         const main = $('perfilMain');
         if (main) main.innerHTML = renderMain();
 
         const prev = $('perfilPreview');
-        if (prev) prev.innerHTML = renderPreview();
+        const prevHtml = renderPreview();
+        if (prev) prev.innerHTML = prevHtml;
+
+        const body = $('perfilBody');
+        if (body) {
+            body.classList.remove('sin-side');
+            body.classList.remove('sin-preview');
+        }
 
         // Contadores de los campos de Detalles
         actualizarContador('perfilContadorNombre', draft.nombre, LIMITES.nombre);
@@ -585,19 +599,35 @@
     }
 
     function renderMain() {
-        if (tabActiva === 'historial') return renderHistorial();
-        if (tabActiva === 'insignias') return renderInsignias();
-        if (tabActiva === 'detalles') return renderDetalles();
-
-        switch (seccionActiva) {
-            case 'personajes': return renderPersonajes();
-            case 'marcos': return renderMarcos();
+        switch (tabActiva) {
+            case 'avatares': return renderAvatares();
+            case 'arenas': return renderArenas();
             case 'emotes': return renderEmotes();
+            case 'marcos': return renderMarcos();
             case 'efectos': return renderEfectos();
             case 'titulo': return renderTitulos();
-            case 'arenas':
-            default: return renderArenas();
+            case 'insignias': return renderInsignias();
+            case 'detalles': return renderDetalles();
+            case 'historial': return renderHistorial();
+            case 'perfil':
+            default: return renderPerfilMain();
         }
+    }
+
+    function renderPerfilMain() {
+        // 🧑‍🎓 Perfil = mezcla de Avatares + Detalles. La ficha grande sigue
+        // siempre a la derecha.
+        return `<div class="perfil-perfil-main">
+            ${cabecera('Perfil', 'Personaliza tus datos de entrenador.')}
+            <div class="perfil-field perfil-nombre-top">
+                <label for="perfilNombre">Nombre de entrenador</label>
+                <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
+                <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
+            </div>
+            ${renderAvatares()}
+            <div class="perfil-perfil-sep"></div>
+            ${renderDetalles()}
+        </div>`;
     }
 
     function cabecera(titulo, sub) {
@@ -628,15 +658,15 @@
         return cabecera('Arenas', 'Elige el escenario donde jugarás tus partidas.') + `<div class="perfil-map-grid">${cards}</div>`;
     }
 
-    // ---------------- Personajes ----------------
-    function renderPersonajes() {
+    // ---------------- Avatares ----------------
+    function renderAvatares() {
         const cards = avatares().map(a => `
             <div class="perfil-avatar-card ${draft.avatar === a.id ? 'seleccionada' : ''}" data-perfil-avatar="${a.id}" title="${esc(a.nombre)}">
                 <img src="assets/avatars/jugador/${a.archivo}" alt="${esc(a.nombre)}" onerror="this.style.display='none'">
                 <span>${esc(a.nombre)}</span>
             </div>
         `).join('');
-        return cabecera('Personajes', 'Elige tu avatar de entrenador.') + `<div class="perfil-avatar-grid">${cards}</div>`;
+        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + `<div class="perfil-avatar-grid">${cards}</div>`;
     }
 
     // ---------------- Marcos ----------------
@@ -820,21 +850,7 @@
 
     // ---------------- Detalles ----------------
     function renderDetalles() {
-        const opciones = opcionesTitulo().map(t => `
-            <option value="${esc(t)}" ${draft.titulo === t ? 'selected' : ''}>${esc(t)}</option>
-        `).join('');
-
-        return cabecera('Detalles', 'Personaliza tu información de perfil.')
-            + `<div class="perfil-form">
-                <div class="perfil-field">
-                    <label for="perfilNombre">Nombre de entrenador</label>
-                    <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
-                    <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
-                </div>
-                <div class="perfil-field">
-                    <label for="perfilTituloSelect">Título</label>
-                    <select id="perfilTituloSelect">${opciones}</select>
-                </div>
+        return `<div class="perfil-form">
                 <div class="perfil-field">
                     <label for="perfilFrase">Frase personal</label>
                     <input id="perfilFrase" type="text" maxlength="${LIMITES.frase}" value="${esc(draft.frase)}" autocomplete="off" spellcheck="false">
@@ -858,13 +874,25 @@
     // VISTA PREVIA
     // ============================================================
     function renderPreview() {
-        if (tabActiva === 'insignias') return renderBadgePreview();
-        if (tabActiva === 'apariencia' && seccionActiva === 'arenas') return renderMapPreview();
-        return renderProfileCard();
+        // La ficha del entrenador se muestra a la derecha en todas las
+        // secciones… excepto en Arenas, donde se previsualiza el fondo
+        // seleccionado. APLICAR va siempre debajo.
+        const contenido = tabActiva === 'arenas' ? renderMapPreview() : renderProfileCard();
+        return `<div class="perfil-preview-contenido">
+            ${contenido}
+            <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
+            <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>
+        </div>`;
     }
 
     function renderProfileCard() {
         const info = nivelInfo();
+        let st = { total: 0, victorias: 0, pctVictorias: 0 };
+        try {
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.stats === 'function') {
+                st = window.HistorialPartidas.stats() || st;
+            }
+        } catch (e) { }
         const insignias = insigniasValidas();
         const medallas = [];
         for (let i = 0; i < MAX_INSIGNIAS; i++) {
@@ -885,7 +913,14 @@
                     <img src="${spriteAvatar(avatarActual())}" alt="${esc(nombreActual())}" onerror="this.onerror=null;this.src='${fallbackAvatar(avatarActual())}'">
                 </div>
                 <div class="perfil-preview-name">${esc(nombreActual())}</div>
+                <div class="perfil-preview-xp" title="Experiencia"><span style="width:${Math.max(0, Math.min(100, Number(info.pct) || 0))}%"></span></div>
+                <div class="perfil-preview-exp-text">${info.enNivel || 0} / ${info.necesario || 100} EXP</div>
                 <div class="perfil-preview-title">👑 ${esc(tituloActual())}</div>
+                <div class="perfil-preview-stats">
+                    <div><b>${st.victorias || 0}</b><span>Victorias</span></div>
+                    <div><b>${st.total || 0}</b><span>Partidas</span></div>
+                    <div><b>${st.pctVictorias || 0}%</b><span>Ratio</span></div>
+                </div>
                 <div class="perfil-preview-badges">${medallas.join('')}</div>
                 <div class="perfil-preview-phrase">${esc(fraseActual())}</div>
             </div>
@@ -893,17 +928,24 @@
     }
 
     function renderMapPreview() {
-        const m = mapaPorId(draft.mapa) || mapaPorId('auto') || mapas()[0];
+        const idSel = mapaPreview || draft.mapa;
+        const m = mapaPorId(idSel) || mapaPorId('auto') || mapas()[0];
         if (!m) return `<div class="perfil-preview-empty">Sin arenas disponibles.</div>`;
         const l = m.logro ? logroPorId(m.logro) : null;
-        const req = m.logro && !mapaDesbloqueado(m.id)
-            ? `Se desbloquea con «${l ? l.nombre : m.logro}».`
-            : (m.desc || 'Un escenario para tus partidas.');
+        const disponible = mapaDesbloqueado(m.id) && !mapaPreview;
+        const bloqueo = disponible
+            ? ''
+            : `<span class="perfil-map-estado lock">🔒 Se desbloquea con «${esc(l ? l.nombre : 'un logro')}»</span>`;
+        const candado = disponible ? '' : '<span class="perfil-map-preview-lock">🔒</span>';
         return `
-            <div class="perfil-map-preview">
-                <img src="assets/backgrounds/${m.archivo}" alt="${esc(m.nombre)}">
+            <div class="perfil-map-preview${disponible ? '' : ' bloqueada'}">
+                <div class="perfil-map-preview-img">
+                    <img src="assets/backgrounds/${m.archivo}" alt="${esc(m.nombre)}">
+                    ${candado}
+                </div>
                 <h3>${m.icono || '🗺️'} ${esc(m.nombre)}</h3>
-                <p>${esc(req)}</p>
+                <p class="perfil-map-desc">${esc(m.desc || 'Un escenario para tus partidas.')}</p>
+                ${bloqueo}
             </div>
         `;
     }
@@ -984,23 +1026,33 @@
         el.__perfilBound = true;
         el.addEventListener('click', (e) => {
             e.preventDefault();
-            abrir(tab || 'apariencia', seccion || 'arenas');
+            abrir(tab || 'perfil', seccion || null);
         });
     }
 
     function bindPerfil() {
-        bindBoton('btnPerfilMenu', 'apariencia', 'arenas');
-        bindBoton('btnPerfilSeleccion', 'apariencia', 'arenas');
-        bindBoton('profileCapsuleBtn', 'apariencia', 'arenas');
-        bindBoton('selCapsuleBtn', 'apariencia', 'arenas');
-        bindBoton('perfilCapsuleBtn2', 'apariencia', 'arenas');
+        // Flecha superior del Panel de Usuario: vuelve al menú.
+        const backPerfil = document.getElementById('perfilVistaBack');
+        if (backPerfil && !backPerfil.__perfilBackBound) {
+            backPerfil.__perfilBackBound = true;
+            backPerfil.addEventListener('click', function (e) {
+                e.preventDefault();
+                cerrar();
+            });
+        }
+
+        bindBoton('btnPerfilMenu', 'perfil', null);
+        bindBoton('btnPerfilSeleccion', 'perfil', null);
+        bindBoton('profileCapsuleBtn', 'perfil', null);
+        bindBoton('selCapsuleBtn', 'perfil', null);
+        bindBoton('perfilCapsuleBtn2', 'perfil', null);
 
         const perfilPokedex = document.querySelector('#pokedexOverlay button[title="Perfil"]');
         if (perfilPokedex && !perfilPokedex.__perfilBound) {
             perfilPokedex.__perfilBound = true;
             perfilPokedex.addEventListener('click', (e) => {
                 e.preventDefault();
-                abrir('apariencia', 'arenas');
+                abrir('perfil', null);
             });
         }
 
@@ -1011,7 +1063,7 @@
             cap.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    abrir('apariencia', 'arenas');
+                    abrir('perfil', null);
                 }
             });
         });

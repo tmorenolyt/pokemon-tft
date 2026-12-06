@@ -385,8 +385,15 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     const bonusMetronomo = (typeof atacante.metronomoBonus === 'number' && !isNaN(atacante.metronomoBonus) && atacante.metronomoBonus > 1)
         ? atacante.metronomoBonus : 1;
 
+    // 🧠 Psíquico nivel 6: +15% por cada uso de movimiento (máx. 10 stacks).
+    // Se aplica como multiplicador independiente para no machacar
+    // bonusMoveDamage (clase Movimiento, objetos...).
+    const bonusPsiquico = (typeof atacante.psychicMoveDamageBonus === 'number'
+        && isFinite(atacante.psychicMoveDamageBonus) && atacante.psychicMoveDamageBonus > 1)
+        ? atacante.psychicMoveDamageBonus : 1;
+
     // Multiplicador total
-    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo;
+    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo * bonusPsiquico;
 
     const dañoRaw = Math.floor(cantidad * multiplicadorTotal);
 

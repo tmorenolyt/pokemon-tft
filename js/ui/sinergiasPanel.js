@@ -137,14 +137,37 @@
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
 
-        // 🆕 En móvil el panel se coloca a la DERECHA del banco: si no, lo
-        // tapa y no se pueden arrastrar unidades desde él. En escritorio se
-        // queda pegado al borde izquierdo (8px).
+        // La LISTA se queda donde estaba: pegada al borde izquierdo en
+        // escritorio. Solo el DETALLE se aparta a la derecha del banco
+        // (ajustarDetalleDerechaBanco) para que no lo tape al abrirlo.
         const banco = col.querySelector('.bank-container-player');
         const rb = banco ? banco.getBoundingClientRect() : null;
         const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
         body.style.setProperty('--spl-left', izquierda + 'px');
+
+        // Si hay una sinergia abierta, recalcular su separación del banco
+        ajustarDetalleDerechaBanco();
+    }
+
+    // 🆕 La tarjeta de información de la sinergia se abre a la DERECHA del
+    // banco: la lista se queda igual, pero el detalle no debe taparlo.
+    function ajustarDetalleDerechaBanco() {
+        const det = ESTADO.detalleEl;
+        if (!det) return;
+        det.style.marginLeft = '';
+        if (!ESTADO.seleccion) return;
+        const lista = document.querySelector('#panelSinergiasOverlay .spl-list');
+        const banco = document.querySelector('#juegoContainer .side-column-player .bank-container-player');
+        if (!lista || !banco) return;
+        const rl = lista.getBoundingClientRect();
+        const rb = banco.getBoundingClientRect();
+        if (rl.width <= 0 || rb.width <= 0) return;
+        const shell = lista.parentElement;
+        const gapCss = parseFloat(getComputedStyle(shell).columnGap || '0') || 0;
+        // Espacio extra necesario para que el detalle empiece tras el banco
+        const extra = Math.max(0, Math.round(rb.right + 8 - (rl.right + gapCss)));
+        if (extra > 0) det.style.marginLeft = extra + 'px';
     }
 
     // Mantiene el panel abierto mientras se juega en escritorio.
@@ -436,6 +459,7 @@
         `;
 
         alinearDetalle();
+        ajustarDetalleDerechaBanco();
         actualizarPanelesExtra();
     }
 

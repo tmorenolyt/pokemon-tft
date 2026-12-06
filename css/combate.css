@@ -17,6 +17,8 @@
     justify-content: center;
     align-items: center;
     padding-top: 0;
+    /* 🩸 Subir un poco el cartel/ficha de resultado del combate */
+    padding-bottom: 80px;
     pointer-events: none;
     transition: all 0.3s ease;
 }
@@ -690,6 +692,155 @@
          0 0 30px rgba(255, 107, 107, 0.8);
 }
 
+/* 🏆 Ficha del resultado (estilo TFT): jugador | rival con avatar,
+   nombre, barra de HP y el negativo del perdedor en rojo. */
+.combat-resultado-duelo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    /* 🩸 Ficha más compacta: las barras de vida no deben ocupar tanto ancho */
+    width: min(640px, 94vw);
+    margin-top: 4px;
+}
+
+.crd-lado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(120, 160, 240, 0.38);
+    background: linear-gradient(100deg, rgba(8, 18, 38, 0.92), rgba(18, 34, 64, 0.92));
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.crd-lado.perdedor {
+    border-color: rgba(255, 90, 90, 0.7);
+    box-shadow: 0 0 22px rgba(255, 60, 60, 0.35), 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.crd-avatar {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid rgba(255, 216, 77, 0.85);
+    background: rgba(6, 12, 24, 0.8);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.crd-lado.perdedor .crd-avatar { border-color: rgba(255, 99, 99, 0.9); }
+
+.crd-centro { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+
+.crd-nombre {
+    font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.crd-barra {
+    position: relative;
+    width: 100%;
+    max-width: 220px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(3, 8, 18, 0.9);
+    border: 1px solid rgba(120, 160, 240, 0.35);
+    overflow: hidden;
+}
+
+.crd-barra span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #7bf07b, #2fbf4a);
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.55);
+    transition: width 0.5s ease;
+}
+
+.crd-lado.perdedor .crd-barra span {
+    background: linear-gradient(180deg, #ff8a8a, #d63a3a);
+    box-shadow: 0 0 10px rgba(255, 90, 90, 0.6);
+}
+
+.crd-hp {
+    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(255, 255, 255, 0.18);
+}
+
+.crd-dano {
+    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #ff4d4d;
+    line-height: 1;
+    margin-left: 2px;
+    text-shadow:
+        -2px -2px 0 #3a0000,
+         2px -2px 0 #3a0000,
+        -2px  2px 0 #3a0000,
+         2px  2px 0 #3a0000,
+         0 0 16px rgba(255, 77, 77, 0.85);
+    animation: victoriaIconPop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.crd-vs {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1rem;
+    background: rgba(6, 12, 24, 0.92);
+    border: 1.5px solid rgba(251, 191, 36, 0.55);
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+}
+
+/* 🩸 Daño del perdedor: negativo grande en rojo, en el centro */
+.combat-resultado-dano {
+    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 2.6rem;
+    line-height: 1;
+    letter-spacing: 1px;
+    text-align: center;
+    color: #ff4d4d;
+    text-shadow:
+        -3px -3px 0 #3a0000,
+         3px -3px 0 #3a0000,
+        -3px  3px 0 #3a0000,
+         3px  3px 0 #3a0000,
+        -3px  0   0 #3a0000,
+         3px  0   0 #3a0000,
+         0   -3px 0 #3a0000,
+         0    3px 0 #3a0000,
+         4px  4px 0 rgba(0, 0, 0, 0.5),
+         0 0 26px rgba(255, 77, 77, 0.85);
+    animation: victoriaIconPop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.combat-resultado-dano small {
+    font-size: 0.48em;
+    letter-spacing: 2px;
+    vertical-align: 0.18em;
+    opacity: 0.92;
+}
+
 .combat-resultado-monedas {
     font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
     font-weight: 900;
@@ -731,9 +882,25 @@
 
 @media (max-width: 768px) {
     .combat-resultado-texto { font-size: 2rem; }
+    .combat-resultado-dano { font-size: 2rem; }
+    .combat-resultado-duelo { width: 96vw; gap: 6px; }
+    .crd-lado { padding: 6px 8px; gap: 6px; border-radius: 11px; }
+    .crd-avatar { width: 34px; height: 34px; flex-basis: 34px; border-width: 1.5px; }
+    .crd-nombre { font-size: 0.72rem; }
+    .crd-barra { height: 9px; }
+    .crd-hp { font-size: 1.05rem; }
+    .crd-dano { font-size: 1.1rem; }
+    .crd-vs { width: 26px; height: 26px; font-size: 0.75rem; }
     .combat-resultado-monedas { font-size: 1.1rem; }
     .combat-resultado-icono { font-size: 2.5rem; }
     .combat-resultado-centrado { padding: 16px 24px; }
+    /* En pantallas pequeñas se sube menos para no chocar con el HUD */
+    .combat-overlay { padding-bottom: 18px; }
+}
+
+/* Móvil horizontal (poca altura): subir muy poco para no tapar el HUD */
+@media (max-height: 500px) {
+    .combat-overlay { padding-bottom: 14px; }
 }
 
 @media (max-width: 480px) {
@@ -995,7 +1162,7 @@ body.celebrando .btn-abrir-tienda {
     flex-wrap: wrap;              /* 🧩 caben TODAS las sinergias */
     align-content: center;
     gap: 4px;
-    width: 200px;
+    width: 230px; /* un poco más ancho para que los iconos grandes sigan cabiendo en las mismas filas */
     flex-shrink: 0;
     justify-content: flex-end;
 }
@@ -1005,19 +1172,19 @@ body.celebrando .btn-abrir-tienda {
     flex-direction: column;
     align-items: center;
     background: rgba(0, 0, 0, 0.4);
-    padding: 3px;
-    border-radius: 6px;
+    padding: 4px;
+    border-radius: 7px;
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sinergia-icono-final img {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     object-fit: contain;
 }
 
 .sinergia-icono-final .lvl {
-    font-size: 0.5rem;
+    font-size: 0.55rem;
     font-weight: 900;
     color: #fbbf24;
     margin-top: 1px;

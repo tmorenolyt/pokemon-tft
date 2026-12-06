@@ -129,6 +129,7 @@ function seleccionarRivalesPonderados(rivales, cantidad) {
 // INICIALIZAR TORNEO
 // ============================================================
 function inicializarTorneo() {
+    window._rankingResultadosListos = true;
     const todosRivales = (window.RIVALES_INFO || []).slice();
     const rivalesTorneo = todosRivales.filter(r => r.nombre !== 'Rival');
     const rivalesElegidos = seleccionarRivalesPonderados(rivalesTorneo, 7);
@@ -1752,6 +1753,11 @@ function actualizarRankingTorneo() {
 
     const victoriaJugador = window._ultimaVictoriaJugador;
     const danoJugador = window._ultimoDanoRecibidoJugador || 0;
+    // 🏅 Los ✔ / ✖ / -X de la ronda solo se revelan cuando TODOS los
+    // combates de la ronda están resueltos (el tuyo + los simulados).
+    // Antes, al terminar tu combate se veía tu ✔ y el -X del rival
+    // mientras el resto aún no tenía resultado: un estado intermedio feo.
+    const resultadosRondaListos = (window._rankingResultadosListos !== false);
 
     let estadoJugador = null;
     if (victoriaJugador === true) estadoJugador = 'win';
@@ -1817,13 +1823,14 @@ function actualizarRankingTorneo() {
 
         const hpBar = Math.max(0, Math.min(100, (r.vida / vidaMaxTorneo) * 100));
 
-        let estadoHtml = '';
-        if (r.estadoRonda === 'win') estadoHtml = '<span class="ranking-estado win">✔</span>';
-        else if (r.estadoRonda === 'loss') estadoHtml = '<span class="ranking-estado loss">✖</span>';
-        else if (r.estadoRonda === 'bye') estadoHtml = '<span class="ranking-estado bye" title="Descansa esta ronda">–</span>';
-        else estadoHtml = '<span class="ranking-estado"></span>';
-
-        const danoHtml = r.danoRonda ? `<div class="ranking-dano">-${r.danoRonda}</div>` : '';
+        let estadoHtml = '<span class="ranking-estado"></span>';
+        let danoHtml = '';
+        if (resultadosRondaListos) {
+            if (r.estadoRonda === 'win') estadoHtml = '<span class="ranking-estado win">✔</span>';
+            else if (r.estadoRonda === 'loss') estadoHtml = '<span class="ranking-estado loss">✖</span>';
+            else if (r.estadoRonda === 'bye') estadoHtml = '<span class="ranking-estado bye" title="Descansa esta ronda">–</span>';
+            if (r.danoRonda) danoHtml = `<div class="ranking-dano">-${r.danoRonda}</div>`;
+        }
 
         const carpeta = r.esJugador ? 'jugador' : 'rivales';
         const srcAvatar = `assets/avatars/${carpeta}/${r.avatar}.webp`;
@@ -2273,6 +2280,9 @@ function construirJugadoresFinales() {
         avatar: window.avatarJugador || 'rojo',
         carpeta: 'jugador',
         vida: vidaJugador,
+        // 🏅 Sin esto el jugador contaba siempre como "vivo" al ordenar y
+        // aparecía 1º aunque hubiera quedado 2º/3º/...
+        eliminado: (typeof vidaJugador === 'number' && vidaJugador <= 0),
         equipo: tuEquipo,
         sinergias: sinergiasJugador,
         ordenEliminacion: window._ordenEliminacionJugador || 0
@@ -2444,6 +2454,19 @@ function mostrarPantallaResultadosFinales(datosFinales) {
 
     } // fin del bloque "live"
 
+    // 📜 HISTORIAL: las partidas antiguas guardaron al jugador primero
+    // aunque hubiera quedado 2º/3º (el orden se guardó mal). Se recoloca
+    // usando el puesto guardado, sin tocar el orden relativo de los rivales.
+    if (esHistorial) {
+        const puestoGuardado = Number(datosFinales.puesto) || 0;
+        const idxJugador = todosLosJugadores.findIndex(j => j.esJugador);
+        if (puestoGuardado >= 1 && idxJugador !== -1 && idxJugador !== puestoGuardado - 1) {
+            const yo = todosLosJugadores.splice(idxJugador, 1)[0];
+            const destino = Math.max(0, Math.min(todosLosJugadores.length, puestoGuardado - 1));
+            todosLosJugadores.splice(destino, 0, yo);
+        }
+    }
+
     // 🏅 POSICIONES FINALES por orden de eliminación (estilo TFT):
     //    1º el que queda vivo; después, el último en caer va 2º, etc.
     if (!esHistorial) {
@@ -2460,10 +2483,14 @@ function mostrarPantallaResultadosFinales(datosFinales) {
         ? (Number(datosFinales.puesto) || 0)
         : (todosLosJugadores.findIndex(j => j.esJugador) + 1);
     if (miPosicion === 1) {
-        titulo.textContent = (typeof tJuego === 'function') ? tJuego('🏆 ¡VICTORIA TOTAL!', '🏆 TOTAL VICTORY!') : '🏆 ¡VICTORIA TOTAL!';
+        // 🏅 También en palabras, igual que el resto de puestos.
+        titulo.textContent = 'Primera Posición';
         titulo.style.color = "#fbbf24";
     } else {
-        titulo.textContent = `#${miPosicion} Lugar`;
+        // 🏅 Puesto en palabras: 2º → "Segunda Posición", etc.
+        const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+        const _nombrePuesto = _nombresPuesto[miPosicion - 1];
+        titulo.textContent = _nombrePuesto ? `${_nombrePuesto} Posición` : `#${miPosicion} Lugar`;
         titulo.style.color = "#e2e8f0";
     }
 

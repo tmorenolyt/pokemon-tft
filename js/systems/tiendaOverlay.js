@@ -561,7 +561,8 @@ function actualizarBotonCandado() {
     const btn = document.getElementById('btnLockShopTienda');
     if (!btn) return;
 
-    if (fase <= 2) {
+    // 🔒 Disponible desde la ronda 2 (la primera con tienda).
+    if (fase <= 1) {
         btn.disabled = true;
         btn.style.opacity = '0.4';
         btn.style.cursor = 'not-allowed';
@@ -694,10 +695,8 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
-            // 🆕 En PvE (rondas > 1) el objeto se compra dentro de los 44 s
-            // del monstruo: la tienda de Pokémon NO se abre aquí, se espera
-            // a la preparación de 29 s de la ronda siguiente.
-            if (window._pvEventanaObjetos === true) return;
+            // 🆕 También en PvE (rondas de monstruo): tras comprar el objeto
+            // se abre la tienda de Pokémon automáticamente, igual que en PvP.
             if (typeof abrirTienda === 'function') abrirTienda(false);
         }, 300);
     }, 400);
@@ -888,9 +887,13 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada`, 'success');
             // Cerrar la tienda y dejar lista una tienda NUEVA de 4 Pokémon:
             // al volver a pulsar el botón se abre con 4 diferentes.
+            // 🔒 Si el jugador ha bloqueado la tienda, se respeta el bloqueo:
+            // se conservan las cartas que quedan para la ronda siguiente.
             try {
-                tienda = [];
-                for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
+                if (!tiendaBloqueada) {
+                    tienda = [];
+                    for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
+                }
                 _shinyYaSonadoEstaTienda = false;
                 tiendaActualizada = false;
             } catch (e) { }
@@ -1197,9 +1200,9 @@ function initTiendaIndependiente() {
 
             console.log(`🔒 Click en candado. fase=${fase}, tiendaBloqueada=${tiendaBloqueada}`);
 
-            if (fase <= 2) {
+            if (fase <= 1) {
                 if (typeof addConsoleMessage === 'function') {
-                    addConsoleMessage(`🔒 El bloqueo de tienda está disponible desde la ronda 3`, 'info');
+                    addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
                 }
                 return;
             }

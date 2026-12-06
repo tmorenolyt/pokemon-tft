@@ -90,22 +90,35 @@
     // ------------------------------------------------------------
     // Aviso "gira el móvil" (bloquea el juego en vertical)
     // ------------------------------------------------------------
+    function _htmlAvisoRotacion() {
+        const _t = (es, en) => (typeof window.tJuego === 'function' ? window.tJuego(es, en) : es);
+        return `
+            <div class="mob-rotate-card">
+                <div class="mob-rotate-icon">📱</div>
+                <h3>${_t('Gira el móvil', 'Rotate your phone')}</h3>
+                <p>${_t('Pokémon TFT solo se puede jugar en <b>horizontal</b>: así ves los dos tableros, la tienda y los objetos a la vez.',
+                    'Pokémon TFT can only be played in <b>landscape</b>: that way you see both boards, the shop and the items at once.')}</p>
+                <button id="mobRotateFull" class="mob-rotate-full" type="button">${_t('⛶ Pantalla completa horizontal', '⛶ Landscape fullscreen')}</button>
+                <div class="mob-rotate-hint">${_t('Si el botón no hace nada (iPhone), gira el móvil manualmente.', 'If the button does nothing (iPhone), rotate your phone manually.')}</div>
+            </div>`;
+    }
+
+    // Repinta el aviso con el idioma activo (lo llama aplicarIdiomaGlobal).
+    function _pintarAvisoRotacion() {
+        const d = document.getElementById('mobRotate');
+        if (!d) return;
+        d.innerHTML = _htmlAvisoRotacion();
+        const btn = document.getElementById('mobRotateFull');
+        if (btn) btn.addEventListener('click', intentarHorizontal);
+    }
+    window._refrescarTextosRotacion = _pintarAvisoRotacion;
+
     function crearAvisoRotacion() {
         if (document.getElementById('mobRotate')) return;
         const d = document.createElement('div');
         d.id = 'mobRotate';
-        d.innerHTML = `
-            <div class="mob-rotate-card">
-                <div class="mob-rotate-icon">📱</div>
-                <h3>Gira el móvil</h3>
-                <p>Pokémon TFT solo se puede jugar en <b>horizontal</b>: así ves los dos tableros, la tienda y los objetos a la vez.</p>
-                <button id="mobRotateFull" class="mob-rotate-full" type="button">⛶ Pantalla completa horizontal</button>
-                <div class="mob-rotate-hint">Si el botón no hace nada (iPhone), gira el móvil manualmente.</div>
-            </div>`;
         document.body.appendChild(d);
-
-        const btn = document.getElementById('mobRotateFull');
-        if (btn) btn.addEventListener('click', intentarHorizontal);
+        _pintarAvisoRotacion();
     }
 
     // Intenta pantalla completa + bloqueo de orientación (solo Android/Chrome;

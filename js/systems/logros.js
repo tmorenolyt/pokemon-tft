@@ -85,25 +85,25 @@
     // archivo = null significa "Automático" (según el rival).
     // ------------------------------------------------------------
     const MAPAS = [
-        { id: 'auto', nombre: 'Automático', icono: '🎲', archivo: 'terreno.webp', auto: true, siempreDesbloqueado: true, desc: 'Cambia según el rival' },
-        { id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp', siempreDesbloqueado: true, desc: 'El escenario clásico' },
-        { id: 'fuego', nombre: 'Volcán', icono: '🌋', archivo: 'terreno-fuego.webp', logro: 'primer_torneo' },
-        { id: 'agua', nombre: 'Costa', icono: '🌊', archivo: 'terreno-agua.webp', logro: 'sinergia_6' },
-        { id: 'planta', nombre: 'Bosque', icono: '🌲', archivo: 'terreno-planta.webp', logro: 'primera_3estrellas' },
-        { id: 'electrico', nombre: 'Tormenta', icono: '⚡', archivo: 'terreno-electrico.webp', logro: 'racha_5' },
-        { id: 'psiquico', nombre: 'Nebulosa', icono: '🔮', archivo: 'terreno-psiquico.webp', logro: 'nivel_8' },
-        { id: 'siniestro', nombre: 'Abismo', icono: '🌑', archivo: 'terreno-siniestro.webp', logro: 'contra_las_cuerdas' },
-        { id: 'hada', nombre: 'Jardín Feérico', icono: '🧚', archivo: 'terreno-hada.webp', logro: 'equipo_equilibrado' },
-        { id: 'fantasma', nombre: 'Ruinas', icono: '👻', archivo: 'terreno-fantasma.webp', logro: 'intocable' },
-        { id: 'lucha', nombre: 'Dojo', icono: '🥋', archivo: 'terreno-lucha.webp', logro: 'demoledor' },
-        { id: 'veneno', nombre: 'Pantano', icono: '☠️', archivo: 'terreno-veneno.webp', logro: 'cazamonstruos' },
-        { id: 'hielo', nombre: 'Glaciar', icono: '❄️', archivo: 'terreno-hielo.webp', logro: 'verdugo_jefes' },
-        { id: 'dragon', nombre: 'Santuario', icono: '🐉', archivo: 'terreno-dragon.webp', logro: 'mitico' },
-        { id: 'roca', nombre: 'Cañón', icono: '🪨', archivo: 'terreno-roca.webp', logro: 'arsenal' },
-        { id: 'volador', nombre: 'Cielo', icono: '☁️', archivo: 'terreno-volador.webp', logro: 'rival_superado' },
-        { id: 'acero', nombre: 'Forja', icono: '⚙️', archivo: 'terreno-acero.webp', logro: 'campeon' },
-        { id: 'eevee', nombre: 'Valle Evolutivo', icono: '🦊', archivo: 'terreno-eevee.webp', logro: 'coleccionista' },
-        { id: 'salvaje', nombre: 'Jungla', icono: '🌴', archivo: 'terreno-salvaje.webp', logro: 'leyenda' }
+        { id: 'auto', nombre: 'Automático', icono: '🎲', archivo: 'terreno.webp', auto: true, siempreDesbloqueado: true, desc: 'El escenario cambia solo en cada combate y se adapta al tipo del rival al que te enfrentas.' },
+        { id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp', siempreDesbloqueado: true, desc: 'El campo clásico del torneo: hierba abierta, cielo despejado y un terreno limpio donde nada distrae de la estrategia.' },
+        { id: 'fuego', nombre: 'Volcán', icono: '🌋', archivo: 'terreno-fuego.webp', logro: 'primer_torneo', desc: 'Rocas de lava y aire ardiente. El suelo cruje bajo tus unidades mientras la ceniza cae sobre el tablero.' },
+        { id: 'agua', nombre: 'Costa', icono: '🌊', archivo: 'terreno-agua.webp', logro: 'sinergia_6', desc: 'Arena mojada y olas suaves al fondo. Un campo fresco junto al mar, con el sonido del agua en cada ronda.' },
+        { id: 'planta', nombre: 'Bosque', icono: '🌲', archivo: 'terreno-planta.webp', logro: 'primera_3estrellas', desc: 'Un claro entre árboles centenarios, con la luz filtrándose por las copas y raíces asomando entre la hierba.' },
+        { id: 'electrico', nombre: 'Tormenta', icono: '⚡', archivo: 'terreno-electrico.webp', logro: 'racha_5', desc: 'Cielo cargado y chispas en el aire. La tormenta nunca cesa y el ambiente invita a descargas rápidas.' },
+        { id: 'psiquico', nombre: 'Nebulosa', icono: '🔮', archivo: 'terreno-psiquico.webp', logro: 'nivel_8', desc: 'Un vacío estrellado donde la gravedad parece jugar con el tablero. Combate entre energías que flotan en el aire.' },
+        { id: 'siniestro', nombre: 'Abismo', icono: '🌑', archivo: 'terreno-siniestro.webp', logro: 'contra_las_cuerdas', desc: 'Sombras profundas y un resplandor rojizo al fondo. El escenario perfecto para emboscadas y trampas.' },
+        { id: 'hada', nombre: 'Jardín Feérico', icono: '🧚', archivo: 'terreno-hada.webp', logro: 'equipo_equilibrado', desc: 'Flores, polvo brillante y luz rosada. Un escenario dulce en apariencia y engañosamente peligroso.' },
+        { id: 'fantasma', nombre: 'Ruinas', icono: '👻', archivo: 'terreno-fantasma.webp', logro: 'intocable', desc: 'Restos de un templo antiguo entre niebla y velas azules. Algo parece observar desde las sombras.' },
+        { id: 'lucha', nombre: 'Dojo', icono: '🥋', archivo: 'terreno-lucha.webp', logro: 'demoledor', desc: 'Un dojo de madera con tatami y farolillos. Aquí el combate cuerpo a cuerpo se siente en estado puro.' },
+        { id: 'veneno', nombre: 'Pantano', icono: '☠️', archivo: 'terreno-veneno.webp', logro: 'cazamonstruos', desc: 'Aguas turbias, burbujas y vegetación retorcida. Un terreno traicionero donde cada paso cuenta.' },
+        { id: 'hielo', nombre: 'Glaciar', icono: '❄️', archivo: 'terreno-hielo.webp', logro: 'verdugo_jefes', desc: 'Hielo azul, nieve y aire gélido. Cada movimiento resuena en el silencio del polo.' },
+        { id: 'dragon', nombre: 'Santuario', icono: '🐉', archivo: 'terreno-dragon.webp', logro: 'mitico', desc: 'Un santuario entre nubes con runas antiguas talladas en piedra. Solo los más fuertes llegan hasta aquí.' },
+        { id: 'roca', nombre: 'Cañón', icono: '🪨', archivo: 'terreno-roca.webp', logro: 'arsenal', desc: 'Paredes de roca rojiza, polvo en suspensión y eco entre las paredes. Un campo duro y seco.' },
+        { id: 'volador', nombre: 'Cielo', icono: '☁️', archivo: 'terreno-volador.webp', logro: 'rival_superado', desc: 'Plataformas suspendidas entre nubes a gran altura. Un escenario abierto con viento constante.' },
+        { id: 'acero', nombre: 'Forja', icono: '⚙️', archivo: 'terreno-acero.webp', logro: 'campeon', desc: 'Engranajes, chispas y metal candente. El taller donde se templan los equipos más resistentes.' },
+        { id: 'eevee', nombre: 'Valle Evolutivo', icono: '🦊', archivo: 'terreno-eevee.webp', logro: 'coleccionista', desc: 'Un valle tranquilo lleno de madrigueras y caminos. El hogar de las evoluciones de Eevee.' },
+        { id: 'salvaje', nombre: 'Jungla', icono: '🌴', archivo: 'terreno-salvaje.webp', logro: 'leyenda', desc: 'Vegetación densa, ruidos de fauna y luz verde filtrada. La prueba final para quienes lo han ganado todo.' }
     ];
 
     const LOGRO_POR_ID = {};

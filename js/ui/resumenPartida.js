@@ -209,6 +209,13 @@
         const puestoEl = ov.querySelector('#rpPuesto');
         puestoEl.textContent = puesto + '\u00BA';
         puestoEl.classList.toggle('campeon', puesto === 1);
+        // 🏅 También en palabras ("SEGUNDA POSICIÓN"), igual que el ranking.
+        try {
+            const _nombresPuesto = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+            const _nombrePuesto = _nombresPuesto[puesto - 1];
+            const _labelPuesto = ov.querySelector('.rp-puesto-label');
+            if (_labelPuesto) _labelPuesto.textContent = _nombrePuesto ? (_nombrePuesto + ' Posición') : 'Puesto Final';
+        } catch (e) { }
 
         ov.querySelector('#rpNombre').textContent = nombre;
 
@@ -224,9 +231,10 @@
         av.src = _avatarJugador();
 
         const cont = ov.querySelector('#rpEquipo');
-        // 🏆 En la victoria del torneo se listan solo los Pokémon del tablero.
+        // 🏆 En el puesto final se listan SOLO los Pokémon del tablero
+        // (también al perder): el banquillo no debe aparecer.
         const _extEq = (window._resumenDatos && Array.isArray(window._resumenDatos.equipo)) ? window._resumenDatos.equipo : null;
-        const unidades = _extEq || _unidadesEquipo(_resultado === 'victoria');
+        const unidades = _extEq || _unidadesEquipo(true);
         if (unidades.length === 0) {
             cont.innerHTML = '<span class="rp-vacio">Sin equipo</span>';
         } else {

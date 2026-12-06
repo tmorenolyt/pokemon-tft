@@ -299,7 +299,9 @@
     border-radius: 5px;
     border: 1px solid #ef4444;
     white-space: nowrap;
-    animation: slideInRight 0.3s ease-out;
+    /* Sin animación: el ranking se repinta varias veces durante la ronda
+       y el badge volvía a deslizarse desde la derecha una y otra vez
+       (parecía que el -4 se movía solo). Debe quedarse fijo. */
     z-index: 10;
 }
 

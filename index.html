@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=5a22c31694" />
+    <link rel="stylesheet" href="css/bundle.css?v=c0a3cfe33d" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -222,6 +222,10 @@
                         <span class="mi-btn-txt" data-es="JUGAR" data-en="PLAY">JUGAR</span>
                         <span class="mi-btn-arrow">›</span>
                     </button>
+                    <button class="mi-btn" id="miBtnMiAvatar" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span>
+                        <span class="mi-btn-txt" data-es="MI AVATAR" data-en="MY AVATAR">MI AVATAR</span>
+                    </button>
                     <button class="mi-btn" id="miBtnColeccion" type="button">
                         <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
                         <span class="mi-btn-txt" data-es="COLECCIÓN" data-en="COLLECTION">COLECCIÓN</span>
@@ -322,7 +326,7 @@
 
                 <!-- FOOTER -->
                 <footer class="footer">
-                    <div id="appVersion" class="app-version" title="Versión desplegada (pulsa para comprobar)">v—</div> <button class="footer-link" id="btnUltimasPartidasFooter" type="button" title="Ultimas partidas jugadas" data-es="🕑 Ultimas partidas" data-en="🕑 Recent matches">🕑 Ultimas partidas</button>
+                    <div id="appVersion" class="app-version" title="Versión desplegada (pulsa para comprobar)">v—</div>
                 </footer>
             </div>
         </div>
@@ -382,13 +386,13 @@
                     <div class="online-lobby-bar oculto" id="onlineLobbyBar">
                         <div class="olb-head">
                             <span class="olb-title">🌐 ONLINE</span>
-                            <span class="olb-status" id="onlineLobbyStatus">Local: pulsa JUGAR · Online: crea o entra en una sala.</span>
+                            <span class="olb-status" id="onlineLobbyStatus" data-es="Local: pulsa JUGAR · Online: crea o entra en una sala." data-en="Local: press PLAY · Online: create or join a room.">Local: pulsa JUGAR · Online: crea o entra en una sala.</span>
                         </div>
                         <div class="olb-controls">
-                            <input id="onlineSalaInput" class="olb-input" type="text" placeholder="CÓDIGO DE SALA" maxlength="12" autocomplete="off" spellcheck="false">
-                            <button id="btnEntrarSala" class="olb-btn primary" type="button">ENTRAR</button>
-                            <button id="btnCrearSala" class="olb-btn" type="button">CREAR SALA</button>
-                            <button id="btnSalirSala" class="olb-btn danger oculto" type="button">SALIR</button>
+                            <input id="onlineSalaInput" class="olb-input" type="text" placeholder="CÓDIGO DE SALA" data-es-placeholder="CÓDIGO DE SALA" data-en-placeholder="ROOM CODE" maxlength="12" autocomplete="off" spellcheck="false">
+                            <button id="btnEntrarSala" class="olb-btn primary" type="button" data-es="ENTRAR" data-en="JOIN">ENTRAR</button>
+                            <button id="btnCrearSala" class="olb-btn" type="button" data-es="CREAR SALA" data-en="CREATE ROOM">CREAR SALA</button>
+                            <button id="btnSalirSala" class="olb-btn danger oculto" type="button" data-es="SALIR" data-en="LEAVE">SALIR</button>
                         </div>
                     </div>
 
@@ -403,7 +407,7 @@
 
                             <div class="panel-content">
                                 <div class="input-group">
-                                    <label>NOMBRE DE JUGADOR</label>
+                                    <label data-es="NOMBRE DE JUGADOR" data-en="PLAYER NAME">NOMBRE DE JUGADOR</label>
                                     <input type="text" class="menu-nombre-input" id="inputNombreJugador" placeholder="Entrenador" maxlength="16" autocomplete="off" spellcheck="false">
                                     <span class="edit-icon">✏️</span>
                                     <span class="char-count" id="charCount1">0 / 16</span>
@@ -414,7 +418,7 @@
                                 </div>
 
                                 <div class="color-picker-container">
-                                    <label>COLOR DE BORDE</label>
+                                    <label data-es="COLOR DE BORDE" data-en="BORDER COLOR">COLOR DE BORDE</label>
                                     <div class="menu-color-grid" id="menuColorGrid"></div>
                                 </div>
                             </div>
@@ -431,7 +435,7 @@
 
                             <div class="panel-content">
                                 <div class="input-group">
-                                    <label>NOMBRE DE JUGADOR</label>
+                                    <label data-es="NOMBRE DE JUGADOR" data-en="PLAYER NAME">NOMBRE DE JUGADOR</label>
                                     <input type="text" class="menu-nombre-input" id="inputNombreJugador2" placeholder="Jugador 2" maxlength="16" autocomplete="off" spellcheck="false">
                                     <span class="edit-icon">✏️</span>
                                     <span class="char-count" id="charCount2">0 / 16</span>
@@ -451,7 +455,7 @@
                                 </div>
 
                                 <div class="color-picker-container">
-                                    <label>COLOR DE BORDE</label>
+                                    <label data-es="COLOR DE BORDE" data-en="BORDER COLOR">COLOR DE BORDE</label>
                                     <div class="menu-color-grid" id="menuColorGrid2"></div>
                                 </div>
                             </div>
@@ -463,17 +467,17 @@
                         <div class="j1-card j1-tutorial">
                             <div class="j1-card-tit"><span>📖</span> Tutorial</div>
                             <div class="j1-img"></div>
-                            <p class="j1-txt">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
-                            <button class="j1-btn-tutorial" type="button" id="j1VerTutorial">▶ Ver tutorial</button>
+                            <p class="j1-txt" data-es="Aprende los conceptos básicos del juego y descubre sus mecánicas." data-en="Learn the basics of the game and discover its mechanics.">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
+                            <button class="j1-btn-tutorial" type="button" id="j1VerTutorial" data-es="▶ Ver tutorial" data-en="▶ Watch tutorial">▶ Ver tutorial</button>
                         </div>
                         <div class="j1-card j1-recomp">
-                            <div class="j1-card-tit"><span>🎁</span> Recompensas iniciales</div>
+                            <div class="j1-card-tit" data-es="<span>🎁</span> Recompensas iniciales" data-en="<span>🎁</span> Starting rewards"><span>🎁</span> Recompensas iniciales</div>
                             <div class="j1-recomp-icons">
                                 <i><b>⚡</b><small>x100</small></i>
                                 <i><b>💎</b><small>x50</small></i>
                                 <i><b>🎟️</b><small>x50</small></i>
                             </div>
-                            <p class="j1-txt j1-txt-centro">¡Completa el tutorial y recibe estas recompensas!</p>
+                            <p class="j1-txt j1-txt-centro" data-es="¡Completa el tutorial y recibe estas recompensas!" data-en="Complete the tutorial and claim these rewards!">¡Completa el tutorial y recibe estas recompensas!</p>
                         </div>
                     </aside>
 
@@ -491,10 +495,10 @@
                         </div>
                         
                         <div class="footer-info">
-                            <button class="btn-volver-menu" id="btnVolverMenu">
+                            <button class="btn-volver-menu" id="btnVolverMenu" data-es="❮ VOLVER" data-en="❮ BACK">
                                 ❮ VOLVER
                             </button>
-                            <div class="info-text">
+                            <div class="info-text" data-es="<i>ℹ️</i> Puedes cambiar tu avatar y nombre antes de empezar la partida." data-en="<i>ℹ️</i> You can change your avatar and name before the match starts.">
                                 <i>ℹ️</i> Puedes cambiar tu avatar y nombre antes de empezar la partida.
                             </div>
                         </div>
@@ -542,6 +546,7 @@
 
                 <!-- Título centrado (igual que al entrar en 1 JUGADOR) -->
                 <div class="sel-title-container perfil-vista-titulo">
+                    <button class="perfil-vista-back" type="button" id="perfilVistaBack" title="Volver">←</button>
                     <h1>PANEL DE USUARIO</h1>
                     <p data-es="Personaliza tu perfil y estilo" data-en="Customize your profile and style">Personaliza tu perfil y estilo</p>
                 </div>
@@ -587,53 +592,55 @@
                         id="pokedexFiltroTexto"
                         class="pokedex-input"
                         placeholder="🔍 Buscar Pokémon..."
+                        data-es-placeholder="🔍 Buscar Pokémon..."
+                        data-en-placeholder="🔍 Search Pokémon..."
                         autocomplete="off"
                         spellcheck="false"
                     >
                     <select id="pokedexFiltroTipo" class="pokedex-select">
-                        <option value="todos">⚔️ Todas las sinergias</option>
-                        <optgroup label="Tipos">
-                            <option value="Acero">🔩 Acero</option>
-                            <option value="Agua">💧 Agua</option>
-                            <option value="Dragón">🐉 Dragón</option>
-                            <option value="Eevee">🦊 Eevee</option>
-                            <option value="Eléctrico">⚡ Eléctrico</option>
-                            <option value="Fantasma">👻 Fantasma</option>
-                            <option value="Fuego">🔥 Fuego</option>
-                            <option value="Hada">🎀 Hada</option>
-                            <option value="Hielo">❄️ Hielo</option>
-                            <option value="Lucha">👊 Lucha</option>
-                            <option value="Normal">⚪ Normal</option>
-                            <option value="Planta">🌿 Planta</option>
-                            <option value="Psíquico">🧠 Psíquico</option>
-                            <option value="Roca">🪨 Roca</option>
-                            <option value="Siniestro">🌙 Siniestro</option>
-                            <option value="Veneno">☠️ Veneno</option>
-                            <option value="Volador">🪶 Volador</option>
+                        <option value="todos" data-es="⚔️ Todas las sinergias" data-en="⚔️ All synergies">⚔️ Todas las sinergias</option>
+                        <optgroup label="Tipos" data-es-label="Tipos" data-en-label="Types">
+                            <option value="Acero" data-es="🔩 Acero" data-en="🔩 Steel">🔩 Acero</option>
+                            <option value="Agua" data-es="💧 Agua" data-en="💧 Water">💧 Agua</option>
+                            <option value="Dragón" data-es="🐉 Dragón" data-en="🐉 Dragon">🐉 Dragón</option>
+                            <option value="Eevee" data-es="🦊 Eevee" data-en="🦊 Eevee">🦊 Eevee</option>
+                            <option value="Eléctrico" data-es="⚡ Eléctrico" data-en="⚡ Electric">⚡ Eléctrico</option>
+                            <option value="Fantasma" data-es="👻 Fantasma" data-en="👻 Ghost">👻 Fantasma</option>
+                            <option value="Fuego" data-es="🔥 Fuego" data-en="🔥 Fire">🔥 Fuego</option>
+                            <option value="Hada" data-es="🎀 Hada" data-en="🎀 Fairy">🎀 Hada</option>
+                            <option value="Hielo" data-es="❄️ Hielo" data-en="❄️ Ice">❄️ Hielo</option>
+                            <option value="Lucha" data-es="👊 Lucha" data-en="👊 Fighting">👊 Lucha</option>
+                            <option value="Normal" data-es="⚪ Normal" data-en="⚪ Normal">⚪ Normal</option>
+                            <option value="Planta" data-es="🌿 Planta" data-en="🌿 Grass">🌿 Planta</option>
+                            <option value="Psíquico" data-es="🧠 Psíquico" data-en="🧠 Psychic">🧠 Psíquico</option>
+                            <option value="Roca" data-es="🪨 Roca" data-en="🪨 Rock">🪨 Roca</option>
+                            <option value="Siniestro" data-es="🌙 Siniestro" data-en="🌙 Dark">🌙 Siniestro</option>
+                            <option value="Veneno" data-es="☠️ Veneno" data-en="☠️ Poison">☠️ Veneno</option>
+                            <option value="Volador" data-es="🪶 Volador" data-en="🪶 Flying">🪶 Volador</option>
                         </optgroup>
-                        <optgroup label="Clases">
-                            <option value="Ágil">💫 Ágil</option>
-                            <option value="At. Especial">🎯 At. Especial</option>
-                            <option value="Atacante">🥊 Atacante</option>
-                            <option value="Auxiliar">💛 Auxiliar</option>
-                            <option value="Defensa">🛡️ Defensa</option>
-                            <option value="Equilibrado">💪 Equilibrado</option>
-                            <option value="Movimiento">💥 Movimiento</option>
+                        <optgroup label="Clases" data-es-label="Clases" data-en-label="Classes">
+                            <option value="Ágil" data-es="💫 Ágil" data-en="💫 Agile">💫 Ágil</option>
+                            <option value="At. Especial" data-es="🎯 At. Especial" data-en="🎯 Sp. Attacker">🎯 At. Especial</option>
+                            <option value="Atacante" data-es="🥊 Atacante" data-en="🥊 Attacker">🥊 Atacante</option>
+                            <option value="Auxiliar" data-es="💛 Auxiliar" data-en="💛 Support">💛 Auxiliar</option>
+                            <option value="Defensa" data-es="🛡️ Defensa" data-en="🛡️ Defender">🛡️ Defensa</option>
+                            <option value="Equilibrado" data-es="💪 Equilibrado" data-en="💪 Balanced">💪 Equilibrado</option>
+                            <option value="Movimiento" data-es="💥 Movimiento" data-en="💥 Mobility">💥 Movimiento</option>
                         </optgroup>
                     </select>
                     <select id="pokedexFiltroCoste" class="pokedex-select">
-                        <option value="todos">💰 Todos los costes</option>
-                        <option value="1">⭐ Coste 1</option>
-                        <option value="2">⭐ Coste 2</option>
-                        <option value="3">⭐ Coste 3</option>
-                        <option value="4">⭐ Coste 4</option>
-                        <option value="5">⭐ Coste 5</option>
+                        <option value="todos" data-es="💰 Todos los costes" data-en="💰 All costs">💰 Todos los costes</option>
+                        <option value="1" data-es="⭐ Coste 1" data-en="⭐ Cost 1">⭐ Coste 1</option>
+                        <option value="2" data-es="⭐ Coste 2" data-en="⭐ Cost 2">⭐ Coste 2</option>
+                        <option value="3" data-es="⭐ Coste 3" data-en="⭐ Cost 3">⭐ Coste 3</option>
+                        <option value="4" data-es="⭐ Coste 4" data-en="⭐ Cost 4">⭐ Coste 4</option>
+                        <option value="5" data-es="⭐ Coste 5" data-en="⭐ Cost 5">⭐ Coste 5</option>
                     </select>
                     <select id="pokedexFiltroEstado" class="pokedex-select">
-                        <option value="todos">📖 Todos</option>
-                        <option value="comprados">✅ Registrados</option>
-                        <option value="vistos">👁 Vistos</option>
-                        <option value="no-vistos">❓ No vistos</option>
+                        <option value="todos" data-es="📖 Todos" data-en="📖 All">📖 Todos</option>
+                        <option value="comprados" data-es="✅ Registrados" data-en="✅ Registered">✅ Registrados</option>
+                        <option value="vistos" data-es="👁 Vistos" data-en="👁 Seen">👁 Vistos</option>
+                        <option value="no-vistos" data-es="❓ No vistos" data-en="❓ Unseen">❓ No vistos</option>
                     </select>
                 </div>
 
@@ -647,7 +654,7 @@
             </div>
 
             <!-- BOTÓN VOLVER dentro del menu-container (igual que las otras páginas) -->
-            <button class="btn-volver-menu" id="btnCerrarPokedex">
+            <button class="btn-volver-menu" id="btnCerrarPokedex" data-es="❮ VOLVER" data-en="❮ BACK">
                 ❮ VOLVER
             </button>
 
@@ -1110,9 +1117,9 @@
                     </div>
                 </div>
                 <div class="game-over-tabs">
-                    <button class="game-over-tab-btn active" data-tab="final-todos">🌍 TODOS</button>
-                    <button class="game-over-tab-btn" data-tab="final-jugador">🛡️ MI EQUIPO</button>
-                    <button class="game-over-tab-btn" data-tab="final-enemigo">🗡️ EQUIPO ENEMIGO</button>
+                    <button class="game-over-tab-btn active" data-tab="final-todos" data-es="🌍 TODOS" data-en="🌍 ALL">🌍 TODOS</button>
+                    <button class="game-over-tab-btn" data-tab="final-jugador" data-es="🛡️ MI EQUIPO" data-en="🛡️ MY TEAM">🛡️ MI EQUIPO</button>
+                    <button class="game-over-tab-btn" data-tab="final-enemigo" data-es="🗡️ EQUIPO ENEMIGO" data-en="🗡️ ENEMY TEAM">🗡️ EQUIPO ENEMIGO</button>
                 </div>
                 <div class="game-over-panel active" id="panel-final-todos">
                     <div class="post-stat-card">
@@ -1122,17 +1129,17 @@
                 </div>
                 <div class="game-over-panel" id="panel-final-jugador">
                     <div class="post-stat-card">
-                        <div class="stat-title total" style="color:#fbbf24;">🛡️ TU EQUIPO</div>
+                        <div class="stat-title total" style="color:#fbbf24;" data-es="🛡️ TU EQUIPO" data-en="🛡️ YOUR TEAM">🛡️ TU EQUIPO</div>
                         <div id="finalJugadorList"></div>
                     </div>
                 </div>
                 <div class="game-over-panel" id="panel-final-enemigo">
                     <div class="post-stat-card">
-                        <div class="stat-title total" style="color:#fbbf24;">🗡️ EQUIPO ENEMIGO</div>
+                        <div class="stat-title total" style="color:#fbbf24;" data-es="🗡️ EQUIPO ENEMIGO" data-en="🗡️ ENEMY TEAM">🗡️ EQUIPO ENEMIGO</div>
                         <div id="finalEnemigoList"></div>
                     </div>
                 </div>
-                                <button class="btn-reiniciar" id="btnReiniciarJuego">🔄 VOLVER A JUGAR</button>
+                                <button class="btn-reiniciar" id="btnReiniciarJuego" data-es="🔄 VOLVER A JUGAR" data-en="🔄 PLAY AGAIN">🔄 VOLVER A JUGAR</button>
             </div>
         </div>
     </div>
@@ -1145,16 +1152,16 @@
             
             <!-- Cabecera -->
             <div class="resultados-header">
-                <div class="resultados-titulo" id="resultadosTitulo">¡PARTIDA FINALIZADA!</div>
+                <div class="resultados-titulo" id="resultadosTitulo" data-es="¡PARTIDA FINALIZADA!" data-en="MATCH FINISHED!">¡PARTIDA FINALIZADA!</div>
                 <div class="resultados-puesto" id="resultadosPuesto"></div>
                 <div class="resultados-tiempo" id="resultadosTiempo">⏱️ 00:00</div>
             </div>
 
             <!-- Subtítulos de columnas -->
             <div class="resultados-columnas">
-                <span style="width: 60px; text-align: center;">Rango</span>
-                <span style="width: 200px;">Entrenador</span>
-                <span style="flex: 1; text-align: center;">Equipo Final</span>
+                <span style="width: 60px; text-align: center;" data-es="Rango" data-en="Rank">Rango</span>
+                <span style="width: 200px;" data-es="Entrenador" data-en="Trainer">Entrenador</span>
+                <span style="flex: 1; text-align: center;" data-es="Equipo Final" data-en="Final Team">Equipo Final</span>
                 <span style="width: 150px; text-align: center;" data-es="Sinergias" data-en="Synergies">Sinergias</span>
             </div>
 
@@ -1163,7 +1170,7 @@
 
             <!-- Botón para volver -->
             <div class="resultados-footer">
-                <button class="btn-reiniciar" id="btnResultadosVolverMenu">🏠 VOLVER AL MENÚ</button>
+                <button class="btn-reiniciar" id="btnResultadosVolverMenu" data-es="🏠 VOLVER AL MENÚ" data-en="🏠 BACK TO MENU">🏠 VOLVER AL MENÚ</button>
             </div>
 
         </div>
@@ -1243,13 +1250,13 @@
 
             <div class="aj-cuerpo">
                 <nav class="aj-side">
-                    <button type="button" class="aj-tab activo" data-aj="juego">
+                    <button type="button" class="aj-tab" data-aj="juego">
                         <span class="aj-tab-ico">🎮</span><span data-es="Juego" data-en="Game">Juego</span>
                     </button>
                     <button type="button" class="aj-tab" data-aj="graficos">
                         <span class="aj-tab-ico">🖥️</span><span data-es="Gráficos" data-en="Graphics">Gráficos</span>
                     </button>
-                    <button type="button" class="aj-tab" data-aj="sonido">
+                    <button type="button" class="aj-tab activo" data-aj="sonido">
                         <span class="aj-tab-ico">🔊</span><span data-es="Sonido" data-en="Sound">Sonido</span>
                     </button>
                     <button type="button" class="aj-tab" data-aj="controles">
@@ -1259,7 +1266,7 @@
 
                 <div class="aj-main">
                     <!-- JUEGO -->
-                    <div class="aj-panel activo" data-aj-panel="juego">
+                    <div class="aj-panel" data-aj-panel="juego">
                         <div class="aj-row">
                             <span class="aj-row-ico">🌐</span>
                             <span class="aj-row-txt" data-es="Idioma" data-en="Language">Idioma</span>
@@ -1315,7 +1322,7 @@
                     </div>
 
                     <!-- SONIDO -->
-                    <div class="aj-panel" data-aj-panel="sonido">
+                    <div class="aj-panel activo" data-aj-panel="sonido">
                         <div class="aj-grupo">
                             <label class="aj-row aj-row-slider" for="sliderVolumenMusica">
                                 <span class="aj-row-ico">🎵</span>
@@ -1367,7 +1374,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=5a22c31694"></script>
+    <script defer src="js/bundle.js?v=c0a3cfe33d"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
@@ -1380,8 +1387,8 @@
             <button class="up-cerrar" id="btnCerrarUltimas" type="button">✕</button>
         </div>
         <div class="up-tabs">
-            <button class="up-tab activo" type="button" data-up-tab="local">Este equipo</button>
-            <button class="up-tab" type="button" data-up-tab="online">En linea (todos)</button>
+            <button class="up-tab activo" type="button" data-up-tab="local" data-es="Este equipo" data-en="This device">Este equipo</button>
+            <button class="up-tab" type="button" data-up-tab="online" data-es="En línea (todos)" data-en="Online (everyone)">En línea (todos)</button>
         </div>
         <div class="up-lista" id="ultimasPartidasLista"></div>
         <div class="up-lista" id="ultimasPartidasListaOnline" style="display:none;"></div>

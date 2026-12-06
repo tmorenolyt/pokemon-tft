@@ -146,6 +146,7 @@ function _guardarBonusObjetos(unidad) {
     let deltaHpFijo = 0;
     let deltaDefense = 0;
     let deltaSpDefense = 0;
+    let deltaExtraMoveGauge = 0;
 
     if (unidad.objetos && unidad.objetos.length > 0) {
         for (let objNombre of unidad.objetos) {
@@ -163,6 +164,7 @@ function _guardarBonusObjetos(unidad) {
             if (ef.damageReduction) deltaDamageReduction *= (1 - ef.damageReduction);
             if (ef.damageReductionExtra) deltaDamageReduction *= (1 - ef.damageReductionExtra);
             if (ef.moveDamagePercent) deltaMoveDamage *= (1 + ef.moveDamagePercent);
+            if (ef.extraMoveGauge) deltaExtraMoveGauge += ef.extraMoveGauge;
         }
     }
 
@@ -176,7 +178,8 @@ function _guardarBonusObjetos(unidad) {
         deltaMoveDamage,
         deltaHpFijo,
         deltaDefense,
-        deltaSpDefense
+        deltaSpDefense,
+        deltaExtraMoveGauge
     };
 }
 
@@ -211,6 +214,10 @@ function _restaurarBonusObjetos(unidad, guardado) {
     unidad.bonusHpFijo = guardado.deltaHpFijo;
     unidad.bonusDefense = guardado.deltaDefense;
     unidad.bonusSpDefense = guardado.deltaSpDefense;
+    // 🧠 La energía extra por ataque solo puede venir de OBJETOS. La de la
+    // sinergia Psíquico va aparte (energyPerSecond), así que aquí se
+    // reconstruye desde cero y no se queda pegada al perder la sinergia.
+    unidad.extraMoveGauge = guardado.deltaExtraMoveGauge || 0;
 
     // 🆕 FIX E: recalcular maxHp tras restaurar bonusHpFijo
     // Antes el maxHp se quedaba con el valor del reset (sin hpBonus),
@@ -591,7 +598,10 @@ function aplicarSinergias() {
         }
 
         zacianExistente.actualizarStats();
-        zacianExistente.hp = Math.min(zacianExistente.hp, zacianExistente.maxHp);
+        // 🩹 Entre rondas Zacian debe empezar al máximo, como el resto del
+        // equipo. Antes conservaba el daño del combate anterior y aparecía
+        // a media vida en la ronda siguiente.
+        zacianExistente.hp = zacianExistente.maxHp;
 
         zacianUnidad = zacianExistente;
         zacianNivel = starLevel;
@@ -718,6 +728,9 @@ function aplicarSinergias() {
             unit.ghostTimer = 0;
             unit.moveDamageStacks = 0;
             unit.moveDamageMaxStacks = 10;
+            unit.psychicMoveDamageBonus = 1;
+            unit.psiquicoMovimientoInicial = false;
+            unit.energyPerSecond = 0;
             unit.inmuneImpedimentos = false;
 
             unit.lifesteal = objetosGuardados.lifesteal || 0;
@@ -804,7 +817,22 @@ function aplicarSinergias() {
                     // defenseReduction son la PENALIZACIÓN al rival, no un buff.
                     // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
                     // tus propios Siniestro) además de restarse al enemigo.
-                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
+                    if (tipo !== "Siniestro") {
+                        let bonusUnidad = bonus;
+                        if (tipo === "Psíquico" && bonus.extraMoveGauge) {
+                            // 🧠 La energía Psíquica va POR SEGUNDO a TODOS los
+                            // aliados (energyPerSecond), no por ataque. Se quita
+                            // aquí para que no se aplique dos veces.
+                            bonusUnidad = Object.assign({}, bonus);
+                            delete bonusUnidad.extraMoveGauge;
+                        }
+                        unit.aplicarBonus(bonusUnidad);
+                    }
+                    // 🧠 Nivel 5+: los Pokémon Psíquicos empiezan con el
+                    // movimiento listo (se consume al inicio del combate).
+                    if (tipo === "Psíquico" && bonus.moveAtStart) {
+                        unit.psiquicoMovimientoInicial = true;
+                    }
 
                     if (tipo === "Siniestro" && nivelSiniestro >= 2) {
                         // ⚠️ El bonus de Aura de Miedo se guarda SOLO en
@@ -850,6 +878,16 @@ function aplicarSinergias() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // 🧠 Psíquico: energía extra POR SEGUNDO para TODOS los aliados
+    // (no solo los Psíquicos), como dice la carta.
+    const psiquicoJugador = sinergias.types["Psíquico"];
+    const energiaPsiquicaJugador = (psiquicoJugador && psiquicoJugador.bonus && psiquicoJugador.bonus.extraMoveGauge)
+        ? psiquicoJugador.bonus.extraMoveGauge : 0;
+    for (let u of tablero) {
+        if (!u) continue;
+        u.energyPerSecond = energiaPsiquicaJugador;
     }
 
     // ============================================================
@@ -1104,6 +1142,11 @@ function aplicarSinergiasEnemigo() {
             unit.fixedDamage = false;
             unit.frostDamageBonus = 0;
             unit.shockStacksBonus = 0;
+            unit.moveDamageStacks = 0;
+            unit.moveDamageMaxStacks = 10;
+            unit.psychicMoveDamageBonus = 1;
+            unit.psiquicoMovimientoInicial = false;
+            unit.energyPerSecond = 0;
             unit.ghostPermanent = false;
             unit.ghostState = false;
             unit.ghostBonuses = { attackSpeed: 0, attackPercent: 0, spAttackPercent: 0, damageReduction: 0 };
@@ -1189,7 +1232,18 @@ function aplicarSinergiasEnemigo() {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
                     // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
-                    if (tipo !== "Siniestro") unit.aplicarBonus(bonus);
+                    if (tipo !== "Siniestro") {
+                        let bonusUnidad = bonus;
+                        if (tipo === "Psíquico" && bonus.extraMoveGauge) {
+                            // 🧠 Energía Psíquica por segundo a todos los aliados.
+                            bonusUnidad = Object.assign({}, bonus);
+                            delete bonusUnidad.extraMoveGauge;
+                        }
+                        unit.aplicarBonus(bonusUnidad);
+                    }
+                    if (tipo === "Psíquico" && bonus.moveAtStart) {
+                        unit.psiquicoMovimientoInicial = true;
+                    }
 
                     if (tipo === "Siniestro" && nivelSiniestroEnemigo >= 2) {
                         // 🆕 El rival también recibe su propio bonus de Aura de
@@ -1232,6 +1286,15 @@ function aplicarSinergiasEnemigo() {
             }
             unit.actualizarStats();
         }
+    }
+
+    // 🧠 Psíquico del rival: energía extra POR SEGUNDO para TODOS sus aliados
+    const psiquicoEnemigo = sinergias.types["Psíquico"];
+    const energiaPsiquicaEnemigo = (psiquicoEnemigo && psiquicoEnemigo.bonus && psiquicoEnemigo.bonus.extraMoveGauge)
+        ? psiquicoEnemigo.bonus.extraMoveGauge : 0;
+    for (let u of enemyBoard) {
+        if (!u) continue;
+        u.energyPerSecond = energiaPsiquicaEnemigo;
     }
 
     // ============================================================
@@ -1366,7 +1429,8 @@ function aplicarSinergiasEnemigo() {
             }
 
             zacianEnemigoExistente.actualizarStats();
-            zacianEnemigoExistente.hp = Math.min(zacianEnemigoExistente.hp, zacianEnemigoExistente.maxHp);
+            // 🩹 Igual que el Zacian del jugador: al máximo entre rondas.
+            zacianEnemigoExistente.hp = zacianEnemigoExistente.maxHp;
 
             window.zacianEnemigoUnidad = zacianEnemigoExistente;
 

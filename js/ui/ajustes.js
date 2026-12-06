@@ -163,6 +163,11 @@ function abrirAjustes() {
     ajustesAbiertos = true;
     overlay.style.display = 'flex';
 
+    // 🔊 Al abrir Ajustes se muestra primero la pestaña de Sonido
+    if (typeof window.ajustesActivarPestana === 'function') {
+        window.ajustesActivarPestana('sonido');
+    }
+
     if (typeof playButtonSound === 'function') playButtonSound();
 }
 
@@ -213,14 +218,12 @@ function aplicarVolumenMusica(porcentaje) {
         combateAudioActual.volume = vol * 0.9;
     }
 
-    // 🆕 También el audio cacheado de combate.mp3
-    if (typeof uiAudioCache !== 'undefined' && uiAudioCache) {
-        const urlCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
-            ? CONFIG.UI_SOUND_URL + 'combate.mp3'
-            : null;
-        if (urlCombate && uiAudioCache[urlCombate]) {
-            uiAudioCache[urlCombate].volume = vol * 0.9;
-        }
+    // 🆕 También el audio cacheado de combate (normal y FINAL)
+    if (typeof uiAudioCache !== 'undefined' && uiAudioCache && typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL) {
+        ['combate.mp3', 'combate-final.mp3'].forEach(function (nombre) {
+            const urlCombate = CONFIG.UI_SOUND_URL + nombre;
+            if (uiAudioCache[urlCombate]) uiAudioCache[urlCombate].volume = vol * 0.9;
+        });
     }
 
     // Guardar el volumen real (no el del slider) para futuros audios
@@ -231,8 +234,10 @@ function aplicarVolumenMusica(porcentaje) {
 // 🐾 Sonidos de Pokémon (cries): slider propio e independiente de efectos.
 function aplicarVolumenPokemon(porcentaje) {
     const volSlider = Math.max(0, Math.min(1, porcentaje / 100));
-    // 50% → 0.20 real (antes los cries iban a 0.30 con efectos al 50%)
-    const vol = volSlider * 0.40;
+    // Mismo criterio que la música: el slider marca más de lo que suena.
+    //   Slider 50% → volumen real 0.10 (el slider sigue mostrando 50)
+    //   Slider 100% → volumen real 0.20
+    const vol = volSlider * 0.20;
     window._volumenPokemonActual = vol;
     window._volumenPokemonSlider = volSlider;
 
@@ -250,17 +255,19 @@ function aplicarVolumenPokemon(porcentaje) {
 }
 
 function aplicarVolumenEfectos(porcentaje) {
-    const vol = Math.max(0, Math.min(1, porcentaje / 100));
+    // Mismo criterio que la música y los cries: 50% → 0.10 real
+    // (el slider sigue mostrando 50) y 100% → 0.20.
+    const vol = Math.max(0, Math.min(1, porcentaje / 100)) * 0.20;
 
         // Audios de UI ya cacheados
     if (typeof uiAudioCache !== 'undefined' && uiAudioCache) {
-        // 🆕 Excluir combate.mp3 (lo controla el slider de música)
-        const urlCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
-            ? CONFIG.UI_SOUND_URL + 'combate.mp3'
-            : null;
+        // 🆕 Excluir las músicas de combate (las controla el slider de música)
+        const urlsCombate = (typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL)
+            ? [CONFIG.UI_SOUND_URL + 'combate.mp3', CONFIG.UI_SOUND_URL + 'combate-final.mp3']
+            : [];
 
         for (let url in uiAudioCache) {
-            if (url === urlCombate) continue;  // 🆕 saltar la música de combate
+            if (urlsCombate.indexOf(url) !== -1) continue;  // 🆕 saltar la música de combate
 
             if (uiAudioCache[url] && uiAudioCache[url].volume !== undefined) {
                 if (uiAudioCache[url].volume > 0) {
@@ -312,6 +319,12 @@ function volverAlMenuDesdeAjustes() {
         detenerCronometroPartida();
     }
 
+    // 🛑 Terminar la partida en curso: parar la cuenta atrás de preparación
+    // (para que no siga en segundo plano ni lance combates) y registrarla
+    // como abandonada antes de reiniciar el estado.
+    try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
+    try { if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada(); } catch (e) { }
+
     if (typeof reiniciarJuego === 'function') {
         reiniciarJuego();
     }
@@ -360,13 +373,15 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
                 tabs.forEach(t => t.classList.toggle('activo', t.getAttribute('data-aj') === id));
                 paneles.forEach(p => p.classList.toggle('activo', p.getAttribute('data-aj-panel') === id));
             };
+            // Exponer para poder abrir siempre en Sonido
+            window.ajustesActivarPestana = activar;
             tabs.forEach(t => {
                 t.addEventListener('click', function (e) {
                     e.preventDefault();
                     activar(t.getAttribute('data-aj'));
                 });
             });
-            activar('juego');
+            activar('sonido');
         } catch (e) { }
     })();
 

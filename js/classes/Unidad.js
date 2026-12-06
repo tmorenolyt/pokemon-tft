@@ -149,6 +149,9 @@ class Unidad {
         // Psíquico
         this.moveDamageStacks = 0;
         this.moveDamageMaxStacks = 10;
+        this.psychicMoveDamageBonus = 1; // x1 + 0.15 por stack (nivel 6)
+        this.energyPerSecond = 0;        // energía/s de la sinergia (todos los aliados)
+        this.psiquicoMovimientoInicial = false; // nivel 5: movimiento al inicio
 
         // Volador
         this.windBarrierActive = false;

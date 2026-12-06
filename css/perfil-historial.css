@@ -294,6 +294,26 @@
         gap: 8px;
     }
 
+    /* Contadores de Partidas / Victorias / Top 4 más pequeños y centrados */
+    .perfil-hist-stats {
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+    .perfil-hist-stat {
+        padding: 7px 9px 6px;
+        text-align: center;
+    }
+    .perfil-hist-stat-top {
+        justify-content: center;
+        gap: 4px;
+        font-size: 0.52rem;
+        letter-spacing: 0.5px;
+    }
+    .perfil-hist-stat-val {
+        font-size: 1.05rem;
+        text-align: center;
+    }
+
     .perfil-hist-info {
         flex: 1 1 auto;
     }
@@ -303,7 +323,14 @@
     }
 
     .perfil-hist-stat-val {
-        font-size: 1.3rem;
+        font-size: 1.05rem;
     }
+}
+
+/* Móvil apaisado: un poco más pequeños aún */
+@media (max-height: 600px) {
+    .perfil-hist-stat { padding: 6px 8px 5px; text-align: center; }
+    .perfil-hist-stat-top { font-size: 0.48rem; justify-content: center; }
+    .perfil-hist-stat-val { font-size: 0.95rem; text-align: center; }
 }
 
