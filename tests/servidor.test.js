@@ -150,3 +150,125 @@ test('API: rechaza peticiones sin pid o de salas inexistentes', async (t) => {
     const s = await state(room);
     assert.equal(Object.keys(s.players).length, 0);
 });
+
+// ------------------------------------------------------------
+// Ciclo de ronda online: prep -> combate -> roundEnd -> ronda 2
+// ------------------------------------------------------------
+async function crearSalaEnCombate(room, p1, p2) {
+    await post('/api/join', { room, pid: p1, name: 'Uno', avatar: 'rojo' });
+    await post('/api/join', { room, pid: p2, name: 'Dos', avatar: 'azul' });
+    await post('/api/ready', { room, pid: p1, team: [1, 2, null], bench: [], baul: [] });
+    await post('/api/ready', { room, pid: p2, team: [3, null, null], bench: [], baul: [] });
+    await post('/api/start', { room, pid: p1 });
+    // El "Listo" de la sala no cuenta para la ronda: cada jugador vuelve a
+    // marcar listo desde el tablero y entonces empieza el combate.
+    await post('/api/ready', { room, pid: p1 });
+    await post('/api/ready', { room, pid: p2 });
+}
+
+async function primerEventoSSE(room, pid) {
+    const ctrl = new AbortController();
+    try {
+        const r = await fetch(BASE + '/api/events?room=' + encodeURIComponent(room) + '&pid=' + encodeURIComponent(pid), { signal: ctrl.signal });
+        assert.equal(r.status, 200);
+        assert.match(String(r.headers.get('content-type') || ''), /text\/event-stream/);
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        const limite = Date.now() + 5000;
+        while (Date.now() < limite) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const m = buf.match(/^data: (.+)$/m);
+            if (m) return JSON.parse(m[1]);
+        }
+        throw new Error('sin evento SSE');
+    } finally {
+        try { ctrl.abort(); } catch (e) { }
+    }
+}
+
+test('API: ronda online, chat, resultado y eventos SSE', async (t) => {
+    await arrancarServidor();
+    t.after(pararServidor);
+
+    const room = 'round-' + Date.now();
+    const p1 = 'r1-' + Date.now();
+    const p2 = 'r2-' + Date.now();
+
+    await crearSalaEnCombate(room, p1, p2);
+
+    let s = await state(room);
+    assert.equal(s.started, true);
+    assert.equal(s.phase, 'combat');
+    assert.equal(s.round, 1);
+
+    // Reporta solo uno: la ronda sigue abierta esperando al otro
+    let r = await post('/api/roundEnd', { room, pid: p1, hp: 45, won: true, vivas: 3 });
+    assert.equal(r.status, 200);
+    s = await state(room);
+    assert.equal(s.phase, 'combat');
+    assert.equal(s.round, 1);
+    assert.equal(s.players.find(x => x.pid === p1).hp, 45);
+
+    // Reporta el segundo: se cierra la ronda y empieza la 2
+    r = await post('/api/roundEnd', { room, pid: p2, hp: 40, won: false, vivas: 1 });
+    assert.equal(r.status, 200);
+    s = await state(room);
+    assert.equal(s.round, 2);
+    assert.equal(s.phase, 'prep');
+    assert.equal(s.players.find(x => x.pid === p1).hp, 45);
+    assert.equal(s.players.find(x => x.pid === p2).hp, 40);
+
+    // Chat: se recorta y queda en el estado de la sala
+    r = await post('/api/chat', { room, pid: p1, texto: '  hola equipo  ' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.msg.texto, 'hola equipo');
+    s = await state(room);
+    assert.equal(s.chat[s.chat.length - 1].texto, 'hola equipo');
+
+    // Chat vacío → 400
+    r = await post('/api/chat', { room, pid: p1, texto: '   ' });
+    assert.equal(r.status, 400);
+
+    // Resultado por jugador
+    r = await post('/api/result', { room, pid: p1, result: { posicion: 2, hp: 45 } });
+    assert.equal(r.status, 200);
+    s = await state(room);
+    assert.deepEqual(s.results[p1], { posicion: 2, hp: 45 });
+
+    // SSE: al conectar llega el estado actual de la sala
+    const ev = await primerEventoSSE(room, p1);
+    assert.equal(ev.type, 'state');
+    assert.equal(ev.round, 2);
+    assert.equal(ev.phase, 'prep');
+    assert.ok(Array.isArray(ev.players));
+
+    // roundEnd de un jugador inexistente → 400
+    r = await post('/api/roundEnd', { room, pid: 'fantasma', hp: 1 });
+    assert.equal(r.status, 400);
+});
+
+test('API: panel de administración con y sin clave', async (t) => {
+    await arrancarServidor();
+    t.after(pararServidor);
+
+    const room = 'admin-' + Date.now();
+    const pid = 'a1-' + Date.now();
+    await post('/api/join', { room, pid, name: 'AdminTest', avatar: 'verde' });
+
+    // Sin ADMIN_KEY configurada, /api/admin es accesible y lista la sala
+    const r = await fetch(BASE + '/api/admin');
+    assert.equal(r.status, 200);
+    const st = await r.json();
+    assert.equal(st.ok, true);
+    assert.ok(st.activos >= 1);
+    // El servidor normaliza el código de sala a mayúsculas
+    assert.ok(st.rooms.some(x => x.code === room.toUpperCase()));
+
+    // La página /admin devuelve HTML
+    const pagina = await fetch(BASE + '/admin');
+    assert.equal(pagina.status, 200);
+    assert.match(String(pagina.headers.get('content-type') || ''), /text\/html/);
+});

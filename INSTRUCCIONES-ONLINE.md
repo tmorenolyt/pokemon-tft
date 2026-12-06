@@ -811,11 +811,16 @@ protegido solo por `ACCESS_KEY`.
 - **Tests del servidor online** (`tests/servidor.test.js`): arranca
   `servidor-online.js` en un puerto de prueba (8131) y comprueba sala llena,
   listos, inicio solo del anfitrión, tablero, salida, reset y peticiones
-  inválidas.
+  inválidas. También cubre el **ciclo de ronda** (`/api/roundEnd` espera a los
+  dos, sube de ronda y actualiza HP), el **chat**, el **resultado** por jugador,
+  el canal **SSE** (`/api/events`) y el panel `/api/admin`.
 - **E2E con Playwright** (`npm run e2e`): usa el **Chrome instalado**
-  (`channel: 'chrome'`), sin descargar navegadores.
+  (`channel: 'chrome'`), sin descargar navegadores, y el **servidor real**
+  (`servidor-online.js`), no el estático.
   - Escritorio 1280×720: menú/bienvenida/perfil, colección, partida 1J,
-    2 jugadores local y tutorial de Oak.
+    2 jugadores local, tutorial de Oak, historial con la lupa de resultados
+    finales y **online de 2 navegadores** (crear sala, unirse, listos, empezar
+    y reconectar tras recargar).
   - **Móvil 844×390** (`tests/e2e/movil.spec.js`): menú, panel de usuario y
     colección sin recortes, y partida con las **8 casillas del banco**
     visibles por encima de la barra de acciones.

@@ -33,11 +33,13 @@ module.exports = defineConfig({
             }
         }
     ],
+    // 🖥️ Servidor real (sirve estáticos + API online). Así los e2e prueban
+    // el mismo servidor que producción, incluida la sala de 2 jugadores.
     webServer: {
-        command: 'node servidor.js',
-        env: { PORT: '8123' },
+        command: 'node servidor-online.js',
+        env: { PORT: '8123', ACCESS_KEY: '', ADMIN_KEY: '' },
         port: 8123,
         reuseExistingServer: true,
-        timeout: 30000
+        timeout: 90000
     }
 });
