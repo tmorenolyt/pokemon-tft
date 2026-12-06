@@ -5053,7 +5053,7 @@ html.intro-pendiente #vistaMenu .footer {
     letter-spacing: 0.3px;
     color: #2b1a05;
     background: linear-gradient(180deg, #ffd54a, #f5a623);
-    box-shadow: 0 6px 18px rgba(255, 200, 60, 0.35);
+    box-shadow: none;
 }
 .bienvenida-btn:disabled { opacity: 0.55; cursor: default; }
 .bienvenida-btn:not(:disabled):hover { filter: brightness(1.06); }
