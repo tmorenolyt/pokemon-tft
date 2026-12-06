@@ -4944,7 +4944,7 @@ html.intro-pendiente #vistaMenu .footer {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 3vh 4vw 5vh;
+    padding: 2vh 4vw 1.5vh;
     background:
         linear-gradient(180deg, rgba(4, 10, 26, 0.55), rgba(4, 10, 26, 0.82)),
         url('../assets/backgrounds/menu-inicio.webp') center / cover no-repeat;
@@ -4992,7 +4992,7 @@ html.intro-pendiente #vistaMenu .footer {
 
 .bienvenida-nombre {
     position: absolute;
-    top: -10px;
+    top: -4px;
     left: 4px;
     z-index: 3;
     display: inline-flex;
@@ -5019,7 +5019,7 @@ html.intro-pendiente #vistaMenu .footer {
     flex: 0 0 auto;
     min-height: 0;
     overflow: hidden;
-    padding-top: 10px;
+    padding-top: 24px;
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.5;
@@ -5074,7 +5074,7 @@ html.intro-pendiente #vistaMenu .footer {
         padding: 16px 14px 12px 86px;
     }
     .bienvenida-nombre {
-        top: -6px;
+        top: -2px;
         left: 4px;
         font-size: 0.72rem;
         padding: 4px 10px;
@@ -5083,7 +5083,7 @@ html.intro-pendiente #vistaMenu .footer {
     .bienvenida-texto {
         font-size: 0.8rem;
         min-height: 0;
-        padding-top: 6px;
+        padding-top: 18px;
     }
 }
 
