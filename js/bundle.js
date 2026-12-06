@@ -59970,7 +59970,6 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
 // ============================================================
 (function () {
     const CLAVE_PERFIL = 'pktft_perfil_v1';
-    const CLAVE_VISTA = 'pktft_bienvenida_vista';
 
     const LINEAS = [
         '¡Hola! Soy el Profesor Oak.',
@@ -59986,10 +59985,11 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     let linea = 0;
     let mostrando = false;
 
+    // La bienvenida sale en CADA arranque hasta que el jugador cree su
+    // avatar (es decir, hasta que exista un perfil guardado).
     function debeMostrar() {
         try {
             if (localStorage.getItem(CLAVE_PERFIL)) return false;
-            if (localStorage.getItem(CLAVE_VISTA)) return false;
         } catch (e) {
             return false;
         }
@@ -60041,7 +60041,6 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
     }
 
     function terminar(abrirPerfil) {
-        try { localStorage.setItem(CLAVE_VISTA, '1'); } catch (e) { }
         document.removeEventListener('keydown', onKey);
         if (typing) { clearInterval(typing); typing = null; }
         if (overlay && overlay.parentNode) overlay.remove();
