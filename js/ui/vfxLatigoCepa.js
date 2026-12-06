@@ -2,7 +2,7 @@
 // VFX · LÁTIGO CEPA (BULBASAUR) — animación por frames
 // ------------------------------------------------------------
 // Reproduce la animación de Bulbasaur usando una hoja de frames
-// (assets/sprites/efectos/bulbasaur-latigo-sheet.png) mediante
+// (assets/sprites/efectos/bulbasaur-latigo-sheet.webp) mediante
 // canvas, con velocidad, rango de frames e impacto controlables.
 //
 // Uso desde un movimiento:
@@ -19,7 +19,7 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    var SHEET_SRC = 'assets/sprites/efectos/bulbasaur-latigo-sheet.png';
+    var SHEET_SRC = 'assets/sprites/efectos/bulbasaur-latigo-sheet.webp';
     var COLS = 8, FW = 192, FH = 192;
 
     // Centro del cuerpo dentro del frame 192x192 (el resto es aire para las lianas)

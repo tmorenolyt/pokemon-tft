@@ -113,7 +113,7 @@ function abrirCarta(tipo, indice) {
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
                 <div class="carta-coste" title="Valor: ${costeNum} oro (coste base ${costeBaseCarta} × ${multiplicadorValor} · ${nivelUnidad}★)">
-                    <img src="assets/icons/moneda.png" alt="💰" draggable="false" style="width:24px;height:24px;object-fit:contain;">
+                    <img src="assets/icons/moneda.webp" alt="💰" draggable="false" style="width:24px;height:24px;object-fit:contain;">
                     ${costeNum}
                 </div>
                 <button class="carta-cerrar" onclick="cerrarCarta()" title="Cerrar (Esc)">✕</button>
@@ -273,7 +273,7 @@ function abrirCarta(tipo, indice) {
     for (let i = 0; i < 2; i++) {
         if (i < objetosNormales.length) {
             const { obj, data } = objetosNormales[i];
-            const iconoHtml = (data.emoji && data.emoji.includes('.png')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '📦';
+            const iconoHtml = (data.emoji && data.emoji.includes('.webp')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '📦';
             html += `<div class="carta-objeto-item ocupado" title="${obj}: ${data.descripcion}">${iconoHtml}</div>`;
         } else {
             html += `<div class="carta-objeto-item vacio">▢</div>`;
@@ -282,7 +282,7 @@ function abrirCarta(tipo, indice) {
     // Slot Disco
     if (discoIdx !== -1) {
         const data = OBJETOS[unidad.objetos[discoIdx]];
-        const iconoHtml = (data.emoji && data.emoji.includes('.png')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '💿';
+        const iconoHtml = (data.emoji && data.emoji.includes('.webp')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '💿';
         html += `<div class="carta-objeto-item ocupado" style="border-color:#fbbf24;" title="${data.descripcion}">${iconoHtml}</div>`;
     } else {
         html += `<div class="carta-objeto-item vacio" title="Slot de ULTI">💿</div>`;

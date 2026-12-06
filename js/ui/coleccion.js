@@ -35,7 +35,7 @@
         const base = (typeof CONFIG !== 'undefined' && CONFIG.SPRITE_BASE_URL)
             ? CONFIG.SPRITE_BASE_URL
             : 'assets/sprites/pokemon/';
-        return base + idFinal + '.png';
+        return base + idFinal + '.webp';
     }
 
     function sprite(p) {
@@ -130,7 +130,7 @@
             '<span class="col-capsula-txt"><b id="colNick">Entrenador</b><small id="colNivel">Nivel 1</small></span>' +
             '</div>' +
             '<div class="col-recurso" title="Oro">' +
-            '<img src="assets/icons/moneda.png" alt=""><b id="colOro">0</b></div>' +
+            '<img src="assets/icons/moneda.webp" alt=""><b id="colOro">0</b></div>' +
             '<div class="col-recurso" title="Registrados en la Pokédex">📖 <b id="colReg">0</b></div>' +
             '<button class="menu-icon-btn" type="button" id="colAjustes" title="Ajustes">⚙️</button>' +
             '</div>' +

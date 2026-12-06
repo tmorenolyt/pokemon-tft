@@ -250,7 +250,7 @@ function _aplicarEstadoLobbyOnline(info) {
         if (gAvatar) { gAvatar.src = `assets/avatars/jugador/${av}.webp`; gAvatar.style.display = ''; }
         if (display2) display2.src = `assets/avatars/jugador/${av}.webp`;
         if (ch2) {
-            ch2.onerror = function () { this.onerror = null; this.src = `assets/avatars/personajes/${av}full.png`; };
+            ch2.onerror = function () { this.onerror = null; this.src = `assets/avatars/personajes/${av}full.webp`; };
             ch2.src = `assets/avatars/personajes/${av}full.webp`;
             ch2.alt = nombre;
         }
@@ -491,12 +491,12 @@ function construirAvatarGridEn(containerId, avatarSeleccionado, onSelect) {
             const characterImgId = esJugador1 ? 'characterImage1' : 'characterImage2';
             const characterImg = document.getElementById(characterImgId);
             if (characterImg) {
-                // avatar.archivo es "rojo.webp" (no .png): quitar CUALQUIER
+                // avatar.archivo es "rojo.webp" (no .webp): quitar CUALQUIER
                 // extensión. Antes quedaba "rojofull.webp.webp" y daba 404.
                 const nombreSinExtension = avatar.archivo.replace(/\.[^.]+$/, '');
                 characterImg.onerror = function () {
                     this.onerror = null;
-                    this.src = `assets/avatars/personajes/${nombreSinExtension}full.png`;
+                    this.src = `assets/avatars/personajes/${nombreSinExtension}full.webp`;
                 };
                 characterImg.src = `assets/avatars/personajes/${nombreSinExtension}full.webp`;
                 characterImg.alt = avatar.nombre;
@@ -878,7 +878,7 @@ function initMenu() {
     if (character1 && av1) {
         character1.onerror = function () {
             this.onerror = null;
-            this.src = `assets/avatars/personajes/${av1.id}full.png`;
+            this.src = `assets/avatars/personajes/${av1.id}full.webp`;
         };
         character1.src = `assets/avatars/personajes/${av1.id}full.webp`;
         character1.alt = av1.nombre;
@@ -893,7 +893,7 @@ function initMenu() {
     if (character2 && av2) {
         character2.onerror = function () {
             this.onerror = null;
-            this.src = `assets/avatars/personajes/${av2.id}full.png`;
+            this.src = `assets/avatars/personajes/${av2.id}full.webp`;
         };
         character2.src = `assets/avatars/personajes/${av2.id}full.webp`;
         character2.alt = av2.nombre;
@@ -1197,7 +1197,7 @@ function renderizarPokedex() {
 
         const costeHtml = `
             <div class="pokedex-card-coste">
-                <img src="assets/icons/moneda.png" alt="💰" draggable="false">
+                <img src="assets/icons/moneda.webp" alt="💰" draggable="false">
                 ${coste}
             </div>
         `;
@@ -1491,7 +1491,7 @@ function construirPokedexDetalleHtml(p, nivelSeleccionado = 1) {
             <div class="pokedex-detalle-sprite-wrapper"><img class="pokedex-detalle-sprite" src="${spriteUrl}" alt="${formaMostrada.nombre}" draggable="false" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="this.style.display='none';"></div>
             <div class="pokedex-detalle-info">
                 <div class="pokedex-detalle-nombre">${formaMostrada.nombre}</div>
-                <div class="pokedex-detalle-subinfo"><span class="item"><img src="assets/icons/moneda.png" alt="💰" draggable="false"> Coste ${coste}</span>${estrellasUrl ? `<span class="item"><img src="${estrellasUrl}" alt="${nivel}★" draggable="false"> Nivel ${nivel}★</span>` : ''}${esShiny ? '<span class="item pokedex-detalle-shiny-tag">✨ Shiny</span>' : ''}</div>
+                <div class="pokedex-detalle-subinfo"><span class="item"><img src="assets/icons/moneda.webp" alt="💰" draggable="false"> Coste ${coste}</span>${estrellasUrl ? `<span class="item"><img src="${estrellasUrl}" alt="${nivel}★" draggable="false"> Nivel ${nivel}★</span>` : ''}${esShiny ? '<span class="item pokedex-detalle-shiny-tag">✨ Shiny</span>' : ''}</div>
                 <div class="pokedex-detalle-badges">${tiposHtml}${claseHtml}</div>
                 ${(shinyRegistrado && shinyDisponible) ? `<button type="button" class="pokedex-detalle-shiny-toggle${esShiny ? ' activo' : ''}">${esShiny ? '🎨 Ver forma normal' : '✨ Ver forma shiny'}</button>` : ''}
             </div>
@@ -1560,7 +1560,7 @@ window.aplicarPerfilJugador = function (opts) {
             if (ch) {
                 ch.onerror = function () {
                     this.onerror = null;
-                    this.src = `assets/avatars/personajes/${av.id}full.png`;
+                    this.src = `assets/avatars/personajes/${av.id}full.webp`;
                 };
                 ch.src = `assets/avatars/personajes/${av.id}full.webp`;
                 ch.alt = av.nombre;

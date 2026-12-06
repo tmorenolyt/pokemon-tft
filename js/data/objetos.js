@@ -5,7 +5,7 @@
 // ===== OBJETOS =====
 const OBJETOS = {
     "Moneda Amuleto": {
-        emoji: "assets/icons/objetos/moneda-amuleto.png",
+        emoji: "assets/icons/objetos/moneda-amuleto.webp",
         descripcion: "Daño +20%. +30% Daño. Gana 1 moneda extra al ganar.",
         efecto: {
             damagePercent: 0.20,
@@ -16,7 +16,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Chaleco Asalto": {
-        emoji: "assets/icons/objetos/chaleco-asalto.png",
+        emoji: "assets/icons/objetos/chaleco-asalto.webp",
         descripcion: "HP +800. Escudo = 32% HP Máx cada 5s por 3s.",
         efecto: {
             hpBonus: 800,
@@ -28,7 +28,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Barrera Auxiliar": {
-        emoji: "assets/icons/objetos/barrera-auxiliar.png",
+        emoji: "assets/icons/objetos/barrera-auxiliar.webp",
         descripcion: "HP +300, Def +100, Def Esp +100. Escudo = 18% HP al aliado.",
         efecto: {
             hpBonus: 300,
@@ -40,7 +40,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Colgante Carga": {
-        emoji: "assets/icons/objetos/colgante-carga.png",
+        emoji: "assets/icons/objetos/colgante-carga.webp",
         descripcion: "Después de 12 daños: daño +80%.",
         efecto: {
             cargaGolpes: 12,
@@ -50,7 +50,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Pañuelo Elección": {
-        emoji: "assets/icons/objetos/panuelo-eleccion.png",
+        emoji: "assets/icons/objetos/panuelo-eleccion.webp",
         descripcion: "+8 energía por segundo.",
         efecto: {
             extraMoveGauge: 8
@@ -59,7 +59,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Gafas Elección": {
-        emoji: "assets/icons/objetos/gafas-eleccion.png",
+        emoji: "assets/icons/objetos/gafas-eleccion.webp",
         descripcion: "Daño de movimiento +60%.",
         efecto: {
             moveDamagePercent: 0.60
@@ -68,7 +68,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Capa Furtiva": {
-        emoji: "assets/icons/objetos/capa-furtiva.png",
+        emoji: "assets/icons/objetos/capa-furtiva.webp",
         descripcion: "Vel Ataque +30%, Atk +10%, Atq Esp +10%. Inmune.",
         efecto: {
             attackSpeedPercent: 0.30,
@@ -80,7 +80,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Brazalete Condena": {
-        emoji: "assets/icons/objetos/brazalete-condena.png",
+        emoji: "assets/icons/objetos/brazalete-condena.webp",
         descripcion: "Vel Ataque +30%. Maldice al enemigo (1% HP/s).",
         efecto: {
             attackSpeedPercent: 0.30,
@@ -91,7 +91,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Incienso Condena": {
-        emoji: "assets/icons/objetos/incienso-condena.png",
+        emoji: "assets/icons/objetos/incienso-condena.webp",
         descripcion: "HP +200, Def +150, Def Esp +150. Maldición en área.",
         efecto: {
             hpBonus: 200,
@@ -105,7 +105,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Corona Drenaje": {
-        emoji: "assets/icons/objetos/corona-drenaje.png",
+        emoji: "assets/icons/objetos/corona-drenaje.webp",
         descripcion: "Def +100, Def Esp +100, RoboVida +25%, Atk +10%, Atq Esp +10%.",
         efecto: {
             defense: 100,
@@ -118,7 +118,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Cinta Focus": {
-        emoji: "assets/icons/objetos/cinta-focus.png",
+        emoji: "assets/icons/objetos/cinta-focus.webp",
         descripcion: "Regen HP +45%, Daño +40%. +30% reducción al <20% HP.",
         efecto: {
             regenPercent: 0.45,
@@ -130,7 +130,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Roca del Rey": {
-        emoji: "assets/icons/objetos/roca-rey.png",
+        emoji: "assets/icons/objetos/roca-rey.webp",
         descripcion: "Atk +10%, Vel Ataque +20%. Reduce Defensa 45% por 3s.",
         efecto: {
             attackPercent: 0.10,
@@ -142,7 +142,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Restos": {
-        emoji: "assets/icons/objetos/restos.png",
+        emoji: "assets/icons/objetos/restos.webp",
         descripcion: "HP +580. Restaura 5% HP cada 3s.",
         efecto: {
             hpBonus: 580,
@@ -153,7 +153,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Huevo Suerte": {
-        emoji: "assets/icons/objetos/huevo-suerte.png",
+        emoji: "assets/icons/objetos/huevo-suerte.webp",
         descripcion: "Reducción daño +20%/+30%. Gana 2 EXP extra al perder.",
         efecto: {
             damageReduction: 0.20,
@@ -164,7 +164,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Metrónomo": {
-        emoji: "assets/icons/objetos/metronomo.png",
+        emoji: "assets/icons/objetos/metronomo.webp",
         descripcion: "Los aliados ganan +4% daño de movimiento por cada ataque básico (máx 20 stacks).",
         efecto: {
             metronomoGlobal: true,
@@ -175,7 +175,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Cinta Fuerte": {
-        emoji: "assets/icons/objetos/cinta-fuerte.png",
+        emoji: "assets/icons/objetos/cinta-fuerte.webp",
         descripcion: "Vel Ataque +30%. Ataques básicos hacen 2% HP Máx extra.",
         efecto: {
             attackSpeedPercent: 0.30,
@@ -186,7 +186,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Garra Rápida": {
-        emoji: "assets/icons/objetos/garra-rapida.png",
+        emoji: "assets/icons/objetos/garra-rapida.webp",
         descripcion: "Daño movimiento +120%. Movimiento al inicio del combate.",
         efecto: {
             moveDamagePercent: 1.20,
@@ -196,7 +196,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Máscara de Ira": {
-        emoji: "assets/icons/objetos/mascara-ira.png",
+        emoji: "assets/icons/objetos/mascara-ira.webp",
         descripcion: "Cuando aliado cae: +10% daño y +20% Vel Ataque.",
         efecto: {
             iraDaño: 0.10,
@@ -206,7 +206,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Pañuelo Combo": {
-        emoji: "assets/icons/objetos/panuelo-combo.png",
+        emoji: "assets/icons/objetos/panuelo-combo.webp",
         descripcion: "3 ataques: +50% Vel Ataque 6s. +35% Vel contra escudos.",
         efecto: {
             comboAtaques: 3,
@@ -218,7 +218,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Capucha Rescate": {
-        emoji: "assets/icons/objetos/capucha-rescate.png",
+        emoji: "assets/icons/objetos/capucha-rescate.webp",
         descripcion: "Def +150, Def Esp +150. +4 energía/s. Curaciones +30%.",
         efecto: {
             defense: 150,
@@ -230,7 +230,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Casco Dentado": {
-        emoji: "assets/icons/objetos/casco-dentado.png",
+        emoji: "assets/icons/objetos/casco-dentado.webp",
         descripcion: "HP +300, Def +300. Daño = 2% HP Máx al recibir daño.",
         efecto: {
             hpBonus: 300,
@@ -242,7 +242,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Cuchara Peculiar": {
-        emoji: "assets/icons/objetos/cuchara-peculiar.png",
+        emoji: "assets/icons/objetos/cuchara-peculiar.webp",
         descripcion: "Atq Esp +10%, Vel Ataque +20%. Reduce Def Esp 45% por 3s.",
         efecto: {
             spAttackPercent: 0.10,
@@ -254,7 +254,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Bola de Humo": {
-        emoji: "assets/icons/objetos/bola-humo.png",
+        emoji: "assets/icons/objetos/bola-humo.webp",
         descripcion: "Vel Ataque +20%, Daño +10%. Invulnerable 2.5s al <50% HP.",
         efecto: {
             attackSpeedPercent: 0.20,
@@ -266,7 +266,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Seguro Debilidad": {
-        emoji: "assets/icons/objetos/seguro-debilidad.png",
+        emoji: "assets/icons/objetos/seguro-debilidad.webp",
         descripcion: "+5% daño y +5% reducción al recibir daño (x5, 4s).",
         efecto: {
             debilidadStack: 0.05,
@@ -277,7 +277,7 @@ const OBJETOS = {
         puedeApilar: false
     },
     "Gafas Especiales": {
-        emoji: "assets/icons/objetos/gafas-especiales.png",
+        emoji: "assets/icons/objetos/gafas-especiales.webp",
         descripcion: "Ataque Especial +40%.",
         efecto: {
             spAttackPercent: 0.40
@@ -287,7 +287,7 @@ const OBJETOS = {
     },
     // ===== CHIPS =====
     "Chip Siniestro": {
-        emoji: "assets/icons/objetos/chip-siniestro.png",
+        emoji: "assets/icons/objetos/chip-siniestro.webp",
         descripcion: "Bonus tipo Siniestro +1. Solo Siniestro.",
         efecto: {
             tipoBonus: "Siniestro",
@@ -298,7 +298,7 @@ const OBJETOS = {
         requerido: "Siniestro"
     },
     "Chip Eevee": {
-        emoji: "assets/icons/objetos/chip-eevee.png",
+        emoji: "assets/icons/objetos/chip-eevee.webp",
         descripcion: "Bonus tipo Eevee +1. Solo Eevee.",
         efecto: {
             tipoBonus: "Eevee",
@@ -309,7 +309,7 @@ const OBJETOS = {
         requerido: "Eevee"
     },
     "Chip Hada": {
-        emoji: "assets/icons/objetos/chip-hada.png",
+        emoji: "assets/icons/objetos/chip-hada.webp",
         descripcion: "Bonus tipo Hada +1. Solo Hada.",
         efecto: {
             tipoBonus: "Hada",
@@ -320,7 +320,7 @@ const OBJETOS = {
         requerido: "Hada"
     },
     "Chip Lucha": {
-        emoji: "assets/icons/objetos/chip-lucha.png",
+        emoji: "assets/icons/objetos/chip-lucha.webp",
         descripcion: "Bonus tipo Lucha +1. Solo Lucha.",
         efecto: {
             tipoBonus: "Lucha",
@@ -331,7 +331,7 @@ const OBJETOS = {
         requerido: "Lucha"
     },
     "Chip Fuego": {
-        emoji: "assets/icons/objetos/chip-fuego.png",
+        emoji: "assets/icons/objetos/chip-fuego.webp",
         descripcion: "Bonus tipo Fuego +1. Solo Fuego.",
         efecto: {
             tipoBonus: "Fuego",
@@ -342,7 +342,7 @@ const OBJETOS = {
         requerido: "Fuego"
     },
     "Chip Planta": {
-        emoji: "assets/icons/objetos/chip-planta.png",
+        emoji: "assets/icons/objetos/chip-planta.webp",
         descripcion: "Bonus tipo Planta +1. Solo Planta.",
         efecto: {
             tipoBonus: "Planta",
@@ -353,7 +353,7 @@ const OBJETOS = {
         requerido: "Planta"
     },
     "Chip Hielo": {
-        emoji: "assets/icons/objetos/chip-hielo.png",
+        emoji: "assets/icons/objetos/chip-hielo.webp",
         descripcion: "Bonus tipo Hielo +1. Solo Hielo.",
         efecto: {
             tipoBonus: "Hielo",
@@ -364,7 +364,7 @@ const OBJETOS = {
         requerido: "Hielo"
     },
     "Chip Veneno": {
-        emoji: "assets/icons/objetos/chip-veneno.png",
+        emoji: "assets/icons/objetos/chip-veneno.webp",
         descripcion: "Bonus tipo Veneno +1. Solo Veneno.",
         efecto: {
             tipoBonus: "Veneno",
@@ -375,7 +375,7 @@ const OBJETOS = {
         requerido: "Veneno"
     },
     "Chip Psíquico": {
-        emoji: "assets/icons/objetos/chip-psiquico.png",
+        emoji: "assets/icons/objetos/chip-psiquico.webp",
         descripcion: "Bonus tipo Psíquico +1. Solo Psíquico.",
         efecto: {
             tipoBonus: "Psíquico",
@@ -390,7 +390,7 @@ const OBJETOS = {
     // 🎯 FASE 4: DISCO DEFINITIVO (desbloquea ulti)
     // ============================================================
     "Disco Definitivo": {
-        emoji: "assets/icons/objetos/disco-definitivo.png",
+        emoji: "assets/icons/objetos/disco-definitivo.webp",
         descripcion: "Permite usar la ULTIMATE. Solo equipable en Pokémon 2★ o 3★. No se gasta.",
         efecto: {
             esDiscoUlti: true

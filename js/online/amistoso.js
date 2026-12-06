@@ -1550,7 +1550,7 @@
                     if (objetos.length) {
                         const iconos = objetos.map(nombreObj => {
                             const od = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombreObj] : null;
-                            const src = (od && od.emoji && String(od.emoji).includes('.png')) ? od.emoji : null;
+                            const src = (od && od.emoji && String(od.emoji).includes('.webp')) ? od.emoji : null;
                             return src
                                 ? `<img class="objeto-final-icon" src="${src}" alt="${_esc(nombreObj)}" title="${_esc(nombreObj)}" draggable="false" onerror="this.style.display='none'">`
                                 : `<span class="objeto-final-emoji" title="${_esc(nombreObj)}">📦</span>`;

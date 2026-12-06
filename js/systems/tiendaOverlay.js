@@ -206,7 +206,7 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
             card.className = 'objeto-card';
 
             let iconoHtml = '';
-            if (obj.emoji && obj.emoji.includes('.png')) {
+            if (obj.emoji && obj.emoji.includes('.webp')) {
                 iconoHtml = `<img src="${obj.emoji}" class="objeto-icon" alt="${nombre}">`;
             } else {
                 iconoHtml = `<span class="objeto-emoji">${obj.emoji || '📦'}</span>`;
@@ -498,7 +498,7 @@ function crearCartaTienda(p, idx) {
             card.style.cursor = 'not-allowed';
         }
 
-        const monedaImg = `<img src="assets/icons/moneda.png" alt="💰" style="width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3)); flex-shrink: 0; display: inline-block; vertical-align: middle;">`;
+        const monedaImg = `<img src="assets/icons/moneda.webp" alt="💰" style="width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3)); flex-shrink: 0; display: inline-block; vertical-align: middle;">`;
 
         card.innerHTML = `
             <div class="shop-card-key" title="Atajo: ${idx + 1}">${idx + 1}</div>
@@ -1076,7 +1076,7 @@ function renderizarBaulPanel() {
                 item.classList.add('has-objeto');
 
                 let iconoHtml = '';
-                if (objeto.emoji && objeto.emoji.includes('.png')) {
+                if (objeto.emoji && objeto.emoji.includes('.webp')) {
                     iconoHtml = `<img src="${objeto.emoji}" class="objeto-icon-grande" alt="${nombre}">`;
                 } else {
                     iconoHtml = `<span style="font-size:2rem;">${objeto.emoji || '📦'}</span>`;

@@ -15,14 +15,27 @@
     transition: left 0.22s ease, top 0.22s ease, width 0.22s ease, height 0.22s ease;
 }
 
+/* Segundo foco (además del principal): p. ej. el Pokémon del banco */
+#tutorial1jSpotlight2 {
+    position: fixed;
+    display: none;
+    pointer-events: none;
+    z-index: 100020;
+    border: 2px solid #7fd4ff;
+    border-radius: 12px;
+    box-shadow: 0 0 22px rgba(127, 212, 255, 0.6), inset 0 0 16px rgba(127, 212, 255, 0.25);
+    transition: left 0.22s ease, top 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+
 #tutorial1jTooltip {
     position: fixed;
     left: 50%;
     transform: translateX(-50%);
-    width: min(520px, 92vw);
+    width: min(560px, 92vw);
     display: none;
     z-index: 100021;
-    padding: 16px 18px 14px;
+    padding: 18px 18px 14px 120px;
+    min-height: 150px;
     border-radius: 16px;
     border: 2px solid #fbbf24;
     background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(9, 14, 28, 0.98));
@@ -43,16 +56,38 @@
 .tutorial1j-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     margin-bottom: 8px;
+}
+
+/* Retrato de Oak pegado al lado izquierdo, como en la bienvenida */
+.tutorial1j-oak-avatar {
+    position: absolute;
+    left: -46px;
+    bottom: -2px;
+    width: 130px;
+    height: 130px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 3px solid #0a0a0a;
+    background: #0b0b0e;
+    box-shadow: 5px 5px 0 rgba(255, 200, 60, 0.9), 0 0 20px rgba(0, 0, 0, 0.5);
+    z-index: 1;
+}
+.tutorial1j-oak-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
 }
 
 .tutorial1j-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
+    gap: 6px;
+    padding: 3px 10px;
     border-radius: 999px;
     background: rgba(251, 191, 36, 0.14);
     border: 1px solid rgba(251, 191, 36, 0.45);
@@ -61,6 +96,32 @@
     font-weight: 900;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+}
+
+/* Etiqueta del nombre estilo bienvenida */
+.tutorial1j-oak-badge {
+    position: absolute;
+    top: -13px;
+    left: 10px;
+    z-index: 3;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    border: 1px solid #fff3c4;
+    color: #2b1a05;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Oak como narrador del tutorial */
+.tutorial1j-oak-badge img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff3c4;
+    background: #0b1626;
 }
 
 .tutorial1j-step {
@@ -90,6 +151,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 14px;
 }
@@ -147,9 +209,30 @@
     box-shadow: 0 0 24px rgba(251, 191, 36, 0.45);
 }
 
+@media (max-width: 900px), (max-height: 560px) {
+    #tutorial1jTooltip {
+        width: min(560px, 96vw);
+        padding: 14px 12px 11px 92px;
+        min-height: 128px;
+    }
+    .tutorial1j-oak-avatar {
+        width: 100px;
+        height: 100px;
+        left: -26px;
+        border-radius: 10px;
+        box-shadow: 4px 4px 0 rgba(255, 200, 60, 0.9);
+    }
+    .tutorial1j-oak-badge {
+        top: -10px;
+        left: 6px;
+        padding: 4px 10px;
+        font-size: 0.56rem;
+    }
+}
+
 @media (max-width: 600px) {
     #tutorial1jTooltip {
-        padding: 12px 13px 11px;
+        padding: 12px 13px 11px 82px;
         border-radius: 13px;
     }
     #tutorial1jTooltip h3 { font-size: 0.95rem; }

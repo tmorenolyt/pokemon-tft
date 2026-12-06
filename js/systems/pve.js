@@ -275,7 +275,10 @@ function spawnearMonstruoPvE(ronda) {
             `👾 RONDA ${r} PvE: ${config.nombre} (${unidadesSpawneadas} unidad${unidadesSpawneadas !== 1 ? 'es' : ''})`,
             'battle'
         );
-        addConsoleMessage(`   📖 ${config.descripcion}`, 'info');
+        // 🎓 En el tutorial no se muestra la descripción del monstruo
+        if (window.modoTutorial !== true) {
+            addConsoleMessage(`   📖 ${config.descripcion}`, 'info');
+        }
     }
 
     // 6) Renderizar

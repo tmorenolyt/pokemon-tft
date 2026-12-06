@@ -289,7 +289,7 @@ function renderUltiBar(unidad) {
 }
 
 function _renderSlotObjeto(obj, idx, data, tipoUnidad, indiceUnidad, claseSpan, claseImg, tamano, tamanoImg, esDisco) {
-    const iconoHtml = (data.emoji && data.emoji.includes('.png'))
+    const iconoHtml = (data.emoji && data.emoji.includes('.webp'))
         ? `<img src="${data.emoji}" class="${claseImg}" alt="${obj}" draggable="false" style="width:${tamanoImg}px;height:${tamanoImg}px;object-fit:contain;display:block;">`
         : `<span style="font-size:${esDisco ? '0.9' : '0.7'}rem;">${data.emoji || (esDisco ? '💿' : '📦')}</span>`;
     const onclickStr = `event.stopPropagation(); if(!combatiendo && typeof desequiparObjeto === 'function') desequiparObjeto('${tipoUnidad}', ${indiceUnidad}, ${idx})`;
@@ -645,7 +645,7 @@ function renderizarTiendaObjetos() {
             const card = document.createElement('div');
             card.className = 'objeto-card';
             let iconoHtml = '';
-            if (obj.emoji && obj.emoji.includes('.png')) iconoHtml = `<img src="${obj.emoji}" class="objeto-icon" alt="${nombre}" draggable="false">`;
+            if (obj.emoji && obj.emoji.includes('.webp')) iconoHtml = `<img src="${obj.emoji}" class="objeto-icon" alt="${nombre}" draggable="false">`;
             else iconoHtml = obj.emoji || '📦';
             card.innerHTML = `
                 <span class="objeto-emoji" style="font-size:2rem;">${iconoHtml}</span>
@@ -963,7 +963,7 @@ function actualizarObjetosVerticales(lado = 'jugador') {
             slot.style.cursor = 'pointer';
             slot.style.color = '#ffffff';
             let imagenUrl = '';
-            if (objeto && objeto.emoji && objeto.emoji.includes('.png')) imagenUrl = objeto.emoji;
+            if (objeto && objeto.emoji && objeto.emoji.includes('.webp')) imagenUrl = objeto.emoji;
             if (imagenUrl) {
                 slot.style.backgroundImage = `url('${imagenUrl}')`;
                 slot.style.backgroundSize = 'contain';
@@ -1160,7 +1160,7 @@ function actualizarInfoJugador() {
             img.onerror = function() { this.style.display = 'none'; if (!playerAvatarEl.textContent.trim()) playerAvatarEl.textContent = '🧢'; };
             playerAvatarEl.innerHTML = '';
             playerAvatarEl.appendChild(img);
-        } else if (!imgActual.getAttribute('src').endsWith(`/${avatarMostrar}.png`)) {
+        } else if (!imgActual.getAttribute('src').endsWith(`/${avatarMostrar}.webp`)) {
             imgActual.src = srcNuevo;
             imgActual.style.display = 'block';
         }
@@ -1333,7 +1333,7 @@ function actualizarInfoEnemigo() {
                 img.onerror = function() { this.style.display = 'none'; enemyAvatarEl.textContent = '👤'; };
                 enemyAvatarEl.innerHTML = '';
                 enemyAvatarEl.appendChild(img);
-            } else if (!imgActual.getAttribute('src').endsWith(`/${ident.avatar}.png`)) {
+            } else if (!imgActual.getAttribute('src').endsWith(`/${ident.avatar}.webp`)) {
                 imgActual.src = srcNuevo;
                 imgActual.style.display = 'block';
             }
@@ -1427,7 +1427,7 @@ function renderEscudoRoto(unidad) {
             filter: drop-shadow(0 0 5px ${color});
             animation: pulseEscudoRoto 1.2s ease-in-out infinite;
         ">
-            <img src="assets/icons/efectos/escudo-roto.png"
+            <img src="assets/icons/efectos/escudo-roto.webp"
                  alt="defensa reducida"
                  draggable="false"
                  style="width:100%;height:100%;object-fit:contain;display:block;"

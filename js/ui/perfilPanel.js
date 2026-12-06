@@ -60,6 +60,7 @@
 
     let datos = cargar();
     let draft = null;
+    let snapshotGuardado = '';   // copia del perfil guardado para saber si hay cambios
     let tabActiva = 'perfil';
     let seccionActiva = 'avatares';
     let badgeDetalle = null;
@@ -183,7 +184,7 @@
 
     function fallbackAvatar(id) {
         const av = avatares().find(a => a.id === id) || avatares()[0];
-        return `assets/avatars/jugador/${av ? av.id : 'rojo'}.png`;
+        return `assets/avatars/jugador/${av ? av.id : 'rojo'}.webp`;
     }
 
     function mostrarAviso(texto, ms) {
@@ -233,6 +234,7 @@
             colorBorde: color
         };
         badgeDetalle = insignias[0] || (logros().find(l => desbloqueado(l.id)) || {}).id || null;
+        snapshotGuardado = JSON.stringify(pickCampos(draft));
 
         // Compatibilidad: la antigua pestaña "apariencia" ahora se abre
         // directamente en su sección. "personajes" pasa a llamarse "avatares".
@@ -337,6 +339,7 @@
                     <aside class="perfil-side" id="perfilSide"></aside>
                     <main class="perfil-main" id="perfilMain"></main>
                     <aside class="perfil-preview" id="perfilPreview"></aside>
+                    <div class="perfil-aplicar-wrap" id="perfilAplicarWrap"></div>
                 </div>
                 <footer class="perfil-footer">
                     <button type="button" class="perfil-btn" data-perfil-volver>← VOLVER</button>
@@ -520,9 +523,11 @@
         } else if (t.id === 'perfilVictoria') {
             draft.victoria = t.value.slice(0, LIMITES.victoria);
             actualizarContador('perfilContadorVictoria', draft.victoria, LIMITES.victoria);
+            actualizarBotonAplicar();
         } else if (t.id === 'perfilDerrota') {
             draft.derrota = t.value.slice(0, LIMITES.derrota);
             actualizarContador('perfilContadorDerrota', draft.derrota, LIMITES.derrota);
+            actualizarBotonAplicar();
         }
     }
 
@@ -530,6 +535,7 @@
         if (e.target && e.target.id === 'perfilTituloSelect') {
             draft.titulo = e.target.value;
             refrescarPreview();
+            actualizarBotonAplicar();
         }
     }
 
@@ -538,9 +544,37 @@
         if (el) el.textContent = `${String(valor || '').length}/${max}`;
     }
 
+    const CLAVES_PERFIL = ['nombre', 'avatar', 'titulo', 'frase', 'victoria', 'derrota', 'insignias', 'emote', 'efecto', 'mapa', 'colorBorde'];
+
+    function pickCampos(d) {
+        const o = {};
+        CLAVES_PERFIL.forEach(function (k) { o[k] = d ? d[k] : null; });
+        return o;
+    }
+
+    // ¿Hay cambios sin guardar respecto al perfil guardado?
+    function cambiosPendientes() {
+        if (!draft) return false;
+        // Si aún no hay perfil guardado, permitir crearlo con APLICAR
+        let hayPerfil = true;
+        try { hayPerfil = !!localStorage.getItem('pktft_perfil_v1'); } catch (e) { hayPerfil = true; }
+        if (!hayPerfil) return true;
+        return JSON.stringify(pickCampos(draft)) !== snapshotGuardado;
+    }
+
+    // APLICAR en amarillo solo si hay algo que aplicar; si no, gris.
+    function actualizarBotonAplicar() {
+        const b = document.querySelector('.perfil-aplicar-card');
+        if (!b) return;
+        const hay = cambiosPendientes();
+        b.classList.toggle('sin-cambios', !hay);
+        b.disabled = !hay;
+    }
+
     function refrescarPreview() {
         const p = $('perfilPreview');
         if (p) p.innerHTML = renderPreview();
+        actualizarBotonAplicar();
         const chip = $('perfilChip');
         if (chip) chip.innerHTML = renderChip();
     }
@@ -574,6 +608,14 @@
         const prevHtml = renderPreview();
         if (prev) prev.innerHTML = prevHtml;
 
+        // APLICAR va fuera de la ficha, justo debajo del panel derecho
+        const wrap = $('perfilAplicarWrap');
+        if (wrap) {
+            wrap.innerHTML = `
+                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
+                <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>`;
+        }
+
         const body = $('perfilBody');
         if (body) {
             body.classList.remove('sin-side');
@@ -585,6 +627,8 @@
         actualizarContador('perfilContadorFrase', draft.frase, LIMITES.frase);
         actualizarContador('perfilContadorVictoria', draft.victoria, LIMITES.victoria);
         actualizarContador('perfilContadorDerrota', draft.derrota, LIMITES.derrota);
+
+        actualizarBotonAplicar();
     }
 
     function renderChip() {
@@ -856,7 +900,6 @@
                     <input id="perfilFrase" type="text" maxlength="${LIMITES.frase}" value="${esc(draft.frase)}" autocomplete="off" spellcheck="false">
                     <span class="perfil-counter" id="perfilContadorFrase">${String(draft.frase).length}/${LIMITES.frase}</span>
                 </div>
-                <div class="perfil-form-sep"></div>
                 <div class="perfil-field">
                     <label for="perfilVictoria">🏆 Frase de victoria</label>
                     <input id="perfilVictoria" type="text" maxlength="${LIMITES.victoria}" value="${esc(draft.victoria)}" autocomplete="off" spellcheck="false">
@@ -880,8 +923,6 @@
         const contenido = tabActiva === 'arenas' ? renderMapPreview() : renderProfileCard();
         return `<div class="perfil-preview-contenido">
             ${contenido}
-            <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
-            <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>
         </div>`;
     }
 
@@ -991,6 +1032,7 @@
 
         datos = JSON.parse(JSON.stringify(draft));
         guardarDatos();
+        snapshotGuardado = JSON.stringify(pickCampos(draft));
 
         // Aplicar al menú/J1
         try {

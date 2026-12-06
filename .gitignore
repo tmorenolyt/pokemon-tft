@@ -12,3 +12,8 @@ node_modules/
 
 # Logs / temporales
 *.log
+.tmp-esbuild/
+
+# Playwright
+test-results/
+playwright-report/

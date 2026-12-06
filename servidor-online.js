@@ -843,10 +843,11 @@ function loginPage(res, mensaje, modo) {
 //   · HTML  -> no-store y versiona las URLs de js/css con ?v=<commit>
 //   · JS/CSS -> 7 días (la URL cambia en cada deploy, así no se queda viejo)
 //   · imágenes/sonidos/fuentes -> 7 días
-//   · JS/CSS/HTML/SVG/JSON -> gzip (2,1 MB de JS -> ~500 KB)
+//   · JS/CSS/HTML/SVG/JSON -> brotli o gzip (bundle minificado: ~265 KB en br)
 // ============================================================
 const COMPRIMIBLES = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt']);
 const gzipCache = new Map(); // fp -> { mtimeMs, size, gz }
+const brCache = new Map();   // fp -> { mtimeMs, size, br }
 
 function cacheHeaderFor(ext, fp) {
     if (ext === '.html') return 'no-store';
@@ -863,6 +864,45 @@ function gzipDeCache(fp, buf) {
     const gz = zlib.gzipSync(buf, { level: 6 });
     gzipCache.set(fp, { mtimeMs, size: buf.length, gz });
     return gz;
+}
+
+// Brotli: mejor ratio que gzip (~15-20% menos). Se cachea por archivo.
+function brotliDeCache(fp, buf) {
+    let mtimeMs = 0;
+    try { mtimeMs = fs.statSync(fp).mtimeMs; } catch (e) { }
+    const hit = brCache.get(fp);
+    if (hit && hit.mtimeMs === mtimeMs && hit.size === buf.length) return hit.br;
+    const br = zlib.brotliCompressSync(buf, {
+        params: {
+            [zlib.constants.BROTLI_PARAM_QUALITY]: 10,
+            [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length
+        }
+    });
+    brCache.set(fp, { mtimeMs, size: buf.length, br });
+    return br;
+}
+
+// Sirve un .br/.gz pregenerado en el build si es más reciente que el original.
+function servirPrecomprimido(res, req, base, fp, ext) {
+    if (ext === '.html') return false; // el HTML se transforma en memoria
+    try {
+        const stFp = fs.statSync(fp);
+        const acepta = String(req.headers['accept-encoding'] || '');
+        const candidatos = [];
+        if (/\bbr\b/.test(acepta)) candidatos.push({ sufijo: '.br', enc: 'br' });
+        if (/\bgzip\b/.test(acepta)) candidatos.push({ sufijo: '.gz', enc: 'gzip' });
+        for (const c of candidatos) {
+            const f = fp + c.sufijo;
+            if (!fs.existsSync(f)) continue;
+            if (fs.statSync(f).mtimeMs < stFp.mtimeMs) continue;
+            const datos = fs.readFileSync(f);
+            res.writeHead(200, { ...base, 'Content-Encoding': c.enc, 'Content-Length': datos.length });
+            if (req.method === 'HEAD') { res.end(); return true; }
+            res.end(datos);
+            return true;
+        }
+    } catch (e) { }
+    return false;
 }
 
 function serveStatic(req, res, pathname) {
@@ -894,13 +934,27 @@ function serveStatic(req, res, pathname) {
             'Referrer-Policy': 'no-referrer',
             'X-Frame-Options': 'SAMEORIGIN'
         };
-        const aceptaGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-        if (COMPRIMIBLES.has(ext) && aceptaGzip && buf.length > 1024) {
-            const gz = gzipDeCache(fp, buf);
-            res.writeHead(200, { ...base, 'Content-Encoding': 'gzip', 'Content-Length': gz.length });
-            if (req.method === 'HEAD') { res.end(); return; }
-            res.end(gz);
-            return;
+        const ae = String(req.headers['accept-encoding'] || '');
+        const aceptaGzip = /\bgzip\b/.test(ae);
+        const aceptaBr = /\bbr\b/.test(ae);
+        if (COMPRIMIBLES.has(ext) && buf.length > 1024) {
+            // 1º ficheros precomprimidos en el build (.br / .gz)
+            if (servirPrecomprimido(res, req, base, fp, ext)) return;
+            // 2º compresión al vuelo (cacheada)
+            if (aceptaBr) {
+                const br = brotliDeCache(fp, buf);
+                res.writeHead(200, { ...base, 'Content-Encoding': 'br', 'Content-Length': br.length });
+                if (req.method === 'HEAD') { res.end(); return; }
+                res.end(br);
+                return;
+            }
+            if (aceptaGzip) {
+                const gz = gzipDeCache(fp, buf);
+                res.writeHead(200, { ...base, 'Content-Encoding': 'gzip', 'Content-Length': gz.length });
+                if (req.method === 'HEAD') { res.end(); return; }
+                res.end(gz);
+                return;
+            }
         }
         res.writeHead(200, { ...base, 'Content-Length': buf.length });
         if (req.method === 'HEAD') { res.end(); return; }

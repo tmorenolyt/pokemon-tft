@@ -500,7 +500,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     let textoMonedasRacha = '', textoMonedasRachaDerrota = '';
     const rachaMostrar = victoria ? (racha > 0 ? racha + 1 : 1) : (racha < 0 ? racha - 1 : -1);
     // 🪙 La moneda del juego en vez del emoji de bolsa de dinero
-    const monedaHtml = '<img class="coin-inline" src="assets/icons/moneda.png" alt="oro" draggable="false">';
+    const monedaHtml = '<img class="coin-inline" src="assets/icons/moneda.webp" alt="oro" draggable="false">';
     if (victoria) {
         const rachaTexto = `Racha +${rachaMostrar}`;
         textoMonedasRacha = ganancia > 0 ? `+${ganancia} ${monedaHtml} · ${rachaTexto}` : `Sin oro · ${rachaTexto}`;

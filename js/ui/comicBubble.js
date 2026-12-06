@@ -506,6 +506,8 @@ function mostrarReaccionJugador(victoriaJugador) {
 function mostrarConsejoJugadorPvE(frase, duracionMs = 6000) {
     if (window.modoDosJugadores) return; // 👥 Sin bocadillos en 2 jugadores
     if (window.modoCreativo) return;
+    // 🎓 En el tutorial habla el Profesor Oak: sin avisos de PvE ("Dos Aipom...")
+    if (window.modoTutorial === true) return;
     if (!frase) return;
 
     // ⛔ No en el menú (antes de darle a JUGAR) ni en online antes de la 1ª ronda

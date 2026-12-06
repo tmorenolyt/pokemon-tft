@@ -32,7 +32,7 @@
         let html = '';
         for (let i = 0; i < SLOTS; i++) {
             html += '<div class="coin-slot" data-i="' + i + '">' +
-                '<img src="assets/icons/moneda.png" alt="" draggable="false">' +
+                '<img src="assets/icons/moneda.webp" alt="" draggable="false">' +
                 '</div>';
         }
         grid.innerHTML = html;

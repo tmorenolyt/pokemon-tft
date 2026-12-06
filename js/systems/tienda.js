@@ -56,31 +56,24 @@ function getRandomPokemonPorNivel() {
     let odds = (typeof getShopOdds === 'function') ? getShopOdds(nivelJugador) : (SHOP_ODDS[nivelJugador] || SHOP_ODDS[8]);
     let intentos = 0;
     while (intentos < 100) {
-        let rand = Math.random();
-        let acum = 0;
-        for (let coste = 1; coste <= 5; coste++) {
-            acum += odds[coste];
-            if (rand <= acum) {
-                let disponibles = getPokemonPorCoste(coste).filter(p => {
-                    if (getCopiasDisponibles(p) <= 0) return false;
-                    if (pokemonBloqueadoPor3Estrellas(p)) return false;
-                    if (p.base === false) return false;
-                    if (p.esEspecial) return false;
-                    if (p.id === 999) return false;
-                    return true;
-                });
-                if (disponibles.length > 0) {
-                    const elegido = { ...disponibles[Math.floor(Math.random() * disponibles.length)] };
-                    if (typeof tirarDadoShiny === 'function' && tirarDadoShiny()) {
-                        elegido.shiny = true;
-                        if (typeof addConsoleMessage === 'function') {
-                            addConsoleMessage(`✨ ¡${elegido.nombre} SHINY en la tienda! ✨`, 'success');
-                        }
-                    }
-                    return elegido;
+        const coste = costePorOdds(odds, Math.random());
+        const disponibles = getPokemonPorCoste(coste).filter(p => {
+            if (getCopiasDisponibles(p) <= 0) return false;
+            if (pokemonBloqueadoPor3Estrellas(p)) return false;
+            if (p.base === false) return false;
+            if (p.esEspecial) return false;
+            if (p.id === 999) return false;
+            return true;
+        });
+        if (disponibles.length > 0) {
+            const elegido = { ...disponibles[Math.floor(Math.random() * disponibles.length)] };
+            if (typeof tirarDadoShiny === 'function' && tirarDadoShiny()) {
+                elegido.shiny = true;
+                if (typeof addConsoleMessage === 'function') {
+                    addConsoleMessage(`✨ ¡${elegido.nombre} SHINY en la tienda! ✨`, 'success');
                 }
-                break;
             }
+            return elegido;
         }
         intentos++;
     }
@@ -108,23 +101,16 @@ function getRandomPokemonPorNivelEnemigo() {
     let odds = (typeof getShopOdds === 'function') ? getShopOdds(enemyLevel) : (SHOP_ODDS[enemyLevel] || SHOP_ODDS[8]);
     let intentos = 0;
     while (intentos < 100) {
-        let rand = Math.random();
-        let acum = 0;
-        for (let coste = 1; coste <= 5; coste++) {
-            acum += odds[coste];
-            if (rand <= acum) {
-                let disponibles = getPokemonPorCoste(coste).filter(p => {
-                    if (getCopiasDisponibles(p) <= 0) return false;
-                    if (p.base === false) return false;
-                    if (p.esEspecial) return false;
-                    if (p.id === 999) return false;
-                    return true;
-                });
-                if (disponibles.length > 0) {
-                    return { ...disponibles[Math.floor(Math.random() * disponibles.length)] };
-                }
-                break;
-            }
+        const coste = costePorOdds(odds, Math.random());
+        const disponibles = getPokemonPorCoste(coste).filter(p => {
+            if (getCopiasDisponibles(p) <= 0) return false;
+            if (p.base === false) return false;
+            if (p.esEspecial) return false;
+            if (p.id === 999) return false;
+            return true;
+        });
+        if (disponibles.length > 0) {
+            return { ...disponibles[Math.floor(Math.random() * disponibles.length)] };
         }
         intentos++;
     }

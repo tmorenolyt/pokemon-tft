@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f26ebfd05d" />
+    <link rel="stylesheet" href="css/bundle.css?v=1c1018eba1" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -195,16 +195,16 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            font-size: 2.6rem;
+            font-size: 3.2rem;
             font-weight: 900;
             letter-spacing: 1px;
             color: #ffe9a8;
             text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(251, 191, 36, 0.35);
         }
         #pantallaCarga .pc-alpha {
-            padding: 2px 8px;
+            padding: 2px 9px;
             border-radius: 999px;
-            font-size: 0.55rem;
+            font-size: 0.62rem;
             font-weight: 900;
             letter-spacing: 1.2px;
             color: #2b1a05;
@@ -221,25 +221,37 @@
             opacity: 0.9;
         }
         #pantallaCarga .pc-spinner {
+            position: absolute;
+            left: 50%;
+            margin-left: -26px;
+            bottom: calc(9vh - 60px);
             width: 52px;
             height: 52px;
-            margin: 18px auto 12px;
+            margin-top: 0;
             border-radius: 50%;
             border: 4px solid rgba(255,255,255,.14);
             border-top-color: #ffd54a;
             animation: pcGirar .9s linear infinite;
         }
         #pantallaCarga .pc-texto {
+            position: absolute;
+            left: 50%;
+            bottom: calc(9vh + 20px);
+            transform: translateX(-50%);
             font-size: .8rem;
             font-weight: 800;
             letter-spacing: 1.5px;
             text-transform: uppercase;
             color: #cfe3ff;
+            white-space: nowrap;
         }
         #pantallaCarga .pc-barra {
-            width: 340px;
-            height: 10px;
-            margin: 16px auto 0;
+            position: absolute;
+            left: 50%;
+            bottom: 9vh;
+            transform: translateX(-50%);
+            width: min(520px, 72vw);
+            height: 12px;
             border-radius: 999px;
             background: rgba(255,255,255,.12);
             overflow: hidden;
@@ -259,11 +271,18 @@
             to { width: 100%; }
         }
         @media (max-width: 900px), (max-height: 560px) {
-            #pantallaCarga .pc-logo { font-size: 1.7rem; gap: 6px; }
-            #pantallaCarga .pc-alpha { font-size: 0.44rem; padding: 1px 6px; }
+            #pantallaCarga .pc-logo { font-size: 2rem; gap: 6px; }
+            #pantallaCarga .pc-alpha { font-size: 0.5rem; padding: 1px 7px; }
             #pantallaCarga .pc-sub { font-size: 0.66rem; }
-            #pantallaCarga .pc-spinner { width: 42px; height: 42px; }
-            #pantallaCarga .pc-barra { width: 250px; height: 8px; }
+            #pantallaCarga .pc-spinner {
+                width: 34px;
+                height: 34px;
+                left: 50%;
+                margin-left: -17px;
+                bottom: calc(11vh - 42px);
+            }
+            #pantallaCarga .pc-barra { width: 84vw; height: 9px; bottom: 11vh; }
+            #pantallaCarga .pc-texto { bottom: calc(11vh + 16px); font-size: 0.7rem; }
         }
     </style>
 </head>
@@ -272,10 +291,10 @@
     <div class="pc-caja">
         <div class="pc-logo">POKÉMON TFT <span class="pc-alpha">ALPHA</span></div>
         <div class="pc-sub">Teamfight Tactics - Edición Pokémon</div>
-        <div class="pc-spinner"></div>
-        <div class="pc-texto">Cargando…</div>
-        <div class="pc-barra"><i></i></div>
     </div>
+    <div class="pc-texto">Cargando…</div>
+    <div class="pc-barra"><i></i></div>
+    <div class="pc-spinner"></div>
 </div>
 <script>
     // Primer inicio (sin perfil): oculta el menú hasta que hable el Profesor Oak.
@@ -515,7 +534,7 @@
                         <!-- JUGADOR 1 -->
                         <div class="player-panel j1" id="panelJ1" style="max-width: 600px;">
                             <div class="character-image-container" style="flex: 0 0 200px;">
-                                <img src="assets/avatars/personajes/rojofull.webp" alt="Rojo" class="character-image" id="characterImage1" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/rojofull.png'">
+                                <img src="assets/avatars/personajes/rojofull.webp" alt="Rojo" class="character-image" id="characterImage1" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/rojofull.webp'">
                             </div>
 
                             <div class="panel-content">
@@ -543,7 +562,7 @@
                         <!-- JUGADOR 2 -->
                         <div class="player-panel j2 oculto" id="panelJ2" style="max-width: 600px;">
                             <div class="character-image-container" style="flex: 0 0 200px;">
-                                <img src="assets/avatars/personajes/azulfull.webp" alt="Azul" class="character-image" id="characterImage2" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/azulfull.png'">
+                                <img src="assets/avatars/personajes/azulfull.webp" alt="Azul" class="character-image" id="characterImage2" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/azulfull.webp'">
                             </div>
 
                             <div class="panel-content">
@@ -819,7 +838,7 @@
         <!-- 🪙 Panel de monedas (ahorro): 5 casillas verticales junto al banco -->
         <div id="panelMonedas" class="coin-panel" aria-hidden="true" title="Cada 10 de oro ahorrado = 1 moneda (máx. 5)">
             <div class="coin-panel-head">
-                <img class="coin-panel-ico" src="assets/icons/moneda.png" alt="oro" draggable="false">
+                <img class="coin-panel-ico" src="assets/icons/moneda.webp" alt="oro" draggable="false">
                 <span class="coin-panel-total" id="coinPanelTotal">10</span>
             </div>
             <div class="coin-panel-grid" id="coinPanelGrid"></div>
@@ -828,7 +847,7 @@
         <!-- 🪙 Panel de monedas del rival (mismo formato, aparece cuando hay hueco) -->
         <div id="panelMonedasRival" class="coin-panel" aria-hidden="true" style="display:none;" title="Cada 10 de oro ahorrado = 1 moneda (máx. 5)">
             <div class="coin-panel-head">
-                <img class="coin-panel-ico" src="assets/icons/moneda.png" alt="oro" draggable="false">
+                <img class="coin-panel-ico" src="assets/icons/moneda.webp" alt="oro" draggable="false">
                 <span class="coin-panel-total" id="coinPanelTotalRival">10</span>
             </div>
             <div class="coin-panel-grid" id="coinPanelGridRival"></div>
@@ -838,7 +857,7 @@
             <div class="result-container">
                 <div class="result-icon" id="resultIcon">🎉</div>
                 <div class="result-text" id="resultText">¡VICTORIA!</div>
-                <div class="result-subtext" id="resultSubtext">+5 <img class="coin-inline" src="assets/icons/moneda.png" alt="oro" draggable="false"> · Racha +1</div>
+                <div class="result-subtext" id="resultSubtext">+5 <img class="coin-inline" src="assets/icons/moneda.webp" alt="oro" draggable="false"> · Racha +1</div>
                 <div class="result-stats" id="resultStats">
                     <span class="stat">⚔️ <span class="value" id="resultDaño">0</span></span>
                     <span class="stat">🛡️ <span class="value daño-recibido" id="resultRecibido">0</span></span>
@@ -874,7 +893,7 @@
                         <span class="level-enemy" id="enemyLevelNumber">1</span>
                     </span>
                     <span class="enemy-gold-display" id="enemyGoldDisplay">
-                        <img src="assets/icons/moneda.png" alt="💰" class="coin-icon-img-mini">
+                        <img src="assets/icons/moneda.webp" alt="💰" class="coin-icon-img-mini">
                         <span class="gold-value-enemy" id="enemyGoldValue">9</span>
                         <span class="gold-label" data-es="oro" data-en="gold">oro</span>
                     </span>
@@ -933,14 +952,14 @@
                                 </div>
                                 <div class="player-info-stat stat-oro">
                                     <span class="stat-icon">
-                                        <img src="assets/icons/moneda.png" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
+                                        <img src="assets/icons/moneda.webp" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
                                     </span>
                                     <span class="stat-value gold-value" id="playerGoldInfo">10</span>
                                     <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
                                 </div>
                             </div>
                         </div>
-                        <div class="traits-vertical">
+                        <div class="traits-vertical" id="playerTraitsPanel">
                             <div class="trait-label" data-es="⚔️ Sinergias" data-en="⚔️ Synergies">⚔️ Sinergias</div>
                             <div class="traits-grid" id="playerSinergiasTitulo"></div>
                         </div>
@@ -1001,7 +1020,7 @@
                                 </div>
                                 <div class="player-info-stat stat-oro">
                                     <span class="stat-icon">
-                                        <img src="assets/icons/moneda.png" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
+                                        <img src="assets/icons/moneda.webp" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
                                     </span>
                                     <span class="stat-value gold-value" id="enemyGoldInfo">10</span>
                                     <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
@@ -1109,7 +1128,7 @@
                         <span class="key-hint" title="Atajo: E">E</span>
                     </button>
                     <button id="btnAbrirTiendaAccion" onclick="toggleTienda()" class="btn-action btn-tienda" title="Abrir/cerrar tienda (B)">
-                        <img src="assets/icons/moneda.png" alt="Oro" class="btn-tienda-coin-img" onerror="this.outerHTML='💰'">
+                        <img src="assets/icons/moneda.webp" alt="Oro" class="btn-tienda-coin-img" onerror="this.outerHTML='💰'">
                         <span id="tiendaOroBtn" class="btn-tienda-gold">10</span>
                         <span class="btn-tienda-cart">🛒</span>
                         <span class="key-hint" title="Atajo: B">B</span>
@@ -1298,7 +1317,7 @@
             <!-- Cabecera de la tienda: oro actual + cerrar -->
             <div class="tienda-header">
                 <span class="tienda-oro" id="tiendaOroWrap" title="Tu oro">
-                    <img class="coin-icon" src="assets/icons/moneda.png" alt="oro" draggable="false">
+                    <img class="coin-icon" src="assets/icons/moneda.webp" alt="oro" draggable="false">
                     <span id="tiendaOro">0</span>
                 </span>
                 <button class="tienda-cerrar" id="btnCerrarTienda" type="button" title="Cerrar tienda (Esc)">✕</button>
@@ -1336,7 +1355,7 @@
                     <span class="lock-icon">🔓</span>
                 </button>
                 <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Cambiar la tienda (R) - 2 oro" data-es-titulo="Cambiar la tienda (R) - 2 oro" data-en-titulo="Reroll shop (R) - 2 gold">
-                    <span class="reroll-coste"><img src="assets/icons/moneda.png" alt="" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">2</span>
+                    <span class="reroll-coste"><img src="assets/icons/moneda.webp" alt="" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">2</span>
                     <span data-es="CAMBIAR" data-en="REROLL">CAMBIAR</span>
                     <span class="key-hint" title="Atajo: R">R</span>
                 </button>
@@ -1487,7 +1506,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=f26ebfd05d"></script>
+    <script defer src="js/bundle.js?v=1c1018eba1"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">
@@ -1509,5 +1528,17 @@
     </div>
 </div>
 
+<script>
+/* TEMP-TEST-PERFIL */
+setTimeout(function () {
+    if (location.hash !== '#perfil') return;
+    try {
+        if (window.BienvenidaNuevo && window.BienvenidaNuevo.cerrar) window.BienvenidaNuevo.cerrar();
+        var m = document.getElementById('menuPrincipal');
+        if (m) m.style.display = 'flex';
+        if (window.PerfilUsuario && window.PerfilUsuario.abrir) window.PerfilUsuario.abrir('perfil');
+    } catch (e) { }
+}, 4300);
+</script>
 </body>
 </html>

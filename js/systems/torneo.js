@@ -2360,6 +2360,9 @@ function mostrarPantallaResultadosFinales(datosFinales) {
     
     if (!overlay || !lista) return;
 
+    // 📜 Desde el historial el fondo es el del menú principal
+    try { overlay.classList.toggle('desde-historial', esHistorial); } catch (e) { }
+
     let tiempoTexto = "00:00";
     if (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) {
         const msTotal = performance.now() - partidaTimerInicio;
@@ -2522,7 +2525,7 @@ function mostrarPantallaResultadosFinales(datosFinales) {
                 if (objetos.length > 0) {
                     const iconos = objetos.map(nombreObj => {
                         const data = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombreObj] : null;
-                        const src = (data && data.emoji && String(data.emoji).includes('.png')) ? data.emoji : null;
+                        const src = (data && data.emoji && String(data.emoji).includes('.webp')) ? data.emoji : null;
                         return src
                             ? `<img class="objeto-final-icon" src="${src}" alt="${nombreObj}" title="${nombreObj}" draggable="false" onerror="this.style.display='none'">`
                             : `<span class="objeto-final-emoji" title="${nombreObj}">📦</span>`;

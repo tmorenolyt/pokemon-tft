@@ -802,3 +802,27 @@ protegido solo por `ACCESS_KEY`.
   (antes iban a 0.30 con Efectos al 50%). Se aplican en vivo a los gritos ya
   cacheados y se guardan en `localStorage['volumenPokemon']`. El slider de
   Efectos ya no cambia los gritos.
+
+## 🧪 Tests y CI
+
+- **Tests de lógica** (`node --test tests/`): economía, tienda, fusiones,
+  objetos, sinergias, torneo y flujo de ronda. Usan `tests/helpers.js`, que
+  carga los scripts clásicos del juego en un DOM mínimo.
+- **Tests del servidor online** (`tests/servidor.test.js`): arranca
+  `servidor-online.js` en un puerto de prueba (8131) y comprueba sala llena,
+  listos, inicio solo del anfitrión, tablero, salida, reset y peticiones
+  inválidas.
+- **E2E con Playwright** (`npm run e2e`): usa el **Chrome instalado**
+  (`channel: 'chrome'`), sin descargar navegadores.
+  - Escritorio 1280×720: menú/bienvenida/perfil, colección, partida 1J,
+    2 jugadores local y tutorial de Oak.
+  - **Móvil 844×390** (`tests/e2e/movil.spec.js`): menú, panel de usuario y
+    colección sin recortes, y partida con las **8 casillas del banco**
+    visibles por encima de la barra de acciones.
+- **Comandos**:
+  - `npm test` → smoke + validación de datos + tests de lógica y servidor.
+  - `npm run e2e` → solo Playwright (los dos proyectos: escritorio y móvil).
+  - `npm run test:all` → todo.
+- **CI** (`.github/workflows/ci.yml`): en cada push a `main` y en cada PR
+  ejecuta `npm ci`, `npm run build`, `npm test` y, si todo pasa, `npm run e2e`
+  en Ubuntu con Chrome.

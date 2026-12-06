@@ -34,7 +34,7 @@ const CONFIG = {
     UI_SOUND_URL: "assets/sounds/ui/",
 
     SPRITE_EXTENSION_PREFERIDA: 'gif',
-    SPRITE_EXTENSION_FALLBACK: 'png'
+    SPRITE_EXTENSION_FALLBACK: 'webp'
 };
 
 const SHOP_ODDS = {
@@ -65,6 +65,18 @@ function getShopOdds(nivel) {
 }
 window.getShopOdds = getShopOdds;
 
+// Elige un coste (1-5) a partir de las probabilidades y un número [0,1).
+// Se extrae para poder probar la tienda con RNG controlado.
+function costePorOdds(odds, r) {
+    let acum = 0;
+    for (let coste = 1; coste <= 5; coste++) {
+        acum += (odds && odds[coste]) || 0;
+        if (r <= acum) return coste;
+    }
+    return 5;
+}
+window.costePorOdds = costePorOdds;
+
 window.DEBUG_SINERGIAS = false;
 window.DEBUG_COMBATE = false;
 
@@ -93,23 +105,23 @@ function debugTrace(...args) {
 
 function getIconoTipo(tipo) {
     const iconos = {
-        "Fuego": "tipos/fuego.png",
-        "Agua": "tipos/agua.png",
-        "Planta": "tipos/planta.png",
-        "Eléctrico": "tipos/electrico.png",
-        "Psíquico": "tipos/psiquico.png",
-        "Siniestro": "tipos/siniestro.png",
-        "Hada": "tipos/hada.png",
-        "Fantasma": "tipos/fantasma.png",
-        "Lucha": "tipos/lucha.png",
-        "Veneno": "tipos/veneno.png",
-        "Hielo": "tipos/hielo.png",
-        "Dragón": "tipos/dragon.png",
-        "Roca": "tipos/roca.png",
-        "Normal": "tipos/normal.png",
-        "Volador": "tipos/volador.png",
-        "Acero": "tipos/acero.png",
-        "Eevee": "tipos/eevee.png"
+        "Fuego": "tipos/fuego.webp",
+        "Agua": "tipos/agua.webp",
+        "Planta": "tipos/planta.webp",
+        "Eléctrico": "tipos/electrico.webp",
+        "Psíquico": "tipos/psiquico.webp",
+        "Siniestro": "tipos/siniestro.webp",
+        "Hada": "tipos/hada.webp",
+        "Fantasma": "tipos/fantasma.webp",
+        "Lucha": "tipos/lucha.webp",
+        "Veneno": "tipos/veneno.webp",
+        "Hielo": "tipos/hielo.webp",
+        "Dragón": "tipos/dragon.webp",
+        "Roca": "tipos/roca.webp",
+        "Normal": "tipos/normal.webp",
+        "Volador": "tipos/volador.webp",
+        "Acero": "tipos/acero.webp",
+        "Eevee": "tipos/eevee.webp"
     };
 
     if (iconos[tipo]) {
@@ -128,13 +140,13 @@ function getIconoTipo(tipo) {
 
 function getIconoClase(clase) {
     const iconos = {
-        "Equilibrado": "clases/equilibrado.png",
-        "Atacante": "clases/atacante.png",
-        "At. Especial": "clases/at_especial.png",
-        "Movimiento": "clases/movimiento.png",
-        "Ágil": "clases/agil.png",
-        "Defensa": "clases/defensa.png",
-        "Auxiliar": "clases/auxiliar.png"
+        "Equilibrado": "clases/equilibrado.webp",
+        "Atacante": "clases/atacante.webp",
+        "At. Especial": "clases/at_especial.webp",
+        "Movimiento": "clases/movimiento.webp",
+        "Ágil": "clases/agil.webp",
+        "Defensa": "clases/defensa.webp",
+        "Auxiliar": "clases/auxiliar.webp"
     };
 
     if (iconos[clase]) {
@@ -190,7 +202,7 @@ function getSpriteUrl(spriteId, nombre, esShiny = false) {
 
     const carpeta = esShiny ? 'shiny/' : '';
     if (window.SPRITES_ESTATICOS) {
-        return `${CONFIG.SPRITE_BASE_URL}static/${carpeta}${idFinal}.png`;
+        return `${CONFIG.SPRITE_BASE_URL}static/${carpeta}${idFinal}.webp`;
     }
     return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.${_extensionSprite(idFinal, esShiny)}`;
 }
@@ -279,7 +291,7 @@ function precargarSprites() {
 
     // ✅ Con el manifiesto basta con rellenar la caché: 0 peticiones.
     // Antes se descargaban TODOS los sprites (~5,2 MB) solo para saber si
-    // cada uno era .gif o .png, y eso se notaba muchísimo en móvil.
+    // cada uno era .gif o .webp, y eso se notaba muchísimo en móvil.
     const man = window.SPRITE_FORMATOS;
     if (man) {
         for (const id in (man.normal || {})) {
@@ -309,9 +321,9 @@ window.precargarSprites = precargarSprites;
 // ============================================================
 
 function getEstrellasUrl(nivel) {
-    if (nivel <= 1) return `${CONFIG.ICON_BASE_URL}estrellas/rank1.png`;
-    if (nivel === 2) return `${CONFIG.ICON_BASE_URL}estrellas/rank2.png`;
-    return `${CONFIG.ICON_BASE_URL}estrellas/rank3.png`;
+    if (nivel <= 1) return `${CONFIG.ICON_BASE_URL}estrellas/rank1.webp`;
+    if (nivel === 2) return `${CONFIG.ICON_BASE_URL}estrellas/rank2.webp`;
+    return `${CONFIG.ICON_BASE_URL}estrellas/rank3.webp`;
 }
 
 // getPokemonPorNombre / getPokemonPorCoste viven en js/data/pokemon.js
@@ -427,6 +439,24 @@ function getInteres() {
 function getRachaBonus() {
     return racha >= 5 ? 3 : (racha >= 3 ? 2 : (racha >= 2 ? 1 : (racha <= -4 ? 2 : (racha <= -2 ? 1 : 0))));
 }
+
+// Economía de fin de ronda, con parámetros (probable en tests).
+// Reglas: 5 base + interés (1 por cada 10 de oro, máx. 3) + 1 por victoria
+// + bonus de racha. Ronda 1 y rondas PvE no dan oro. Los objetos "moneda
+// extra" solo suman al ganar.
+function calcularGananciaOro(fase, oroActual, victoria, rachaActual, esPvE, monedaExtraTotal) {
+    const f = Number(fase) || 1;
+    const oro = Number(oroActual) || 0;
+    const r = Number(rachaActual) || 0;
+    const interes = Math.min(3, Math.floor(oro / 10));
+    const rachaBonus = r >= 5 ? 3 : (r >= 3 ? 2 : (r >= 2 ? 1 : (r <= -4 ? 2 : (r <= -2 ? 1 : 0))));
+    if (f <= 1) return { ganancia: 0, interes, rachaBonus };
+    if (esPvE === true) return { ganancia: 0, interes, rachaBonus };
+    let ganancia = 5 + interes + (victoria ? 1 : 0) + rachaBonus;
+    if (victoria) ganancia += Number(monedaExtraTotal) || 0;
+    return { ganancia, interes, rachaBonus };
+}
+window.calcularGananciaOro = calcularGananciaOro;
 
 // ============================================================
 // DAÑO POR DERROTA - MODELO POR TRAMOS
@@ -559,42 +589,42 @@ const ICONOS_OBJETOS = "assets/icons/objetos/";
 
 function getIconoObjeto(nombre) {
     const archivos = {
-        "Moneda Amuleto": "moneda-amuleto.png",
-        "Chaleco Asalto": "chaleco-asalto.png",
-        "Barrera Auxiliar": "barrera-auxiliar.png",
-        "Colgante Carga": "colgante-carga.png",
-        "Pañuelo Elección": "panuelo-eleccion.png",
-        "Gafas Elección": "gafas-eleccion.png",
-        "Capa Furtiva": "capa-furtiva.png",
-        "Brazalete Condena": "brazalete-condena.png",
-        "Incienso Condena": "incienso-condena.png",
-        "Corona Drenaje": "corona-drenaje.png",
-        "Cinta Focus": "cinta-focus.png",
-        "Roca del Rey": "roca-rey.png",
-        "Restos": "restos.png",
-        "Huevo Suerte": "huevo-suerte.png",
-        "Metrónomo": "metronomo.png",
-        "Cinta Fuerte": "cinta-fuerte.png",
-        "Garra Rápida": "garra-rapida.png",
-        "Máscara de Ira": "mascara-ira.png",
-        "Pañuelo Combo": "panuelo-combo.png",
-        "Capucha Rescate": "capucha-rescate.png",
-        "Casco Dentado": "casco-dentado.png",
-        "Cuchara Peculiar": "cuchara-peculiar.png",
-        "Bola de Humo": "bola-humo.png",
-        "Seguro Debilidad": "seguro-debilidad.png",
-        "Gafas Especiales": "gafas-especiales.png",
-        "Chip Siniestro": "chip-siniestro.png",
-        "Chip Eevee": "chip-eevee.png",
-        "Chip Hada": "chip-hada.png",
-        "Chip Lucha": "chip-lucha.png",
-        "Chip Fuego": "chip-fuego.png",
-        "Chip Planta": "chip-planta.png",
-        "Chip Hielo": "chip-hielo.png",
-        "Chip Veneno": "chip-veneno.png",
-        "Chip Psíquico": "chip-psiquico.png"
+        "Moneda Amuleto": "moneda-amuleto.webp",
+        "Chaleco Asalto": "chaleco-asalto.webp",
+        "Barrera Auxiliar": "barrera-auxiliar.webp",
+        "Colgante Carga": "colgante-carga.webp",
+        "Pañuelo Elección": "panuelo-eleccion.webp",
+        "Gafas Elección": "gafas-eleccion.webp",
+        "Capa Furtiva": "capa-furtiva.webp",
+        "Brazalete Condena": "brazalete-condena.webp",
+        "Incienso Condena": "incienso-condena.webp",
+        "Corona Drenaje": "corona-drenaje.webp",
+        "Cinta Focus": "cinta-focus.webp",
+        "Roca del Rey": "roca-rey.webp",
+        "Restos": "restos.webp",
+        "Huevo Suerte": "huevo-suerte.webp",
+        "Metrónomo": "metronomo.webp",
+        "Cinta Fuerte": "cinta-fuerte.webp",
+        "Garra Rápida": "garra-rapida.webp",
+        "Máscara de Ira": "mascara-ira.webp",
+        "Pañuelo Combo": "panuelo-combo.webp",
+        "Capucha Rescate": "capucha-rescate.webp",
+        "Casco Dentado": "casco-dentado.webp",
+        "Cuchara Peculiar": "cuchara-peculiar.webp",
+        "Bola de Humo": "bola-humo.webp",
+        "Seguro Debilidad": "seguro-debilidad.webp",
+        "Gafas Especiales": "gafas-especiales.webp",
+        "Chip Siniestro": "chip-siniestro.webp",
+        "Chip Eevee": "chip-eevee.webp",
+        "Chip Hada": "chip-hada.webp",
+        "Chip Lucha": "chip-lucha.webp",
+        "Chip Fuego": "chip-fuego.webp",
+        "Chip Planta": "chip-planta.webp",
+        "Chip Hielo": "chip-hielo.webp",
+        "Chip Veneno": "chip-veneno.webp",
+        "Chip Psíquico": "chip-psiquico.webp"
     };
-    const archivo = archivos[nombre] || "default.png";
+    const archivo = archivos[nombre] || "default.webp";
     return `${ICONOS_OBJETOS}${archivo}`;
 }
 

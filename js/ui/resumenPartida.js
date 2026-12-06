@@ -83,7 +83,7 @@
         return u.objetos.map(function (nombre) {
             const o = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
             if (!o) return '';
-            const src = (o.emoji && String(o.emoji).includes('.png')) ? o.emoji : '';
+            const src = (o.emoji && String(o.emoji).includes('.webp')) ? o.emoji : '';
             if (!src) return '';
             return '<img class="rp-objeto" src="' + src + '" alt="' + nombre + '" title="' + nombre + '">';
         }).join('');

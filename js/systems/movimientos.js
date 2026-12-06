@@ -11,7 +11,7 @@
 //
 // 🆕 v5.7:
 //   - mostrarIconoEscudoRoto() SIN shake y SIN glow
-//   - Usa PNG assets/icons/efectos/escudo-roto.png con fallback a emoji
+//   - Usa PNG assets/icons/efectos/escudo-roto.webp con fallback a emoji
 //   - Icono quieto, sin color de fondo
 //   - Refresca el timer si ya existe (para que no parpadee)
 // ============================================================
@@ -1286,7 +1286,7 @@ function normalizarNombreMovimiento(nombre) {
 // - Se coloca ENCIMA de la barra de HP, centrado horizontalmente
 // - SIN shake (sin animación de temblor)
 // - SIN glow/color (sin halo rojo/morado)
-// - Usa PNG assets/icons/efectos/escudo-roto.png con fallback a emoji
+// - Usa PNG assets/icons/efectos/escudo-roto.webp con fallback a emoji
 // - Si ya existe un icono, REFRESCA el timer (no crea otro)
 // - Se auto-elimina al terminar la duración o si la unidad muere
 // ============================================================

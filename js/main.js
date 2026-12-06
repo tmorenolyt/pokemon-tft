@@ -492,6 +492,20 @@ function reiniciarJuego() {
     // Nueva partida: se limpian los nombres de rival del tracker.
     window._nombresRondas = {};
     detenerCronometroPartida();
+
+    // 🔄 Reset de estado de interfaz entre partidas: si venimos de la
+    // pantalla final, el flag dejaba los paneles (sinergias/baúl) cerrados
+    // para siempre hasta recargar la página.
+    window._pantallaFinalAbierta = false;
+    window.panelSinergiasAbierto = false;
+    try { if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias(); } catch (e) { }
+    try { if (typeof window.cerrarBaulPanel === 'function') window.cerrarBaulPanel(); } catch (e) { }
+    try {
+        document.body.classList.remove('spl-abierto', 'mob-baul-open', 'baul-flotante-open',
+            'mob-ranking-open', 'mob-traits-open', 'modo-espia');
+    } catch (e) { }
+    const _resFin = document.getElementById('pantallaResultadosFinales');
+    if (_resFin) _resFin.style.display = 'none';
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     window.modoCreativo = false;
     modoCreativo = false;
@@ -928,7 +942,13 @@ function init() {
     if (btnPostCombate) { btnPostCombate.style.display = 'flex'; btnPostCombate.disabled = false; }
 
     const btnReiniciar = document.getElementById('btnReiniciarJuego');
-    if (btnReiniciar) btnReiniciar.addEventListener('click', function() { reiniciarJuego(); });
+    if (btnReiniciar) btnReiniciar.addEventListener('click', function() {
+        // «Volver a jugar»: cerrar la pantalla de resultados y arrancar limpio
+        window._pantallaFinalAbierta = false;
+        const rf = document.getElementById('pantallaResultadosFinales');
+        if (rf) rf.style.display = 'none';
+        reiniciarJuego();
+    });
 
     const btnVolverMenu = document.getElementById('btnVolverMenu');
     if (btnVolverMenu && !btnVolverMenu.dataset.timerParcheado) {

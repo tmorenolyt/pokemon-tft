@@ -158,7 +158,7 @@
         const objeto = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombreObjeto] : null;
 
         let iconoHtml = '';
-        if (objeto && objeto.emoji && objeto.emoji.includes('.png')) {
+        if (objeto && objeto.emoji && objeto.emoji.includes('.webp')) {
             iconoHtml = `<img class="ghost-objeto-icon" src="${objeto.emoji}" alt="${nombreObjeto}" draggable="false" onerror="this.style.display='none'">`;
         } else {
             iconoHtml = `<span class="ghost-objeto-icon-emoji">${(objeto && objeto.emoji) || '📦'}</span>`;

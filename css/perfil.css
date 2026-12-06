@@ -2197,12 +2197,15 @@
 .perfil-preview {
     display: flex;
     flex-direction: column;
+    /* La ficha se ajusta a su contenido (sin hueco vacío) */
+    justify-content: flex-start;
+    align-self: start;
 }
 .perfil-preview-contenido {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
     /* La ficha hace su propio scroll; el APLICAR queda fijo abajo */
     overflow-y: auto;
@@ -2380,12 +2383,13 @@
 /* Pantallas muy altas (1080p y superiores): el panel no se estira
    hasta el fondo, se recorta un poco y no queda tanto hueco abajo */
 @media (min-height: 900px) {
-    /* El panel se ajusta a su contenido: ni hueco vacío abajo ni scroll */
+    /* El panel ocupa el alto disponible para que el APLICAR quede siempre
+       en la misma posición, sea cual sea la pestaña */
     #menuPrincipal #vistaPerfil .perfil-body {
-        flex: 0 1 auto;
+        flex: 1 1 auto;
         max-height: 100%;
         width: 100%;
-        grid-template-rows: auto;
+        grid-template-rows: minmax(0, 1fr) auto;
         overflow-y: auto;
     }
     /* Ajuste fino para que el contenido quepa sin scroll ni hueco de más */
@@ -2861,3 +2865,96 @@
     }
     #menuPrincipal #vistaPerfil .menu-header { padding-bottom: 2px !important; }
 }
+
+/* APLICAR fuera de la ficha (también en el panel flotante) */
+.perfil-aplicar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 10px;
+}
+.perfil-aplicar-wrap .perfil-btn.guardar {
+    width: auto;
+    margin: 0;
+}
+.perfil-aplicar-wrap .perfil-aviso {
+    min-height: 0;
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fbbf24;
+    text-align: center;
+}
+.perfil-aplicar-wrap .perfil-aviso:empty {
+    display: block;
+    visibility: hidden;
+}
+
+#menuPrincipal #vistaPerfil .perfil-body {
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+#menuPrincipal #vistaPerfil .perfil-aplicar-wrap {
+    grid-column: 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 10px;
+    width: 100%;
+}
+#menuPrincipal #vistaPerfil .perfil-aplicar-wrap .perfil-btn.guardar {
+    width: auto;
+    margin: 0;
+    position: static;
+}
+#menuPrincipal #vistaPerfil .perfil-aplicar-wrap .perfil-aviso {
+    min-height: 0;
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fbbf24;
+    text-align: center;
+}
+#menuPrincipal #vistaPerfil .perfil-aplicar-wrap .perfil-aviso:empty {
+    display: block;
+    visibility: hidden;
+}
+
+/* La ficha (y el APLICAR) se centran en la columna para que no quede
+   un hueco vacío grande debajo al personalizar el avatar */
+@media (min-width: 901px) and (min-height: 701px) {
+    #menuPrincipal #vistaPerfil .perfil-preview-contenido {
+        justify-content: center;
+    }
+    /* El menú lateral vuelve arriba y su tarjeta termina donde acaba
+       el contenido, sin dejar un hueco vacío grande debajo */
+    #menuPrincipal #vistaPerfil .perfil-side {
+        justify-content: flex-start;
+        align-self: start;
+        height: auto;
+    }
+}
+
+/* Arena seleccionada: mismo marco cian que el avatar elegido */
+#menuPrincipal #vistaPerfil .perfil-map-card.seleccionada {
+    border-color: #6fe3ff;
+    box-shadow: 0 0 0 2px rgba(111, 227, 255, 0.35), 0 0 24px rgba(80, 200, 255, 0.55);
+}
+#menuPrincipal #vistaPerfil .perfil-map-card.seleccionada .perfil-map-check {
+    background: #fbbf24;
+    color: #13203a;
+}
+
+/* APLICAR sin cambios: mismo estilo que «Esperando Jugadores» */
+#menuPrincipal #vistaPerfil .perfil-btn.guardar.sin-cambios,
+.perfil-btn.guardar.sin-cambios {
+    background: linear-gradient(180deg, #cbd5e1, #94a3b8 60%, #64748b) !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 10px 26px rgba(148, 163, 184, 0.35) !important;
+    opacity: 1;
+    cursor: default;
+}
+

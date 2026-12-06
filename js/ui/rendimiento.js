@@ -102,7 +102,7 @@
         if (!img.dataset.srcAnimado) img.dataset.srcAnimado = src;
         // Si faltara el PNG estático, volver al GIF original
         img.onerror = function () { this.onerror = null; if (this.dataset.srcAnimado) this.src = this.dataset.srcAnimado; };
-        img.src = src.replace('/pokemon/', '/pokemon/static/').replace(/\.gif(\?|$)/, '.png');
+        img.src = src.replace('/pokemon/', '/pokemon/static/').replace(/\.gif(\?|$)/, '.webp');
     }
 
     window.spritesCombate = {

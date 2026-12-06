@@ -14,7 +14,7 @@ window.SPRITE_FORMATOS = {
         "8": "gif",
         "9": "gif",
         "24": "gif",
-        "24a": "png",
+        "24a": "webp",
         "25": "gif",
         "36": "gif",
         "66": "gif",

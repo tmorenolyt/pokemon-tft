@@ -1334,7 +1334,7 @@ async function combatir() {
             }
         }
 
-                        let interes = getInteres();
+        let interes = getInteres();
         let rachaBonus = getRachaBonus();
 
         // 🆕 BALANCE TFT: daño base + 1 por unidad viva del ganador
@@ -1345,23 +1345,26 @@ async function combatir() {
             daño = getDañoRealPorDerrota(rivalesVivosFinal.length);
         }
 
-        let ganancia = 5 + interes + (victoria ? 1 : 0) + rachaBonus;
-        let gananciaReal = ganancia;
         // PvE: derrotar al monstruo no da oro (ni rachas ni fanfarria).
+        // También se usa más abajo para el letrero y el sonido de victoria.
         const _pveSinFanfarria = (esPvE === true && fase > 1);
-        if (fase <= 1) {
-            gananciaReal = 0;
-            addConsoleMessage('\u{1F4B0} Ronda 1: sin recompensa de oro (fase de arranque)', 'info');
-        } else if (_pveSinFanfarria) {
-            gananciaReal = 0;
-        }
+
+        // Monetaria extra de las unidades (solo al ganar y fuera de la ronda 1)
+        let _monedaExtraTotal = 0;
         if (victoria && fase > 1) {
             for (let j of jugadores) {
                 if (j.monedaExtra > 0 && !j.muerto) {
-                    gananciaReal += j.monedaExtra;
+                    _monedaExtraTotal += j.monedaExtra;
                     addConsoleMessage('\u{1F48E} ' + j.pokemon.nombre + ' gana ' + j.monedaExtra + ' moneda extra!', 'buy');
                 }
             }
+        }
+
+        // Economía de fin de ronda (misma fórmula que antes, ahora en config.js)
+        const _ecoRonda = calcularGananciaOro(fase, oro, victoria, racha, esPvE, _monedaExtraTotal);
+        let gananciaReal = _ecoRonda.ganancia;
+        if (fase <= 1) {
+            addConsoleMessage('\u{1F4B0} Ronda 1: sin recompensa de oro (fase de arranque)', 'info');
         }
                 // 🆕 GUARDAR RESULTADOS PARA EL RANKING
         // 🏅 Hasta que no se simulen los combates del resto de rivales, el

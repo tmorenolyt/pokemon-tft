@@ -213,6 +213,12 @@
     // CREAR DOM (una sola vez)
     // ------------------------------------------------------------
     function crearPanel() {
+        // Si el nodo se quedó fuera del documento (p. ej. tras cambiar de
+        // partida), se vuelve a crear en lugar de reutilizar uno huérfano.
+        if (ESTADO.el && !document.body.contains(ESTADO.el)) {
+            ESTADO.el = null;
+            ESTADO.abierto = false;
+        }
         if (ESTADO.el) return;
 
         const overlay = document.createElement('div');
@@ -412,7 +418,7 @@
                 ? (p.ubicacion === 'banquillo' ? ' · banquillo' : ' · tablero')
                 : '';
             return `<div class="spl-champ ${p.activo ? 'own' : 'no'}" title="${esc(p.nombre + donde)}">
-                <img src="assets/sprites/pokemon/${spriteId}.png" alt="${esc(p.nombre)}" loading="lazy"
+                <img src="assets/sprites/pokemon/${spriteId}.webp" alt="${esc(p.nombre)}" loading="lazy"
                      onerror="this.style.display='none'">
                 ${nivel}
             </div>`;

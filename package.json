@@ -7,6 +7,15 @@
     "start": "node servidor-online.js",
     "build": "node tools/build-bundle.js",
     "smoke": "node tools/smoke-test.js",
-    "test": "node tools/smoke-test.js"
+    "test": "node tools/smoke-test.js && node tools/validar-datos.js && node --test tests/",
+    "build:dev": "node tools/build-bundle.js --dev",
+    "validate": "node tools/validar-datos.js",
+    "tests": "node --test tests/",
+    "e2e": "playwright test",
+    "test:all": "npm test && npm run e2e"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "@playwright/test": "^1.65.2"
   }
 }

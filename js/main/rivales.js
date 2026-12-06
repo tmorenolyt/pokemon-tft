@@ -342,7 +342,7 @@ function generarEquipoPlaceholderRival(rival) {
 // 🆕 FUNCIÓN CENTRALIZADA PARA APLICAR EL TERRENO
 // ============================================================
 // Decide el terreno según el modo:
-//   - Modo Creativo → SIEMPRE terreno-creativo.png
+//   - Modo Creativo → SIEMPRE terreno-creativo.webp
 //   - Modo 1J/Torneo → terreno según el rival (o terreno-salvaje en PvE)
 //   - Modo 2J → terreno según el rival (igual que 1J)
 //

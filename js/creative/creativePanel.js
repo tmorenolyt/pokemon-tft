@@ -530,7 +530,7 @@ function construirCatalogoObjetos() {
             const obj = OBJETOS[nombre];
             
             let iconoHtml = '';
-            if (obj.emoji && obj.emoji.includes('.png')) {
+            if (obj.emoji && obj.emoji.includes('.webp')) {
                 iconoHtml = `<img src="${obj.emoji}" class="creative-objeto-icon" alt="${nombre}" onerror="this.style.display='none'">`;
             } else {
                 iconoHtml = `<span class="creative-objeto-emoji">${obj.emoji || '📦'}</span>`;

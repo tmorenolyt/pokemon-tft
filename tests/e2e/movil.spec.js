@@ -1,0 +1,144 @@
+// ============================================================
+// E2E · Móvil en horizontal (844 × 390)
+// Comprueba que no hay recortes: menú, panel de usuario,
+// colección y la partida (8 casillas de banco visibles).
+// ============================================================
+const { test, expect } = require('@playwright/test');
+
+const PERFIL = {
+    nombre: 'Tester', avatar: 'rojo', titulo: 'Entrenador',
+    frase: 'Hola', victoria: 'Bien jugado', derrota: 'Casi',
+    insignias: [], emote: '😀', efecto: 'ninguno',
+    mapa: 'auto', colorBorde: '#4dd4f7'
+};
+
+test.beforeEach(async ({ page }) => {
+    await page.addInitScript(({ perfil }) => {
+        try {
+            localStorage.setItem('tutorial1jVisto', '1');
+            localStorage.setItem('pktft_perfil_v1', JSON.stringify(perfil));
+        } catch (e) { }
+    }, { perfil: PERFIL });
+});
+
+async function sinScrollHorizontal(page) {
+    return page.evaluate(() => {
+        const doc = document.documentElement;
+        return doc.scrollWidth <= window.innerWidth + 1;
+    });
+}
+
+test('móvil · menú principal y panel de usuario sin recortes', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    // Todos los botones del menú caben en el ancho visible
+    const fuera = await page.evaluate(() => {
+        return [...document.querySelectorAll('#miNav .mi-btn')]
+            .filter(b => b.offsetParent !== null)
+            .map(b => b.getBoundingClientRect())
+            .filter(r => r.left < -1 || r.right > window.innerWidth + 1).length;
+    });
+    expect(fuera).toBe(0);
+    expect(await sinScrollHorizontal(page)).toBe(true);
+
+    // Panel de usuario
+    await page.click('#miBtnMiAvatar');
+    await expect(page.locator('#vistaPerfil .perfil-overlay')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('#perfilNombre')).toBeVisible();
+    await expect(page.locator('.perfil-aplicar-card')).toBeVisible();
+    expect(await sinScrollHorizontal(page)).toBe(true);
+
+    // La ficha del entrenador (derecha) queda dentro de la pantalla
+    const fichaFuera = await page.evaluate(() => {
+        const f = document.querySelector('#vistaPerfil .perfil-profile-card');
+        if (!f) return false;
+        const r = f.getBoundingClientRect();
+        return r.right > window.innerWidth + 1 || r.left < -1;
+    });
+    expect(fichaFuera).toBe(false);
+});
+
+test('móvil · colección de cartas usable', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    await page.click('#miBtnColeccion');
+    await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/, { timeout: 8000 });
+    await expect(page.locator('#vistaColeccion .card-poke').first()).toBeVisible();
+    await expect(page.locator('#colPag')).toBeVisible();
+    expect(await sinScrollHorizontal(page)).toBe(true);
+
+    // La rejilla tiene cartas y al menos una fila visible
+    const cartas = await page.locator('#vistaColeccion .card-poke').count();
+    expect(cartas).toBeGreaterThan(5);
+});
+
+test('móvil · partida: 8 casillas de banco visibles y barra de oro', async ({ page }) => {
+    test.setTimeout(90000);
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    // JUGAR → PARTIDA RÁPIDA
+    await page.click('#miBtnJugar');
+    await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
+    await page.click('#jmRapida');
+    await expect(page.locator('#vistaSeleccion')).toHaveClass(/activa/, { timeout: 8000 });
+    await page.click('#btnJugar');
+
+    await expect(page.locator('#juegoContainer')).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => page.locator('.bank-container-player .bank-cell').count(),
+        { timeout: 15000 }).toBe(8);
+
+    // Sin scroll de página (todo se adapta al alto)
+    expect(await sinScrollHorizontal(page)).toBe(true);
+
+    const banco = await page.evaluate(() => {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const cells = [...document.querySelectorAll('.bank-container-player .bank-cell')];
+        const rect = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+        const ultima = rect(cells[cells.length - 1]);
+        const barra = document.querySelector('.action-bar');
+        const barraR = barra ? rect(barra) : null;
+        return {
+            n: cells.length,
+            dentroX: cells.every(c => { const r = rect(c); return r.l >= -1 && r.r <= vw + 1; }),
+            dentroY: cells.every(c => { const r = rect(c); return r.t >= -1 && r.b <= vh + 1; }),
+            ultimaTapaBarra: barraR ? (ultima.b > barraR.t + 1 && ultima.l < barraR.r && ultima.r > barraR.l) : false,
+            oroVisible: (() => {
+                const el = document.getElementById('playerGoldInfo');
+                if (!el || !el.offsetParent) return false;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.right <= vw + 1 && r.bottom <= vh + 1;
+            })(),
+            botonSinergias: (() => {
+                const el = document.getElementById('btnDockSinergias');
+                if (!el || !el.offsetParent) return false;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.right <= vw + 1;
+            })()
+        };
+    });
+
+    expect(banco.n).toBe(8);
+    expect(banco.dentroX).toBe(true);
+    expect(banco.dentroY).toBe(true);
+    expect(banco.ultimaTapaBarra).toBe(false);
+    expect(banco.oroVisible).toBe(true);
+    expect(banco.botonSinergias).toBe(true);
+
+    // El panel de sinergias se abre y no tapa el banco del jugador
+    await page.click('#btnDockSinergias');
+    const panel = page.locator('#panelSinergiasOverlay');
+    await expect(panel).toHaveClass(/open/, { timeout: 5000 });
+    const noTapaBanco = await page.evaluate(() => {
+        const shell = document.querySelector('#panelSinergiasOverlay .spl-shell');
+        const bank = document.querySelector('.bank-container-player');
+        if (!shell || !bank) return false;
+        const a = shell.getBoundingClientRect();
+        const b = bank.getBoundingClientRect();
+        return a.right <= b.left + 2 || a.left >= b.right - 2 || a.bottom <= b.top + 2;
+    });
+    expect(noTapaBanco).toBe(true);
+});

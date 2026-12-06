@@ -15,10 +15,20 @@
 
     const PASOS = [
         {
-            titulo: 'Coloca tu Pokémon',
-            texto: 'Tienes un Pokémon en el banco. Arrástralo a una casilla de tu lado del tablero (las azules). El contador de arriba marca cuántas unidades llevas al combate: empieza en 1 y sube al subir de nivel. El banco tiene 8 huecos.',
+            titulo: 'Tu banco',
+            texto: 'Soy el Profesor Oak y te acompañaré en tu primera partida. Este es tu banco: en sus 8 huecos aparecen los Pokémon que compras. Ahora mismo tienes uno esperando.',
             target: '.bank-container-player',
             alternativo: '#banquilloGrid',
+            posicion: 'centro'
+        },
+        {
+            titulo: 'Coloca tu Pokémon',
+            texto: 'Arrastra el Pokémon desde el banco hasta una casilla de tu lado del tablero. El contador de arriba indica cuántas unidades puedes llevar al combate: empieza en 1 y sube al subir de nivel.',
+            // Se marca la zona del tablero del jugador (donde hay que soltar)
+            target: '#playerBoard',
+            alternativo: '.bank-container-player',
+            // …y también el Pokémon del banco que hay que arrastrar
+            targetExtra: '#banquilloGrid .bank-cell.has-unit, .bank-container-player .bank-cell.has-unit',
             posicion: 'centro',
             condicion: function () {
                 return typeof tablero !== 'undefined' && tablero.some(Boolean);
@@ -44,11 +54,17 @@
             }
         },
         {
-            titulo: 'Compra tu primer Pokémon',
-            texto: 'La tienda se abre sola al terminar la ronda (también con B). Compra un Pokémon; en la ronda 2 es obligatorio antes de combatir.',
-            target: '#tiendaGridTienda',
-            alternativo: '#btnAbrirTiendaAccion',
+            titulo: 'La tienda',
+            texto: 'Esta es la tienda: cada ronda ofrece varios Pokémon al azar y cada uno tiene un coste en oro (lo ves en su carta). Compra un Pokémon y aparecerá en tu banco. En la ronda 2 es obligatorio comprar al menos uno antes de combatir. En la esquina inferior derecha tienes el botón de cambiar (o tecla R) para pedir otra oferta por 2 de oro, y el candado 🔒 para mantener la tienda hasta la siguiente ronda.',
+            target: '#tiendaOverlay',
+            alternativo: '#tiendaGridTienda',
             posicion: 'centro',
+            // Abre la tienda al mostrar el paso para poder señalarla
+            alMostrar: function () {
+                if (typeof window.abrirTienda === 'function') {
+                    try { window.abrirTienda(); } catch (e) { }
+                }
+            },
             // Si se pasa de ronda sin comprar, el paso se salta en vez de
             // bloquear el tutorial para siempre.
             saltarSi: function () {
@@ -61,10 +77,22 @@
         },
         {
             titulo: 'Activa tus sinergias',
-            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Pulsa el botón ⚔️ del dock (arriba a la izquierda, junto al baúl) para ver las sinergias activas y cuánto te falta para la siguiente.',
-            target: '#btnDockSinergias',
-            alternativo: '#mobTraitsBtn',
-            posicion: 'centro'
+            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Aquí tienes tu panel de sinergias: muestra las activas y cuánto te falta para la siguiente (también puedes abrirlo con el botón ⚔️ del dock).',
+            // Se marca el panel de sinergias del jugador y también su botón
+            target: '#playerTraitsPanel',
+            alternativo: '#playerSinergiasTitulo',
+            targetExtra: '#btnDockSinergias',
+            posicion: 'centro',
+            // El paso aparece cuando ya hay 2 unidades en el tablero
+            esperar: function () {
+                return typeof tablero !== 'undefined' && tablero.filter(Boolean).length >= 2;
+            },
+            // Refresca el panel de sinergias para asegurarse de que tiene contenido
+            alMostrar: function () {
+                if (typeof window.mostrarSinergiasConChips === 'function') {
+                    try { window.mostrarSinergiasConChips('playerSinergiasTitulo'); } catch (e) { }
+                }
+            }
         },
         {
             titulo: 'Sube de nivel',
@@ -77,7 +105,15 @@
             texto: 'En la tienda (ábrela con 🛒 o B si está cerrada), el botón de cambiar (o la tecla R) pide otros Pokémon por 2 de oro. El candado 🔒 deja la tienda fija para la siguiente ronda (desde la ronda 2). No hace falta cambiar siempre.',
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
-            posicion: 'arriba'
+            // Marca también el candado, que está al lado del de cambiar
+            targetExtra: '#btnLockShopTienda',
+            posicion: 'arriba',
+            // Abre la tienda para poder señalar los dos botones
+            alMostrar: function () {
+                if (typeof window.abrirTienda === 'function') {
+                    try { window.abrirTienda(); } catch (e) { }
+                }
+            }
         },
         {
             titulo: 'Objetos y baúl',
@@ -101,11 +137,19 @@
         spot.id = 'tutorial1jSpotlight';
         document.body.appendChild(spot);
 
+        // Segundo foco (p. ej. el Pokémon del banco que hay que arrastrar)
+        const spot2 = document.createElement('div');
+        spot2.id = 'tutorial1jSpotlight2';
+        document.body.appendChild(spot2);
+
         const tooltip = document.createElement('div');
         tooltip.id = 'tutorial1jTooltip';
         tooltip.innerHTML = `
+            <div class="tutorial1j-oak-avatar">
+                <img src="assets/avatars/personajes/oakfull.webp" alt="Profesor Oak" draggable="false">
+            </div>
             <div class="tutorial1j-top">
-                <span class="tutorial1j-badge">🎓 Tutorial</span>
+                <span class="tutorial1j-badge tutorial1j-oak-badge">Profesor Oak</span>
                 <span class="tutorial1j-step"></span>
             </div>
             <h3></h3>
@@ -132,6 +176,14 @@
             this.disabled = true;
             this.textContent = '⏳ Combate en curso…';
             try { paso.accion(); } catch (e) { }
+
+            // El globo desaparece durante el combate; el siguiente paso
+            // del tutorial volverá a aparecer al empezar la nueva ronda.
+            tooltip.style.display = 'none';
+            const s1 = document.getElementById('tutorial1jSpotlight');
+            const s2 = document.getElementById('tutorial1jSpotlight2');
+            if (s1) s1.style.display = 'none';
+            if (s2) s2.style.display = 'none';
         });
 
         if (!tutorialResizeBound) {
@@ -180,9 +232,11 @@
         const paso = PASOS[tutorialPaso];
         if (!paso) return;
 
+        const spot2 = document.getElementById('tutorial1jSpotlight2');
         const target = obtenerTarget(paso);
         if (!target) {
             spot.style.display = 'none';
+            if (spot2) spot2.style.display = 'none';
             tooltip.style.top = '110px';
             tooltip.style.bottom = 'auto';
             return;
@@ -195,6 +249,24 @@
         spot.style.top = (rect.top - pad) + 'px';
         spot.style.width = (rect.width + pad * 2) + 'px';
         spot.style.height = (rect.height + pad * 2) + 'px';
+
+        // Segundo foco opcional (además del principal)
+        if (spot2) {
+            let extra = null;
+            if (paso.targetExtra) {
+                try { extra = document.querySelector(paso.targetExtra); } catch (e) { extra = null; }
+            }
+            if (extra) {
+                const r2 = extra.getBoundingClientRect();
+                spot2.style.display = 'block';
+                spot2.style.left = (r2.left - pad) + 'px';
+                spot2.style.top = (r2.top - pad) + 'px';
+                spot2.style.width = (r2.width + pad * 2) + 'px';
+                spot2.style.height = (r2.height + pad * 2) + 'px';
+            } else {
+                spot2.style.display = 'none';
+            }
+        }
 
         if (paso.posicion === 'arriba') {
             tooltip.style.top = 'auto';
@@ -250,6 +322,8 @@
                 tooltip.style.display = 'none';
                 const spotOculto = document.getElementById('tutorial1jSpotlight');
                 if (spotOculto) spotOculto.style.display = 'none';
+                const spotOculto2 = document.getElementById('tutorial1jSpotlight2');
+                if (spotOculto2) spotOculto2.style.display = 'none';
                 tutorialInterval = setInterval(function () {
                     if (!tutorialActivo) return;
                     if (typeof paso.saltarSi === 'function') {
@@ -286,13 +360,26 @@
                 btnCta.style.display = 'inline-flex';
                 btnCta.textContent = paso.accionTexto || '▶ Continuar';
                 btnCta.disabled = false;
+                // Si el paso tiene una acción propia (empezar combate), no se
+                // muestra «Siguiente» para no confundir al jugador.
+                btnNext.style.display = 'none';
             } else {
                 btnCta.style.display = 'none';
+                btnNext.style.display = '';
             }
         }
 
         tooltip.style.display = 'block';
         posicionarTutorial();
+        // Recolocar un poco después por si la interfaz cambia de tamaño
+        setTimeout(posicionarTutorial, 350);
+        setTimeout(posicionarTutorial, 900);
+
+        // Acción al mostrar el paso (p. ej. abrir la tienda para señalarla)
+        if (typeof paso.alMostrar === 'function') {
+            try { paso.alMostrar(); } catch (e) { }
+            setTimeout(posicionarTutorial, 400);
+        }
 
         if (typeof paso.condicion === 'function') {
             tutorialInterval = setInterval(function () {
@@ -330,8 +417,10 @@
         window.modoTutorial = false;
 
         const spot = document.getElementById('tutorial1jSpotlight');
+        const spot2 = document.getElementById('tutorial1jSpotlight2');
         const tooltip = document.getElementById('tutorial1jTooltip');
         if (spot) spot.remove();
+        if (spot2) spot2.remove();
         if (tooltip) tooltip.remove();
 
         try { localStorage.setItem(CLAVE_VISTO, '1'); } catch (e) {}
@@ -359,8 +448,10 @@
 
         // Si ya había uno, limpiar antes de empezar
         const viejoSpot = document.getElementById('tutorial1jSpotlight');
+        const viejoSpot2 = document.getElementById('tutorial1jSpotlight2');
         const viejoTooltip = document.getElementById('tutorial1jTooltip');
         if (viejoSpot) viejoSpot.remove();
+        if (viejoSpot2) viejoSpot2.remove();
         if (viejoTooltip) viejoTooltip.remove();
 
         tutorialActivo = true;
