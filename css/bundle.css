@@ -5498,7 +5498,7 @@ body.se-espera #rankingTorneo {
     z-index: 2147483000;
     display: flex;
     align-items: flex-end;
-    justify-content: flex-end;
+    justify-content: center;
     padding: 3vh 4vw 5vh;
     background:
         linear-gradient(180deg, rgba(4, 10, 26, 0.55), rgba(4, 10, 26, 0.82)),
@@ -5559,6 +5559,7 @@ body.se-espera #rankingTorneo {
 
 .bienvenida-texto {
     min-height: 4.6em;
+    padding-top: 10px;
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.5;
@@ -5597,7 +5598,7 @@ body.se-espera #rankingTorneo {
 @media (max-width: 900px), (max-height: 560px) {
     .bienvenida-overlay {
         padding: 10px;
-        justify-content: flex-end;
+        justify-content: center;
     }
     .bienvenida-oak {
         height: 60vh;
@@ -5617,6 +5618,7 @@ body.se-espera #rankingTorneo {
     .bienvenida-texto {
         font-size: 0.8rem;
         min-height: 5.2em;
+        padding-top: 6px;
     }
 }
 
