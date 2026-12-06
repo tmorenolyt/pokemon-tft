@@ -42,28 +42,33 @@
         botonEl.textContent = (linea >= LINEAS.length - 1) ? 'Entendido ▸' : 'Continuar ▸';
     }
 
+    // El texto se mantiene centrado, pero se revela de izquierda a derecha
+    // con un barrido (clip-path), no creciendo desde el centro.
     function finLinea() {
-        if (typing) { clearInterval(typing); typing = null; }
-        if (textoEl) textoEl.textContent = LINEAS[linea] || '';
+        if (typing) { clearTimeout(typing); typing = null; }
+        if (textoEl) {
+            textoEl.style.transition = 'none';
+            textoEl.style.clipPath = 'inset(0 0 0 0)';
+        }
         setBoton(true);
     }
 
     function escribirLinea() {
         if (!textoEl) return;
-        if (typing) { clearInterval(typing); typing = null; }
-        textoEl.textContent = '';
+        if (typing) { clearTimeout(typing); typing = null; }
         setBoton(false);
-        let i = 0;
         const frase = LINEAS[linea] || '';
-        typing = setInterval(function () {
-            if (i >= frase.length) {
-                clearInterval(typing);
-                typing = null;
-                setBoton(true);
-                return;
-            }
-            textoEl.textContent += frase[i++];
-        }, 18);
+        textoEl.textContent = frase;
+        textoEl.style.transition = 'none';
+        textoEl.style.clipPath = 'inset(0 100% 0 0)';
+        void textoEl.offsetWidth; // forzar reflow para reiniciar la animación
+        const dur = Math.max(700, frase.length * 30);
+        textoEl.style.transition = 'clip-path ' + dur + 'ms linear';
+        textoEl.style.clipPath = 'inset(0 0 0 0)';
+        typing = setTimeout(function () {
+            typing = null;
+            setBoton(true);
+        }, dur + 40);
     }
 
     function avanzar() {
@@ -83,7 +88,7 @@
 
     function terminar(abrirPerfil) {
         document.removeEventListener('keydown', onKey);
-        if (typing) { clearInterval(typing); typing = null; }
+        if (typing) { clearTimeout(typing); typing = null; }
         if (overlay && overlay.parentNode) overlay.remove();
         overlay = null;
         mostrando = false;
