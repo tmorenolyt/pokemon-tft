@@ -5021,7 +5021,7 @@ html.intro-pendiente #vistaMenu .footer {
     overflow: hidden;
     padding-top: 0;
     margin-top: auto;
-    margin-bottom: auto;
+    margin-bottom: 14px;
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.5;
