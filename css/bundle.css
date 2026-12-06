@@ -5586,7 +5586,9 @@ html.intro-pendiente #vistaMenu .footer {
     flex: 0 0 auto;
     min-height: 0;
     overflow: hidden;
-    padding-top: 46px;
+    padding-top: 0;
+    margin-top: auto;
+    margin-bottom: auto;
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.5;
@@ -5603,7 +5605,7 @@ html.intro-pendiente #vistaMenu .footer {
 .bienvenida-pie {
     display: flex;
     justify-content: flex-end;
-    margin-top: auto;
+    margin-top: 0;
     padding-top: 10px;
 }
 .bienvenida-btn {
@@ -5650,7 +5652,7 @@ html.intro-pendiente #vistaMenu .footer {
     .bienvenida-texto {
         font-size: 0.8rem;
         min-height: 0;
-        padding-top: 36px;
+        padding-top: 0;
     }
 }
 
