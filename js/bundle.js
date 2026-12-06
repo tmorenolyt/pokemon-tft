@@ -60103,7 +60103,7 @@ if (typeof window !== 'undefined') window.DESCRIPCIONES_POKEMON = DESCRIPCIONES_
             '<div class="bienvenida-retrato">' +
             '<img src="assets/avatars/personajes/oakfull.webp" alt="Profesor Oak" draggable="false">' +
             '</div>' +
-            '<div class="bienvenida-nombre"><img id="bienvenidaNombreImg" src="assets/avatars/rivales/oak.webp" alt="" draggable="false"><span id="bienvenidaNombreTxt">?</span></div>' +
+            '<div class="bienvenida-nombre"><span id="bienvenidaNombreTxt">?</span></div>' +
             '<div class="bienvenida-texto" id="bienvenidaTexto"></div>' +
             '<div class="bienvenida-pie">' +
             '<button type="button" class="bienvenida-btn" id="bienvenidaBtn">Continuar ▸</button>' +

@@ -4982,7 +4982,7 @@ body.se-espera #rankingTorneo {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 14px 5px 6px;
+    padding: 5px 14px;
     border-radius: 999px;
     background: linear-gradient(180deg, #ffd54a, #f5a623);
     color: #2b1a05;
@@ -5057,7 +5057,7 @@ body.se-espera #rankingTorneo {
         top: -14px;
         left: 4px;
         font-size: 0.72rem;
-        padding: 4px 10px 4px 4px;
+        padding: 4px 10px;
     }
     .bienvenida-nombre img { width: 20px; height: 20px; }
     .bienvenida-texto {
