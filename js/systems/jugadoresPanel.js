@@ -12,9 +12,11 @@
     const AMIGOS_KEY = 'tft_amigos_v1';
     const SOLICITUDES_KEY = 'tft_solicitudes_v1';   // decisiones tomadas {id: 'aceptada'|'rechazada'}
     const ENVIADAS_KEY = 'tft_solicitudes_enviadas_v1';
+    const BLOQUEADOS_KEY = 'tft_bloqueados_v1';
     const MIN_EN_LINEA = 15 * 60 * 1000;
+    const POR_PAGINA_JP = 8;
 
-    let tabActual = 'recientes';
+    let tabActual = 'amigos';
     let busqueda = '';
     let jugadores = [];
     let solicitudes = [];       // recibidas pendientes
@@ -23,6 +25,7 @@
     let eventosCrudos = [];
     let detalleNick = null;
     let presenciaMap = {};
+    let paginaJp = 1;
 
     function leerJSON(key, def) {
         try {
@@ -48,9 +51,57 @@
     function decisiones() { return leerJSON(SOLICITUDES_KEY, {}); }
     function enviadas() { return leerJSON(ENVIADAS_KEY, {}); }
 
+    function leerBloqueados() {
+        const arr = leerJSON(BLOQUEADOS_KEY, []);
+        return Array.isArray(arr) ? arr : [];
+    }
+    function guardarBloqueados(arr) {
+        try { localStorage.setItem(BLOQUEADOS_KEY, JSON.stringify(arr.slice(0, 60))); } catch (e) { }
+    }
+    function estaBloqueado(nick) {
+        return leerBloqueados().some(function (n) { return String(n).toLowerCase() === String(nick).toLowerCase(); });
+    }
+
     function miNick() {
         const n = (window.nombreJugador || '').toString().trim();
         return n || 'Entrenador';
+    }
+
+    // Cápsula de perfil de la cabecera (igual que en el Panel de Usuario)
+    function actualizarCapsulaJp() {
+        const cap = document.getElementById('jpProfileCapsule');
+        if (!cap) return;
+        const nombre = miNick();
+        const nameEl = cap.querySelector('.profile-name');
+        if (nameEl) nameEl.textContent = nombre;
+
+        const slot = document.getElementById('jpProfileAvatar');
+        const av = window.avatarJugador || 'rojo';
+        if (slot) {
+            slot.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = 'assets/avatars/jugador/' + av + '.webp';
+            img.alt = nombre;
+            img.onerror = function () { this.style.display = 'none'; slot.textContent = '🧢'; };
+            slot.appendChild(img);
+        }
+
+        let nivel = 1, pct = 0, en = 0, nec = 100;
+        try {
+            if (window.Logros && typeof window.Logros.xpInfo === 'function') {
+                const info = window.Logros.xpInfo();
+                nivel = info.nivel || 1;
+                pct = info.pct || 0;
+                en = info.enNivel || 0;
+                nec = info.necesario || 100;
+            }
+        } catch (e) { }
+        const lvlEl = cap.querySelector('.profile-level');
+        if (lvlEl) lvlEl.textContent = 'Nv. ' + nivel;
+        const fill = cap.querySelector('.xp-bar-fill');
+        if (fill) fill.style.width = Number(pct).toFixed(1) + '%';
+        const txt = cap.querySelector('.xp-text');
+        if (txt) txt.textContent = Math.round(en) + ' / ' + Math.round(nec) + ' XP';
     }
 
 
@@ -279,11 +330,16 @@
                 presenciaMap[String(d.nick).toLowerCase()] = { ts: ts, enPartida: d.enPartida === true };
             });
             jugadores = fusionar(locales, res[0] || []);
+            // 🧹 Tu propio nick no debe aparecer como amigo/reciente
+            const yo = miNick().toLowerCase();
+            jugadores = jugadores.filter(function (j) { return String(j.nick).toLowerCase() !== yo; });
             procesarEventos(res[1] || []);
             cargando = false;
             pintarLista();
         }).catch(function () {
             jugadores = fusionar(locales, []);
+            const yo = miNick().toLowerCase();
+            jugadores = jugadores.filter(function (j) { return String(j.nick).toLowerCase() !== yo; });
             cargando = false;
             pintarLista();
         });
@@ -292,9 +348,20 @@
     // ---------- pintado ----------
     function listaFiltrada() {
         const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
-        let lista = jugadores;
+        const bloqueados = leerBloqueados().map(function (n) { return String(n).toLowerCase(); });
+        let lista = jugadores.slice();
+
         if (tabActual === 'amigos') {
             lista = lista.filter(function (j) { return amigos.indexOf(String(j.nick).toLowerCase()) !== -1; });
+        }
+        if (tabActual === 'bloqueados') {
+            lista = bloqueados.map(function (n) {
+                const j = jugadores.find(function (x) { return String(x.nick).toLowerCase() === n; });
+                return j || { nick: n, enLinea: false, ultima: null, nivel: null };
+            });
+        } else {
+            // Los bloqueados no aparecen en el resto de listas
+            lista = lista.filter(function (j) { return bloqueados.indexOf(String(j.nick).toLowerCase()) === -1; });
         }
         if (busqueda) {
             const q = busqueda.toLowerCase();
@@ -306,27 +373,36 @@
     function filaHtml(j) {
         const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
         const esAmigo = amigos.indexOf(String(j.nick).toLowerCase()) !== -1;
+        const bloqueado = estaBloqueado(j.nick);
         const env = enviadas();
         const pendiente = Object.keys(env).some(function (k) {
             return String(env[k].para || '').toLowerCase() === String(j.nick).toLowerCase();
         });
-        const estadoTxt = j.enPartida ? 'En partida' : (j.enLinea ? 'En línea' : ('Visto ' + haceCuanto(j.ultima)));
+        const estadoTxt = bloqueado ? 'Bloqueado' : (j.enPartida ? 'En partida' : (j.enLinea ? 'En línea' : ('Visto ' + haceCuanto(j.ultima))));
         const nivel = (typeof j.nivel === 'number' && j.nivel > 0)
             ? 'Nv. ' + j.nivel
             : (j.partidas ? j.partidas + (j.partidas === 1 ? ' part.' : ' parts.') : '—');
 
         let accion = '';
-        if (esAmigo) accion = '<button class="jp-mas" type="button" data-jp-quitar="' + esc(j.nick) + '" title="Quitar de amigos">★</button>';
+        if (bloqueado) accion = '<button class="jp-mas jp-mas-texto" type="button" data-jp-desbloquear="' + esc(j.nick) + '">Desbloquear</button>';
+        else if (esAmigo) accion = '<button class="jp-mas" type="button" data-jp-quitar="' + esc(j.nick) + '" title="Quitar de amigos">★</button>';
         else if (pendiente) accion = '<span class="jp-pendiente" title="Solicitud enviada">⏳</span>';
         else accion = '<button class="jp-mas" type="button" data-jp-solicitar="' + esc(j.nick) + '" title="Enviar solicitud de amistad">+</button>';
 
         const activa = (detalleNick && String(detalleNick).toLowerCase() === String(j.nick).toLowerCase()) ? ' jp-fila-sel' : '';
+        const acciones = bloqueado ? '' :
+            '<span class="jp-row-acciones">' +
+            '<button class="jp-row-btn" type="button" data-jp-ver="' + esc(j.nick) + '" title="Ver ficha">💬</button>' +
+            '<button class="jp-row-btn" type="button" data-jp-ver="' + esc(j.nick) + '" title="Ver ficha">⋮</button>' +
+            '</span>';
+
         return '' +
-            '<div class="jp-fila jp-fila-click' + activa + '" data-jp-ver="' + esc(j.nick) + '">' +
-            avatarHtml(j.nick, j.avatar, '', j.enPartida ? 'partida' : j.enLinea) +
+            '<div class="jp-fila jp-fila-click' + activa + (bloqueado ? ' jp-fila-bloqueada' : '') + '" data-jp-ver="' + esc(j.nick) + '">' +
+            avatarHtml(j.nick, j.avatar, '', bloqueado ? false : (j.enPartida ? 'partida' : j.enLinea)) +
             '<span class="jp-nombre">' + esc(j.nick) + (esAmigo ? ' <b class="jp-estrella" title="Amigo">★</b>' : '') +
             '<small' + (j.enPartida ? ' class="jp-en-partida"' : '') + '>' + estadoTxt + (j.minutos > 1 ? ' · ' + Math.round(j.minutos) + ' min jugados' : '') + '</small></span>' +
             '<span class="jp-nivel">' + esc(nivel) + '</span>' +
+            acciones +
             accion +
             '</div>';
     }
@@ -352,36 +428,48 @@
         const cont = document.getElementById('jp-lista');
         if (!cont) return;
 
-        const lista = listaFiltrada();
-        let html = '';
-
-        // Solicitudes pendientes (solo en la pestaña Amigos)
-        if (tabActual === 'amigos' && solicitudes.length) {
-            html += '<div class="jp-seccion">SOLICITUDES (' + solicitudes.length + ')</div>';
-            html += solicitudes.map(filaPeticionHtml).join('');
-            html += '<div class="jp-seccion">TUS AMIGOS</div>';
+        // Pestaña de solicitudes: lista independiente
+        if (tabActual === 'solicitudes') {
+            if (!solicitudes.length) {
+                cont.innerHTML = '<div class="jp-vacio">No tienes solicitudes pendientes.</div>';
+            } else {
+                cont.innerHTML = solicitudes.map(filaPeticionHtml).join('');
+            }
+            pintarResumen(solicitudes.length);
+            actualizarBadge();
+            pintarTabs();
+            return;
         }
 
+        const lista = listaFiltrada();
         if (!lista.length) {
             let msg;
             if (tabActual === 'amigos') {
-                msg = solicitudes.length
-                    ? 'Acepta o rechaza las solicitudes de arriba.'
-                    : 'Todavía no tienes amigos. Envía una solicitud con el ➕ de «Recientes» o con «Añadir amigo».';
+                msg = 'Todavía no tienes amigos. Envía una solicitud con el ➕ de «Jugados recientemente» o con «Añadir amigo».';
+            } else if (tabActual === 'bloqueados') {
+                msg = 'No has bloqueado a ningún jugador.';
             } else if (busqueda) {
                 msg = 'Ningún jugador coincide con «' + esc(busqueda) + '».';
             } else {
                 msg = 'Todavía no hay jugadores registrados.';
             }
-            html += '<div class="jp-vacio">' + msg + '</div>';
-            cont.innerHTML = html;
+            cont.innerHTML = '<div class="jp-vacio">' + msg + '</div>';
             pintarResumen(0);
             actualizarBadge();
+            pintarTabs();
+            const pag0 = document.getElementById('jp-pag');
+            if (pag0) pag0.textContent = '0 / 0';
             return;
         }
 
-        html += lista.slice(0, 40).map(filaHtml).join('');
-        cont.innerHTML = html;
+        const totalPag = Math.max(1, Math.ceil(lista.length / POR_PAGINA_JP));
+        if (paginaJp > totalPag) paginaJp = totalPag;
+        if (paginaJp < 1) paginaJp = 1;
+        const trozo = lista.slice((paginaJp - 1) * POR_PAGINA_JP, paginaJp * POR_PAGINA_JP);
+
+        cont.innerHTML = trozo.map(filaHtml).join('');
+        const pag = document.getElementById('jp-pag');
+        if (pag) pag.textContent = paginaJp + ' / ' + totalPag;
         pintarResumen(lista.length);
         actualizarBadge();
         try { renderLado(); } catch (e) { }
@@ -398,21 +486,35 @@
     }
 
     function pintarTabs() {
+        const amigos = leerAmigos().length;
         document.querySelectorAll('.jp-tab').forEach(function (b) {
             b.classList.toggle('activo', b.dataset.jpTab === tabActual);
-            if (b.dataset.jpTab === 'amigos') {
-                b.textContent = solicitudes.length ? ('Amigos (' + solicitudes.length + ')') : 'Amigos';
-            }
+            if (b.dataset.jpTab === 'amigos') b.textContent = 'Amigos (' + amigos + '/60)';
+            if (b.dataset.jpTab === 'solicitudes') b.textContent = 'Solicitudes (' + solicitudes.length + ')';
+        });
+        // Barra lateral activa
+        document.querySelectorAll('.jp-side-btn').forEach(function (b) {
+            const sec = b.dataset.jpSec;
+            const activo = (sec === tabActual) || (sec === 'amigos' && (tabActual === 'solicitudes' || tabActual === 'amigos'));
+            b.classList.toggle('activo', activo);
         });
         const buscador = document.getElementById('jp-buscador');
         if (buscador) buscador.style.display = (tabActual === 'buscar') ? '' : 'none';
+        const titulos = { amigos: 'Amigos', recientes: 'Jugados recientemente', buscar: 'Buscar', bloqueados: 'Bloqueados', solicitudes: 'Solicitudes' };
+        const mainTitulo = document.getElementById('jp-main-titulo');
+        if (mainTitulo) mainTitulo.textContent = titulos[tabActual] || 'Jugadores';
     }
 
     function cambiarTab(tab) {
         tabActual = tab;
+        paginaJp = 1;
+        detalleNick = null;
         if (tab !== 'buscar') busqueda = '';
         const buscador = document.getElementById('jp-buscador');
         if (buscador && tab !== 'buscar') buscador.value = '';
+        if (tab === 'buscar') {
+            setTimeout(function () { try { buscador.focus(); } catch (e) { } }, 60);
+        }
         pintarTabs();
         pintarLista();
     }
@@ -425,28 +527,49 @@
         ov.className = 'jp-overlay';
         ov.id = 'jp-overlay';
         ov.innerHTML = '' +
-            '<div class="jp-modal">' +
-            '<div class="jp-cab">' +
-            '<div class="jp-titulo">JUGADORES</div>' +
-            '<div class="jp-tabs">' +
-            '<button class="jp-tab" type="button" data-jp-tab="amigos">Amigos</button>' +
-            '<button class="jp-tab activo" type="button" data-jp-tab="recientes">Recientes</button>' +
-            '<button class="jp-tab" type="button" data-jp-tab="buscar">Buscar</button>' +
+            '<div class="jp-modal jp-modal-grande">' +
+            '<header class="jp-top">' +
+            '<button class="jp-back" id="jp-cerrar" type="button" title="Volver">←</button>' +
+            '<div class="jp-head-txt"><h1>JUGADORES</h1><p>Gestiona tus amigos y jugadores</p></div>' +
+            '<div class="top-actions jp-top-actions">' +
+            '<div class="profile-capsule" id="jpProfileCapsule" role="button" tabindex="0" title="Ver perfil">' +
+            '<div class="profile-avatar" id="jpProfileAvatar">🧢</div>' +
+            '<div class="profile-details">' +
+            '<div class="profile-name-row"><span class="profile-name">Entrenador</span><span class="profile-level">Nv. 1</span></div>' +
+            '<div class="xp-bar-bg"><div class="xp-bar-fill"></div></div>' +
+            '<div class="xp-text">0 / 100 XP</div>' +
+            '</div>' +
+            '</div>' +
+            '<button class="menu-icon-btn" type="button" id="jpLogros" title="Logros">🏆</button>' +
+            '<button class="menu-icon-btn" type="button" id="jpCompendio" title="Pokédex">📖</button>' +
+            '<button class="menu-icon-btn" type="button" id="jpAjustes" title="Ajustes">⚙️</button>' +
+            '</div>' +
+            '</header>' +
+            '<div class="jp-body">' +
+            '<aside class="jp-side">' +
+            '<button class="jp-side-btn activo" type="button" data-jp-sec="amigos">👥 <span>Amigos</span></button>' +
+            '<button class="jp-side-btn" type="button" data-jp-sec="recientes">🕐 <span>Recientes</span></button>' +
+            '<button class="jp-side-btn" type="button" data-jp-sec="buscar">🔍 <span>Buscar</span></button>' +
+            '<button class="jp-side-btn" type="button" data-jp-sec="bloqueados">🚫 <span>Bloqueados</span></button>' +
+            '<button class="jp-side-btn jp-side-limpiar" type="button" data-jp-limpiar="1">🧹 <span>Limpiar</span></button>' +
+            '</aside>' +
+            '<main class="jp-main">' +
+            '<div class="jp-main-head"><h2 id="jp-main-titulo">Amigos</h2><p>Gestiona tus amigos y jugadores</p></div>' +
+            '<div class="jp-tabs-bar">' +
+            '<button class="jp-tab activo" type="button" data-jp-tab="amigos">Amigos (0/60)</button>' +
+            '<button class="jp-tab" type="button" data-jp-tab="solicitudes">Solicitudes (0)</button>' +
+            '<button class="jp-tab" type="button" data-jp-tab="recientes">Jugados recientemente</button>' +
             '</div>' +
             '<input class="jp-buscador" id="jp-buscador" type="text" maxlength="16" placeholder="Buscar jugador…" autocomplete="off" spellcheck="false" style="display:none;">' +
-            '<button class="jp-cerrar" id="jp-cerrar" type="button">✕</button>' +
-            '</div>' +
-            '<div class="jp-cuerpo">' +
-            '<div class="jp-lista-col">' +
-            '<div class="jp-resumen" id="jp-resumen"></div>' +
             '<div class="jp-lista" id="jp-lista"></div>' +
+            '<div class="jp-pie">' +
+            '<button class="jp-pag-btn" type="button" id="jp-prev">‹</button>' +
+            '<span id="jp-pag">1 / 1</span>' +
+            '<button class="jp-pag-btn" type="button" id="jp-next">›</button>' +
             '</div>' +
-            '<aside class="jp-lado">' +
-            '<div class="jp-lado-icono">🎮</div>' +
-            '<div class="jp-lado-texto">Conecta con tus amigos<br>y juega juntos.</div>' +
-            '<button class="jp-btn-amigo" type="button" id="jp-anadir">➕ Añadir amigo</button>' +
-            '<div class="jp-lado-nota">Tu nick: <b id="jp-mi-nick"></b></div>' +
-            '</aside>' +
+            '<div class="jp-resumen" id="jp-resumen"></div>' +
+            '</main>' +
+            '<aside class="jp-lado" id="jp-lado"></aside>' +
             '</div>' +
             '</div>';
 
@@ -454,10 +577,95 @@
         construido = true;
 
         ov.addEventListener('click', function (e) {
-            if (e.target === ov || (e.target.closest && e.target.closest('#jp-cerrar'))) { cerrar(); return; }
+            // Vista a pantalla completa: solo se cierra con la flecha de volver
+            if (e.target.closest && e.target.closest('#jp-cerrar')) { cerrar(); return; }
+
+            if (e.target.closest('#jpProfileCapsule')) {
+                cerrar();
+                const b = document.getElementById('miBtnMiAvatar');
+                if (b) b.click();
+                return;
+            }
+            if (e.target.closest('#jpLogros')) {
+                cerrar();
+                const b = document.getElementById('btnLogrosPerfil');
+                if (b) b.click();
+                return;
+            }
+            if (e.target.closest('#jpCompendio')) {
+                cerrar();
+                const b = document.getElementById('btnCompendioPerfil');
+                if (b) b.click();
+                return;
+            }
+            if (e.target.closest('#jpAjustes')) {
+                cerrar();
+                const b = document.getElementById('btnAjustesMenu');
+                if (b) b.click();
+                return;
+            }
+
+            if (e.target.closest('[data-jp-limpiar]')) {
+                if (!window.confirm('¿Borrar el historial local de jugadores, amigos y bloqueados?')) return;
+                try {
+                    localStorage.removeItem('tft_ultimas_partidas_v1');
+                    localStorage.removeItem('tft_amigos_v1');
+                    localStorage.removeItem('tft_bloqueados_v1');
+                } catch (err) { }
+                jugadores = [];
+                solicitudes = [];
+                detalleNick = null;
+                pintarLista();
+                cargar();
+                return;
+            }
+
+            const sec = e.target.closest('[data-jp-sec]');
+            if (sec) { cambiarTab(sec.dataset.jpSec); return; }
 
             const tab = e.target.closest('.jp-tab');
             if (tab) { cambiarTab(tab.dataset.jpTab); return; }
+
+            if (e.target.closest('#jp-prev')) { if (paginaJp > 1) { paginaJp--; pintarLista(); } return; }
+            if (e.target.closest('#jp-next')) { paginaJp++; pintarLista(); return; }
+
+            const bloquear = e.target.closest('[data-jp-bloquear]');
+            if (bloquear) {
+                const nick = bloquear.dataset.jpBloquear;
+                const arr = leerBloqueados();
+                if (!arr.some(function (n) { return String(n).toLowerCase() === String(nick).toLowerCase(); })) arr.push(nick);
+                guardarBloqueados(arr);
+                pintarLista();
+                return;
+            }
+            const desbloquear = e.target.closest('[data-jp-desbloquear]');
+            if (desbloquear) {
+                const nick = desbloquear.dataset.jpDesbloquear;
+                guardarBloqueados(leerBloqueados().filter(function (n) { return String(n).toLowerCase() !== String(nick).toLowerCase(); }));
+                if (detalleNick && String(detalleNick).toLowerCase() === String(nick).toLowerCase()) detalleNick = null;
+                pintarLista();
+                return;
+            }
+            const invitar = e.target.closest('[data-jp-invitar]');
+            if (invitar) {
+                if (typeof window.abrirCrearSala === 'function') window.abrirCrearSala();
+                else window.alert('Crea una sala online y comparte el código con ' + invitar.dataset.jpInvitar);
+                return;
+            }
+            const mensaje = e.target.closest('[data-jp-mensaje]');
+            if (mensaje) {
+                const nick = mensaje.dataset.jpMensaje;
+                const txt = window.prompt('Mensaje para ' + nick + ':');
+                if (txt && txt.trim()) {
+                    try {
+                        if (typeof window.upPublicar === 'function') {
+                            window.upPublicar({ v: 1, tipo: 'mensaje', de: miNick(), para: nick, texto: txt.trim().slice(0, 160), ts: Date.now() });
+                        }
+                    } catch (err) { }
+                    window.alert('Mensaje enviado a ' + nick);
+                }
+                return;
+            }
 
             const quitar = e.target.closest('[data-jp-quitar]');
             if (quitar) {
@@ -468,8 +676,8 @@
                 return;
             }
 
-            const ver = (e.target.closest('button') ? null : e.target.closest('[data-jp-ver]'));
-            if (ver) {
+            const ver = e.target.closest('[data-jp-ver]');
+            if (ver && !e.target.closest('[data-jp-quitar],[data-jp-solicitar],[data-jp-bloquear],[data-jp-desbloquear]')) {
                 const nick = ver.dataset.jpVer;
                 detalleNick = (detalleNick && detalleNick.toLowerCase() === nick.toLowerCase()) ? null : nick;
                 pintarLista();
@@ -494,7 +702,7 @@
                 return;
             }
 
-            if (e.target.closest('#jp-anadir')) {
+            if (e.target.closest('#jp-anadir') || e.target.closest('#jp-anadir-lado')) {
                 const nick = window.prompt('Nick del jugador al que quieres enviar la solicitud:');
                 if (!nick) return;
                 const limpio = nick.trim().slice(0, 16);
@@ -552,62 +760,122 @@
 
         if (!j) {
             lado.innerHTML = '' +
-                '<div class="jp-lado-icono">\u{1F3AE}</div>' +
-                '<div class="jp-lado-texto">Conecta con tus amigos<br>y juega juntos.</div>' +
-                '<button class="jp-btn-amigo" type="button" id="jp-anadir">\u2795 A\u00f1adir amigo</button>' +
-                '<div class="jp-lado-nota">Tu nick: <b>' + esc(yo) + '</b></div>';
+                '<div class="jp-card jp-card-vacia">' +
+                '<div class="jp-card-icono">👤</div>' +
+                '<div class="jp-card-vacia-txt">Selecciona un jugador<br>para ver su ficha</div>' +
+                '<button class="jp-add" type="button" id="jp-anadir-lado">👤 Añadir amigo</button>' +
+                '<div class="jp-lado-nota">Tu nick: <b>' + esc(yo) + '</b></div>' +
+                '</div>';
             return;
         }
 
         const amigos = leerAmigos().map(function (n) { return String(n).toLowerCase(); });
         const esAmigo = amigos.indexOf(String(j.nick).toLowerCase()) !== -1;
+        const bloqueado = estaBloqueado(j.nick);
         const env = enviadas();
         const pendiente = Object.keys(env).some(function (k) {
             return String(env[k].para || '').toLowerCase() === String(j.nick).toLowerCase();
         });
-        const nivel = (typeof j.nivel === 'number' && j.nivel > 0) ? ('Nv. ' + j.nivel) : '\u2014';
-        const estado = j.enLinea ? 'En l\u00ednea' : ('Visto ' + haceCuanto(j.ultima));
-        const ultimaTxt = j.ultima ? new Date(j.ultima).toLocaleString('es-ES') : 'sin datos';
+        const nivelNum = (typeof j.nivel === 'number' && j.nivel > 0) ? j.nivel : 1;
+        const nivel = 'Nv. ' + nivelNum;
+        const estado = bloqueado ? 'Bloqueado' : (j.enLinea ? 'En línea' : ('Desconectado · ' + haceCuanto(j.ultima)));
+
+        // Partidas, victorias y racha a partir del historial
+        const historial = (j.historial || []).filter(function (h) { return h && h.resultado; });
+        const victorias = historial.filter(function (h) { return h.resultado === 'victoria'; }).length;
+        const derrotas = historial.filter(function (h) { return h.resultado === 'derrota'; }).length;
+        const partidasNum = (typeof j.partidas === 'number' && j.partidas > 0) ? j.partidas : historial.length;
+        let racha = 0;
+        let tipoRacha = '';
+        for (let i = 0; i < historial.length; i++) {
+            const r = historial[i].resultado;
+            if (!tipoRacha) { tipoRacha = r; racha = 1; }
+            else if (r === tipoRacha) racha++;
+            else break;
+        }
+        const rachaTxt = racha ? ((tipoRacha === 'victoria' ? '+' : '-') + racha) : '0';
+        const ratio = partidasNum ? Math.round((victorias / partidasNum) * 100) : 0;
+        const pctXp = Math.max(8, Math.min(100, (nivelNum % 10) * 10 || 40));
+        const xpMax = 100 + nivelNum * 100;
+        const xpActual = Math.max(0, Math.round((pctXp / 100) * xpMax));
+        let rachaLabel = 'Sin racha';
+        if (racha > 0 && tipoRacha === 'victoria') rachaLabel = racha >= 3 ? 'Racha imparable' : 'Racha positiva';
+        else if (racha > 0 && tipoRacha === 'derrota') rachaLabel = 'Racha negativa';
+        const titulo = nivelNum >= 10 ? 'Maestro' : (nivelNum >= 5 ? 'Veterano' : 'Novato');
+        const frase = j.frase || (esAmigo ? '¡Vamos a jugar juntos!' : 'Entrenador de Pokémon TFT');
+        const medallas = [];
+        if (nivelNum >= 5) medallas.push('⭐');
+        if (partidasNum >= 10) medallas.push('🎖️');
+        if (victorias > 0) medallas.push('🏆');
+        if (racha >= 3 && tipoRacha === 'victoria') medallas.push('🔥');
+        const medallasSlots = [];
+        for (let i = 0; i < 4; i++) {
+            medallasSlots.push(medallas[i]
+                ? '<span class="jp-card-medal">' + medallas[i] + '</span>'
+                : '<span class="jp-card-medal vacia"></span>');
+        }
 
         let htmlHist = '';
         if (j.historial && j.historial.length) {
-            htmlHist = j.historial.slice(0, 6).map(function (h) {
-                const cuando = h.inicio ? new Date(h.inicio).toLocaleString('es-ES') : '\u2014';
+            htmlHist = j.historial.slice(0, 3).map(function (h) {
+                const cuando = h.inicio ? new Date(h.inicio).toLocaleDateString('es-ES') : '—';
                 let res = 'Sin terminar';
-                let cls = 'jp-det-res-mal';
+                let cls = 'jp-det-res-neutro';
                 if (h.resultado === 'victoria') { res = 'Victoria'; cls = 'jp-det-res-ok'; }
                 else if (h.resultado === 'derrota') { res = 'Derrota'; cls = 'jp-det-res-mal'; }
-                else if (h.resultado === 'interrumpida') { res = 'Sin terminar'; cls = 'jp-det-res-neutro'; }
-                else if (!h.fin) { res = 'En curso'; cls = 'jp-det-res-neutro'; }
                 return '<div class="jp-det-partida">' +
                     '<span class="jp-det-cuando">' + esc(cuando) + '</span>' +
-                    '<span class="' + cls + '">' + res + (h.ronda ? ' \u00b7 R' + h.ronda : '') + '</span>' +
+                    '<span class="' + cls + '">' + res + (h.ronda ? ' · R' + h.ronda : '') + '</span>' +
                     '</div>';
             }).join('');
         } else {
-            htmlHist = '<div class="jp-det-vacio">Sin partidas registradas de este jugador.</div>';
+            htmlHist = '<div class="jp-det-vacio">Sin partidas registradas.</div>';
         }
 
-        const boton = esAmigo
-            ? '<button class="jp-btn-amigo jp-btn-quitar" type="button" data-jp-quitar="' + esc(j.nick) + '">Quitar amigo</button>'
-            : (pendiente
-                ? '<span class="jp-det-vacio">Solicitud enviada (pendiente)</span>'
-                : '<button class="jp-btn-amigo" type="button" data-jp-solicitar="' + esc(j.nick) + '">Enviar solicitud</button>');
+        let acciones = '';
+        if (bloqueado) {
+            acciones = '<button class="jp-card-btn peligro" type="button" data-jp-desbloquear="' + esc(j.nick) + '">🚫 Desbloquear</button>';
+        } else {
+            acciones += '<button class="jp-card-btn" type="button" data-jp-invitar="' + esc(j.nick) + '">⚔️ Invitar a partida</button>';
+            acciones += '<button class="jp-card-btn" type="button" data-jp-mensaje="' + esc(j.nick) + '">✉️ Enviar mensaje</button>';
+            if (esAmigo) {
+                acciones += '<button class="jp-card-btn" type="button" data-jp-quitar="' + esc(j.nick) + '">⭐ Quitar amigo</button>';
+            } else if (pendiente) {
+                acciones += '<span class="jp-card-nota">Solicitud enviada (pendiente)</span>';
+            } else {
+                acciones += '<button class="jp-card-btn" type="button" data-jp-solicitar="' + esc(j.nick) + '">👤 Añadir amigo</button>';
+            }
+            acciones += '<button class="jp-card-btn peligro" type="button" data-jp-bloquear="' + esc(j.nick) + '">🚫 Bloquear</button>';
+        }
 
         lado.innerHTML = '' +
-            '<div class="jp-det-cab">' +
-            avatarHtml(j.nick, j.avatar, 'jp-det-avatar', j.enPartida ? 'partida' : j.enLinea) +
-            '<div class="jp-det-titulos"><b>' + esc(j.nick) + '</b><small>' + esc(estado) + '</small></div>' +
+            '<div class="jp-card">' +
+            '<div class="jp-card-avatar">' + avatarHtml(j.nick, j.avatar, 'jp-card-avatar-img', j.enPartida ? 'partida' : j.enLinea) + '</div>' +
+            '<span class="jp-card-emote">' + (j.emote || '😀') + '</span>' +
+            '<div class="jp-card-name">' + esc(j.nick) + '</div>' +
+            '<div class="jp-card-level">' + nivel + '</div>' +
+            '<div class="jp-card-estado ' + (j.enLinea && !bloqueado ? 'on' : 'off') + '">● ' + esc(estado) + '</div>' +
+            '<div class="jp-card-xp"><div class="jp-card-xp-fill" style="width:' + pctXp + '%"></div></div>' +
+            '<div class="jp-card-xp-txt">' + xpActual + ' / ' + xpMax + ' EXP</div>' +
+            '<div class="jp-card-racha" title="Racha: ' + rachaTxt + '">👑 ' + esc(rachaLabel) + '</div>' +
+            '<div class="jp-card-stats">' +
+            '<div><b>' + victorias + '</b><span>Victorias</span></div>' +
+            '<div><b>' + partidasNum + '</b><span>Partidas</span></div>' +
+            '<div><b>' + ratio + '%</b><span>Ratio</span></div>' +
             '</div>' +
+            '<div class="jp-card-badges">' + medallasSlots.join('') + '</div>' +
+            '<div class="jp-card-phrase">“' + esc(frase) + '”</div>' +
+            '<div class="jp-card-acciones">' + acciones + '</div>' +
+            '</div>' +
+            '<div class="jp-lado-extra">' +
             '<div class="jp-det-datos">' +
-            '<div><span>Nivel</span><b>' + nivel + '</b></div>' +
-            '<div><span>Partidas</span><b>' + (j.partidas || 0) + '</b></div>' +
+            '<div><span>Título</span><b>' + esc(titulo) + '</b></div>' +
+            '<div><span>Derrotas</span><b>' + derrotas + '</b></div>' +
             '<div><span>Jugado</span><b>' + Math.round(j.minutos || 0) + ' min</b></div>' +
             '</div>' +
-            '<div class="jp-det-ultima">\u00daltima vez: <b>' + esc(ultimaTxt) + '</b></div>' +
             '<div class="jp-det-sub">Historial reciente</div>' +
             '<div class="jp-det-lista">' + htmlHist + '</div>' +
-            boton;
+            '</div>';
     }
 
     // ---------- abrir / cerrar ----------
@@ -617,6 +885,7 @@
         if (!ov) return;
         const mio = document.getElementById('jp-mi-nick');
         if (mio) mio.textContent = miNick();
+        actualizarCapsulaJp();
         ov.classList.add('abierto');
         cambiarTab(tabActual);
         cargar();

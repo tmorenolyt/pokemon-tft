@@ -429,6 +429,13 @@ function verificarTodasLasFusiones() {
                     const esAutoReferencia = (evol === nombreOriginal);
                     const esEvolucionReal = evol && !esAutoReferencia && evolucionData && evolucionData.nombre !== nombreOriginal;
 
+                    // 📖 Al evolucionar de verdad, la nueva forma queda
+                    // registrada en la Pokédex (por forma exacta).
+                    if (esEvolucionReal && evolucionData && evolucionData.nombre &&
+                        typeof Pokedex !== 'undefined' && typeof Pokedex.registrarCompra === 'function') {
+                        try { Pokedex.registrarCompra(evolucionData.nombre, eraShiny === true); } catch (e) { }
+                    }
+
                     const spriteIdOrig = original.pokemon.spriteId || original.pokemon.id;
                     const spriteIdNuevo = evolucionData.spriteId || evolucionData.id;
 

@@ -68,25 +68,33 @@
         return actual ? actual.nombre : null;
     }
 
+    // 🎯 Estado por FORMA EXACTA (no por familia): comprar Charmander no
+    // registra Charmeleon/Charizard. Cada evolución se registra al obtenerla.
+    function _nombreValido(nombre) {
+        if (!nombre) return null;
+        const p = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombre) : null;
+        return p ? p.nombre : null;
+    }
+
     function registrarVisto(nombre) {
         if (window.modoCreativo === true) return false;
-        const base = nombreBase(nombre);
-        if (!base || estado.vistos[base]) return false;
-        estado.vistos[base] = true;
+        const n = _nombreValido(nombre);
+        if (!n || estado.vistos[n]) return false;
+        estado.vistos[n] = true;
         guardar();
         return true;
     }
 
     function registrarCompra(nombre, esShiny) {
         if (window.modoCreativo === true) return false;
-        const base = nombreBase(nombre);
-        if (!base) return false;
+        const n = _nombreValido(nombre);
+        if (!n) return false;
 
         let cambiado = false;
-        if (!estado.comprados[base]) { estado.comprados[base] = true; cambiado = true; }
-        if (!estado.vistos[base]) { estado.vistos[base] = true; cambiado = true; }
-        if (esShiny === true && !estado.shinies[base]) {
-            estado.shinies[base] = true;
+        if (!estado.comprados[n]) { estado.comprados[n] = true; cambiado = true; }
+        if (!estado.vistos[n]) { estado.vistos[n] = true; cambiado = true; }
+        if (esShiny === true && !estado.shinies[n]) {
+            estado.shinies[n] = true;
             cambiado = true;
         }
         if (cambiado) guardar();
@@ -94,25 +102,21 @@
     }
 
     function estaComprado(nombre) {
-        const base = nombreBase(nombre);
-        return !!(base && estado.comprados[base]);
+        return !!(nombre && estado.comprados[nombre]);
     }
 
     function estaVisto(nombre) {
-        const base = nombreBase(nombre);
-        return !!(base && estado.vistos[base]);
+        return !!(nombre && estado.vistos[nombre]);
     }
 
     function tieneShiny(nombre) {
-        const base = nombreBase(nombre);
-        return !!(base && estado.shinies[base]);
+        return !!(nombre && estado.shinies[nombre]);
     }
 
     function estadoDe(nombre) {
-        const base = nombreBase(nombre);
-        if (!base) return 'no-visto';
-        if (estado.comprados[base]) return 'comprado';
-        if (estado.vistos[base]) return 'visto';
+        if (!nombre) return 'no-visto';
+        if (estado.comprados[nombre]) return 'comprado';
+        if (estado.vistos[nombre]) return 'visto';
         return 'no-visto';
     }
 
@@ -121,9 +125,9 @@
         let cambiado = false;
         for (const u of (unidades || [])) {
             if (!u || !u.pokemon || !u.pokemon.nombre) continue;
-            const base = nombreBase(u.pokemon.nombre);
-            if (!base || estado.vistos[base]) continue;
-            estado.vistos[base] = true;
+            const n = _nombreValido(u.pokemon.nombre);
+            if (!n || estado.vistos[n]) continue;
+            estado.vistos[n] = true;
             cambiado = true;
         }
         if (cambiado) guardar();
@@ -138,13 +142,13 @@
         ];
         for (const u of unidades) {
             if (!u || !u.pokemon || !u.pokemon.nombre) continue;
-            const base = nombreBase(u.pokemon.nombre);
-            if (!base) continue;
-            if (!estado.comprados[base]) { estado.comprados[base] = true; cambiado = true; }
-            if (!estado.vistos[base]) { estado.vistos[base] = true; cambiado = true; }
+            const n = _nombreValido(u.pokemon.nombre);
+            if (!n) continue;
+            if (!estado.comprados[n]) { estado.comprados[n] = true; cambiado = true; }
+            if (!estado.vistos[n]) { estado.vistos[n] = true; cambiado = true; }
             const esShinyUnidad = (u.esShiny === true) || (u.pokemon && u.pokemon.shiny === true);
-            if (esShinyUnidad && !estado.shinies[base]) {
-                estado.shinies[base] = true;
+            if (esShinyUnidad && !estado.shinies[n]) {
+                estado.shinies[n] = true;
                 cambiado = true;
             }
         }
@@ -152,7 +156,7 @@
     }
 
     function contar() {
-        const lista = (typeof POKEMONS !== 'undefined') ? POKEMONS : [];
+        const lista = (typeof TODOS_POKEMONS !== 'undefined') ? TODOS_POKEMONS : ((typeof POKEMONS !== 'undefined') ? POKEMONS : []);
         let comprados = 0, vistos = 0, vistosTotal = 0, shinies = 0;
         for (const p of lista) {
             const comprado = !!estado.comprados[p.nombre];
@@ -183,4 +187,16 @@
         reiniciar,
         nombreBase
     };
+
+    // 🧪 TEMPORAL (prueba visual): Gengar aparece como NO VISTO (silueta),
+    // aunque estuviera comprado o visto. Se quitará en el siguiente paso.
+    try {
+        // Guardar una copia del estado previo para poder restaurarlo luego
+        if (!localStorage.getItem('pktft_gengar_backup_v1')) {
+            localStorage.setItem('pktft_gengar_backup_v1', localStorage.getItem(CLAVE) || '{}');
+        }
+        if (estado.comprados) delete estado.comprados.Gengar;
+        if (estado.vistos) delete estado.vistos.Gengar;
+        guardar();
+    } catch (e) { }
 })();

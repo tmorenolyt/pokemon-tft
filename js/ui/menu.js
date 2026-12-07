@@ -986,9 +986,16 @@ function initMenu() {
         });
     }
 
-    // Pokédex
+    // 📖 Pokédex → vive dentro de Colección (pestaña Cartas / álbum)
+    function abrirPokedexAlbum() {
+        if (typeof window.abrirColeccion === 'function') {
+            try { window.abrirColeccion(); return; } catch (e) { }
+        }
+        abrirPokedex();
+    }
+
     const btnPokedex = document.getElementById('btnCompendio');
-    if (btnPokedex) btnPokedex.addEventListener('click', function (e) { e.preventDefault(); abrirPokedex(); });
+    if (btnPokedex) btnPokedex.addEventListener('click', function (e) { e.preventDefault(); abrirPokedexAlbum(); });
 
     // 🆕 Ajustes del menú principal
     const btnAjustesMenu = document.getElementById('btnAjustesMenu');
@@ -1007,7 +1014,7 @@ function initMenu() {
     if (btnPokedexSeleccion) {
         btnPokedexSeleccion.addEventListener('click', function (e) {
             e.preventDefault();
-            abrirPokedex();
+            abrirPokedexAlbum();
         });
     }
 
@@ -1027,7 +1034,7 @@ function initMenu() {
     if (btnPokedexPerfil) {
         btnPokedexPerfil.addEventListener('click', function (e) {
             e.preventDefault();
-            abrirPokedex();
+            abrirPokedexAlbum();
         });
     }
 

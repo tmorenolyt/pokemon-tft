@@ -12,6 +12,8 @@
     let tab = 'cartas';
     let pagina = 1;
     let seleccion = null;
+    // 🔎 Filtros del álbum (solo pestaña Cartas)
+    let filtros = { texto: '', tipo: 'todos', coste: 'todos', estado: 'todos' };
 
     const RAREZAS = {
         1: { nombre: 'Común', clase: 'r1' },
@@ -38,8 +40,27 @@
         return base + idFinal + '.webp';
     }
 
-    function sprite(p) {
-        return spriteEstatico(p);
+    // ✨ Shiny estático (PNG/WebP) para la colección
+    function spriteShinyEstatico(p) {
+        let idFinal = p.spriteId || p.id;
+        if (p.nombre === 'Vulpix') idFinal = 10103;
+        else if (p.nombre === 'Ninetales') idFinal = 10104;
+        const base = (typeof CONFIG !== 'undefined' && CONFIG.SPRITE_BASE_URL)
+            ? CONFIG.SPRITE_BASE_URL
+            : 'assets/sprites/pokemon/';
+        // WebP shiny nuevos (convertidos desde los PNG), no los estáticos
+        // que se extrajeron del primer frame del GIF.
+        return base + 'shiny/' + idFinal + '.webp';
+    }
+
+    function esShinyColeccion(p) {
+        try {
+            return !!(window.Pokedex && typeof window.Pokedex.tieneShiny === 'function' && window.Pokedex.tieneShiny(p.nombre));
+        } catch (e) { return false; }
+    }
+
+    function sprite(p, shiny) {
+        return shiny ? spriteShinyEstatico(p) : spriteEstatico(p);
     }
 
     // Respaldo por si algún Pokémon no tuviera PNG
@@ -147,10 +168,6 @@
             '<button class="col-back" type="button" id="colBack" title="Volver">←</button>' +
             '<h1>COLECCIÓN</h1>' +
             '<p>Tu colección de cartas, objetos, emotes y aspectos.</p>' +
-            '<div class="col-recursos">' +
-            '<span title="Oro"><img src="assets/icons/moneda.webp" alt=""><b id="colOro">0</b></span>' +
-            '<span title="Registrados en la Pokédex">📖 <b id="colReg">0</b></span>' +
-            '</div>' +
             '</div>' +
             '<div class="col-cuerpo">' +
             '<aside class="col-side">' +
@@ -164,6 +181,23 @@
             '<div class="col-main-head">' +
             '<h2 id="colMainTitulo">Cartas</h2>' +
             '<p id="colMainSub">Todas las cartas de tu colección.</p>' +
+            '</div>' +
+            '<div class="col-filtros" id="colFiltros">' +
+            '<input class="col-filtro-input" id="colFiltroTexto" type="search" placeholder="🔍 Buscar Pokémon..." autocomplete="off" spellcheck="false">' +
+            '<select class="col-filtro-select" id="colFiltroTipo"><option value="todos">⚔️ Tipo / clase</option></select>' +
+            '<select class="col-filtro-select" id="colFiltroCoste">' +
+            '<option value="todos">💰 Todos los costes</option>' +
+            '<option value="1">⭐ Coste 1</option><option value="2">⭐ Coste 2</option><option value="3">⭐ Coste 3</option>' +
+            '<option value="4">⭐ Coste 4</option><option value="5">⭐ Coste 5</option>' +
+            '</select>' +
+            '<select class="col-filtro-select" id="colFiltroEstado">' +
+            '<option value="todos">📖 Todos</option>' +
+            '<option value="comprados">✅ Registrados</option>' +
+            '<option value="vistos">👁 Vistos</option>' +
+            '<option value="solo-vistos">👁 Solo vistos (sin registrar)</option>' +
+            '<option value="no-vistos">❓ No vistos</option>' +
+            '</select>' +
+            '<span class="col-filtros-count" id="colFiltrosCount"></span>' +
             '</div>' +
             '<div class="col-grid" id="colGrid"></div>' +
             '<div class="col-main-pie">' +
@@ -187,6 +221,29 @@
 
         vista.addEventListener('click', onClick);
 
+        // Rellenar tipos/clases disponibles en el filtro
+        try {
+            const selTipo = document.getElementById('colFiltroTipo');
+            if (selTipo) {
+                const lista = listaPokemon();
+                const tipos = [...new Set(lista.flatMap(function (p) { return p.tipos || []; }))].sort(function (a, b) { return a.localeCompare(b); });
+                const clases = [...new Set(lista.map(function (p) { return p.clase; }).filter(Boolean))].sort(function (a, b) { return a.localeCompare(b); });
+                selTipo.innerHTML = '<option value="todos">⚔️ Tipo / clase</option>' +
+                    (tipos.length ? '<optgroup label="Tipos">' + tipos.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') + '</optgroup>' : '') +
+                    (clases.length ? '<optgroup label="Clases">' + clases.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') + '</optgroup>' : '');
+            }
+        } catch (e) { }
+
+        // Filtros del álbum
+        const ft = document.getElementById('colFiltroTexto');
+        if (ft) ft.addEventListener('input', function () { filtros.texto = this.value.trim().toLowerCase(); pagina = 1; renderGrid(); });
+        const fTipo = document.getElementById('colFiltroTipo');
+        if (fTipo) fTipo.addEventListener('change', function () { filtros.tipo = this.value; pagina = 1; renderGrid(); });
+        const fCoste = document.getElementById('colFiltroCoste');
+        if (fCoste) fCoste.addEventListener('change', function () { filtros.coste = this.value; pagina = 1; renderGrid(); });
+        const fEstado = document.getElementById('colFiltroEstado');
+        if (fEstado) fEstado.addEventListener('change', function () { filtros.estado = this.value; pagina = 1; renderGrid(); });
+
         // Si cambia el tamaño de la ventana, se recalcula cuántas cartas
         // caben por página (sin pasar de página en balde).
         window.addEventListener('resize', function () {
@@ -207,8 +264,9 @@
         if (card) {
             const id = card.dataset.colId;
             seleccion = listaPokemon().find(function (p) { return String(p.id) === String(id); }) || null;
-            // Grito del Pokémon al pulsar su carta
-            if (seleccion && typeof window.playPokemonCry === 'function') {
+            // Grito del Pokémon al pulsar su carta.
+            // 🔇 Si aún no se ha visto, no se reproduce (no debe delatarlo).
+            if (seleccion && typeof window.playPokemonCry === 'function' && estadoAlbum(seleccion) !== 'no-visto') {
                 try { window.playPokemonCry(seleccion.spriteId || seleccion.id); } catch (e) { }
             }
             // Solo refrescamos la marca y la ficha: el resto de cartas
@@ -241,8 +299,12 @@
             return;
         }
         if (e.target.closest('#colCompendio')) {
-            const b = document.getElementById('btnCompendioPerfil');
-            if (b) b.click();
+            // La Pokédex vive en la propia Colección (pestaña Cartas / álbum)
+            if (tab !== 'cartas') {
+                tab = 'cartas';
+                pagina = 1;
+                render();
+            }
             return;
         }
         if (e.target.closest('#colProfileCapsule')) {
@@ -310,31 +372,56 @@
                 if (txt) txt.textContent = Math.round(info.enNivel || 0) + ' / ' + Math.round(info.necesario || 100) + ' XP';
             }
         } catch (e) { }
-        set('colOro', (typeof oro !== 'undefined' ? oro : 0));
-        const total = listaPokemon().length;
-        const reg = (window.Pokedex && typeof window.Pokedex.totalRegistrados === 'function')
-            ? window.Pokedex.totalRegistrados() : null;
-        set('colReg', (typeof reg === 'number' ? reg : total) + ' / ' + total);
+    }
+
+    // 🗂️ Estado del Pokémon en la Pokédex/álbum: comprado · visto · no-visto
+    function estadoAlbum(p) {
+        try {
+            if (window.Pokedex && typeof window.Pokedex.estadoDe === 'function') {
+                return window.Pokedex.estadoDe(p.nombre) || 'comprado';
+            }
+        } catch (e) { }
+        return 'comprado';
     }
 
     function tarjetaHtml(p) {
         const r = rarezaDe(p);
         const estrellas = '★'.repeat(p.coste) + '☆'.repeat(5 - p.coste);
+        const activa = seleccion && String(seleccion.id) === String(p.id) ? ' activa' : '';
+        const estado = estadoAlbum(p);
+
+        // Hueco del álbum: carta que aún no se ha visto → silueta
+        if (estado === 'no-visto') {
+            return '' +
+                '<button class="card-poke ' + r.clase + ' album-hueco' + activa + '" type="button" data-col-id="' + p.id + '" title="Carta sin descubrir">' +
+                '<span class="card-sprite album-hueco-sprite">' +
+                '<img class="album-silueta" src="' + sprite(p) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+                '</span>' +
+                '<span class="card-pie">' +
+                '<span class="card-nombre">???</span>' +
+                '<span class="card-estrellas">' + estrellas + '</span>' +
+                '</span>' +
+                '</button>';
+        }
+
+        const visto = estado === 'visto';
+        const shiny = !visto && esShinyColeccion(p);
         const tipos = (p.tipos || []).map(function (t) {
             return '<span class="card-tipo" title="' + esc(t) + '">' + iconoTipo(t) + '</span>';
         }).join('');
-        const activa = seleccion && String(seleccion.id) === String(p.id) ? ' activa' : '';
         const claseHtml = p.clase
             ? '<span class="card-clase" title="' + esc(p.clase) + '">' + iconoClase(p.clase) + '</span>'
             : '';
+        const nombre = (visto ? '👁 ' : (shiny ? '✨ ' : '')) + p.nombre;
         return '' +
-            '<button class="card-poke ' + r.clase + activa + '" type="button" data-col-id="' + p.id + '">' +
+            '<button class="card-poke ' + r.clase + (visto ? ' album-visto' : '') + (shiny ? ' card-shiny' : '') + activa + '" type="button" data-col-id="' + p.id + '" title="' +
+            (visto ? 'Visto en combate · aún sin registrar' : (esc(p.nombre) + (shiny ? ' · ✨ Shiny' : ''))) + '">' +
             '<span class="card-tipos">' + tipos + '</span>' +
             claseHtml +
-            '<span class="card-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
+            '<span class="card-sprite"><img src="' + sprite(p, shiny) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></span>' +
             '<span class="card-pie">' +
-            '<span class="card-nombre">' + esc(p.nombre) + '</span>' +
+            '<span class="card-nombre">' + esc(nombre) + '</span>' +
             '<span class="card-estrellas">' + estrellas + '</span>' +
             '</span>' +
             '</button>';
@@ -368,7 +455,39 @@
         return (actual.base ? actual.coste : p.coste) * Math.pow(3, pasos);
     }
 
+    // Ficha de una carta aún no registrada (vista o no vista)
+    function detalleAlbumBloqueadoHtml(p, estado) {
+        const r = rarezaDe(p);
+        const visto = estado === 'visto';
+        const nombre = visto ? p.nombre : '???';
+        const chips = visto
+            ? ((p.tipos || []).map(function (t) {
+                return '<span class="col-chip">' + iconoTipo(t) + ' ' + esc(t) + '</span>';
+            }).join('') + (p.clase ? '<span class="col-chip col-chip-clase">' + iconoClase(p.clase) + ' ' + esc(p.clase) + '</span>' : ''))
+            : '';
+        const spriteHtml = visto
+            ? '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
+              'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>'
+            : '<div class="det-sprite album-hueco-detalle"><span>?</span></div>';
+
+        return '' +
+            (visto ? '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' : '') +
+            spriteHtml +
+            '<div class="det-nombre">' + esc(nombre) + '</div>' +
+            (chips ? '<div class="det-chips">' + chips + '</div>' : '') +
+            // 👁 Visto: solo imagen, tipos/clases y aviso. Sin movimiento ni stats.
+            '<div class="det-bloque album-bloqueado">' +
+            '<p>' + (visto
+                ? '👁 Visto en combate · aún sin registrar. Cómpralo para ver sus estadísticas.'
+                : '🔒 Todavía no lo has visto. Aparecerá aquí cuando luches contra él o lo compres en la tienda.') + '</p>' +
+            '</div>';
+    }
+
     function detallePokemonHtml(p) {
+        const estado = estadoAlbum(p);
+        if (estado !== 'comprado') return detalleAlbumBloqueadoHtml(p, estado);
+
+        const shiny = esShinyColeccion(p);
         const r = rarezaDe(p);
         const hp = valorStat(p.hp);
         const atk = valorStat(p.ataque);
@@ -389,10 +508,11 @@
             : '');
 
         return '' +
-            '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre + '</div>' +
-            '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
+            '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre +
+            (shiny ? ' <span class="det-shiny-tag">✨ Shiny</span>' : '') + '</div>' +
+            '<div class="det-sprite"><img src="' + sprite(p, shiny) + '" alt="' + esc(p.nombre) + '" ' +
             'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>' +
-            '<div class="det-nombre">' + esc(p.nombre) + '</div>' +
+            '<div class="det-nombre">' + (shiny ? '✨ ' : '') + esc(p.nombre) + '</div>' +
             '<div class="det-chips">' + chips + '</div>' +
             '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
             movimientosHtml(p) + '</div>' +
@@ -478,6 +598,10 @@
         const det = document.getElementById('colDetalle');
         if (!grid || !det) return;
 
+        // La barra de filtros solo aplica al álbum de cartas
+        const filtrosEl = document.getElementById('colFiltros');
+        if (filtrosEl) filtrosEl.style.display = (tab === 'cartas') ? '' : 'none';
+
         if (tab === 'objetos') {
             const nombres = (typeof OBJETOS !== 'undefined') ? Object.keys(OBJETOS) : [];
             grid.innerHTML = nombres.map(function (n) {
@@ -510,8 +634,36 @@
             return;
         }
 
-        // CARTAS
-        const lista = listaPokemon();
+        // CARTAS / ÁLBUM
+        let lista = listaPokemon();
+        const totalCatalogo = lista.length;
+        lista = lista.filter(function (p) {
+            const est = estadoAlbum(p);
+            if (filtros.estado === 'comprados' && est !== 'comprado') return false;
+            // "Vistos" incluye también los registrados
+            if (filtros.estado === 'vistos' && est === 'no-visto') return false;
+            if (filtros.estado === 'solo-vistos' && est !== 'visto') return false;
+            if (filtros.estado === 'no-vistos' && est !== 'no-visto') return false;
+            if (filtros.texto && p.nombre.toLowerCase().indexOf(filtros.texto) === -1) return false;
+            if (filtros.tipo !== 'todos' && !(p.tipos || []).includes(filtros.tipo) && p.clase !== filtros.tipo) return false;
+            if (filtros.coste !== 'todos' && String(p.coste) !== filtros.coste) return false;
+            return true;
+        });
+
+        const countEl = document.getElementById('colFiltrosCount');
+        if (countEl) countEl.textContent = lista.length + ' / ' + totalCatalogo;
+
+        if (!lista.length) {
+            grid.innerHTML = '<div class="col-vacio">No hay cartas con esos filtros.</div>';
+            det.innerHTML = '<div class="det-vacio">Sin cartas.</div>';
+            const pag0 = document.getElementById('colPag');
+            if (pag0) pag0.textContent = '0 / 0';
+            return;
+        }
+
+        // Si la carta seleccionada ya no pasa los filtros, se deselecciona
+        if (seleccion && lista.indexOf(seleccion) === -1) seleccion = null;
+
         const porPagina = cartasPorPagina();
         const totalPag = Math.max(1, Math.ceil(lista.length / porPagina));
         if (pagina > totalPag) pagina = totalPag;
@@ -546,6 +698,18 @@
         if (t) t.textContent = sec[0];
         const s = document.getElementById('colMainSub');
         if (s) s.textContent = sec[1];
+        // 🗂️ Álbum: progreso de la Pokédex en el subtítulo
+        if (tab === 'cartas' && s) {
+            try {
+                if (window.Pokedex && typeof window.Pokedex.contar === 'function') {
+                    const c = window.Pokedex.contar();
+                    // 👁 Vistos incluye los registrados (si lo compraste, lo has visto)
+                    const vistosTotal = (typeof c.vistosTotal === 'number') ? c.vistosTotal : (c.vistos || 0);
+                    s.textContent = '✅ ' + (c.comprados || 0) + ' registrados · 👁 ' + vistosTotal +
+                        ' vistos / ' + (c.total || 0) + (c.shinies > 0 ? ' · ✨ ' + c.shinies + ' shiny' : '');
+                }
+            } catch (e) { }
+        }
         renderCabecera();
         renderGrid();
     }
@@ -555,7 +719,7 @@
         construir();
         const vista = document.getElementById('vistaColeccion');
         if (!vista) return;
-        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil'].forEach(function (id) {
+        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaCrearSala', 'vistaUnirseSala'].forEach(function (id) {
             const v = document.getElementById(id);
             if (v) v.classList.remove('activa');
         });
@@ -563,6 +727,14 @@
         tab = 'cartas';
         pagina = 1;
         seleccion = null;
+        // Filtros del álbum a su estado inicial
+        filtros = { texto: '', tipo: 'todos', coste: 'todos', estado: 'todos' };
+        const ft = document.getElementById('colFiltroTexto');
+        if (ft) ft.value = '';
+        ['colFiltroTipo', 'colFiltroCoste', 'colFiltroEstado'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.value = 'todos';
+        });
         // Reiniciar la animacion de entrada (como al abrir el index)
         vista.classList.remove('col-anim');
         render();

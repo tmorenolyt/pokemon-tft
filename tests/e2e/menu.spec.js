@@ -112,9 +112,9 @@ test('colección: rejilla, pestañas y ficha del Pokémon', async ({ page }) => 
     await expect(page.locator('#colCompendio')).toBeVisible();
     await expect(page.locator('#colAjustes')).toBeVisible();
 
-    // 📖 Pokédex desde Colección y vuelta a Colección (no al menú)
+    // 📖 La Pokédex vive dentro de Colección: el botón asegura la pestaña Cartas
+    await page.click('[data-col-tab="objetos"]');
     await page.click('#colCompendio');
-    await expect(page.locator('#pokedexOverlay')).toHaveClass(/visible/, { timeout: 5000 });
-    await page.click('#btnCerrarPokedex');
-    await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/, { timeout: 5000 });
+    await expect(page.locator('#vistaColeccion .card-poke').first()).toBeVisible();
+    await expect(page.locator('#colMainSub')).toContainText('registrados');
 });

@@ -2832,7 +2832,6 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
     #vistaColeccion .xp-bar-bg { height: 3px !important; }
     #vistaColeccion .xp-text { display: none !important; }
     #vistaColeccion .menu-icon-btn { width: 30px !important; height: 30px !important; font-size: 0.8rem !important; }
-    #vistaColeccion .col-recursos { font-size: 0.6rem !important; gap: 10px !important; margin-top: 2px !important; }
     #vistaColeccion .col-tabs { gap: 4px !important; }
     #vistaColeccion .col-tab { padding: 4px 8px !important; font-size: 0.58rem !important; }
     #vistaColeccion .col-grid { grid-auto-rows: 220px !important; padding-top: 4px !important; }
@@ -4638,19 +4637,6 @@ body.se-espera #rankingTorneo {
     letter-spacing: 2px;
     text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(96, 165, 250, 0.45);
 }
-#vistaColeccion .col-recursos {
-    grid-column: 2;
-    grid-row: 3;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 4px;
-    font-size: 0.72rem;
-    color: #9fc0e8;
-}
-#vistaColeccion .col-recursos img { width: 14px; height: 14px; vertical-align: -2px; }
-#vistaColeccion .col-recursos b { color: #ffe9a8; font-weight: 800; }
-
 #vistaColeccion .col-titulo p {
     grid-column: 2;
     grid-row: 2;
@@ -5368,4 +5354,128 @@ html.intro-pendiente #vistaMenu .footer {
         height: 30px !important;
         font-size: 0.8rem !important;
     }
+}
+
+/* ============================================================
+   ÁLBUM DE CARTAS (Pokédex dentro de Colección)
+   ============================================================ */
+#vistaColeccion .card-poke.album-hueco {
+    background: radial-gradient(circle at 50% 40%, rgba(30, 48, 80, 0.55), rgba(6, 12, 24, 0.92));
+    border-style: dashed !important;
+    border-color: rgba(120, 160, 230, 0.28) !important;
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.45);
+    color: #6b8aaa;
+}
+#vistaColeccion .card-poke.album-hueco:hover {
+    transform: translateY(-3px);
+    border-color: rgba(120, 160, 230, 0.5) !important;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(0, 0, 0, 0.45);
+}
+#vistaColeccion .card-poke.album-hueco .album-hueco-sprite {
+    color: rgba(207, 227, 255, 0.18);
+    font-size: 2.6rem;
+    font-weight: 900;
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+#vistaColeccion .card-poke.album-hueco .card-nombre { color: #6b8aaa; letter-spacing: 2px; }
+#vistaColeccion .card-poke.album-hueco .card-estrellas { opacity: 0.5; }
+
+#vistaColeccion .card-poke.album-visto { border-style: dashed; }
+
+/* Visto: imagen real, sin halo/brillo añadido */
+
+/* No visto: silueta oscura */
+#vistaColeccion .album-hueco-sprite img.album-silueta {
+    width: 86%;
+    height: 96%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: brightness(0) !important;
+    opacity: 0.4;
+}
+
+#vistaColeccion .det-sprite.album-hueco-detalle {
+    background: radial-gradient(circle at 50% 55%, rgba(96, 165, 250, 0.10), rgba(8, 16, 30, 0) 70%);
+    border: 2px dashed rgba(120, 160, 230, 0.28);
+    border-radius: 14px;
+}
+#vistaColeccion .det-sprite.album-hueco-detalle span {
+    font-size: 4rem;
+    font-weight: 900;
+    color: rgba(207, 227, 255, 0.16);
+    text-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+#vistaColeccion .det-bloque.album-bloqueado { text-align: center; color: #9fc0e8; }
+#vistaColeccion .det-bloque.album-bloqueado p {
+    margin: 8px 4px 0;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: #9fc0e8;
+}
+
+/* ============================================================
+   FILTROS DEL ÁLBUM (Colección → Cartas)
+   ============================================================ */
+#vistaColeccion .col-filtros {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+}
+#vistaColeccion .col-filtro-input,
+#vistaColeccion .col-filtro-select {
+    background: rgba(8, 18, 36, 0.82);
+    border: 1px solid rgba(120, 160, 230, 0.32);
+    border-radius: 9px;
+    color: #eaf3ff;
+    font-family: inherit;
+    font-size: 0.7rem;
+    padding: 6px 9px;
+    outline: none;
+}
+#vistaColeccion .col-filtro-input { flex: 1 1 170px; min-width: 120px; }
+#vistaColeccion .col-filtro-input::placeholder { color: #6b8aaa; }
+#vistaColeccion .col-filtro-input:focus,
+#vistaColeccion .col-filtro-select:focus {
+    border-color: rgba(147, 197, 253, 0.65);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+}
+#vistaColeccion .col-filtro-select { flex: 0 0 auto; max-width: 180px; }
+#vistaColeccion .col-filtros-count {
+    margin-left: auto;
+    font-size: 0.66rem;
+    color: #9fc0e8;
+    white-space: nowrap;
+}
+
+@media (max-height: 700px) and (max-width: 1100px) {
+    #vistaColeccion .col-filtros { gap: 4px; }
+    #vistaColeccion .col-filtro-input,
+    #vistaColeccion .col-filtro-select { font-size: 0.6rem; padding: 4px 6px; }
+    #vistaColeccion .col-filtro-input { flex-basis: 100%; }
+    #vistaColeccion .col-filtro-select { max-width: 106px; }
+    #vistaColeccion .col-filtros-count { display: none; }
+}
+
+/* ✨ Cartas shiny en Colección (sprite estático shiny) */
+#vistaColeccion .card-poke.card-shiny {
+    border-color: rgba(251, 191, 36, 0.85) !important;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 10px 26px rgba(251, 191, 36, 0.12);
+}
+#vistaColeccion .card-poke.card-shiny:hover {
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+#vistaColeccion .det-shiny-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    color: #2b1a05;
+    background: linear-gradient(180deg, #ffd54a, #f5a623);
+    box-shadow: 0 0 10px rgba(255, 200, 60, 0.4);
 }

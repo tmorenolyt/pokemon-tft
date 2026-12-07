@@ -798,20 +798,19 @@ protegido solo por `ACCESS_KEY`.
   - **Pokédex realista (registrado / visto / no visto)**:
     `js/systems/pokedexEstado.js` guarda en
     `localStorage['pktft_pokedex_v1']` los Pokémon **registrados** (comprados u
-    obtenidos) y **vistos** (equipo rival o espiado), agrupados por **familia
-    base** (Ivysaur cuenta como Bulbasaur).
-    - Al comprar en la tienda se registra la familia.
+    obtenidos) y **vistos** (equipo rival o espiado), por **forma exacta**:
+    comprar Charmander **no** registra Charmeleon/Charizard. Al evolucionar de
+    verdad se registra la nueva forma.
+    - Al comprar en la tienda se registra solo esa forma.
     - Al empezar cada combate, los Pokémon del jugador se registran como
       comprados y los del rival como vistos; al espiar a un rival también.
-    - La Pokédex muestra ✅ registrados, 👁 vistos (silueta, sin datos) y ❓ no
-      vistos (???), con filtro por estado y contador de progreso. Al abrir una
-      ficha no registrada se muestra un aviso sin stats/movimientos.
-    - **Shiny**: al comprar una unidad shiny se guarda su familia en
-      `shinies` (también al sincronizar el equipo, por si llega por fusión).
-      La ficha y el detalle usan el sprite shiny (`assets/sprites/pokemon/shiny/`)
-      con una insignia ✨, y el detalle incluye un botón para alternar entre la
-      forma shiny y la normal. Las fichas shiny solo aparecen si la familia
-      está registrada (no para simples avistamientos).
+    - La Pokédex muestra ✅ registrados, 👁 vistos (imagen real con halo cian,
+      tipos/clases, **sin movimiento ni stats**) y ❓ no vistos (???), con filtro
+      por estado y contador de progreso. Total real: **75 formas**.
+    - **Shiny**: se guarda por forma exacta en `shinies` (también al
+      sincronizar el equipo o evolucionar). La ficha y el detalle usan el
+      sprite shiny (`assets/sprites/pokemon/shiny/`) con una insignia ✨. Los
+      shiny solo aparecen si esa forma está registrada, no por avistamiento.
     - El modo creativo no cuenta. `Pokedex.reiniciar()` permite borrar el
       progreso por consola (aún no hay botón en Ajustes).
   - **Fix del fondo blanco**: `--terreno-actual` se usa dentro de `css/base.css`,
@@ -879,3 +878,62 @@ protegido solo por `ACCESS_KEY`.
   realmente equipados**. Si la unidad no lleva nada, la fila no ocupa espacio.
 - Cubierto por `tests/e2e/drag.spec.js` (barras visibles y contenedor de
   objetos oculto cuando está vacío).
+
+## 🗂️ Colección · álbum Pokédex
+
+- La pestaña **Cartas** de Colección funciona ahora como un **álbum**: cada
+  Pokémon tiene su hueco.
+  - **Registrado**: carta normal con sus stats y movimientos.
+  - **Visto** (`album-visto`): **imagen real con halo cian**, nombre con 👁 y
+    ficha con tipos/clases y aviso; sin movimiento ni estadísticas.
+  - **No visto** (`album-hueco`): **silueta oscura** (el sprite real con
+    `brightness(0)`), `???` y borde discontinuo. Al pulsarlo, la ficha explica
+    cómo descubrirlo.
+- El subtítulo muestra el progreso: `✅ X registrados · 👁 Y vistos / Z`
+  (y `· ✨ N shiny` si hay alguno). **Y incluye los registrados**: si lo
+  compraste, también cuenta como visto. Los rivales que aparecen en combate
+  también suman a “vistos”.
+- Los botones **📖** del menú abren directamente **Colección → Cartas**
+  (la Pokédex vive dentro de Colección). El overlay antiguo se mantiene
+  internamente (`window.abrirPokedex`) por compatibilidad.
+- Cubierto por `tests/e2e/album.spec.js`.
+
+### Filtros del álbum
+
+- En **Cartas** hay una barra de filtros con el estilo de Colección:
+  - 🔍 **Buscar** por nombre.
+  - **Tipo / clase** (se rellena solo con los tipos y clases del catálogo).
+  - **Coste** 1–5.
+  - **Estado**: todos / ✅ registrados / 👁 vistos (incluye registrados) /
+    👁 solo vistos (sin registrar) / ❓ no vistos.
+  - Contador `X / total` a la derecha.
+- Los filtros se reinician al abrir Colección y **solo se ven en la pestaña
+  Cartas** (en Objetos/Emotes/Aspectos se ocultan).
+- Si ningún Pokémon cumple los filtros, la rejilla muestra
+  “No hay cartas con esos filtros.” y la paginación pasa a `0 / 0`.
+
+### Shiny en Colección
+
+- Si el jugador tiene registrada la versión **shiny** de un Pokémon
+  (`Pokedex.tieneShiny`), la carta del álbum y su ficha usan el **WebP shiny**
+  (`assets/sprites/pokemon/shiny/<id>.webp`), con borde dorado, ✨ en el
+  nombre y etiqueta “✨ Shiny” en la ficha.
+- Las cartas **vistas** (aún sin registrar) siguen usando el sprite normal.
+- Si faltara el WebP shiny, el `onerror` cae al sprite normal sin romper
+  la imagen.
+- Cubierto por `tests/e2e/album.spec.js`.
+
+### Shiny PNG → WebP
+
+- Los **83 PNG shiny** de `assets/sprites/pokemon/shiny/` se han convertido a
+  **WebP** (`<id>.webp`) con Chrome (calidad 0.92) y se han **eliminado los
+  PNG**. Cada archivo pasa de ~90-160 KB a ~17-46 KB; la carpeta baja de
+  **17 MB a 8,3 MB** (el resto son los GIF animados).
+- `getSpriteUrlFallback()` ya esperaba `shiny/<id>.webp`, así que ahora el
+  fallback existe de verdad.
+- La Colección usa los **WebP nuevos** de
+  `assets/sprites/pokemon/shiny/<id>.webp` (no los estáticos extraídos del GIF).
+- `npm test` (incluye validación de recursos) y **15 E2E** en verde.
+
+- 🔇 Las cartas **no vistas** no reproducen el grito al pulsarlas (para no
+  delatar qué Pokémon es). Las vistas y registradas sí.
