@@ -3764,3 +3764,86 @@
     /* La barra lateral horizontal se ajusta a los botones, sin hueco extra */
     .jp-body .jp-side { align-self: start; height: auto; max-height: 46px; }
 }
+
+/* Mensajes privados en Jugadores */
+.jp-fila-mensaje .jp-nombre small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* Botón volver de la ficha (solo móvil) */
+.jp-card-cerrar { display: none; }
+
+@media (max-width: 900px) {
+    /* Al seleccionar un jugador, la ficha se abre como panel sobre la lista */
+    .jp-modal.jp-detalle-abierto .jp-body .jp-side,
+    .jp-modal.jp-detalle-abierto .jp-body .jp-main { visibility: hidden; }
+
+    .jp-modal.jp-detalle-abierto .jp-lado {
+        display: flex;
+        position: absolute;
+        inset: 52px 8px 8px;
+        z-index: 30;
+        width: auto;
+        padding: 10px;
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        border-radius: 14px;
+        background: rgba(6, 14, 28, 0.98);
+        overflow-y: auto;
+        align-items: center;
+        gap: 10px;
+    }
+    .jp-modal.jp-detalle-abierto .jp-lado > .jp-card,
+    .jp-modal.jp-detalle-abierto .jp-lado > .jp-lado-extra { width: min(430px, 100%); }
+
+    .jp-modal.jp-detalle-abierto .jp-card-cerrar {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(96, 165, 250, 0.4);
+        background: rgba(37, 99, 235, 0.25);
+        color: #dbeafe;
+        font-family: inherit;
+        font-size: 0.7rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+}
+
+/* Prioridad para que el panel de ficha móvil tape el fondo */
+@media (max-width: 900px) {
+    .jp-modal.jp-modal-grande.jp-detalle-abierto .jp-body .jp-lado {
+        display: flex;
+        position: absolute;
+        inset: 52px 8px 8px;
+        z-index: 30;
+        width: auto;
+        padding: 10px;
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        border-radius: 14px;
+        background: rgba(6, 14, 28, 0.98);
+        overflow-y: auto;
+        align-items: center;
+        gap: 10px;
+    }
+}
+
+/* Botón Actualizar (sustituye a Limpiar) */
+.jp-side-btn.jp-side-actualizar {
+    margin-top: auto;
+    color: #7fd4ff;
+    border-color: rgba(77, 212, 247, 0.3);
+}
+.jp-side-btn.jp-side-actualizar:hover {
+    background: rgba(37, 99, 235, 0.22);
+    border-color: rgba(77, 212, 247, 0.5);
+    color: #eaf6ff;
+}
+@media (max-width: 900px) {
+    .jp-side-btn.jp-side-actualizar { margin-top: 0; }
+}

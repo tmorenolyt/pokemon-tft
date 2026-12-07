@@ -31,11 +31,17 @@ test('jugadores: barra lateral, pestañas, lista y ficha del amigo', async ({ pa
             window.upRegistrarInicio('Estratega99');
             window.upRegistrarInicio('GameMaster');
         }
-        localStorage.setItem('tft_amigos_v1', JSON.stringify(['JugadorPro', 'Estratega99', 'GameMaster']));
+        localStorage.setItem('tft_amigos_v1', JSON.stringify(['JugadorPro', 'Estratega99', 'GameMaster', 'AmigoOffline']));
     });
 
     await page.click('#miBtnJugadoresInicio');
     await expect(page.locator('.jp-modal-grande')).toBeVisible({ timeout: 8000 });
+
+    // Amigos: contador conectados / total (4 amigos, uno de ellos offline)
+    await expect(page.locator('.jp-tab[data-jp-tab="amigos"]')).toContainText('/4', { timeout: 10000 });
+    await expect(page.locator('#jp-lista')).toContainText('AmigoOffline', { timeout: 8000 });
+    await expect(page.locator('[data-jp-actualizar]')).toBeVisible();
+    expect(await page.locator('[data-jp-limpiar]').count()).toBe(0);
 
     // Arriba a la derecha: cápsula + Logros/Pokédex/Ajustes (sin Añadir amigo)
     await expect(page.locator('.jp-top .profile-capsule')).toBeVisible();

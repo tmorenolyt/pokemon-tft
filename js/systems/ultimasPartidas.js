@@ -158,19 +158,26 @@
     // puedan ver que estas conectado.
     function publicarPresencia() {
         if (!ACTIVADO) return;
-        // Durante una partida no hace falta publicar (y ntfy limita peticiones)
-        try {
-            if (window._modoOnline === true) return;
-            if (typeof juegoVisible === 'function' && juegoVisible()) return;
-        } catch (e) { }
 
         const nick = (window.nombreJugador || 'Entrenador').toString().slice(0, 16);
         const avatar = (window.avatarJugador || 'rojo');
-        const enPartida = (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true);
+        // Nivel y EXP REALES del entrenador (perfil/Logros), no el nivel de partida
+        let nivel = 1, xpPct = 0, xpEn = 0, xpNec = 100;
+        try {
+            if (window.Logros && typeof window.Logros.xpInfo === 'function') {
+                const info = window.Logros.xpInfo();
+                nivel = info.nivel || 1;
+                xpPct = info.pct || 0;
+                xpEn = info.enNivel || 0;
+                xpNec = info.necesario || 100;
+            }
+        } catch (e) { }
+        let enPartida = (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true);
+        try { if (typeof juegoVisible === 'function' && juegoVisible()) enPartida = true; } catch (e) { }
 
         const publicarNtfy = function () {
             try {
-                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, enPartida: enPartida, ts: Date.now() });
+                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, enPartida: enPartida, ts: Date.now() });
             } catch (e) { }
         };
 
@@ -180,7 +187,7 @@
                 fetch('/api/social/presence', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nick: nick, avatar: avatar, enPartida: enPartida })
+                    body: JSON.stringify({ nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, enPartida: enPartida })
                 }).then(function (r) {
                     if (!r.ok) publicarNtfy();
                 }).catch(publicarNtfy);

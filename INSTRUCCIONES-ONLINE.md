@@ -955,3 +955,13 @@ protegido solo por `ACCESS_KEY`.
 - La vista refresca presencia cada **15 s** y solicitudes cada **15 s**
   (45 s si está en modo `file://`).
 - El propio nick ya no aparece en la lista.
+
+### Mensajes privados en Jugadores
+
+- La pestaña **Jugados recientemente** pasa a llamarse **Mensajes**.
+- Al pulsar **✉️ Enviar mensaje** en la ficha de un jugador se abre un
+  cuadro para escribir; el mensaje se guarda en `tft_mensajes_v1` y se envía
+  por `/api/social/message` (servidor del juego). ntfy queda como respaldo.
+- La pestaña **Mensajes** muestra los mensajes enviados y recibidos (últimos
+  100, ordenados por fecha). Al pulsar uno se abre la ficha de ese jugador.
+- Los mensajes se refrescan con el mismo ciclo que las solicitudes (15 s).

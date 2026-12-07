@@ -271,6 +271,12 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     assert.ok(evB.events.some(e => e.tipo === 'presencia' && e.nick === 'SocialA'));
     assert.ok(evB.events.some(e => e.tipo === 'solicitud' && e.de === 'SocialA'));
 
+    // Mensaje privado de A para B
+    r = await post('/api/social/message', { id: 'msg-social-1', de: 'SocialA', para: 'SocialB', texto: 'hola privado' });
+    assert.equal(r.status, 200);
+    const evMsg = await fetch(BASE + '/api/social/events?pid=SocialB').then(x => x.json());
+    assert.ok(evMsg.events.some(e => e.tipo === 'mensaje' && e.id === 'msg-social-1' && e.texto === 'hola privado'));
+
     // B acepta
     r = await post('/api/social/response', { id: 'req-social-1', de: 'SocialB', para: 'SocialA', ok: true });
     assert.equal(r.status, 200);

@@ -14,7 +14,8 @@ const RETENCION_MS = 48 * 60 * 60 * 1000;
 const estado = {
     presencia: new Map(),   // nickLower -> { nick, avatar, enPartida, ts }
     solicitudes: [],        // { id, de, para, ts }
-    respuestas: []          // { id, de, para, ok, ts }
+    respuestas: [],         // { id, de, para, ok, ts }
+    mensajes: []            // { id, de, para, texto, ts }
 };
 
 function json(res, obj, status) {
@@ -48,6 +49,7 @@ function limpiar() {
     }
     estado.solicitudes = estado.solicitudes.filter(function (s) { return s && (ahora - (s.ts || 0)) < RETENCION_MS; });
     estado.respuestas = estado.respuestas.filter(function (r) { return r && (ahora - (r.ts || 0)) < RETENCION_MS; });
+    estado.mensajes = estado.mensajes.filter(function (m) { return m && (ahora - (m.ts || 0)) < RETENCION_MS; }).slice(-200);
 }
 
 function jugadores() {
@@ -67,6 +69,10 @@ async function handle(req, res, url) {
         estado.presencia.set(nick.toLowerCase(), {
             nick: nick,
             avatar: String(b.avatar || '').slice(0, 24),
+            nivel: (typeof b.nivel === 'number' && b.nivel > 0) ? b.nivel : null,
+            xpPct: (typeof b.xpPct === 'number') ? b.xpPct : null,
+            xpEn: (typeof b.xpEn === 'number') ? b.xpEn : null,
+            xpNec: (typeof b.xpNec === 'number') ? b.xpNec : null,
             enPartida: b.enPartida === true,
             ts: Date.now()
         });
@@ -107,11 +113,25 @@ async function handle(req, res, url) {
         return true;
     }
 
+    if (ruta === '/api/social/message' && req.method === 'POST') {
+        const b = await leerCuerpo(req);
+        const de = String(b.de || '').trim().slice(0, 16);
+        const para = String(b.para || '').trim().slice(0, 16);
+        const texto = String(b.texto || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160);
+        if (!de || !para || !texto) { json(res, { ok: false, error: 'de/para/texto' }, 400); return true; }
+        const id = String(b.id || ('m' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)));
+        if (!estado.mensajes.some(function (m) { return m.id === id; })) {
+            estado.mensajes.push({ id: id, de: de, para: para, texto: texto, ts: Number(b.ts) || Date.now() });
+        }
+        json(res, { ok: true, id: id });
+        return true;
+    }
+
     if (ruta === '/api/social/events' && req.method === 'GET') {
         const pid = String(url.searchParams.get('pid') || '').trim().toLowerCase();
         const ev = [];
         jugadores().forEach(function (p) {
-            ev.push({ tipo: 'presencia', nick: p.nick, avatar: p.avatar, enPartida: p.enPartida, ts: p.ts });
+            ev.push({ tipo: 'presencia', nick: p.nick, avatar: p.avatar, nivel: p.nivel, xpPct: p.xpPct, xpEn: p.xpEn, xpNec: p.xpNec, enPartida: p.enPartida, ts: p.ts });
         });
         if (pid) {
             estado.solicitudes.forEach(function (s) {
@@ -119,6 +139,11 @@ async function handle(req, res, url) {
             });
             estado.respuestas.forEach(function (r) {
                 if (String(r.para || '').toLowerCase() === pid) ev.push({ tipo: 'respuesta', id: r.id, de: r.de, para: r.para, ok: r.ok, ts: r.ts });
+            });
+            estado.mensajes.forEach(function (m) {
+                if (String(m.para || '').toLowerCase() === pid || String(m.de || '').toLowerCase() === pid) {
+                    ev.push({ tipo: 'mensaje', id: m.id, de: m.de, para: m.para, texto: m.texto, ts: m.ts });
+                }
             });
         }
         json(res, { ok: true, players: jugadores(), events: ev });
