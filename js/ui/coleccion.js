@@ -124,14 +124,22 @@
             '<div class="col-wrap">' +
             '<header class="col-header">' +
             '<div class="col-logo"><div class="col-logo-icon">⚡</div><h1>COLECCIÓN</h1></div>' +
-            '<div class="col-top">' +
-            '<div class="col-capsula" title="Tu perfil">' +
-            '<span class="col-capsula-avatar" id="colAvatar">🧢</span>' +
-            '<span class="col-capsula-txt"><b id="colNick">Entrenador</b><small id="colNivel">Nivel 1</small></span>' +
+            /* Misma cabecera que en Jugar / Mi Avatar: cápsula de perfil +
+               Logros + Pokédex + Ajustes. */
+            '<div class="top-actions">' +
+            '<div class="profile-capsule" id="colProfileCapsule" role="button" tabindex="0" title="Ver perfil">' +
+            '<div class="profile-avatar" id="colProfileAvatar">🧢</div>' +
+            '<div class="profile-details">' +
+            '<div class="profile-name-row">' +
+            '<span class="profile-name" id="colProfileName">Entrenador</span>' +
+            '<span class="profile-level">Nv. 1</span>' +
             '</div>' +
-            '<div class="col-recurso" title="Oro">' +
-            '<img src="assets/icons/moneda.webp" alt=""><b id="colOro">0</b></div>' +
-            '<div class="col-recurso" title="Registrados en la Pokédex">📖 <b id="colReg">0</b></div>' +
+            '<div class="xp-bar-bg"><div class="xp-bar-fill"></div></div>' +
+            '<div class="xp-text">0 / 100 XP</div>' +
+            '</div>' +
+            '</div>' +
+            '<button class="menu-icon-btn" type="button" id="colLogros" title="Logros">🏆</button>' +
+            '<button class="menu-icon-btn" type="button" id="colCompendio" title="Pokédex">📖</button>' +
             '<button class="menu-icon-btn" type="button" id="colAjustes" title="Ajustes">⚙️</button>' +
             '</div>' +
             '</header>' +
@@ -139,6 +147,10 @@
             '<button class="col-back" type="button" id="colBack" title="Volver">←</button>' +
             '<h1>COLECCIÓN</h1>' +
             '<p>Tu colección de cartas, objetos, emotes y aspectos.</p>' +
+            '<div class="col-recursos">' +
+            '<span title="Oro"><img src="assets/icons/moneda.webp" alt=""><b id="colOro">0</b></span>' +
+            '<span title="Registrados en la Pokédex">📖 <b id="colReg">0</b></span>' +
+            '</div>' +
             '</div>' +
             '<div class="col-cuerpo">' +
             '<aside class="col-side">' +
@@ -223,6 +235,21 @@
             if (b) b.click();
             return;
         }
+        if (e.target.closest('#colLogros')) {
+            const b = document.getElementById('btnLogrosPerfil');
+            if (b) b.click();
+            return;
+        }
+        if (e.target.closest('#colCompendio')) {
+            const b = document.getElementById('btnCompendioPerfil');
+            if (b) b.click();
+            return;
+        }
+        if (e.target.closest('#colProfileCapsule')) {
+            const b = document.getElementById('miBtnMiAvatar');
+            if (b) b.click();
+            return;
+        }
         if (e.target.closest('#colVerDetalles')) {
             if (seleccion && !seleccion.__objeto && typeof window.abrirPokedexDetalle === 'function') {
                 window.abrirPokedexDetalle(seleccion);
@@ -268,8 +295,21 @@
     // ---------- pintado ----------
     function renderCabecera() {
         const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
-        set('colNick', (window.nombreJugador || 'Entrenador'));
-        set('colNivel', 'Nivel ' + ((typeof nivelJugador === 'number') ? nivelJugador : 1));
+        set('colProfileName', (window.nombreJugador || 'Entrenador'));
+        try { if (typeof window.actualizarCapsulasPerfil === 'function') window.actualizarCapsulasPerfil(); } catch (e) { }
+        // Nivel / XP frescos en la cápsula (mismo formato que en el resto)
+        try {
+            const cap = document.querySelector('#vistaColeccion .profile-capsule');
+            if (cap && window.Logros && typeof window.Logros.xpInfo === 'function') {
+                const info = window.Logros.xpInfo();
+                const lvl = cap.querySelector('.profile-level');
+                const fill = cap.querySelector('.xp-bar-fill');
+                const txt = cap.querySelector('.xp-text');
+                if (lvl) lvl.textContent = 'Nv. ' + info.nivel;
+                if (fill) fill.style.width = Number(info.pct || 0).toFixed(1) + '%';
+                if (txt) txt.textContent = Math.round(info.enNivel || 0) + ' / ' + Math.round(info.necesario || 100) + ' XP';
+            }
+        } catch (e) { }
         set('colOro', (typeof oro !== 'undefined' ? oro : 0));
         const total = listaPokemon().length;
         const reg = (window.Pokedex && typeof window.Pokedex.totalRegistrados === 'function')

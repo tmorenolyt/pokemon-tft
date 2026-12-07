@@ -461,8 +461,9 @@ body.evolucion-en-curso .board-grid:has(.bank-cell.evolucionando) {
 }
 
 .board-cell:hover .unit-sprite {
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(var(--sprite-scale, 1) * 1.1));
+    /* Zoom de hover muy sutil: antes 10 %, que se notaba como un salto. */
+    transition: transform 0.25s ease-out;
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(var(--sprite-scale, 1) * 1.04));
 }
 
 .board-cell .unit-name {
@@ -747,8 +748,9 @@ body.evolucion-en-curso .board-grid:has(.bank-cell.evolucionando) {
 }
 
 .bank-cell:hover .unit-sprite {
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(min(var(--sprite-scale, 1), 1.15) * 1.08));
+    /* Zoom de hover muy sutil: antes 8 %, ahora 3 %. */
+    transition: transform 0.25s ease-out;
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(min(var(--sprite-scale, 1), 1.15) * 1.03));
 }
 
 .bank-cell .unit-name {
@@ -2182,4 +2184,30 @@ body.tft-layout #juegoContainer .coin-panel-grid {
     18%  { opacity: 1; transform: translateY(0) scale(1.12); }
     55%  { opacity: 1; transform: translateY(-6px) scale(1); }
     100% { opacity: 0; transform: translateY(-24px) scale(0.95); }
+}
+
+/* ============================================================
+   SIN HUECOS DE OBJETO EN LAS CARTAS DEL TABLERO
+   ============================================================
+   Las barras de vida/energía/ULTI se quedan siempre. Los cuadros
+   vacíos de objeto (▢ y 💿) no se muestran ni en preparación ni en
+   combate: solo se ven los objetos realmente equipados.
+   ============================================================ */
+#playerBoard .objetos-equipados .vacio,
+#enemigoBoard .objetos-equipados .vacio {
+    display: none !important;
+}
+
+#playerBoard .objetos-equipados,
+#enemigoBoard .objetos-equipados {
+    min-height: 0 !important;
+    margin-top: 2px !important;
+    padding: 0 !important;
+    gap: 3px !important;
+}
+
+/* Sin nada equipado, el contenedor no ocupa espacio. */
+#playerBoard .objetos-equipados:not(:has(.objeto-equipado-tablero:not(.vacio))),
+#enemigoBoard .objetos-equipados:not(:has(.objeto-equipado-tablero:not(.vacio))) {
+    display: none !important;
 }

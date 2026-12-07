@@ -266,7 +266,10 @@ function renderHPBar(unidad) {
     for (let s = 0; s < numSegments; s++) segmentsHtml += `<div class="segment"></div>`;
 
     const teamClass = unidad.equipo === 'player' ? 'team-player' : 'team-enemy';
-    return `<div class="unit-hp-container"><div class="unit-hp-bar tft-style ${teamClass}"><div class="${hpFillClass}" style="width:${hpClamped}%;"></div>${escudoHtml}<div class="hp-segments">${segmentsHtml}</div></div></div>`;
+    // 🧹 En preparación se oculta la barra si la unidad está a tope; si viene
+    // dañada de la ronda anterior, se sigue viendo.
+    const hpLlena = (typeof unidad.maxHp === 'number' && unidad.hp >= unidad.maxHp);
+    return `<div class="unit-hp-container${hpLlena ? ' hp-full' : ''}"><div class="unit-hp-bar tft-style ${teamClass}"><div class="${hpFillClass}" style="width:${hpClamped}%;"></div>${escudoHtml}<div class="hp-segments">${segmentsHtml}</div></div></div>`;
 }
 
 function renderEnergyBar(unidad) {

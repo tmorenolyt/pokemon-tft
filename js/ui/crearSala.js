@@ -65,6 +65,20 @@
 
         vista.innerHTML = '' +
             '<div class="cs-wrap">' +
+            /* Cabecera de perfil igual que en Jugar / Mi Avatar */
+            '  <div class="sala-top-actions" id="csSalaTop">' +
+            '    <div class="profile-capsule" id="csProfileCapsule" role="button" tabindex="0" title="Ver perfil">' +
+            '      <div class="profile-avatar" id="csProfileAvatar">🧢</div>' +
+            '      <div class="profile-details">' +
+            '        <div class="profile-name-row"><span class="profile-name" id="csProfileName">Entrenador</span><span class="profile-level">Nv. 1</span></div>' +
+            '        <div class="xp-bar-bg"><div class="xp-bar-fill"></div></div>' +
+            '        <div class="xp-text">0 / 100 XP</div>' +
+            '      </div>' +
+            '    </div>' +
+            '    <button class="menu-icon-btn" type="button" id="csLogros" title="Logros">🏆</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csCompendio" title="Pokédex">📖</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csAjustes" title="Ajustes">⚙️</button>' +
+            '  </div>' +
             '  <div class="cs-cab">' +
             '    <button class="cs-back" type="button" id="csVolver" title="Volver">\u2190</button>' +
             '    <div class="cs-titulos">' +
@@ -135,6 +149,10 @@
             }
             if (e.target.closest('#csVolver') || e.target.closest('#csCancelar')) { cerrar(); return; }
             if (e.target.closest('#csCrear')) { crear(); return; }
+            if (e.target.closest('#csLogros')) { const x = document.getElementById('btnLogrosPerfil'); if (x) x.click(); return; }
+            if (e.target.closest('#csCompendio')) { const x = document.getElementById('btnCompendioPerfil'); if (x) x.click(); return; }
+            if (e.target.closest('#csAjustes')) { const x = document.getElementById('btnAjustesMenu'); if (x) x.click(); return; }
+            if (e.target.closest('#csProfileCapsule')) { const x = document.getElementById('miBtnMiAvatar'); if (x) x.click(); return; }
             if (e.target.closest('#csOjo')) {
                 estado.verClave = !estado.verClave;
                 pintar();
@@ -174,6 +192,7 @@
 
     function abrir() {
         construir();
+        try { if (typeof window.actualizarCapsulasPerfil === 'function') window.actualizarCapsulasPerfil(); } catch (e) { }
         document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) {
             v.classList.remove('activa');
         });

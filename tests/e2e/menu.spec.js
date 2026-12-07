@@ -105,4 +105,16 @@ test('colección: rejilla, pestañas y ficha del Pokémon', async ({ page }) => 
     const nombreDespues = (await detalle.textContent()).trim();
     expect(nombreDespues.length).toBeGreaterThan(0);
     expect(nombreDespues === nombreAntes || nombreDespues !== '').toBeTruthy();
+
+    // 🧢 Misma cabecera que en Jugar / Mi Avatar
+    await expect(page.locator('#vistaColeccion .profile-capsule')).toBeVisible();
+    await expect(page.locator('#colLogros')).toBeVisible();
+    await expect(page.locator('#colCompendio')).toBeVisible();
+    await expect(page.locator('#colAjustes')).toBeVisible();
+
+    // 📖 Pokédex desde Colección y vuelta a Colección (no al menú)
+    await page.click('#colCompendio');
+    await expect(page.locator('#pokedexOverlay')).toHaveClass(/visible/, { timeout: 5000 });
+    await page.click('#btnCerrarPokedex');
+    await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/, { timeout: 5000 });
 });

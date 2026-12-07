@@ -288,6 +288,30 @@
 #menuPrincipal .menu-header .xp-bar-bg { height: 5px; }
 #menuPrincipal .menu-header .xp-text { font-size: 0.58rem; margin-top: 0; }
 
+/* Colección: la cápsula de perfil usa el mismo tamaño compacto que en el
+   resto de cabeceras (54 px de alto) para que todo quede alineado. */
+#vistaColeccion .profile-capsule,
+#vistaCrearSala .profile-capsule,
+#vistaUnirseSala .profile-capsule { gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; }
+#vistaColeccion .profile-avatar,
+#vistaCrearSala .profile-avatar,
+#vistaUnirseSala .profile-avatar { width: 40px; height: 40px; font-size: 1.2rem; }
+#vistaColeccion .profile-details,
+#vistaCrearSala .profile-details,
+#vistaUnirseSala .profile-details { min-width: 150px; gap: 3px; }
+#vistaColeccion .profile-name,
+#vistaCrearSala .profile-name,
+#vistaUnirseSala .profile-name { font-size: 0.85rem; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vistaColeccion .profile-level,
+#vistaCrearSala .profile-level,
+#vistaUnirseSala .profile-level { font-size: 0.62rem; padding: 1px 7px; }
+#vistaColeccion .xp-bar-bg,
+#vistaCrearSala .xp-bar-bg,
+#vistaUnirseSala .xp-bar-bg { height: 5px; }
+#vistaColeccion .xp-text,
+#vistaCrearSala .xp-text,
+#vistaUnirseSala .xp-text { font-size: 0.58rem; margin-top: 0; }
+
 /* ============================================================
    VISTA 2: SELECCIÓN (1v1 / 1J)
    ============================================================ */
@@ -1049,7 +1073,25 @@
 #vistaMenu .menu-header .logo-text p { color: #cfe3ff; opacity: 0.9; }
 #vistaMenu .menu-header .top-actions { gap: 8px; }
 
-#vistaMenu .profile-capsule {
+/* Escritorio: misma posición que en Mi Avatar (borde superior-derecho del
+   contenedor), sin el padding interno de la cabecera de portada. */
+@media (min-width: 901px) {
+    #vistaMenu .menu-header .top-actions {
+        gap: 12px;
+        margin-top: -18px;
+        margin-right: -26px;
+    }
+
+}
+
+/* Misma cápsula (fondo azul + borde azul, sin amarillo) en portada,
+   Mi Avatar y Colección. */
+#vistaMenu .profile-capsule,
+#vistaPerfil .profile-capsule,
+#vistaColeccion .profile-capsule,
+#vistaSeleccion .profile-capsule,
+#vistaCrearSala .profile-capsule,
+#vistaUnirseSala .profile-capsule {
     background: rgba(10, 20, 40, 0.55);
     border: 1px solid rgba(120, 160, 230, 0.45);
     backdrop-filter: blur(8px);
@@ -2347,6 +2389,19 @@ body.mi-modos #vistaMenu .menu-header {
     padding: 14px 18px 0 !important;
 }
 
+/* En el submenú JUGAR la cabecera es de ancho completo: se alinea su
+   contenido con el contenedor (40 px) para que perfil/Pokédex/Ajustes
+   queden en la misma posición que en la portada y en Mi Avatar. */
+@media (min-width: 901px) {
+    body.mi-modos #vistaMenu .menu-header {
+        padding: 20px 40px 0 !important;
+    }
+    body.mi-modos #vistaMenu .menu-header .top-actions {
+        margin-top: 0;
+        margin-right: 0;
+    }
+}
+
 /* ============================================================
    1 JUGADOR (Partida rapida): layout de tres zonas
    ============================================================ */
@@ -2767,12 +2822,17 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
     #vistaColeccion .col-header { gap: 6px !important; }
     #vistaColeccion .col-logo-icon { font-size: 1.1rem !important; }
     #vistaColeccion .col-header h1 { font-size: 0.95rem !important; letter-spacing: 0.5px !important; }
-    #vistaColeccion .col-top { gap: 4px !important; }
-    #vistaColeccion .col-recurso { display: none !important; }
-    #vistaColeccion .col-capsula { padding: 2px 8px 2px 4px !important; }
-    #vistaColeccion .col-capsula-avatar { width: 20px !important; height: 20px !important; font-size: 0.62rem !important; }
-    #vistaColeccion .col-capsula-txt b { font-size: 0.62rem !important; }
-    #vistaColeccion .col-capsula-txt small { font-size: 0.52rem !important; }
+    /* Cápsula de perfil y botones compactos, como en el resto de vistas */
+    #vistaColeccion .top-actions { gap: 4px !important; }
+    #vistaColeccion .profile-capsule { padding: 2px 8px 2px 4px !important; gap: 6px !important; }
+    #vistaColeccion .profile-avatar { width: 22px !important; height: 22px !important; font-size: 0.68rem !important; border-width: 1.5px !important; }
+    #vistaColeccion .profile-details { min-width: 60px !important; gap: 1px !important; }
+    #vistaColeccion .profile-name { font-size: 0.56rem !important; max-width: 60px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #vistaColeccion .profile-level { font-size: 0.44rem !important; padding: 0 4px !important; }
+    #vistaColeccion .xp-bar-bg { height: 3px !important; }
+    #vistaColeccion .xp-text { display: none !important; }
+    #vistaColeccion .menu-icon-btn { width: 30px !important; height: 30px !important; font-size: 0.8rem !important; }
+    #vistaColeccion .col-recursos { font-size: 0.6rem !important; gap: 10px !important; margin-top: 2px !important; }
     #vistaColeccion .col-tabs { gap: 4px !important; }
     #vistaColeccion .col-tab { padding: 4px 8px !important; font-size: 0.58rem !important; }
     #vistaColeccion .col-grid { grid-auto-rows: 220px !important; padding-top: 4px !important; }
@@ -4578,6 +4638,19 @@ body.se-espera #rankingTorneo {
     letter-spacing: 2px;
     text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(96, 165, 250, 0.45);
 }
+#vistaColeccion .col-recursos {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: #9fc0e8;
+}
+#vistaColeccion .col-recursos img { width: 14px; height: 14px; vertical-align: -2px; }
+#vistaColeccion .col-recursos b { color: #ffe9a8; font-weight: 800; }
+
 #vistaColeccion .col-titulo p {
     grid-column: 2;
     grid-row: 2;
@@ -5260,4 +5333,39 @@ html.intro-pendiente #vistaMenu .footer {
     #vistaColeccion .col-pag button { width: 24px; height: 24px; font-size: 0.8rem; }
     #vistaColeccion .col-pag span { font-size: 0.62rem; }
     #vistaColeccion .col-main-pie { gap: 6px; }
+}
+
+/* ============================================================
+   CABECERA DE PERFIL EN CREAR / UNIRSE SALA
+   ============================================================
+   Misma cápsula + Logros/Pokédex/Ajustes que en Jugar y Mi Avatar,
+   anclada arriba a la derecha del contenedor.
+   ============================================================ */
+#vistaCrearSala .sala-top-actions,
+#vistaUnirseSala .sala-top-actions {
+    position: absolute;
+    top: 20px;
+    right: 40px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 900px), (max-height: 560px) {
+    #vistaCrearSala .sala-top-actions,
+    #vistaUnirseSala .sala-top-actions {
+        top: 8px;
+        right: 8px;
+        gap: 4px;
+    }
+    /* En móvil se oculta la cápsula para no tapar los títulos; quedan los 3 iconos */
+    #vistaCrearSala .sala-top-actions .profile-capsule,
+    #vistaUnirseSala .sala-top-actions .profile-capsule { display: none !important; }
+    #vistaCrearSala .sala-top-actions .menu-icon-btn,
+    #vistaUnirseSala .sala-top-actions .menu-icon-btn {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.8rem !important;
+    }
 }

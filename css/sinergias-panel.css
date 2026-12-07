@@ -887,7 +887,9 @@ body.tft-layout #juegoContainer .side-column-player .bank-container-player {
     min-width: 0 !important;
     max-width: 85px !important;
     padding: 8px !important;
-    left: 70px !important;
+    /* --spl-bank-shift lo calcula sinergiasPanel.js si el panel de
+       sinergias se solapara con el banco. */
+    left: calc(70px + var(--spl-bank-shift, 0px)) !important;
     margin-top: -2px !important;
     margin-bottom: 0 !important;
     display: flex !important;

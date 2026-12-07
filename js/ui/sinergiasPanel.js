@@ -105,6 +105,7 @@
             body.style.removeProperty('--spl-top');
             body.style.removeProperty('--spl-h');
             body.style.removeProperty('--spl-left');
+            body.style.removeProperty('--spl-bank-shift');
         };
 
         // Clase estable de layout: no depende de si el panel de sinergias
@@ -131,8 +132,18 @@
         const top = Math.round(ir.bottom + 8);
         // Nunca más allá del borde visible de la ventana (la columna puede
         // ser más alta que la pantalla y el panel quedaría cortado).
-        const fondo = Math.min(cr.bottom, window.innerHeight) - 8;
-        const alto = Math.max(220, Math.round(fondo - top));
+        let fondo = Math.min(cr.bottom, window.innerHeight) - 8;
+
+        // 🚫 No invadir el banco: la lista termina justo encima de él.
+        // Antes llegaba hasta el fondo de la columna y, como el panel es
+        // clicable, se comía el pointerdown de las casillas del banco
+        // (parecía que el arrastre "no enganchaba").
+        const banco = col.querySelector('.bank-container-player');
+        const rb = banco ? banco.getBoundingClientRect() : null;
+        if (rb && rb.height > 0 && rb.top > top) {
+            fondo = Math.min(fondo, Math.round(rb.top) - 8);
+        }
+        const alto = Math.max(120, Math.round(fondo - top));
 
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
@@ -140,11 +151,24 @@
         // La LISTA se queda donde estaba: pegada al borde izquierdo en
         // escritorio. Solo el DETALLE se aparta a la derecha del banco
         // (ajustarDetalleDerechaBanco) para que no lo tape al abrirlo.
-        const banco = col.querySelector('.bank-container-player');
-        const rb = banco ? banco.getBoundingClientRect() : null;
         const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
         body.style.setProperty('--spl-left', izquierda + 'px');
+
+        // 🧩 El panel de sinergias (180 px desde el borde izquierdo) puede
+        // caer encima del banco en pantallas estrechas. Como el panel es
+        // clicable, se comía el pointerdown y el arrastre "no enganchaba".
+        // Se desplaza el banco a la derecha lo justo para dejarlo libre.
+        let desplazamientoBanco = 0;
+        if (!esMovil && rb && rb.width > 0) {
+            const baseBancoLeft = cr.left + 70;          // left base del CSS
+            const limiteLista = 8 + 180 + 8;             // panel + margen
+            const maximo = Math.max(0, cr.width - 70 - 85 - 6);
+            if (baseBancoLeft < limiteLista) {
+                desplazamientoBanco = Math.min(limiteLista - baseBancoLeft, maximo);
+            }
+        }
+        body.style.setProperty('--spl-bank-shift', Math.round(desplazamientoBanco) + 'px');
 
         // Si hay una sinergia abierta, recalcular su separación del banco
         ajustarDetalleDerechaBanco();

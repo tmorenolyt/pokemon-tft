@@ -3,6 +3,8 @@
 // ============================================================
 
 let pokedexAbierta = false;
+// Vista desde la que se abrió la Pokédex (para volver a ella al cerrar).
+let vistaAntesPokedex = 'vistaMenu';
 let pokedexDetalleAbierto = false;
 let pokedexModoShiny = false;   // ✨ detalle: ver forma shiny o normal
 let nombreJugador = "Entrenador";
@@ -1063,13 +1065,19 @@ function abrirPokedex() {
     const overlay = document.getElementById('pokedexOverlay');
     if (!overlay) return;
 
-    // Ocultar menú principal, selección y perfil
-    const vistaMenu = document.getElementById('vistaMenu');
-    const vistaSeleccion = document.getElementById('vistaSeleccion');
-    const vistaPerfil = document.getElementById('vistaPerfil');
-    if (vistaMenu) vistaMenu.classList.remove('activa');
-    if (vistaSeleccion) vistaSeleccion.classList.remove('activa');
-    if (vistaPerfil) vistaPerfil.classList.remove('activa');
+    // Recordar desde qué vista se abre (menú, selección, perfil o colección)
+    // para volver a ella al cerrar.
+    vistaAntesPokedex = ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion']
+        .find(function (id) {
+            const el = document.getElementById(id);
+            return el && el.classList.contains('activa');
+        }) || 'vistaMenu';
+
+    // Ocultar las vistas del menú principal
+    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('activa');
+    });
 
     // 🆕 FIX: conectar SIEMPRE los botones del header de la Pokédex
     conectarBotonesHeaderPokedex(overlay);
@@ -1088,13 +1096,13 @@ function cerrarPokedex() {
     overlay.classList.remove('visible');
     document.body.style.overflow = '';
 
-    // Volver al menú principal
-    const vistaMenu = document.getElementById('vistaMenu');
-    const vistaSeleccion = document.getElementById('vistaSeleccion');
-    const vistaPerfil = document.getElementById('vistaPerfil');
-    if (vistaMenu) vistaMenu.classList.add('activa');
-    if (vistaSeleccion) vistaSeleccion.classList.remove('activa');
-    if (vistaPerfil) vistaPerfil.classList.remove('activa');
+    // Volver a la vista desde la que se abrió (por defecto, el menú).
+    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('activa');
+    });
+    const destino = document.getElementById(vistaAntesPokedex) || document.getElementById('vistaMenu');
+    if (destino) destino.classList.add('activa');
 }
 
 function normalizarTexto(texto) {

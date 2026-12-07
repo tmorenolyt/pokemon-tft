@@ -72,6 +72,44 @@ test('móvil · colección de cartas usable', async ({ page }) => {
     // La rejilla tiene cartas y al menos una fila visible
     const cartas = await page.locator('#vistaColeccion .card-poke').count();
     expect(cartas).toBeGreaterThan(5);
+
+    // Misma cabecera que en el resto (cápsula azul + 3 iconos), sin recortes
+    await expect(page.locator('#vistaColeccion .profile-capsule')).toBeVisible();
+    expect(await page.locator('#vistaColeccion .menu-icon-btn').count()).toBe(3);
+    const cabeceraDentro = await page.evaluate(() => {
+        const a = document.querySelector('#vistaColeccion .top-actions').getBoundingClientRect();
+        return a.right <= window.innerWidth + 1 && a.left >= 0;
+    });
+    expect(cabeceraDentro).toBe(true);
+});
+
+test('móvil · crear y unirse a sala: cabecera compacta sin recortes', async ({ page }) => {
+    const comprobar = async (vista) => {
+        const sala = page.locator(vista + ' .sala-top-actions');
+        await expect(sala).toBeVisible();
+        // En móvil se oculta la cápsula y quedan los 3 iconos
+        await expect(page.locator(vista + ' .profile-capsule')).toBeHidden();
+        expect(await page.locator(vista + ' .menu-icon-btn').count()).toBe(3);
+        const dentro = await page.evaluate((v) => {
+            const a = document.querySelector(v + ' .sala-top-actions').getBoundingClientRect();
+            return a.right <= window.innerWidth + 1 && a.left >= 0 && a.bottom <= window.innerHeight + 1;
+        }, vista);
+        expect(dentro).toBe(true);
+    };
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+    await page.click('#miBtnJugar');
+    await page.click('#jmCrear');
+    await expect(page.locator('#vistaCrearSala')).toHaveClass(/activa/, { timeout: 8000 });
+    await comprobar('#vistaCrearSala');
+
+    await page.reload();
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+    await page.click('#miBtnJugar');
+    await page.click('#jmUnir');
+    await expect(page.locator('#vistaUnirseSala')).toHaveClass(/activa/, { timeout: 8000 });
+    await comprobar('#vistaUnirseSala');
 });
 
 test('móvil · partida: 8 casillas de banco visibles y barra de oro', async ({ page }) => {

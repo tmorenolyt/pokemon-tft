@@ -42,13 +42,28 @@
         coloresAplicados: false,
         indiceHover: null,
         celdaMarcada: null,
+        // 🚀 Rendimiento del drag: hit-test una vez por celda, no por frame
+        hoverClave: null,
+        rafPendiente: null,
+        punteroX: 0,
+        punteroY: 0,
+        escalaFantasma: 1,
+        // 🃏 Inclinación estilo Solitario (según la velocidad horizontal)
+        rot: 0,
+        ultimoX: 0,
+        ultimoT: 0,
+        // 🛬 La carta está volando hacia la casilla: no aceptar otro drag
+        vuelo: false,
+        btnVenderRects: null,
         grabX: null,
         grabY: null,
         origenW: 0,
         origenH: 0,
     };
 
-    const UMBRAL_DRAG = 6;
+    // Umbral corto: la carta "despega" casi al instante (antes 6 px, que con
+    // movimientos lentos se notaba como un pequeño enganche).
+    const UMBRAL_DRAG = 3;
 
     // ============================================================
     // HELPERS
@@ -122,16 +137,14 @@
             if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         };
 
+        // 🚀 Solo se bloquea el CLICK sintético posterior al drag. Antes también
+        // se bloqueaban pointerdown/pointerup: tras soltar una unidad no se
+        // podía empezar a arrastrar otra en 250 ms (parecía que el juego se
+        // quedaba congelado).
         document.addEventListener('click', blocker, true);
-        document.addEventListener('pointerup', blocker, true);
-        document.addEventListener('mouseup', blocker, true);
-        document.addEventListener('pointerdown', blocker, true);
 
         setTimeout(() => {
             document.removeEventListener('click', blocker, true);
-            document.removeEventListener('pointerup', blocker, true);
-            document.removeEventListener('mouseup', blocker, true);
-            document.removeEventListener('pointerdown', blocker, true);
             delete document.body.dataset.dragBlockClicks;
         }, ms);
     }
@@ -152,12 +165,14 @@
                 enRango = estaEnRango(indiceBase, i, rango);
             }
             if (enRango) {
-                cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
                     'important');
             } else {
-                cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
+                cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 25px rgba(' + AZUL_RGB + ', 0.4), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.10)',
                     'important');
@@ -170,12 +185,14 @@
                 enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
             }
             if (enRango) {
-                cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
                     'important');
             } else {
-                cell.style.removeProperty('border');
+                cell.style.removeProperty('outline');
+                cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
             }
         });
@@ -206,12 +223,14 @@
                 }
 
                 if (enRango) {
-                    cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                    cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
+                    cell.style.setProperty('outline-offset', '-3px', 'important');
                     cell.style.setProperty('box-shadow',
                         '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
                         'important');
                 } else {
-                    cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
+                    cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
+                    cell.style.setProperty('outline-offset', '-3px', 'important');
                     cell.style.setProperty('box-shadow',
                         '0 0 25px rgba(' + AZUL_RGB + ', 0.4), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.10)',
                         'important');
@@ -225,12 +244,14 @@
                 }
 
                 if (enRango) {
-                    cell.style.setProperty('border', '3px solid ' + BEIGE, 'important');
+                    cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
+                    cell.style.setProperty('outline-offset', '-3px', 'important');
                     cell.style.setProperty('box-shadow',
                         '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
                         'important');
                 } else {
-                    cell.style.removeProperty('border');
+                    cell.style.removeProperty('outline');
+                    cell.style.removeProperty('outline-offset');
                     cell.style.removeProperty('box-shadow');
                 }
             });
@@ -240,7 +261,8 @@
             // El banco NO se marca al mover una unidad del tablero:
             // solo se resalta el tablero (y la casilla destino en amarillo).
             document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('border');
+                cell.style.removeProperty('outline');
+                cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
                 cell.style.removeProperty('background');
             });
@@ -254,22 +276,26 @@
                 _pintarRangoDesde(indiceHover, unidad);
             } else {
                 document.querySelectorAll('#playerBoard .board-cell').forEach(cell => {
-                    cell.style.setProperty('border', '3px solid ' + AZUL, 'important');
+                    cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
+                    cell.style.setProperty('outline-offset', '-3px', 'important');
                     cell.style.setProperty('box-shadow',
                         '0 0 25px rgba(' + AZUL_RGB + ', 0.5), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.12)',
                         'important');
                 });
                 document.querySelectorAll('#enemigoBoard .board-cell').forEach(cell => {
-                    cell.style.removeProperty('border');
+                    cell.style.removeProperty('outline');
+                    cell.style.removeProperty('outline-offset');
                     cell.style.removeProperty('box-shadow');
                 });
             }
             document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('border');
+                cell.style.removeProperty('outline');
+                cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
             });
             document.querySelectorAll('#enemigoBoard .board-cell, #enemyBanquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('border');
+                cell.style.removeProperty('outline');
+                cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
             });
         }
@@ -277,19 +303,22 @@
         if (tipoOrigen === 'enemigo') {
             document.querySelectorAll('#enemigoBoard .board-cell').forEach((cell, i) => {
                 if (i === indiceBase) return;
-                cell.style.setProperty('border', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 25px rgba(' + ROJO_RGB + ', 0.4), inset 0 0 25px rgba(' + ROJO_RGB + ', 0.10)',
                     'important');
             });
             document.querySelectorAll('#enemyBanquilloGrid .bank-cell').forEach(cell => {
-                cell.style.setProperty('border', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 20px rgba(' + ROJO_RGB + ', 0.3), inset 0 0 20px rgba(' + ROJO_RGB + ', 0.08)',
                     'important');
             });
             document.querySelectorAll('#playerBoard .board-cell, #banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('border');
+                cell.style.removeProperty('outline');
+                cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
                 cell.style.removeProperty('background');
             });
@@ -297,13 +326,15 @@
 
         if (tipoOrigen === 'enemigoBanquillo') {
             document.querySelectorAll('#enemigoBoard .board-cell').forEach(cell => {
-                cell.style.setProperty('border', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 25px rgba(' + ROJO_RGB + ', 0.5), inset 0 0 25px rgba(' + ROJO_RGB + ', 0.12)',
                     'important');
             });
             document.querySelectorAll('#enemyBanquilloGrid .bank-cell').forEach(cell => {
-                cell.style.setProperty('border', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
+                cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
                     '0 0 20px rgba(' + ROJO_RGB + ', 0.3), inset 0 0 20px rgba(' + ROJO_RGB + ', 0.08)',
                     'important');
@@ -318,7 +349,8 @@
             '#playerBoard .board-cell, #enemigoBoard .board-cell, ' +
             '#banquilloGrid .bank-cell, #enemyBanquilloGrid .bank-cell'
         ).forEach(cell => {
-            cell.style.removeProperty('border');
+            cell.style.removeProperty('outline');
+            cell.style.removeProperty('outline-offset');
             cell.style.removeProperty('box-shadow');
         });
         dragState.coloresAplicados = false;
@@ -395,9 +427,19 @@
         }
 
         posicionarBotonVenderDrag();
+
+        // 📐 Cachear los rectángulos: durante el arrastre no cambian, así
+        // no se pide layout en cada frame para saber si el cursor está encima.
+        dragState.btnVenderRects = [['btnVenderDrag', btn], ['btnVenderDrag2', btn2]]
+            .filter(function (par) { return par[1] && par[1].style.display !== 'none'; })
+            .map(function (par) {
+                const r = par[1].getBoundingClientRect();
+                return { id: par[0], left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+            });
     }
 
     function ocultarBotonVenderDrag() {
+        dragState.btnVenderRects = null;
         const btn = document.getElementById('btnVenderDrag');
         const btn2 = document.getElementById('btnVenderDrag2');
         if (btn) {
@@ -413,14 +455,13 @@
     }
 
     function getBotonVenderSobre(e) {
-        const ids = ['btnVenderDrag', 'btnVenderDrag2'];
-        for (const id of ids) {
-            const btn = document.getElementById(id);
-            if (!btn || btn.style.display === 'none') continue;
-            const rect = btn.getBoundingClientRect();
-            if (e.clientX >= rect.left && e.clientX <= rect.right &&
-                e.clientY >= rect.top && e.clientY <= rect.bottom) {
-                return btn;
+        const rects = dragState.btnVenderRects;
+        if (!rects) return null;
+        for (let i = 0; i < rects.length; i++) {
+            const r = rects[i];
+            if (e.clientX >= r.left && e.clientX <= r.right &&
+                e.clientY >= r.top && e.clientY <= r.bottom) {
+                return document.getElementById(r.id);
             }
         }
         return null;
@@ -429,6 +470,33 @@
     // ============================================================
     // crearFantasma
     // ============================================================
+
+    // 🚀 Mueve el fantasma con transform (lo resuelve el compositor) en vez
+    // de `left/top` (que obliga a recalcular layout en cada frame).
+    function _moverFantasma(x, y) {
+        const g = dragState.fantasma;
+        if (!g) return;
+        const rot = (dragState.rot || 0).toFixed(2);
+        g.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(' + rot + 'deg) scale(' +
+            (dragState.escalaFantasma || 1) + ')';
+    }
+
+    // 🛬 Vuela la carta hasta el centro de la casilla y aplica el movimiento
+    // al llegar (como en Solitario). Sin zoom: solo posición + rotación.
+    function _volarACasilla(cell, ghost, alLlegar) {
+        if (!cell || !ghost) { try { alLlegar && alLlegar(); } catch (e) { } return; }
+        const r = cell.getBoundingClientRect();
+        const ancho = ghost.offsetWidth || 0;
+        const alto = ghost.offsetHeight || 0;
+        const x = r.left + (r.width - ancho) / 2;
+        const y = r.top + (r.height - alto) / 2;
+        ghost.style.transition = 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)';
+        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(0deg)';
+        setTimeout(function () {
+            try { ghost.remove(); } catch (e) { }
+            try { alLlegar && alLlegar(); } catch (e) { }
+        }, 158);
+    }
 
     function crearFantasma(unidad, e) {
         const celdaOrigen = dragState.celdaOrigen;
@@ -502,10 +570,8 @@
             dragState.offsetX = ghost.offsetWidth / 2;
             dragState.offsetY = ghost.offsetHeight / 2;
         }
-        ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
-        ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
-
         dragState.fantasma = ghost;
+        _moverFantasma(e.clientX - dragState.offsetX, e.clientY - dragState.offsetY);
 
         document.body.classList.add('dragging-active');
 
@@ -560,6 +626,7 @@
             cell.style.setProperty('background', RELLENO_AMARILLO, 'important');
         } catch (e) { }
         dragState.celdaMarcada = cell;
+        dragState.escalaFantasma = 1;
     }
 
     function _desmarcarCasillaDestino(cell) {
@@ -570,23 +637,33 @@
             cell.style.removeProperty('background');
         } catch (e) { }
         if (dragState.celdaMarcada === cell) dragState.celdaMarcada = null;
+        dragState.escalaFantasma = 1;
     }
 
-    function resaltarCeldaDestino(e) {
+    function resaltarCeldaDestino(punto) {
+        // El fantasma tiene pointer-events:none, así que elementFromPoint ya
+        // lo ignora. (Antes se ocultaba y mostraba en cada frame: eso forzaba
+        // un repintado completo y era una de las causas del lag.)
+        const el = document.elementFromPoint(punto.clientX, punto.clientY);
+        const cell = el && el.closest('.board-cell, .bank-cell');
+
+        // 🚀 Si seguimos sobre la misma casilla, no hay nada que repintar.
+        const clave = cell
+            ? (String(cell.dataset.tipo) + ':' + String(cell.dataset.indice))
+            : 'ninguna';
+        if (clave === dragState.hoverClave) return;
+        dragState.hoverClave = clave;
+
         if (dragState.celdaMarcada) _desmarcarCasillaDestino(dragState.celdaMarcada);
         document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
             c.classList.remove('drag-over-valida');
             c.classList.remove('drag-over-invalida');
         });
 
-        if (dragState.fantasma) dragState.fantasma.style.display = 'none';
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        if (dragState.fantasma) dragState.fantasma.style.display = '';
-
-        const cell = el && el.closest('.board-cell, .bank-cell');
-
         if (!cell) {
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
+            dragState.escalaFantasma = 1;
+            _moverFantasma(dragState.punteroX - dragState.offsetX, dragState.punteroY - dragState.offsetY);
             if (dragState.tipoOrigen === 'tablero' && dragState.indiceHover !== null) {
                 dragState.indiceHover = null;
                 aplicarColoresDeSeleccion(
@@ -625,14 +702,21 @@
             // El fantasma mantiene SIEMPRE su tamano (antes cambiaba al
             // entrar en cada casilla y parecia que daba saltos).
             if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
+            dragState.escalaFantasma = 1;
         } else {
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
+            dragState.escalaFantasma = 1;
             cell.classList.add('drag-over-invalida');
         }
+
+        // Aplicar la nueva escala en el mismo frame (snap inmediato).
+        _moverFantasma(dragState.punteroX - dragState.offsetX, dragState.punteroY - dragState.offsetY);
     }
 
     function onPointerDown(e, tipo, indice, cell) {
         if (e.button !== undefined && e.button !== 0) return;
+        // Mientras la carta anterior está volando a su casilla, no empezar otra.
+        if (dragState.vuelo) return;
 
         // ============================================================
         // 🆕 FIX v19: ignorar pointerdown sobre CUALQUIER cosa dentro
@@ -678,6 +762,16 @@
         dragState.pointerId = e.pointerId;
         dragState.coloresAplicados = false;
         dragState.indiceHover = null;
+        dragState.hoverClave = null;
+        dragState.escalaFantasma = 1;
+        dragState.rot = 0;
+        dragState.ultimoX = 0;
+        dragState.ultimoT = 0;
+        dragState.btnVenderRects = null;
+        if (dragState.rafPendiente) {
+            cancelAnimationFrame(dragState.rafPendiente);
+            dragState.rafPendiente = null;
+        }
 
         window.addEventListener('pointermove', onPointerMove);
         window.addEventListener('pointerup', onPointerUp);
@@ -694,9 +788,35 @@
 
         if (!dragState.umbralSuperado && dist < UMBRAL_DRAG) return;
 
+        // El umbral se supera una sola vez. El fantasma y los colores se
+        // crean dentro del rAF para no bloquear la entrada de eventos.
         if (!dragState.umbralSuperado) {
             dragState.umbralSuperado = true;
-            crearFantasma(dragState.unidad, e);
+            e.preventDefault();
+        } else if (e.cancelable) {
+            e.preventDefault();
+        }
+
+        dragState.punteroX = e.clientX;
+        dragState.punteroY = e.clientY;
+
+        // 🚀 Un solo trabajo pesado por frame, aunque el navegador dispare
+        // varios pointermove entre dos repintados.
+        if (!dragState.rafPendiente) {
+            dragState.rafPendiente = requestAnimationFrame(function () {
+                dragState.rafPendiente = null;
+                _procesarMovimiento();
+            });
+        }
+    }
+
+    function _procesarMovimiento() {
+        if (!dragState.activo || !dragState.umbralSuperado) return;
+        const x = dragState.punteroX;
+        const y = dragState.punteroY;
+
+        if (!dragState.fantasma) {
+            crearFantasma(dragState.unidad, { clientX: x, clientY: y });
             if (dragState.celdaOrigen) {
                 dragState.celdaOrigen.classList.add('drag-origen');
             }
@@ -706,15 +826,24 @@
                 dragState.unidad,
                 null
             );
-            e.preventDefault();
         }
 
-        if (dragState.fantasma) {
-            dragState.fantasma.style.left = (e.clientX - dragState.offsetX) + 'px';
-            dragState.fantasma.style.top = (e.clientY - dragState.offsetY) + 'px';
+        // 🃏 Inclinación según la velocidad horizontal (se suaviza y vuelve a 0
+        //    al detenerse). Máx. ±5º para que no parezca que la carta se cae.
+        const ahora = performance.now();
+        let vx = 0;
+        if (dragState.ultimoT) {
+            const dt = Math.max(8, ahora - dragState.ultimoT);
+            vx = (x - dragState.ultimoX) / dt;   // px/ms
         }
+        dragState.ultimoX = x;
+        dragState.ultimoT = ahora;
+        const objetivoRot = Math.max(-5, Math.min(5, -vx * 3.5));
+        dragState.rot += (objetivoRot - dragState.rot) * 0.35;
 
-        const btnVenderSobre = getBotonVenderSobre(e);
+        _moverFantasma(x - dragState.offsetX, y - dragState.offsetY);
+
+        const btnVenderSobre = getBotonVenderSobre({ clientX: x, clientY: y });
 
         if (btnVenderSobre) {
             btnVenderSobre.classList.add('drag-hover');
@@ -725,6 +854,7 @@
                 c.classList.remove('drag-over-valida');
                 c.classList.remove('drag-over-invalida');
             });
+            dragState.hoverClave = null;
             if (dragState.coloresAplicados && dragState.tipoOrigen === 'tablero') {
                 if (dragState.indiceHover !== null) {
                     dragState.indiceHover = null;
@@ -741,12 +871,19 @@
             const btnVender2 = document.getElementById('btnVenderDrag2');
             if (btnVender) btnVender.classList.remove('drag-hover');
             if (btnVender2) btnVender2.classList.remove('drag-hover');
-            resaltarCeldaDestino(e);
+            resaltarCeldaDestino({ clientX: x, clientY: y });
         }
     }
 
     function onPointerUp(e) {
         if (!dragState.activo) return;
+
+        if (dragState.rafPendiente) {
+            cancelAnimationFrame(dragState.rafPendiente);
+            dragState.rafPendiente = null;
+        }
+        dragState.hoverClave = null;
+        dragState.escalaFantasma = 1;
 
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
@@ -754,38 +891,44 @@
 
         const superoUmbral = dragState.umbralSuperado;
 
-        if (superoUmbral) {
-            bloquearClicksGlobales(250);
-        }
+        const tipoOrigen = dragState.tipoOrigen;
+        const indiceOrigen = dragState.indiceOrigen;
 
-        if (dragState.fantasma) dragState.fantasma.remove();
-        if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
-        document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
-            c.classList.remove('drag-over-valida');
-            c.classList.remove('drag-over-invalida');
-        });
+        // Limpieza común: resaltados, colores de alcance y modo arrastre.
+        const limpiarResaltados = function () {
+            document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
+                c.classList.remove('drag-over-valida');
+                c.classList.remove('drag-over-invalida');
+            });
+            if (dragState.celdaMarcada) { _desmarcarCasillaDestino(dragState.celdaMarcada); }
+            if (dragState.coloresAplicados) { limpiarColoresDeSeleccion(); }
+            document.body.classList.remove('dragging-active');
+        };
 
-        if (dragState.celdaMarcada) { _desmarcarCasillaDestino(dragState.celdaMarcada); }
-        if (dragState.coloresAplicados) {
-            limpiarColoresDeSeleccion();
-        }
-
-        document.body.classList.remove('dragging-active');
+        const quitarFantasma = function () {
+            if (dragState.fantasma) { try { dragState.fantasma.remove(); } catch (e) { } }
+        };
 
         if (!superoUmbral) {
+            quitarFantasma();
+            if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
+            limpiarResaltados();
             resetEstado();
             return;
         }
 
-        if (getBotonVenderSobre(e)) {
-            const tipoOrigen = dragState.tipoOrigen;
-            const indiceOrigen = dragState.indiceOrigen;
+        // El bloqueo cubre también el vuelo de la carta (150 ms).
+        bloquearClicksGlobales(200);
 
+        // ---------- Vender ----------
+        if (getBotonVenderSobre(e)) {
             if (tipoOrigen === 'tablero' || tipoOrigen === 'banquillo') {
                 const unidad = obtenerUnidadDe(tipoOrigen, indiceOrigen);
                 if (unidad && !unidad.esZacian && typeof vender === 'function') {
+                    quitarFantasma();
+                    if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
+                    limpiarResaltados();
                     ocultarBotonVenderDrag();
-                    document.body.classList.remove('dragging-active');
 
                     try {
                         vender(tipoOrigen, indiceOrigen);
@@ -799,6 +942,7 @@
             }
         }
 
+        // ---------- Destino válido: la carta vuela hasta la casilla ----------
         const elDestino = document.elementFromPoint(e.clientX, e.clientY);
         const cellDestino = elDestino ? elDestino.closest('.board-cell, .bank-cell') : null;
 
@@ -807,33 +951,38 @@
             const indiceDestino = parseInt(cellDestino.dataset.indice, 10);
 
             if (!isNaN(indiceDestino) &&
-                esDestinoValido(dragState.tipoOrigen, tipoDestino) &&
-                !(tipoDestino === dragState.tipoOrigen && indiceDestino === dragState.indiceOrigen)) {
+                esDestinoValido(tipoOrigen, tipoDestino) &&
+                !(tipoDestino === tipoOrigen && indiceDestino === indiceOrigen)) {
 
-                const tipoOrigen = dragState.tipoOrigen;
-                const indiceOrigen = dragState.indiceOrigen;
+                const ghost = dragState.fantasma;
+                dragState.vuelo = true;
+                limpiarResaltados();
+                // La casilla de origen se queda vacía (con su borde) hasta que
+                // la carta llega; el re-render de moverUnidad la reconstruye.
+                resetEstado();
 
-                try {
-                    if (typeof moverUnidad === 'function') {
-                        moverUnidad(tipoOrigen, indiceOrigen, tipoDestino, indiceDestino);
-
-                        setTimeout(() => {
-                            const celdaNueva = document.querySelector(
-                                '.board-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"], ' +
-                                '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]'
-                            );
-                            if (celdaNueva) {
-                                celdaNueva.classList.add('drag-dropping');
-                                setTimeout(() => celdaNueva.classList.remove('drag-dropping'), 300);
-                            }
-                        }, 10);
+                _volarACasilla(cellDestino, ghost, function () {
+                    try {
+                        if (typeof moverUnidad === 'function') {
+                            moverUnidad(tipoOrigen, indiceOrigen, tipoDestino, indiceDestino);
+                            // 🔉 Confirmación suave al colocar (respeta Efectos)
+                            try { if (typeof playUISound === 'function') playUISound('click.mp3', 0.28); } catch (e) { }
+                        }
+                    } catch (err) {
+                        console.error('❌ Error al soltar en drag:', err);
                     }
-                } catch (err) {
-                    console.error('❌ Error al soltar en drag:', err);
-                }
+                    const resto = document.querySelector('.drag-origen');
+                    if (resto) resto.classList.remove('drag-origen');
+                    dragState.vuelo = false;
+                });
+                return;
             }
         }
 
+        // ---------- Fuera de una casilla o destino inválido ----------
+        quitarFantasma();
+        if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
+        limpiarResaltados();
         resetEstado();
     }
 
@@ -862,6 +1011,16 @@
         dragState.pointerId = null;
         dragState.coloresAplicados = false;
         dragState.indiceHover = null;
+        dragState.hoverClave = null;
+        dragState.escalaFantasma = 1;
+        dragState.rot = 0;
+        dragState.ultimoX = 0;
+        dragState.ultimoT = 0;
+        dragState.btnVenderRects = null;
+        if (dragState.rafPendiente) {
+            cancelAnimationFrame(dragState.rafPendiente);
+            dragState.rafPendiente = null;
+        }
         document.body.classList.remove('dragging-active');
 
         ocultarBotonVenderDrag();
@@ -878,7 +1037,10 @@
     }
 
     function initDragDrop() {
-        console.log('🎴 DragDrop estilo Solitario inicializado (v19 - FIX drag de objetos)');
+        // 🔎 Marca de versión: si en consola ves v20, el navegador ya cargó
+        //    las mejoras de fluidez (transform + rAF). Si ves v19, es caché.
+        window.__dragPerfV = 21;
+        console.log('🎴 DragDrop estilo Solitario inicializado (v21 - vuelo de carta)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');

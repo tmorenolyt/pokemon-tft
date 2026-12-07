@@ -492,6 +492,43 @@ protegido solo por `ACCESS_KEY`.
 
 ## ⚡ Rendimiento (P0)
 
+- **Arrastrar Pokémon (fluidez)**: el fantasma se mueve con
+  `transform: translate3d()` (lo resuelve el compositor) en vez de `left/top`
+  (que obliga a recalcular layout en cada frame). Los `pointermove` se agrupan
+  con `requestAnimationFrame` (un solo cálculo por frame), el hit-test solo se
+  recalcula al cambiar de casilla (antes se limpiaban ~40 casillas en cada
+  frame) y se quitó el `display:none` que se hacía sobre el fantasma antes de
+  `elementFromPoint` (forzaba un repintado completo). Además, durante el
+  arrastre las casillas llevan `transition: none` (el `transition: all 0.3s`
+  hacía que el borde/sombra pareciera mover la rejilla) y se pausan las
+  animaciones internas. Los rectángulos del botón Vender se cachean al empezar.
+- **Arrastres encadenados**: el umbral para "despegar" la carta baja de 6 a
+  3 px y, tras soltar, ya **no se bloquea el `pointerdown` 250 ms** (antes no
+  se podía empezar a arrastrar otra unidad hasta pasado un cuarto de segundo,
+  y parecía que el juego se había quedado congelado). Solo se bloquea el
+  `click` sintético 120 ms para que el drop no seleccione la casilla.
+- **Arrastre estilo Solitario**: mientras mueves, la carta se inclina
+  suavemente según la velocidad horizontal (máx. ±5º) y vuelve sola a 0 al
+  detenerte. Al soltar sobre una casilla válida, la carta **vuela hasta el
+  centro de la casilla** (150 ms, `cubic-bezier(0.22,1,0.36,1)`) y el Pokémon
+  se coloca al aterrizar; la casilla de origen queda vacía durante el vuelo.
+  Mientras vuela no se puede empezar otro arrastre (`dragState.vuelo`).
+- **Sin zoom al arrastrar**: al soltar ya no se escala la casilla
+  (`dragDropIn` 1.12 → 0.96 → 1) y tampoco se marca el borde en amarillo
+  (se quitó el destello `dragDropGlow`): la casilla queda tal cual. Los
+  sprites tampoco crecen al pasar por encima durante el arrastre (antes 8-10 %),
+  así que la casilla no se mueve bajo la carta. Además se corta en seco la
+  transición del zoom de hover al empezar a arrastrar (antes el sprite se
+  "deszoomaba" durante 0,3 s) y el zoom normal de hover baja de 10 % a 4 %
+  en tablero y de 8 % a 3 % en banco. El resaltado del alcance usa `outline`
+  en vez de `border`, de modo que el número/letra de la coordenada (`::before`)
+  queda fijo. Al colocar suena un clic suave (respeta Efectos).
+- **El panel de sinergias ya no tapa el banco**: en pantallas estrechas (p. ej.
+  1280×720) la lista de sinergias caía encima del banco y, como es clicable,
+  se comía el `pointerdown` de las casillas (el arrastre "no enganchaba").
+  Ahora, si hay solape, el banco se desplaza a la derecha lo justo
+  (`--spl-bank-shift`); en pantallas anchas no se mueve. Cubierto por
+  `tests/e2e/drag.spec.js`.
 - **Caché y compresión** (`servidor-online.js`): HTML `no-store`, JS/CSS e
   imágenes/audio/fuentes `max-age=604800`. Además gzip para HTML/CSS/JS/JSON/SVG
   (con caché en memoria). Antes todo iba con `no-store`: **cada visita
@@ -818,9 +855,10 @@ protegido solo por `ACCESS_KEY`.
   (`channel: 'chrome'`), sin descargar navegadores, y el **servidor real**
   (`servidor-online.js`), no el estático.
   - Escritorio 1280×720: menú/bienvenida/perfil, colección, partida 1J,
-    2 jugadores local, tutorial de Oak, historial con la lupa de resultados
-    finales y **online de 2 navegadores** (crear sala, unirse, listos, empezar
-    y reconectar tras recargar).
+    2 jugadores local, tutorial de Oak, **arrastrar del banco al tablero**
+    (fantasma con `transform`, sin zoom, etiqueta fija y arrastres encadenados),
+    historial con la lupa de resultados finales y **online de 2 navegadores**
+    (crear sala, unirse, listos, empezar y reconectar tras recargar).
   - **Móvil 844×390** (`tests/e2e/movil.spec.js`): menú, panel de usuario y
     colección sin recortes, y partida con las **8 casillas del banco**
     visibles por encima de la barra de acciones.
@@ -831,3 +869,13 @@ protegido solo por `ACCESS_KEY`.
 - **CI** (`.github/workflows/ci.yml`): en cada push a `main` y en cada PR
   ejecuta `npm ci`, `npm run build`, `npm test` y, si todo pasa, `npm run e2e`
   en Ubuntu con Chrome.
+
+## 🧹 Sin huecos de objeto en el tablero
+
+- Las barras de **vida**, **energía** y **ULTI** se ven siempre (preparación
+  y combate).
+- Los **cuadros vacíos de objeto** (▢ y el hueco 💿 de la definitiva) ya no se
+  muestran ni en preparación ni en combate: solo aparecen los **objetos
+  realmente equipados**. Si la unidad no lleva nada, la fila no ocupa espacio.
+- Cubierto por `tests/e2e/drag.spec.js` (barras visibles y contenedor de
+  objetos oculto cuando está vacío).
