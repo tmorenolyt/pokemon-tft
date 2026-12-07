@@ -210,8 +210,21 @@
         env[id] = { para: nick, ts: Date.now() };
         guardarJSON(ENVIADAS_KEY, env);
 
-        if (typeof window.upPublicar === 'function') {
-            window.upPublicar({ v: 1, tipo: 'solicitud', id: id, de: yo, para: nick, ts: Date.now() });
+        const enviarNtfy = function () {
+            if (typeof window.upPublicar === 'function') {
+                window.upPublicar({ v: 1, tipo: 'solicitud', id: id, de: yo, para: nick, ts: Date.now() });
+            }
+        };
+        if (location.protocol !== 'file:') {
+            try {
+                fetch('/api/social/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, de: yo, para: nick, ts: Date.now() })
+                }).then(function (r) { if (!r.ok) enviarNtfy(); }).catch(enviarNtfy);
+            } catch (e) { enviarNtfy(); }
+        } else {
+            enviarNtfy();
         }
         pintarLista();
     }
@@ -229,8 +242,22 @@
             }
         }
 
-        if (typeof window.upPublicar === 'function') {
-            window.upPublicar({ v: 1, tipo: 'respuesta', id: sol.id, de: miNick(), para: sol.de, ok: !!ok, ts: Date.now() });
+        const respuesta = { id: sol.id, de: miNick(), para: sol.de, ok: !!ok, ts: Date.now() };
+        const enviarNtfy = function () {
+            if (typeof window.upPublicar === 'function') {
+                window.upPublicar(Object.assign({ v: 1, tipo: 'respuesta' }, respuesta));
+            }
+        };
+        if (location.protocol !== 'file:') {
+            try {
+                fetch('/api/social/response', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(respuesta)
+                }).then(function (r) { if (!r.ok) enviarNtfy(); }).catch(enviarNtfy);
+            } catch (e) { enviarNtfy(); }
+        } else {
+            enviarNtfy();
         }
 
         // Quitarla de la lista en memoria (ya está decidida)
@@ -327,12 +354,35 @@
                 if (!d || d.tipo !== 'presencia' || !d.nick) return;
                 const ts = Number(d.ts) || 0;
                 if (!ts || (ahora - ts) > 120000) return;
-                presenciaMap[String(d.nick).toLowerCase()] = { ts: ts, enPartida: d.enPartida === true };
+                presenciaMap[String(d.nick).toLowerCase()] = { nick: d.nick, avatar: d.avatar, ts: ts, enPartida: d.enPartida === true };
             });
             jugadores = fusionar(locales, res[0] || []);
             // 🧹 Tu propio nick no debe aparecer como amigo/reciente
             const yo = miNick().toLowerCase();
             jugadores = jugadores.filter(function (j) { return String(j.nick).toLowerCase() !== yo; });
+
+            // 🟢 Añadir a la lista los que están online ahora mismo (presencia)
+            Object.keys(presenciaMap).forEach(function (nick) {
+                if (nick === yo) return;
+                if (jugadores.some(function (j) { return String(j.nick).toLowerCase() === nick; })) return;
+                const p = presenciaMap[nick];
+                jugadores.push({
+                    nick: p.nick || nick,
+                    avatar: p.avatar,
+                    enLinea: true,
+                    enPartida: !!p.enPartida,
+                    inicio: 0,
+                    ultima: p.ts || Date.now(),
+                    partidas: 0,
+                    minutos: 0,
+                    nivel: null,
+                    historial: []
+                });
+            });
+
+            // Los que están online ahora, primero
+            jugadores.sort(function (a, b) { return (b.ultima || 0) - (a.ultima || 0); });
+
             procesarEventos(res[1] || []);
             cargando = false;
             pintarLista();
@@ -889,11 +939,19 @@
         ov.classList.add('abierto');
         cambiarTab(tabActual);
         cargar();
+
+        // Refrescar presencia mientras la vista está abierta (servidor propio)
+        if (window._jpPoll) clearInterval(window._jpPoll);
+        window._jpPoll = setInterval(function () {
+            const o = document.getElementById('jp-overlay');
+            if (o && o.classList.contains('abierto')) cargar();
+        }, 15000);
     }
 
     function cerrar() {
         const ov = document.getElementById('jp-overlay');
         if (ov) ov.classList.remove('abierto');
+        if (window._jpPoll) { clearInterval(window._jpPoll); window._jpPoll = null; }
     }
 
     // Aviso de solicitudes nuevas sin abrir el panel
@@ -927,6 +985,8 @@
         setTimeout(observarPerfil, 1200);
         // Comprobar solicitudes al entrar al menú y cada 45 s
         setTimeout(refrescarSolicitudes, 1500);
-        setInterval(refrescarSolicitudes, 45000);
+        // Con servidor propio se puede refrescar más a menudo; con ntfy, menos
+        const ms = (location.protocol === 'file:') ? 45000 : 15000;
+        setInterval(refrescarSolicitudes, ms);
     });
 })();

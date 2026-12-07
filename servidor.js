@@ -42,7 +42,18 @@ function listarIPs() {
     return ips;
 }
 
+const social = require('./social-store');
+
 const server = http.createServer((req, res) => {
+    // Social (presencia / solicitudes de amistad) sin ntfy
+    const _u = new URL(req.url, 'http://x');
+    if (_u.pathname.indexOf('/api/social') === 0) {
+        social.handle(req, res, _u).catch(function () {
+            try { res.writeHead(500); res.end('{}'); } catch (e) { }
+        });
+        return;
+    }
+
     let url = decodeURIComponent(req.url.split('?')[0]);
     if (url === '/') url = '/index.html';
 

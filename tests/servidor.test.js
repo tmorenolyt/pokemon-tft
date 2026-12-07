@@ -250,6 +250,34 @@ test('API: ronda online, chat, resultado y eventos SSE', async (t) => {
     assert.equal(r.status, 400);
 });
 
+test('API social: presencia y solicitud entre dos jugadores', async (t) => {
+    await arrancarServidor();
+    t.after(pararServidor);
+
+    let r = await post('/api/social/presence', { nick: 'SocialA', avatar: 'rojo', enPartida: false });
+    assert.equal(r.status, 200);
+    r = await post('/api/social/presence', { nick: 'SocialB', avatar: 'azul', enPartida: true });
+    assert.equal(r.status, 200);
+
+    const players = await fetch(BASE + '/api/social/players').then(x => x.json());
+    assert.ok(players.players.some(p => p.nick === 'SocialA'));
+    assert.ok(players.players.some(p => p.nick === 'SocialB' && p.enPartida === true));
+
+    // Solicitud de A para B
+    r = await post('/api/social/request', { id: 'req-social-1', de: 'SocialA', para: 'SocialB', ts: Date.now() });
+    assert.equal(r.status, 200);
+
+    const evB = await fetch(BASE + '/api/social/events?pid=SocialB').then(x => x.json());
+    assert.ok(evB.events.some(e => e.tipo === 'presencia' && e.nick === 'SocialA'));
+    assert.ok(evB.events.some(e => e.tipo === 'solicitud' && e.de === 'SocialA'));
+
+    // B acepta
+    r = await post('/api/social/response', { id: 'req-social-1', de: 'SocialB', para: 'SocialA', ok: true });
+    assert.equal(r.status, 200);
+    const evA = await fetch(BASE + '/api/social/events?pid=SocialA').then(x => x.json());
+    assert.ok(evA.events.some(e => e.tipo === 'respuesta' && e.id === 'req-social-1' && e.ok === true));
+});
+
 test('API: panel de administración con y sin clave', async (t) => {
     await arrancarServidor();
     t.after(pararServidor);

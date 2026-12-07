@@ -83,6 +83,31 @@ test('móvil · colección de cartas usable', async ({ page }) => {
     expect(cabeceraDentro).toBe(true);
 });
 
+test('móvil · jugadores: barra compacta y lista visible', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    await page.evaluate(() => {
+        if (typeof window.upRegistrarInicio === 'function') {
+            window.upRegistrarInicio('JugadorPro');
+            window.upRegistrarInicio('Estratega99');
+        }
+        localStorage.setItem('tft_amigos_v1', JSON.stringify(['JugadorPro', 'Estratega99']));
+    });
+    await page.click('#miBtnJugadoresInicio');
+    await expect(page.locator('.jp-modal-grande')).toBeVisible({ timeout: 8000 });
+
+    // Barra lateral compacta, sin página con scroll horizontal
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.locator('.jp-side-btn').count()).toBe(5);
+
+    // La lista tiene altura útil (no queda aplastada por pestañas/paginación)
+    const altoLista = await page.locator('#jp-lista').evaluate(el => el.getBoundingClientRect().height);
+    expect(altoLista).toBeGreaterThan(80);
+    await expect(page.locator('#jp-lista .jp-fila').first()).toBeVisible();
+    await expect(page.locator('#jp-pag')).toContainText('/');
+});
+
 test('móvil · crear y unirse a sala: cabecera compacta sin recortes', async ({ page }) => {
     const comprobar = async (vista) => {
         const sala = page.locator(vista + ' .sala-top-actions');

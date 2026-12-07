@@ -111,7 +111,7 @@
         });
     }
 
-    function cargarEventos() {
+    function cargarEventosNtfy() {
         if (!ACTIVADO) return Promise.resolve([]);
         const url = BASE + '/' + encodeURIComponent(TOPIC) + '/json?poll=1&since=' + (CFG.retencion || '48h');
         return fetch(url, { mode: 'cors', cache: 'no-store' }).then(function (res) {
@@ -134,6 +134,25 @@
     }
 
 
+    // Eventos por el servidor del juego (sin cuota). Si no está (file://),
+    // se usa ntfy como respaldo.
+    function cargarEventosSocial(pid) {
+        try {
+            if (location.protocol === 'file:') return Promise.resolve(null);
+            return fetch('/api/social/events?pid=' + encodeURIComponent(pid || ''), { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) { return (d && d.ok && Array.isArray(d.events)) ? d.events : null; })
+                .catch(function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+    }
+
+    function cargarEventos() {
+        const pid = (window.nombreJugador || '').toString().trim();
+        return cargarEventosSocial(pid).then(function (ev) {
+            return ev || cargarEventosNtfy();
+        });
+    }
+
     // ---------- PRESENCIA ("en linea") ----------
     // Publica un latido con el nick y el avatar para que otros equipos
     // puedan ver que estas conectado.
@@ -144,17 +163,31 @@
             if (window._modoOnline === true) return;
             if (typeof juegoVisible === 'function' && juegoVisible()) return;
         } catch (e) { }
-        try {
-            publicar({
-                v: 1,
-                tipo: 'presencia',
-                nick: (window.nombreJugador || 'Entrenador').toString().slice(0, 16),
-                avatar: (window.avatarJugador || 'rojo'),
-                // En partida = cronometro de partida activo (prep + combate)
-                enPartida: (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true),
-                ts: Date.now()
-            });
-        } catch (e) { }
+
+        const nick = (window.nombreJugador || 'Entrenador').toString().slice(0, 16);
+        const avatar = (window.avatarJugador || 'rojo');
+        const enPartida = (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true);
+
+        const publicarNtfy = function () {
+            try {
+                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, enPartida: enPartida, ts: Date.now() });
+            } catch (e) { }
+        };
+
+        // 1) Servidor del juego (misma red/host), 2) ntfy de respaldo
+        if (location.protocol !== 'file:') {
+            try {
+                fetch('/api/social/presence', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nick: nick, avatar: avatar, enPartida: enPartida })
+                }).then(function (r) {
+                    if (!r.ok) publicarNtfy();
+                }).catch(publicarNtfy);
+                return;
+            } catch (e) { }
+        }
+        publicarNtfy();
     }
 
     // ---------- estado local ----------

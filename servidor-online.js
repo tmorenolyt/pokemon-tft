@@ -962,9 +962,19 @@ function serveStatic(req, res, pathname) {
     });
 }
 
+const social = require('./social-store');
+
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
+
+    // Social (presencia / solicitudes de amistad) sin ntfy
+    if (p.indexOf('/api/social') === 0) {
+        social.handle(req, res, url).catch(function () {
+            try { res.writeHead(500); res.end('{}'); } catch (e) { }
+        });
+        return;
+    }
 
     // Panel de administración: si hay ADMIN_KEY, se entra con /admin?admin=CLAVE
     const adminOk = ADMIN_KEY && ((url.searchParams.get('admin') || '').trim() === ADMIN_KEY || cookieVal(req, 'pktft_admin') === ADMIN_KEY);

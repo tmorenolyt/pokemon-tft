@@ -937,3 +937,21 @@ protegido solo por `ACCESS_KEY`.
 
 - 🔇 Las cartas **no vistas** no reproducen el grito al pulsarlas (para no
   delatar qué Pokémon es). Las vistas y registradas sí.
+
+## 👥 Jugadores · presencia y solicitudes (sin ntfy)
+
+- La presencia (“En línea”) y las **solicitudes de amistad** usan ahora el
+  **servidor del juego** (`/api/social/*`), compartido por `servidor.js` y
+  `servidor-online.js`. No consumen la cuota diaria de ntfy.
+- Para que dos dispositivos se vean, **ambos deben abrir el juego desde el
+  mismo servidor**:
+  - PC: `http://localhost:8000/` (con `INICIAR-SERVIDOR.bat`).
+  - Móvil: `http://IP-DEL-PC:8000/` (misma WiFi).
+  - En Render/online: la URL pública del servidor.
+- Si se abre con `file://` (doble clic en `index.html`), no hay servidor y se
+  usa **ntfy como respaldo**. ntfy tiene cuota diaria: si devuelve **429**, las
+  solicitudes no llegan hasta que se reinicie la cuota; por eso conviene usar
+  la URL del servidor.
+- La vista refresca presencia cada **15 s** y solicitudes cada **15 s**
+  (45 s si está en modo `file://`).
+- El propio nick ya no aparece en la lista.

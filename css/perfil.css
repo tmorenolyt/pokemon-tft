@@ -3725,3 +3725,42 @@
     border-color: rgba(248, 113, 113, 0.45);
     color: #fecaca;
 }
+
+/* ============================================================
+   JUGADORES EN MÓVIL (844×390) — compacto y sin scroll de página
+   ============================================================ */
+@media (max-width: 900px) {
+    .jp-modal.jp-modal-grande { padding: 6px 8px; gap: 8px; height: 100%; }
+    .jp-top { gap: 8px; padding: 0; }
+    .jp-top .jp-back { width: 38px; height: 38px; flex-basis: 38px; font-size: 1.1rem; }
+    .jp-top .jp-head-txt h1 { font-size: 1.15rem; letter-spacing: 0; }
+    .jp-top .jp-head-txt p { display: none; }
+    .jp-top .menu-icon-btn { width: 30px; height: 30px; font-size: 0.8rem; }
+
+    .jp-body { grid-template-columns: 1fr; gap: 8px; min-height: 0; }
+    .jp-side { padding: 6px; gap: 4px; }
+    .jp-side-btn { padding: 6px 8px; font-size: 0.62rem; gap: 4px; }
+    .jp-side-btn.jp-side-limpiar { margin-top: 0; }
+
+    .jp-main { padding: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .jp-main-head { display: none; }
+    .jp-tabs-bar { margin: 0 0 6px; gap: 4px; }
+    .jp-tab { padding: 7px 6px; font-size: 0.6rem; }
+    #jp-buscador { margin-bottom: 4px; padding: 6px 8px; font-size: 0.68rem; }
+    .jp-lista { flex: 1 1 auto; min-height: 80px; }
+    .jp-pie { padding-top: 2px; gap: 8px; }
+    .jp-pag-btn { width: 24px; height: 24px; font-size: 0.8rem; }
+    #jp-pag { font-size: 0.62rem; }
+    .jp-resumen { display: none; }
+
+    .jp-fila { padding: 5px 8px; gap: 6px; }
+    .jp-nombre { font-size: 0.68rem; }
+    .jp-nombre small { font-size: 0.54rem; }
+    .jp-nivel { display: none; }
+    .jp-row-btn { width: 24px; height: 24px; font-size: 0.65rem; }
+}
+
+@media (max-width: 900px) {
+    /* La barra lateral horizontal se ajusta a los botones, sin hueco extra */
+    .jp-body .jp-side { align-self: start; height: auto; max-height: 46px; }
+}
