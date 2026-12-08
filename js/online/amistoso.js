@@ -1141,60 +1141,73 @@
                         });
                     }
                     jugadoresSnap = orden.map(function (p2) {
-                        const esYo = (p2.id === pid);
-                        let equipoJ = [];
-                        if (esYo) {
-                            equipoJ = equipo;
-                        } else if (p2.tipo === 'humano') {
-                            // (ojo: antes la variable local se llamaba igual que la
-                            //  de fuera y se auto-referenciaba -> TDZ error y el
-                            //  snapshot de rivales quedaba vacio)
-                            const amigoObj = amigo || window._amigo || null;
-                            const boardJ = (Array.isArray(p2.board) && p2.board.length)
-                                ? p2.board
-                                : ((amigoObj && Array.isArray(amigoObj.board)) ? amigoObj.board : []);
-                            equipoJ = boardJ.map(function (it) {
-                                const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
-                                return {
-                                    nombre: it.nombre, spriteId: (it.spriteId || (d && d.spriteId) || it.baseId),
-                                    nivel: it.nivel || 1, esShiny: it.shiny === true,
-                                    objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
-                                };
-                            });
-                        } else {
-                            try {
-                                const eq = construirEquipoIA(p2.nivel || 2, p2.seed || 1, p2.nombre, rondaFin);
-                                equipoJ = (eq || []).map(function (u) {
+                        // Cada participante va protegido: si uno falla (p. ej. un
+                        // tablero humano antiguo con huecos) no se pierden los demas.
+                        try {
+                            const esYo = (p2.id === pid);
+                            let equipoJ = [];
+                            if (esYo) {
+                                equipoJ = equipo;
+                            } else if (p2.tipo === 'humano') {
+                                const amigoObj = amigo || window._amigo || null;
+                                const boardJ = (Array.isArray(p2.board) && p2.board.length)
+                                    ? p2.board
+                                    : ((amigoObj && Array.isArray(amigoObj.board)) ? amigoObj.board : []);
+                                equipoJ = boardJ.filter(Boolean).map(function (it) {
+                                    const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
                                     return {
-                                        nombre: u.nombre, spriteId: u.baseId && getPokemonPorNombre(u.nombre) ? getPokemonPorNombre(u.nombre).spriteId : (u.baseId || 0),
-                                        nivel: u.nivel || 1, esShiny: u.shiny === true,
-                                        objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                                        nombre: it.nombre, spriteId: (it.spriteId || (d && d.spriteId) || it.baseId),
+                                        nivel: it.nivel || 1, esShiny: it.shiny === true,
+                                        objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
                                     };
+                                }).filter(function (u) { return u && u.nombre; });
+                            } else {
+                                try {
+                                    const eq = construirEquipoIA(p2.nivel || 2, p2.seed || 1, p2.nombre, rondaFin);
+                                    equipoJ = (eq || []).map(function (u) {
+                                        const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(u.nombre) : null;
+                                        return {
+                                            nombre: u.nombre, spriteId: u.spriteId || (d && d.spriteId) || u.baseId || 0,
+                                            nivel: u.nivel || 1, esShiny: u.shiny === true,
+                                            objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
+                                        };
+                                    }).filter(function (u) { return u && u.nombre; });
+                                } catch (e) { equipoJ = []; }
+                            }
+                            const sinMap = {};
+                            // Solo las sinergias ACTIVAS de cada equipo (tambien las de los rivales)
+                            if (esYo && Array.isArray(sinergias) && sinergias.length) {
+                                sinergias.forEach(function (x) {
+                                    if (x && x.nombre) sinMap[x.nombre] = { nivel: x.nivel || 1, esClase: !!x.esClase };
                                 });
-                            } catch (e) { }
+                            } else {
+                                const mapaSin = _sinergiasDeEquipo(equipoJ) || {};
+                                Object.keys(mapaSin).forEach(function (k) {
+                                    if (!k) return;
+                                    sinMap[k] = { nivel: (mapaSin[k] && mapaSin[k].nivel) || 1, esClase: !!(mapaSin[k] && mapaSin[k].esClase) };
+                                });
+                            }
+                            return {
+                                esJugador: esYo,
+                                nombre: p2.nombre || '?',
+                                avatar: p2.avatar || 'rojo',
+                                carpeta: esYo ? 'jugador' : 'rivales',
+                                vida: (typeof p2.hp === 'number') ? p2.hp : null,
+                                equipo: equipoJ,
+                                sinergias: sinMap
+                            };
+                        } catch (err) {
+                            try { window._histSnapshotErr = (err && err.message) || String(err); } catch (e2) { }
+                            return {
+                                esJugador: p2.id === pid,
+                                nombre: p2.nombre || '?',
+                                avatar: p2.avatar || 'rojo',
+                                carpeta: p2.id === pid ? 'jugador' : 'rivales',
+                                vida: (typeof p2.hp === 'number') ? p2.hp : null,
+                                equipo: [],
+                                sinergias: {}
+                            };
                         }
-                        const sinMap = {};
-                        // Solo las sinergias ACTIVAS de cada equipo (tambien las de los rivales)
-                        if (esYo && Array.isArray(sinergias) && sinergias.length) {
-                            sinergias.forEach(function (x) {
-                                if (x && x.nombre) sinMap[x.nombre] = { nivel: x.nivel || 1, esClase: !!x.esClase };
-                            });
-                        } else {
-                            const mapaSin = _sinergiasDeEquipo(equipoJ) || {};
-                            Object.keys(mapaSin).forEach(function (k) {
-                                if (!k) return;
-                                sinMap[k] = { nivel: (mapaSin[k] && mapaSin[k].nivel) || 1, esClase: !!(mapaSin[k] && mapaSin[k].esClase) };
-                            });
-                        }
-                        return {
-                            esJugador: esYo,
-                            nombre: p2.nombre || '?',
-                            avatar: p2.avatar || 'rojo',
-                            carpeta: esYo ? 'jugador' : 'rivales',
-                            vida: (typeof p2.hp === 'number') ? p2.hp : null,
-                            equipo: equipoJ,
-                            sinergias: sinMap
-                        };
                     });
                 } catch (e) { window._histSnapshotErr = (e && e.message) || String(e); }
 
