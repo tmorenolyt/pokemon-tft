@@ -136,3 +136,27 @@ test('historial: posición correcta y lupa con todos los equipos', async ({ page
     await expect(filas.nth(0)).toHaveClass(/es-jugador/);
     await expect(filas.nth(0)).toHaveClass(/pos-1/);
 });
+
+test('historial: el icono del menú (junto a Logros) abre el Historial', async ({ page }) => {
+    test.setTimeout(60000);
+
+    await page.addInitScript(({ perfil, historial }) => {
+        try {
+            localStorage.setItem('tutorial1jVisto', '1');
+            localStorage.setItem('pktft_perfil_v1', JSON.stringify(perfil));
+            localStorage.setItem('pktft_historial_v1', JSON.stringify(historial));
+        } catch (e) { }
+    }, { perfil: PERFIL, historial: HISTORIAL });
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    // El icono 📜 está justo al lado del trofeo y abre el historial
+    await expect(page.locator('#btnLogros')).toBeVisible();
+    await expect(page.locator('#btnCompendio')).toHaveAttribute('title', 'Historial');
+    await page.click('#btnCompendio');
+
+    await expect(page.locator('#vistaPerfil .perfil-overlay')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('[data-perfil-tab="historial"]')).toHaveClass(/activa/);
+    await expect(page.locator('.perfil-hist-item')).toHaveCount(2);
+});

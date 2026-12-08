@@ -32,7 +32,7 @@
             '      </div>' +
             '    </div>' +
             '    <button class="menu-icon-btn" type="button" id="usLogros" title="Logros">🏆</button>' +
-            '    <button class="menu-icon-btn" type="button" id="usCompendio" title="Pokédex">📖</button>' +
+            '    <button class="menu-icon-btn" type="button" id="usCompendio" title="Historial">📖</button>' +
             '    <button class="menu-icon-btn" type="button" id="usAjustes" title="Ajustes">⚙️</button>' +
             '  </div>' +
             '  <div class="us-cab">' +

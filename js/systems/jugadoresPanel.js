@@ -1024,7 +1024,7 @@
             '</div>' +
             '</div>' +
             '<button class="menu-icon-btn" type="button" id="jpLogros" title="Logros">🏆</button>' +
-            '<button class="menu-icon-btn" type="button" id="jpCompendio" title="Pokédex">📖</button>' +
+            '<button class="menu-icon-btn" type="button" id="jpHistorial" title="Historial">📖</button>' +
             '<button class="menu-icon-btn" type="button" id="jpAjustes" title="Ajustes">⚙️</button>' +
             '</div>' +
             '</header>' +
@@ -1088,10 +1088,11 @@
                 if (b) b.click();
                 return;
             }
-            if (e.target.closest('#jpCompendio')) {
+            if (e.target.closest('#jpHistorial')) {
                 cerrar();
-                const b = document.getElementById('btnCompendioPerfil');
-                if (b) b.click();
+                if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
+                    window.PerfilUsuario.abrir('historial');
+                }
                 return;
             }
             if (e.target.closest('#jpAjustes')) {

@@ -76,7 +76,7 @@
             '      </div>' +
             '    </div>' +
             '    <button class="menu-icon-btn" type="button" id="csLogros" title="Logros">🏆</button>' +
-            '    <button class="menu-icon-btn" type="button" id="csCompendio" title="Pokédex">📖</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csCompendio" title="Historial">📖</button>' +
             '    <button class="menu-icon-btn" type="button" id="csAjustes" title="Ajustes">⚙️</button>' +
             '  </div>' +
             '  <div class="cs-cab">' +

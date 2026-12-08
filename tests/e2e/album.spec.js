@@ -31,8 +31,8 @@ test('álbum: registrados, vistos y huecos; detalle bloqueado', async ({ page })
     await page.goto('/');
     await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
 
-    // 📖 El botón Pokédex del menú abre Colección (Cartas / álbum)
-    await page.click('#btnCompendio');
+    // 🃏 El botón Colección del menú abre las cartas / álbum
+    await page.click('#miBtnColeccion');
     await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/, { timeout: 8000 });
     await expect(page.locator('#colMainSub')).toContainText('registrados');
     // Los comprados también cuentan como vistos

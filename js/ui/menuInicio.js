@@ -89,10 +89,7 @@
         // COLECCIÓN → vista propia de colección
         on('miBtnColeccion', function () {
             if (typeof window.abrirColeccion === 'function') window.abrirColeccion();
-            else {
-                const b = document.getElementById('btnCompendio');
-                if (b) b.click();
-            }
+            else if (typeof window.abrirPokedex === 'function') window.abrirPokedex();
         });
 
         // JUGADORES → panel de jugadores/amigos

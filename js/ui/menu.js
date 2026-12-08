@@ -994,8 +994,16 @@ function initMenu() {
         abrirPokedex();
     }
 
-    const btnPokedex = document.getElementById('btnCompendio');
-    if (btnPokedex) btnPokedex.addEventListener('click', function (e) { e.preventDefault(); abrirPokedexAlbum(); });
+    // El icono 📜 del menú abre el Historial de partidas (pestaña del Perfil)
+    function abrirHistorialPerfil() {
+        if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
+            try { window.PerfilUsuario.abrir('historial'); return true; } catch (e) { }
+        }
+        return false;
+    }
+
+    const btnHistorialMenu = document.getElementById('btnCompendio');
+    if (btnHistorialMenu) btnHistorialMenu.addEventListener('click', function (e) { e.preventDefault(); abrirHistorialPerfil(); });
 
     // 🆕 Ajustes del menú principal
     const btnAjustesMenu = document.getElementById('btnAjustesMenu');
@@ -1010,11 +1018,11 @@ function initMenu() {
     }
 
     // 🆕 Botones del header de la vista de selección
-    const btnPokedexSeleccion = document.getElementById('btnCompendioSeleccion');
-    if (btnPokedexSeleccion) {
-        btnPokedexSeleccion.addEventListener('click', function (e) {
+    const btnHistorialSeleccion = document.getElementById('btnCompendioSeleccion');
+    if (btnHistorialSeleccion) {
+        btnHistorialSeleccion.addEventListener('click', function (e) {
             e.preventDefault();
-            abrirPokedexAlbum();
+            abrirHistorialPerfil();
         });
     }
 
@@ -1030,11 +1038,11 @@ function initMenu() {
     }
 
     // 🆕 Botones del header de la vista de perfil
-    const btnPokedexPerfil = document.getElementById('btnCompendioPerfil');
-    if (btnPokedexPerfil) {
-        btnPokedexPerfil.addEventListener('click', function (e) {
+    const btnHistorialPerfil = document.getElementById('btnCompendioPerfil');
+    if (btnHistorialPerfil) {
+        btnHistorialPerfil.addEventListener('click', function (e) {
             e.preventDefault();
-            abrirPokedexAlbum();
+            abrirHistorialPerfil();
         });
     }
 
