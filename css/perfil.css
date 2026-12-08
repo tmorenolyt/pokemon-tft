@@ -3552,7 +3552,8 @@
     box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
 }
 .jp-modal .jp-card-xp-txt { font-size: 0.6rem; color: #cfe3ff; }
-.jp-modal .jp-card-racha {
+.jp-modal .jp-card-racha,
+.jp-modal .jp-card-titulo {
     position: relative;
     z-index: 1;
     padding: 3px 12px;

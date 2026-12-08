@@ -166,6 +166,15 @@
         return limpio ? limpio.charAt(0).toUpperCase() : '🧢';
     }
 
+    // Icono + nombre de una insignia a partir del catálogo global de Logros
+    function insigniaInfo(id) {
+        try {
+            const arr = (window.Logros && Array.isArray(window.Logros.LOGROS)) ? window.Logros.LOGROS : [];
+            const l = arr.find(function (x) { return x && x.id === id; });
+            return l ? { icono: l.icono || '🏅', nombre: l.nombre || String(id) } : null;
+        } catch (e) { return null; }
+    }
+
     // ---------- solicitudes ----------
     function procesarEventos(eventos) {
         eventosCrudos = eventos || [];
@@ -458,6 +467,8 @@
                     xpPct: d.xpPct, xpEn: d.xpEn, xpNec: d.xpNec,
                     victorias: d.victorias, partidas: d.partidas, ratio: d.ratio,
                     titulo: d.titulo, frase: d.frase,
+                    insignias: Array.isArray(d.insignias) ? d.insignias.slice(0, 4) : [],
+                    emote: d.emote || null,
                     ts: ts, enPartida: d.enPartida === true
                 };
             });
@@ -486,6 +497,8 @@
                     if (p.titulo) existente.tituloPerfil = p.titulo;
                     if (p.frase) existente.frasePerfil = p.frase;
                     if (p.avatar && !existente.avatar) existente.avatar = p.avatar;
+                    if (Array.isArray(p.insignias)) existente.insigniasPerfil = p.insignias.slice(0, 4);
+                    if (p.emote) existente.emote = p.emote;
                     return;
                 }
                 jugadores.push({
@@ -506,6 +519,8 @@
                     ratioPerfil: (typeof p.ratio === 'number' ? p.ratio : null),
                     tituloPerfil: p.titulo || null,
                     frasePerfil: p.frase || null,
+                    insigniasPerfil: Array.isArray(p.insignias) ? p.insignias.slice(0, 4) : [],
+                    emote: p.emote || null,
                     historial: []
                 });
             });
@@ -531,7 +546,9 @@
                     partidas: (typeof j.partidasPerfil === 'number') ? j.partidasPerfil : prev.partidas,
                     ratio: (typeof j.ratioPerfil === 'number') ? j.ratioPerfil : prev.ratio,
                     titulo: j.tituloPerfil || prev.titulo,
-                    frase: j.frasePerfil || prev.frase
+                    frase: j.frasePerfil || prev.frase,
+                    insignias: Array.isArray(j.insigniasPerfil) ? j.insigniasPerfil.slice(0, 4) : prev.insignias,
+                    emote: j.emote || prev.emote
                 };
             });
             leerAmigos().forEach(function (nick) {
@@ -560,6 +577,8 @@
                     ratioPerfil: cache ? cache.ratio : null,
                     tituloPerfil: cache ? cache.titulo : null,
                     frasePerfil: cache ? cache.frase : null,
+                    insigniasPerfil: cache && Array.isArray(cache.insignias) ? cache.insignias.slice(0, 4) : [],
+                    emote: cache ? cache.emote : null,
                     historial: []
                 });
             });
@@ -648,9 +667,10 @@
         const yo = miNick().toLowerCase();
         const esMio = String(m.de).toLowerCase() === yo;
         const otro = esMio ? m.para : m.de;
+        const j = jugadores.find(function (x) { return String(x.nick).toLowerCase() === String(otro).toLowerCase(); });
         return '' +
             '<div class="jp-fila jp-fila-click jp-fila-mensaje" data-jp-chat="' + esc(otro) + '">' +
-            avatarHtml(otro, null, '', null) +
+            avatarHtml(otro, j ? j.avatar : null, '', j ? (j.enPartida ? 'partida' : j.enLinea) : null) +
             '<span class="jp-nombre">' + (esMio ? 'Tú → ' : '') + esc(otro) +
             '<small>' + esc(m.texto) + '</small></span>' +
             '<span class="jp-nivel">' + haceCuanto(m.ts) + '</span>' +
@@ -1157,18 +1177,27 @@
         let rachaLabel = 'Sin racha';
         if (racha > 0 && tipoRacha === 'victoria') rachaLabel = racha >= 3 ? 'Racha imparable' : 'Racha positiva';
         else if (racha > 0 && tipoRacha === 'derrota') rachaLabel = 'Racha negativa';
-        const titulo = j.tituloPerfil || (nivelNum >= 10 ? 'Maestro' : (nivelNum >= 5 ? 'Veterano' : 'Novato'));
+        const titulo = j.tituloPerfil || 'Entrenador';
         const frase = j.frasePerfil || j.frase || (esAmigo ? '¡Vamos a jugar juntos!' : 'Entrenador de Pokémon TFT');
+
+        // Insignias: las que el jugador tiene puestas en su tarjeta.
+        // Si aún no llegan por presencia (cache antigua), se usan medallas automáticas.
+        const insigniasSel = Array.isArray(j.insigniasPerfil) ? j.insigniasPerfil.slice(0, 4) : [];
         const medallas = [];
-        if (nivelNum >= 5) medallas.push('⭐');
-        if (partidasMostrar >= 10) medallas.push('🎖️');
-        if (victoriasMostrar > 0) medallas.push('🏆');
-        if (racha >= 3 && tipoRacha === 'victoria') medallas.push('🔥');
+        if (insigniasSel.length) {
+            insigniasSel.forEach(function (id) {
+                const info = insigniaInfo(id);
+                if (info) medallas.push('<span class="jp-card-medal" title="' + esc(info.nombre) + '">' + info.icono + '</span>');
+            });
+        } else {
+            if (nivelNum >= 5) medallas.push('<span class="jp-card-medal" title="Nivel 5+">⭐</span>');
+            if (partidasMostrar >= 10) medallas.push('<span class="jp-card-medal" title="10+ partidas">🎖️</span>');
+            if (victoriasMostrar > 0) medallas.push('<span class="jp-card-medal" title="Con victorias">🏆</span>');
+            if (racha >= 3 && tipoRacha === 'victoria') medallas.push('<span class="jp-card-medal" title="Racha de 3+">🔥</span>');
+        }
         const medallasSlots = [];
         for (let i = 0; i < 4; i++) {
-            medallasSlots.push(medallas[i]
-                ? '<span class="jp-card-medal">' + medallas[i] + '</span>'
-                : '<span class="jp-card-medal vacia"></span>');
+            medallasSlots.push(medallas[i] || '<span class="jp-card-medal vacia"></span>');
         }
 
         let htmlHist = '';
@@ -1214,7 +1243,8 @@
             '<div class="jp-card-estado ' + (j.enLinea && !bloqueado ? 'on' : 'off') + '">● ' + esc(estado) + '</div>' +
             '<div class="jp-card-xp"><div class="jp-card-xp-fill" style="width:' + pctXp + '%"></div></div>' +
             '<div class="jp-card-xp-txt">' + xpActual + ' / ' + xpMax + ' EXP</div>' +
-            '<div class="jp-card-racha" title="Racha: ' + rachaTxt + '">👑 ' + esc(rachaLabel) + '</div>' +
+            '<div class="jp-card-titulo" title="Título">👑 ' + esc(titulo) + '</div>' +
+            (racha > 0 ? '<div class="jp-card-racha" title="Racha: ' + rachaTxt + '">🔥 ' + esc(rachaLabel) + '</div>' : '') +
             '<div class="jp-card-stats">' +
             '<div><b>' + victoriasMostrar + '</b><span>Victorias</span></div>' +
             '<div><b>' + partidasMostrar + '</b><span>Partidas</span></div>' +
@@ -1226,7 +1256,7 @@
             '</div>' +
             '<div class="jp-lado-extra">' +
             '<div class="jp-det-datos">' +
-            '<div><span>Título</span><b>' + esc(titulo) + '</b></div>' +
+            '<div><span>Insignias</span><b>' + insigniasSel.length + ' / 4</b></div>' +
             '<div><span>Derrotas</span><b>' + derrotas + '</b></div>' +
             '<div><span>Jugado</span><b>' + Math.round(j.minutos || 0) + ' min</b></div>' +
             '</div>' +

@@ -78,6 +78,10 @@ async function handle(req, res, url) {
             ratio: (typeof b.ratio === 'number') ? b.ratio : null,
             titulo: String(b.titulo || '').slice(0, 24),
             frase: String(b.frase || '').slice(0, 60),
+            insignias: Array.isArray(b.insignias)
+                ? b.insignias.map(function (x) { return String(x || '').slice(0, 24); }).filter(Boolean).slice(0, 4)
+                : [],
+            emote: String(b.emote || '').slice(0, 8),
             enPartida: b.enPartida === true,
             ts: Date.now()
         });
@@ -140,7 +144,8 @@ async function handle(req, res, url) {
                 tipo: 'presencia', nick: p.nick, avatar: p.avatar, nivel: p.nivel,
                 xpPct: p.xpPct, xpEn: p.xpEn, xpNec: p.xpNec,
                 victorias: p.victorias, partidas: p.partidas, ratio: p.ratio,
-                titulo: p.titulo, frase: p.frase, enPartida: p.enPartida, ts: p.ts
+                titulo: p.titulo, frase: p.frase, insignias: p.insignias, emote: p.emote,
+                enPartida: p.enPartida, ts: p.ts
             });
         });
         if (pid) {

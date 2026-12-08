@@ -257,7 +257,8 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     let r = await post('/api/social/presence', {
         nick: 'SocialA', avatar: 'rojo', enPartida: false,
         nivel: 6, victorias: 6, partidas: 7, ratio: 85.7,
-        titulo: 'Campeón', frase: 'Hola a todos'
+        titulo: 'Campeón', frase: 'Hola a todos',
+        insignias: ['campeon', 'racha_5'], emote: '😎'
     });
     assert.equal(r.status, 200);
     r = await post('/api/social/presence', { nick: 'SocialB', avatar: 'azul', enPartida: true });
@@ -271,6 +272,8 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     assert.equal(socialA.partidas, 7);
     assert.equal(socialA.ratio, 85.7);
     assert.equal(socialA.titulo, 'Campeón');
+    assert.deepEqual(socialA.insignias, ['campeon', 'racha_5']);
+    assert.equal(socialA.emote, '😎');
     assert.ok(players.players.some(p => p.nick === 'SocialB' && p.enPartida === true));
 
     // Solicitud de A para B
@@ -283,6 +286,8 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     assert.equal(presA.victorias, 6);
     assert.equal(presA.partidas, 7);
     assert.equal(presA.titulo, 'Campeón');
+    assert.deepEqual(presA.insignias, ['campeon', 'racha_5']);
+    assert.equal(presA.emote, '😎');
     assert.ok(evB.events.some(e => e.tipo === 'solicitud' && e.de === 'SocialA'));
 
     // Mensaje privado de A para B

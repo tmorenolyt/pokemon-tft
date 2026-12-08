@@ -82,7 +82,11 @@ test('jugadores: amigo desconectado muestra avatar y "Visto hace X"', async ({ p
                 amigooffline: {
                     avatar: 'rojo',
                     lastSeen: Date.now() - 10 * 60 * 1000,
-                    nivel: 6
+                    nivel: 6,
+                    titulo: 'Campeón',
+                    frase: 'Nos vemos en la arena',
+                    insignias: ['campeon', 'racha_5'],
+                    emote: '😎'
                 }
             }));
         } catch (e) { }
@@ -101,4 +105,12 @@ test('jugadores: amigo desconectado muestra avatar y "Visto hace X"', async ({ p
     await expect(fila.locator('img.jp-avatar-img')).toBeVisible();
     await expect(fila.locator('img.jp-avatar-img')).toHaveAttribute('src', /rojo\.webp/);
     await expect(fila).toContainText('Nv. 6');
+
+    // Ficha: título real (no "Sin racha") y las insignias seleccionadas
+    await fila.click();
+    await expect(page.locator('.jp-card-titulo')).toContainText('Campeón');
+    await expect(page.locator('.jp-card-titulo')).not.toContainText('Sin racha');
+    await expect(page.locator('.jp-card-medal[title="Campeón"]')).toContainText('👑');
+    await expect(page.locator('.jp-card-medal[title="Racha imparable"]')).toContainText('🔥');
+    await expect(page.locator('.jp-card-emote')).toContainText('😎');
 });

@@ -175,8 +175,10 @@
         let enPartida = (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true);
         try { if (typeof juegoVisible === 'function' && juegoVisible()) enPartida = true; } catch (e) { }
 
-        // Estadísticas reales del perfil (victorias / partidas / ratio), título y frase
+        // Estadísticas reales del perfil (victorias / partidas / ratio), título, frase,
+        // insignias seleccionadas y emote.
         let victorias = 0, partidas = 0, ratio = 0, titulo = 'Entrenador', frase = '¡Vamos a jugar!';
+        let insignias = [], emote = '😀';
         try {
             if (window.HistorialPartidas && typeof window.HistorialPartidas.stats === 'function') {
                 const st = window.HistorialPartidas.stats() || {};
@@ -189,11 +191,15 @@
             const perfil = JSON.parse(localStorage.getItem('pktft_perfil_v1') || '{}');
             if (perfil && perfil.titulo) titulo = String(perfil.titulo).slice(0, 24);
             if (perfil && perfil.frase) frase = String(perfil.frase).slice(0, 60);
+            if (perfil && Array.isArray(perfil.insignias)) {
+                insignias = perfil.insignias.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 4);
+            }
+            if (perfil && perfil.emote) emote = String(perfil.emote).slice(0, 8);
         } catch (e) { }
 
         const publicarNtfy = function () {
             try {
-                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, enPartida: enPartida, ts: Date.now() });
+                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, insignias: insignias, emote: emote, enPartida: enPartida, ts: Date.now() });
             } catch (e) { }
         };
 
@@ -203,7 +209,7 @@
                 fetch('/api/social/presence', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, enPartida: enPartida })
+                    body: JSON.stringify({ nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, insignias: insignias, emote: emote, enPartida: enPartida })
                 }).then(function (r) {
                     if (!r.ok) publicarNtfy();
                 }).catch(publicarNtfy);

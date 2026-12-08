@@ -11,8 +11,9 @@ const PERFIL = {
     mapa: 'auto', colorBorde: '#4dd4f7'
 };
 
-async function preparar(ctx, nombre) {
+async function preparar(ctx, nombre, cambios) {
     const page = await ctx.newPage();
+    const perfil = Object.assign({}, PERFIL, cambios || {});
     await page.addInitScript(({ perfil, nombre }) => {
         try {
             localStorage.setItem('tutorial1jVisto', '1');
@@ -20,7 +21,7 @@ async function preparar(ctx, nombre) {
             localStorage.setItem('nombreJugador', nombre);
             localStorage.setItem('avatarJugador', 'rojo');
         } catch (e) { }
-    }, { perfil: PERFIL, nombre });
+    }, { perfil, nombre });
     await page.goto('/');
     await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
     // El latido de presencia se publica a los 2,5 s
@@ -34,7 +35,12 @@ test('social: dos jugadores se ven online y llega la solicitud', async ({ browse
     const ctxA = await browser.newContext();
     const ctxB = await browser.newContext();
     const A = await preparar(ctxA, 'JugadorA');
-    const B = await preparar(ctxB, 'JugadorB');
+    const B = await preparar(ctxB, 'JugadorB', {
+        titulo: 'Campeón',
+        insignias: ['campeon', 'racha_5'],
+        emote: '😎',
+        frase: 'Nos vemos en la arena'
+    });
 
     await A.click('#miBtnJugadoresInicio');
     await B.click('#miBtnJugadoresInicio');
@@ -43,8 +49,12 @@ test('social: dos jugadores se ven online y llega la solicitud', async ({ browse
     await A.click('[data-jp-sec="recientes"]');
     await expect(A.locator('#jp-lista')).toContainText('JugadorB', { timeout: 10000 });
 
-    // A abre la ficha de B y le envía solicitud
+    // A abre la ficha de B: título real e insignias seleccionadas
     await A.locator('.jp-fila', { hasText: 'JugadorB' }).first().click();
+    await expect(A.locator('.jp-card-titulo')).toContainText('Campeón', { timeout: 8000 });
+    await expect(A.locator('.jp-card-medal[title="Campeón"]')).toContainText('👑');
+    await expect(A.locator('.jp-card-medal[title="Racha imparable"]')).toContainText('🔥');
+    await expect(A.locator('.jp-card-emote')).toContainText('😎');
     const solicitar = A.locator('.jp-card-btn[data-jp-solicitar="JugadorB"]');
     await expect(solicitar).toBeVisible({ timeout: 5000 });
     await solicitar.click();
