@@ -107,13 +107,12 @@ test('móvil · jugadores: barra compacta y lista visible', async ({ page }) => 
     await expect(page.locator('#jp-lista .jp-fila').first()).toBeVisible();
     await expect(page.locator('#jp-pag')).toContainText('/');
 
-    // Al pulsar un jugador, la ficha se abre como panel y se puede volver
-    await page.locator('#jp-lista .jp-fila').first().click();
+    // La ficha está siempre visible a la derecha (como en PC)
     await expect(page.locator('.jp-lado')).toBeVisible();
+    await page.locator('#jp-lista .jp-fila').first().click();
     await expect(page.locator('.jp-card')).toBeVisible();
-    await expect(page.locator('.jp-card-cerrar')).toBeVisible();
-    await page.locator('.jp-card-cerrar').click();
-    await expect(page.locator('.jp-lado')).toBeHidden();
+    const anchoCard = await page.locator('.jp-card').evaluate(el => el.getBoundingClientRect().width);
+    expect(anchoCard).toBeGreaterThan(150);
 });
 
 test('móvil · crear y unirse a sala: cabecera compacta sin recortes', async ({ page }) => {

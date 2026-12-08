@@ -224,13 +224,30 @@
         actualizarBadge();
     }
 
-    // Enviar mensaje privado (servidor social, ntfy de respaldo)
-    function enviarMensaje(nick) {
-        const yo = miNick();
-        if (String(nick).toLowerCase() === yo.toLowerCase()) { window.alert('Ese eres tú 🙂'); return; }
-        const texto = window.prompt('Mensaje para ' + nick + ':');
-        if (!texto || !texto.trim()) return;
+    // Abrir chat privado con un jugador
+    function abrirChat(nick) {
+        if (!nick) return;
+        if (String(nick).toLowerCase() === miNick().toLowerCase()) { window.alert('Ese eres tú 🙂'); return; }
+        chatNick = nick;
+        tabActual = 'mensajes';
+        paginaJp = 1;
+        const modal = document.querySelector('.jp-modal-grande');
+        if (modal) modal.classList.add('jp-chat-abierto');
+        pintarTabs();
+        pintarLista();
+    }
 
+    function cerrarChat() {
+        chatNick = null;
+        const modal = document.querySelector('.jp-modal-grande');
+        if (modal) modal.classList.remove('jp-chat-abierto');
+        pintarLista();
+    }
+
+    // Enviar mensaje privado desde el chat
+    function enviarMensajeDirecto(nick, texto) {
+        const yo = miNick();
+        if (!nick || !texto || !texto.trim()) return;
         const msg = {
             id: 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
             de: yo,
@@ -259,7 +276,7 @@
             enviarNtfy();
         }
 
-        if (tabActual === 'mensajes') pintarLista();
+        pintarLista();
     }
 
     function enviarSolicitud(nick) {
@@ -379,6 +396,11 @@
             if (typeof p.xpPct === 'number') j.xpPct = p.xpPct;
             if (typeof p.xpEn === 'number') j.xpEn = p.xpEn;
             if (typeof p.xpNec === 'number') j.xpNec = p.xpNec;
+            if (typeof p.victorias === 'number') j.victoriasPerfil = p.victorias;
+            if (typeof p.partidas === 'number') j.partidasPerfil = p.partidas;
+            if (typeof p.ratio === 'number') j.ratioPerfil = p.ratio;
+            if (p.titulo) j.tituloPerfil = p.titulo;
+            if (p.frase) j.frasePerfil = p.frase;
             if (p.avatar && !j.avatar) j.avatar = String(p.avatar);
             // Historial de ese jugador (lo que conocemos: local + registro online)
             if (j.historial.length < 12) {
@@ -434,6 +456,8 @@
                 presenciaMap[String(d.nick).toLowerCase()] = {
                     nick: d.nick, avatar: d.avatar, nivel: d.nivel,
                     xpPct: d.xpPct, xpEn: d.xpEn, xpNec: d.xpNec,
+                    victorias: d.victorias, partidas: d.partidas, ratio: d.ratio,
+                    titulo: d.titulo, frase: d.frase,
                     ts: ts, enPartida: d.enPartida === true
                 };
             });
@@ -456,6 +480,11 @@
                     if (typeof p.xpPct === 'number') existente.xpPct = p.xpPct;
                     if (typeof p.xpEn === 'number') existente.xpEn = p.xpEn;
                     if (typeof p.xpNec === 'number') existente.xpNec = p.xpNec;
+                    if (typeof p.victorias === 'number') existente.victoriasPerfil = p.victorias;
+                    if (typeof p.partidas === 'number') existente.partidasPerfil = p.partidas;
+                    if (typeof p.ratio === 'number') existente.ratioPerfil = p.ratio;
+                    if (p.titulo) existente.tituloPerfil = p.titulo;
+                    if (p.frase) existente.frasePerfil = p.frase;
                     if (p.avatar && !existente.avatar) existente.avatar = p.avatar;
                     return;
                 }
@@ -472,6 +501,11 @@
                     xpPct: (typeof p.xpPct === 'number' ? p.xpPct : null),
                     xpEn: (typeof p.xpEn === 'number' ? p.xpEn : null),
                     xpNec: (typeof p.xpNec === 'number' ? p.xpNec : null),
+                    victoriasPerfil: (typeof p.victorias === 'number' ? p.victorias : null),
+                    partidasPerfil: (typeof p.partidas === 'number' ? p.partidas : null),
+                    ratioPerfil: (typeof p.ratio === 'number' ? p.ratio : null),
+                    tituloPerfil: p.titulo || null,
+                    frasePerfil: p.frase || null,
                     historial: []
                 });
             });
@@ -479,22 +513,53 @@
             // 🧑‍🤝‍🧑 Todos los amigos aparecen, estén o no conectados
             const niveles = leerNiveles();
             jugadores.forEach(function (j) {
-                if (j.nivel) niveles[String(j.nick).toLowerCase()] = j.nivel;
+                const clave = String(j.nick).toLowerCase();
+                const rawPrev = niveles[clave];
+                const prev = (typeof rawPrev === 'number')
+                    ? { nivel: rawPrev }
+                    : ((rawPrev && typeof rawPrev === 'object') ? rawPrev : {});
+                niveles[clave] = {
+                    avatar: j.avatar || prev.avatar,
+                    lastSeen: (typeof j.ultima === 'number' && j.ultima > 0)
+                        ? Math.max(prev.lastSeen || 0, j.ultima)
+                        : prev.lastSeen,
+                    nivel: (typeof j.nivel === 'number') ? j.nivel : prev.nivel,
+                    xpPct: (typeof j.xpPct === 'number') ? j.xpPct : prev.xpPct,
+                    xpEn: (typeof j.xpEn === 'number') ? j.xpEn : prev.xpEn,
+                    xpNec: (typeof j.xpNec === 'number') ? j.xpNec : prev.xpNec,
+                    victorias: (typeof j.victoriasPerfil === 'number') ? j.victoriasPerfil : prev.victorias,
+                    partidas: (typeof j.partidasPerfil === 'number') ? j.partidasPerfil : prev.partidas,
+                    ratio: (typeof j.ratioPerfil === 'number') ? j.ratioPerfil : prev.ratio,
+                    titulo: j.tituloPerfil || prev.titulo,
+                    frase: j.frasePerfil || prev.frase
+                };
             });
             leerAmigos().forEach(function (nick) {
                 const clave = String(nick).toLowerCase();
                 if (clave === yo) return;
                 if (jugadores.some(function (j) { return String(j.nick).toLowerCase() === clave; })) return;
+                const rawCache = niveles[clave];
+                const cache = (typeof rawCache === 'number')
+                    ? { nivel: rawCache }
+                    : ((rawCache && typeof rawCache === 'object') ? rawCache : null);
                 jugadores.push({
                     nick: nick,
-                    avatar: null,
+                    avatar: cache ? cache.avatar : null,
                     enLinea: false,
                     enPartida: false,
                     inicio: 0,
-                    ultima: 0,
+                    ultima: (cache && typeof cache.lastSeen === 'number') ? cache.lastSeen : 0,
                     partidas: 0,
                     minutos: 0,
-                    nivel: (typeof niveles[clave] === 'number' ? niveles[clave] : null),
+                    nivel: cache && typeof cache.nivel === 'number' ? cache.nivel : null,
+                    xpPct: cache ? cache.xpPct : null,
+                    xpEn: cache ? cache.xpEn : null,
+                    xpNec: cache ? cache.xpNec : null,
+                    victoriasPerfil: cache ? cache.victorias : null,
+                    partidasPerfil: cache ? cache.partidas : null,
+                    ratioPerfil: cache ? cache.ratio : null,
+                    tituloPerfil: cache ? cache.titulo : null,
+                    frasePerfil: cache ? cache.frase : null,
                     historial: []
                 });
             });
@@ -548,7 +613,9 @@
         const pendiente = Object.keys(env).some(function (k) {
             return String(env[k].para || '').toLowerCase() === String(j.nick).toLowerCase();
         });
-        const estadoTxt = bloqueado ? 'Bloqueado' : (j.enPartida ? 'En partida' : (j.enLinea ? 'En línea' : ('Visto ' + haceCuanto(j.ultima))));
+        const estadoTxt = bloqueado
+            ? 'Bloqueado'
+            : (j.enPartida ? 'En partida' : (j.enLinea ? 'En línea' : (j.ultima ? ('Visto ' + haceCuanto(j.ultima)) : 'Desconectado')));
         const nivel = (typeof j.nivel === 'number' && j.nivel > 0)
             ? 'Nv. ' + j.nivel
             : (j.partidas ? j.partidas + (j.partidas === 1 ? ' part.' : ' parts.') : '—');
@@ -582,7 +649,7 @@
         const esMio = String(m.de).toLowerCase() === yo;
         const otro = esMio ? m.para : m.de;
         return '' +
-            '<div class="jp-fila jp-fila-click jp-fila-mensaje" data-jp-ver="' + esc(otro) + '">' +
+            '<div class="jp-fila jp-fila-click jp-fila-mensaje" data-jp-chat="' + esc(otro) + '">' +
             avatarHtml(otro, null, '', null) +
             '<span class="jp-nombre">' + (esMio ? 'Tú → ' : '') + esc(otro) +
             '<small>' + esc(m.texto) + '</small></span>' +
@@ -607,9 +674,60 @@
         if (cont) cont.innerHTML = '<div class="jp-vacio">Cargando jugadores…</div>';
     }
 
+    // Chat privado (estilo sala de espera)
+    function pintarChatPrivado() {
+        const cont = document.getElementById('jp-lista');
+        if (!cont || !chatNick) return;
+        const yo = miNick().toLowerCase();
+        const otro = String(chatNick).toLowerCase();
+        const msgs = leerMensajes().filter(function (m) {
+            const de = String(m.de || '').toLowerCase();
+            const para = String(m.para || '').toLowerCase();
+            return (de === yo && para === otro) || (de === otro && para === yo);
+        }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+
+        const j = jugadores.find(function (x) { return String(x.nick).toLowerCase() === otro; });
+        const enLinea = !!(j && j.enLinea);
+
+        const burbujas = msgs.length
+            ? msgs.map(function (m) {
+                const mio = String(m.de).toLowerCase() === yo;
+                return '<div class="jp-chat-msg ' + (mio ? 'mio' : 'suyo') + '">' +
+                    '<span>' + esc(m.texto) + '</span>' +
+                    '<small>' + haceCuanto(m.ts) + '</small></div>';
+            }).join('')
+            : '<div class="jp-vacio">No hay mensajes todavía. Escribe el primero.</div>';
+
+        cont.innerHTML = '' +
+            '<div class="jp-chat">' +
+            '<div class="jp-chat-head">' +
+            '<button class="jp-chat-volver" type="button" data-jp-chat-volver="1" title="Volver a jugadores">←</button>' +
+            '<b>' + esc(chatNick) + '</b>' +
+            '<small class="' + (enLinea ? 'on' : 'off') + '">● ' + (enLinea ? 'En línea' : 'Desconectado') + '</small>' +
+            '</div>' +
+            '<div class="jp-chat-log" id="jp-chat-log">' + burbujas + '</div>' +
+            '<div class="jp-chat-form">' +
+            '<input id="jp-chat-input" type="text" maxlength="160" placeholder="Escribe un mensaje…" autocomplete="off">' +
+            '<button type="button" id="jp-chat-send" title="Enviar">➤</button>' +
+            '</div>' +
+            '</div>';
+
+        const log = document.getElementById('jp-chat-log');
+        if (log) log.scrollTop = log.scrollHeight;
+        const input = document.getElementById('jp-chat-input');
+        if (input) setTimeout(function () { try { input.focus(); } catch (e) { } }, 60);
+    }
+
     function pintarLista() {
         const cont = document.getElementById('jp-lista');
         if (!cont) return;
+
+        // Chat privado abierto
+        if (tabActual === 'mensajes' && chatNick) {
+            pintarChatPrivado();
+            pintarTabs();
+            return;
+        }
 
         // Pestaña de mensajes privados
         if (tabActual === 'mensajes') {
@@ -719,6 +837,9 @@
         tabActual = tab;
         paginaJp = 1;
         detalleNick = null;
+        chatNick = null;
+        const modalChat = document.querySelector('.jp-modal-grande');
+        if (modalChat) modalChat.classList.remove('jp-chat-abierto');
         if (tab !== 'buscar') busqueda = '';
         const buscador = document.getElementById('jp-buscador');
         if (buscador && tab !== 'buscar') buscador.value = '';
@@ -785,6 +906,14 @@
 
         document.body.appendChild(ov);
         construido = true;
+
+        ov.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target && e.target.id === 'jp-chat-input') {
+                e.preventDefault();
+                const txt = e.target.value || '';
+                if (txt.trim() && chatNick) enviarMensajeDirecto(chatNick, txt.trim());
+            }
+        });
 
         ov.addEventListener('click', function (e) {
             // Vista a pantalla completa: solo se cierra con la flecha de volver
@@ -862,7 +991,23 @@
             }
             const mensaje = e.target.closest('[data-jp-mensaje]');
             if (mensaje) {
-                enviarMensaje(mensaje.dataset.jpMensaje);
+                abrirChat(mensaje.dataset.jpMensaje);
+                return;
+            }
+
+            if (e.target.closest('[data-jp-chat-volver]')) {
+                cerrarChat();
+                return;
+            }
+            if (e.target.closest('#jp-chat-send')) {
+                const inp = document.getElementById('jp-chat-input');
+                const txt = inp ? inp.value : '';
+                if (txt && txt.trim() && chatNick) enviarMensajeDirecto(chatNick, txt.trim());
+                return;
+            }
+            const chat = e.target.closest('[data-jp-chat]');
+            if (chat) {
+                abrirChat(chat.dataset.jpChat);
                 return;
             }
 
@@ -981,7 +1126,9 @@
         });
         const nivelNum = (typeof j.nivel === 'number' && j.nivel > 0) ? j.nivel : 1;
         const nivel = 'Nv. ' + nivelNum;
-        const estado = bloqueado ? 'Bloqueado' : (j.enLinea ? 'En línea' : ('Desconectado · ' + haceCuanto(j.ultima)));
+        const estado = bloqueado
+            ? 'Bloqueado'
+            : (j.enLinea ? 'En línea' : (j.ultima ? ('Visto ' + haceCuanto(j.ultima)) : 'Desconectado'));
 
         // Partidas, victorias y racha a partir del historial
         const historial = (j.historial || []).filter(function (h) { return h && h.resultado; });
@@ -998,6 +1145,10 @@
         }
         const rachaTxt = racha ? ((tipoRacha === 'victoria' ? '+' : '-') + racha) : '0';
         const ratio = partidasNum ? Math.round((victorias / partidasNum) * 100) : 0;
+        // Datos reales del perfil (si el jugador está online, llegan por presencia)
+        const victoriasMostrar = (typeof j.victoriasPerfil === 'number') ? j.victoriasPerfil : victorias;
+        const partidasMostrar = (typeof j.partidasPerfil === 'number') ? j.partidasPerfil : partidasNum;
+        const ratioMostrar = (typeof j.ratioPerfil === 'number') ? j.ratioPerfil : ratio;
         const pctXp = (typeof j.xpPct === 'number')
             ? Math.max(0, Math.min(100, j.xpPct))
             : Math.max(8, Math.min(100, (nivelNum % 10) * 10 || 40));
@@ -1006,12 +1157,12 @@
         let rachaLabel = 'Sin racha';
         if (racha > 0 && tipoRacha === 'victoria') rachaLabel = racha >= 3 ? 'Racha imparable' : 'Racha positiva';
         else if (racha > 0 && tipoRacha === 'derrota') rachaLabel = 'Racha negativa';
-        const titulo = nivelNum >= 10 ? 'Maestro' : (nivelNum >= 5 ? 'Veterano' : 'Novato');
-        const frase = j.frase || (esAmigo ? '¡Vamos a jugar juntos!' : 'Entrenador de Pokémon TFT');
+        const titulo = j.tituloPerfil || (nivelNum >= 10 ? 'Maestro' : (nivelNum >= 5 ? 'Veterano' : 'Novato'));
+        const frase = j.frasePerfil || j.frase || (esAmigo ? '¡Vamos a jugar juntos!' : 'Entrenador de Pokémon TFT');
         const medallas = [];
         if (nivelNum >= 5) medallas.push('⭐');
-        if (partidasNum >= 10) medallas.push('🎖️');
-        if (victorias > 0) medallas.push('🏆');
+        if (partidasMostrar >= 10) medallas.push('🎖️');
+        if (victoriasMostrar > 0) medallas.push('🏆');
         if (racha >= 3 && tipoRacha === 'victoria') medallas.push('🔥');
         const medallasSlots = [];
         for (let i = 0; i < 4; i++) {
@@ -1065,9 +1216,9 @@
             '<div class="jp-card-xp-txt">' + xpActual + ' / ' + xpMax + ' EXP</div>' +
             '<div class="jp-card-racha" title="Racha: ' + rachaTxt + '">👑 ' + esc(rachaLabel) + '</div>' +
             '<div class="jp-card-stats">' +
-            '<div><b>' + victorias + '</b><span>Victorias</span></div>' +
-            '<div><b>' + partidasNum + '</b><span>Partidas</span></div>' +
-            '<div><b>' + ratio + '%</b><span>Ratio</span></div>' +
+            '<div><b>' + victoriasMostrar + '</b><span>Victorias</span></div>' +
+            '<div><b>' + partidasMostrar + '</b><span>Partidas</span></div>' +
+            '<div><b>' + ratioMostrar + '%</b><span>Ratio</span></div>' +
             '</div>' +
             '<div class="jp-card-badges">' + medallasSlots.join('') + '</div>' +
             '<div class="jp-card-phrase">“' + esc(frase) + '”</div>' +
@@ -1107,6 +1258,9 @@
     function cerrar() {
         const ov = document.getElementById('jp-overlay');
         if (ov) ov.classList.remove('abierto');
+        chatNick = null;
+        const modalChat = document.querySelector('.jp-modal-grande');
+        if (modalChat) modalChat.classList.remove('jp-chat-abierto');
         if (window._jpPoll) { clearInterval(window._jpPoll); window._jpPoll = null; }
     }
 

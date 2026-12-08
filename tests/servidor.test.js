@@ -254,13 +254,23 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     await arrancarServidor();
     t.after(pararServidor);
 
-    let r = await post('/api/social/presence', { nick: 'SocialA', avatar: 'rojo', enPartida: false });
+    let r = await post('/api/social/presence', {
+        nick: 'SocialA', avatar: 'rojo', enPartida: false,
+        nivel: 6, victorias: 6, partidas: 7, ratio: 85.7,
+        titulo: 'Campeón', frase: 'Hola a todos'
+    });
     assert.equal(r.status, 200);
     r = await post('/api/social/presence', { nick: 'SocialB', avatar: 'azul', enPartida: true });
     assert.equal(r.status, 200);
 
     const players = await fetch(BASE + '/api/social/players').then(x => x.json());
-    assert.ok(players.players.some(p => p.nick === 'SocialA'));
+    const socialA = players.players.find(p => p.nick === 'SocialA');
+    assert.ok(socialA);
+    assert.equal(socialA.nivel, 6);
+    assert.equal(socialA.victorias, 6);
+    assert.equal(socialA.partidas, 7);
+    assert.equal(socialA.ratio, 85.7);
+    assert.equal(socialA.titulo, 'Campeón');
     assert.ok(players.players.some(p => p.nick === 'SocialB' && p.enPartida === true));
 
     // Solicitud de A para B
@@ -268,7 +278,11 @@ test('API social: presencia y solicitud entre dos jugadores', async (t) => {
     assert.equal(r.status, 200);
 
     const evB = await fetch(BASE + '/api/social/events?pid=SocialB').then(x => x.json());
-    assert.ok(evB.events.some(e => e.tipo === 'presencia' && e.nick === 'SocialA'));
+    const presA = evB.events.find(e => e.tipo === 'presencia' && e.nick === 'SocialA');
+    assert.ok(presA);
+    assert.equal(presA.victorias, 6);
+    assert.equal(presA.partidas, 7);
+    assert.equal(presA.titulo, 'Campeón');
     assert.ok(evB.events.some(e => e.tipo === 'solicitud' && e.de === 'SocialA'));
 
     // Mensaje privado de A para B

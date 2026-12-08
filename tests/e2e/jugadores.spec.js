@@ -68,3 +68,37 @@ test('jugadores: barra lateral, pestañas, lista y ficha del amigo', async ({ pa
     await page.click('[data-jp-sec="amigos"]');
     await expect(page.locator('#jp-lista .jp-fila').first()).toBeVisible();
 });
+
+test('jugadores: amigo desconectado muestra avatar y "Visto hace X"', async ({ page }) => {
+    test.setTimeout(60000);
+
+    await page.addInitScript((perfil) => {
+        try {
+            localStorage.setItem('tutorial1jVisto', '1');
+            localStorage.setItem('pktft_perfil_v1', JSON.stringify(perfil));
+            localStorage.setItem('nombreJugador', 'TmorenoL');
+            localStorage.setItem('tft_amigos_v1', JSON.stringify(['AmigoOffline']));
+            localStorage.setItem('tft_niveles_jugadores_v1', JSON.stringify({
+                amigooffline: {
+                    avatar: 'rojo',
+                    lastSeen: Date.now() - 10 * 60 * 1000,
+                    nivel: 6
+                }
+            }));
+        } catch (e) { }
+    }, PERFIL);
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+
+    await page.click('#miBtnJugadoresInicio');
+    await expect(page.locator('.jp-modal-grande')).toBeVisible({ timeout: 8000 });
+
+    await page.click('.jp-tab[data-jp-tab="amigos"]');
+    const fila = page.locator('#jp-lista .jp-fila', { hasText: 'AmigoOffline' });
+    await expect(fila).toBeVisible({ timeout: 8000 });
+    await expect(fila).toContainText('Visto hace 10 min');
+    await expect(fila.locator('img.jp-avatar-img')).toBeVisible();
+    await expect(fila.locator('img.jp-avatar-img')).toHaveAttribute('src', /rojo\.webp/);
+    await expect(fila).toContainText('Nv. 6');
+});

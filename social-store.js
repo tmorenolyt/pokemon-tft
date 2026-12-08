@@ -73,6 +73,11 @@ async function handle(req, res, url) {
             xpPct: (typeof b.xpPct === 'number') ? b.xpPct : null,
             xpEn: (typeof b.xpEn === 'number') ? b.xpEn : null,
             xpNec: (typeof b.xpNec === 'number') ? b.xpNec : null,
+            victorias: (typeof b.victorias === 'number') ? b.victorias : null,
+            partidas: (typeof b.partidas === 'number') ? b.partidas : null,
+            ratio: (typeof b.ratio === 'number') ? b.ratio : null,
+            titulo: String(b.titulo || '').slice(0, 24),
+            frase: String(b.frase || '').slice(0, 60),
             enPartida: b.enPartida === true,
             ts: Date.now()
         });
@@ -131,7 +136,12 @@ async function handle(req, res, url) {
         const pid = String(url.searchParams.get('pid') || '').trim().toLowerCase();
         const ev = [];
         jugadores().forEach(function (p) {
-            ev.push({ tipo: 'presencia', nick: p.nick, avatar: p.avatar, nivel: p.nivel, xpPct: p.xpPct, xpEn: p.xpEn, xpNec: p.xpNec, enPartida: p.enPartida, ts: p.ts });
+            ev.push({
+                tipo: 'presencia', nick: p.nick, avatar: p.avatar, nivel: p.nivel,
+                xpPct: p.xpPct, xpEn: p.xpEn, xpNec: p.xpNec,
+                victorias: p.victorias, partidas: p.partidas, ratio: p.ratio,
+                titulo: p.titulo, frase: p.frase, enPartida: p.enPartida, ts: p.ts
+            });
         });
         if (pid) {
             estado.solicitudes.forEach(function (s) {

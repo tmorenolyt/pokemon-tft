@@ -175,9 +175,25 @@
         let enPartida = (typeof partidaTimerInicio === 'number' && partidaTimerInicio > 0) || (window._modoOnline === true);
         try { if (typeof juegoVisible === 'function' && juegoVisible()) enPartida = true; } catch (e) { }
 
+        // Estadísticas reales del perfil (victorias / partidas / ratio), título y frase
+        let victorias = 0, partidas = 0, ratio = 0, titulo = 'Entrenador', frase = '¡Vamos a jugar!';
+        try {
+            if (window.HistorialPartidas && typeof window.HistorialPartidas.stats === 'function') {
+                const st = window.HistorialPartidas.stats() || {};
+                victorias = Number(st.victorias) || 0;
+                partidas = Number(st.total) || 0;
+                ratio = Number(st.pctVictorias) || 0;
+            }
+        } catch (e) { }
+        try {
+            const perfil = JSON.parse(localStorage.getItem('pktft_perfil_v1') || '{}');
+            if (perfil && perfil.titulo) titulo = String(perfil.titulo).slice(0, 24);
+            if (perfil && perfil.frase) frase = String(perfil.frase).slice(0, 60);
+        } catch (e) { }
+
         const publicarNtfy = function () {
             try {
-                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, enPartida: enPartida, ts: Date.now() });
+                publicar({ v: 1, tipo: 'presencia', nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, enPartida: enPartida, ts: Date.now() });
             } catch (e) { }
         };
 
@@ -187,7 +203,7 @@
                 fetch('/api/social/presence', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, enPartida: enPartida })
+                    body: JSON.stringify({ nick: nick, avatar: avatar, nivel: nivel, xpPct: xpPct, xpEn: xpEn, xpNec: xpNec, victorias: victorias, partidas: partidas, ratio: ratio, titulo: titulo, frase: frase, enPartida: enPartida })
                 }).then(function (r) {
                     if (!r.ok) publicarNtfy();
                 }).catch(publicarNtfy);

@@ -965,3 +965,9 @@ protegido solo por `ACCESS_KEY`.
 - La pestaña **Mensajes** muestra los mensajes enviados y recibidos (últimos
   100, ordenados por fecha). Al pulsar uno se abre la ficha de ese jugador.
 - Los mensajes se refrescan con el mismo ciclo que las solicitudes (15 s).
+
+- La ficha del entrenador se muestra **a la derecha también en móvil**
+  (columna de 250 px, con scroll) y permanece visible.
+- Al abrir un mensaje se entra en un **chat privado** estilo sala de espera:
+  burbujas enviadas/recibidas, campo de texto y botón ➤; la flecha ← vuelve
+  a la lista de jugadores.

@@ -3847,3 +3847,156 @@
 @media (max-width: 900px) {
     .jp-side-btn.jp-side-actualizar { margin-top: 0; }
 }
+
+/* ============================================================
+   CHAT PRIVADO EN JUGADORES
+   ============================================================ */
+.jp-modal.jp-chat-abierto .jp-tabs-bar,
+.jp-modal.jp-chat-abierto .jp-pie,
+.jp-modal.jp-chat-abierto .jp-resumen,
+.jp-modal.jp-chat-abierto .jp-main-head,
+.jp-modal.jp-chat-abierto #jp-buscador { display: none !important; }
+
+.jp-chat { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.jp-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(77, 212, 247, 0.16);
+}
+.jp-chat-volver {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    background: rgba(37, 99, 235, 0.25);
+    color: #dbeafe;
+    font-size: 1rem;
+    cursor: pointer;
+}
+.jp-chat-head b { font-size: 0.95rem; color: #fff; }
+.jp-chat-head small { font-size: 0.64rem; font-weight: 800; }
+.jp-chat-head small.on { color: #4ade80; }
+.jp-chat-head small.off { color: #8fa6c4; }
+.jp-chat-log {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 2px;
+}
+.jp-chat-msg {
+    max-width: 82%;
+    padding: 7px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(120, 150, 220, 0.18);
+    color: #eaf3ff;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.jp-chat-msg.mio {
+    align-self: flex-end;
+    background: rgba(37, 99, 235, 0.35);
+    border-color: rgba(96, 165, 250, 0.4);
+}
+.jp-chat-msg small { display: block; font-size: 0.52rem; color: #8fb0d6; margin-top: 2px; }
+.jp-chat-form {
+    display: flex;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(77, 212, 247, 0.16);
+}
+.jp-chat-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(120, 160, 230, 0.32);
+    background: rgba(8, 18, 36, 0.82);
+    color: #eaf3ff;
+    font-family: inherit;
+    font-size: 0.74rem;
+    outline: none;
+}
+.jp-chat-form button {
+    width: 42px;
+    border-radius: 10px;
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #fff;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+/* ============================================================
+   MÓVIL: ficha del entrenador a la derecha, siempre visible
+   ============================================================ */
+@media (max-width: 900px) {
+    .jp-body {
+        grid-template-columns: minmax(0, 1fr) 250px;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .jp-body .jp-side { grid-column: 1 / -1; grid-row: 1; }
+    .jp-body .jp-main { grid-column: 1; grid-row: 2; }
+    .jp-body .jp-lado {
+        grid-column: 2;
+        grid-row: 2;
+        display: flex;
+        position: static;
+        inset: auto;
+        width: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        overflow-y: auto;
+        align-items: stretch;
+        gap: 8px;
+    }
+    /* Neutralizar el modo overlay anterior */
+    .jp-modal.jp-modal-grande.jp-detalle-abierto .jp-body .jp-lado {
+        position: static;
+        inset: auto;
+        display: flex;
+        width: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        align-items: stretch;
+    }
+    .jp-modal.jp-modal-grande.jp-detalle-abierto .jp-body .jp-side,
+    .jp-modal.jp-modal-grande.jp-detalle-abierto .jp-body .jp-main { visibility: visible; }
+    .jp-card-cerrar { display: none !important; }
+
+    .jp-body .jp-card { max-width: 100%; padding: 10px 8px; gap: 4px; }
+    .jp-body .jp-card-avatar { width: 96px; height: 96px; margin-top: 0; }
+    .jp-body .jp-card-avatar .jp-avatar { width: 82px; height: 82px; font-size: 1.8rem; }
+    .jp-body .jp-card-name { font-size: 1rem; }
+    .jp-body .jp-card-level { top: 8px; left: 8px; font-size: 0.56rem; }
+    .jp-body .jp-card-emote { top: 8px; right: 8px; width: 28px; height: 28px; font-size: 0.85rem; }
+    .jp-body .jp-card-stats b { font-size: 0.72rem; }
+    .jp-body .jp-card-stats span { font-size: 0.46rem; }
+    .jp-body .jp-card-btn { font-size: 0.62rem; padding: 6px 8px; }
+    .jp-body .jp-card-phrase { font-size: 0.64rem; padding: 6px 8px; }
+    .jp-body .jp-card-medal { width: 28px; height: 28px; font-size: 0.8rem; }
+    .jp-body .jp-lado-extra { padding: 8px; }
+}
+
+@media (max-width: 900px) {
+    /* Prioridad sobre la regla antigua que ocultaba la ficha en móvil */
+    .jp-modal.jp-modal-grande .jp-body .jp-lado {
+        display: flex;
+        position: static;
+        inset: auto;
+        width: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        overflow-y: auto;
+        align-items: stretch;
+        gap: 8px;
+    }
+}

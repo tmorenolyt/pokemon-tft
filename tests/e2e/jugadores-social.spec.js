@@ -61,17 +61,27 @@ test('social: dos jugadores se ven online y llega la solicitud', async ({ browse
     });
     expect(amigosB.map(n => String(n).toLowerCase())).toContain('jugadora');
 
-    // Mensaje privado A → B y aparece en la pestaña Mensajes
+    // Chat privado A → B
     await A.click('[data-jp-sec="amigos"]');
     await A.locator('.jp-fila', { hasText: 'JugadorB' }).first().click();
-    A.once('dialog', function (d) { d.accept('hola privado'); });
     await A.locator('.jp-card-btn[data-jp-mensaje="JugadorB"]').click();
-    await A.click('[data-jp-tab="mensajes"]');
+    await A.fill('#jp-chat-input', 'hola privado');
+    await A.click('#jp-chat-send');
+    await expect(A.locator('#jp-chat-log')).toContainText('hola privado');
+
+    // Volver a jugadores y verlo en la lista de Mensajes
+    await A.click('[data-jp-chat-volver]');
     await expect(A.locator('#jp-lista')).toContainText('hola privado');
 
     await B.evaluate(() => { if (window.jpRefrescarSolicitudes) window.jpRefrescarSolicitudes(); });
     await B.click('[data-jp-tab="mensajes"]');
     await expect(B.locator('#jp-lista')).toContainText('hola privado', { timeout: 10000 });
+
+    // Abrir el chat desde la lista de mensajes
+    await B.locator('[data-jp-chat="JugadorA"]').first().click();
+    await expect(B.locator('#jp-chat-log')).toContainText('hola privado');
+    await B.click('[data-jp-chat-volver]');
+    await expect(B.locator('#jp-lista')).toContainText('hola privado');
 
     await ctxA.close();
     await ctxB.close();
