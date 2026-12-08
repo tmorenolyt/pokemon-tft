@@ -130,7 +130,11 @@ async function handle(req, res, url) {
         if (!de || !para || !texto) { json(res, { ok: false, error: 'de/para/texto' }, 400); return true; }
         const id = String(b.id || ('m' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)));
         if (!estado.mensajes.some(function (m) { return m.id === id; })) {
-            estado.mensajes.push({ id: id, de: de, para: para, texto: texto, ts: Number(b.ts) || Date.now() });
+            estado.mensajes.push({
+                id: id, de: de, para: para, texto: texto,
+                avatar: String(b.avatar || '').slice(0, 24),
+                ts: Number(b.ts) || Date.now()
+            });
         }
         json(res, { ok: true, id: id });
         return true;
@@ -157,7 +161,7 @@ async function handle(req, res, url) {
             });
             estado.mensajes.forEach(function (m) {
                 if (String(m.para || '').toLowerCase() === pid || String(m.de || '').toLowerCase() === pid) {
-                    ev.push({ tipo: 'mensaje', id: m.id, de: m.de, para: m.para, texto: m.texto, ts: m.ts });
+                    ev.push({ tipo: 'mensaje', id: m.id, de: m.de, para: m.para, texto: m.texto, avatar: m.avatar, ts: m.ts });
                 }
             });
         }

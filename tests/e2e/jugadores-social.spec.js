@@ -86,6 +86,8 @@ test('social: dos jugadores se ven online y llega la solicitud', async ({ browse
     await B.evaluate(() => { if (window.jpRefrescarSolicitudes) window.jpRefrescarSolicitudes(); });
     await B.click('[data-jp-tab="mensajes"]');
     await expect(B.locator('#jp-lista')).toContainText('hola privado', { timeout: 10000 });
+    // Avatar del entrenador delante del nick
+    await expect(B.locator('.jp-fila-mensaje img.jp-avatar-img').first()).toBeVisible();
 
     // Abrir el chat desde la lista de mensajes
     await B.locator('[data-jp-chat="JugadorA"]').first().click();

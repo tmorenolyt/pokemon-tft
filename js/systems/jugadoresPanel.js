@@ -14,6 +14,7 @@
     const ENVIADAS_KEY = 'tft_solicitudes_enviadas_v1';
     const BLOQUEADOS_KEY = 'tft_bloqueados_v1';
     const MENSAJES_KEY = 'tft_mensajes_v1';
+    const MENSAJES_LEIDOS_KEY = 'tft_mensajes_leidos_v1';   // ids leídos por conversación
     const NIVELES_KEY = 'tft_niveles_jugadores_v1';
     const MIN_EN_LINEA = 15 * 60 * 1000;
     const POR_PAGINA_JP = 8;
@@ -28,6 +29,9 @@
     let detalleNick = null;
     let presenciaMap = {};
     let paginaJp = 1;
+    let chatFirma = '';          // evita repintar el chat si no hay mensajes nuevos
+    let ultimaListaHtml = '';    // evita repintar la lista si nada ha cambiado
+    let ultimaFichaHtml = '';    // evita repintar la ficha si nada ha cambiado
 
     function leerJSON(key, def) {
         try {
@@ -70,6 +74,67 @@
     }
     function guardarMensajes(arr) {
         try { localStorage.setItem(MENSAJES_KEY, JSON.stringify(arr.slice(-100))); } catch (e) { }
+    }
+
+    // Mensajes leídos por conversación (ids). Así el contador no depende del reloj.
+    function leerMensajesLeidos() {
+        const v = leerJSON(MENSAJES_LEIDOS_KEY, {});
+        return (v && typeof v === 'object') ? v : {};
+    }
+    function guardarMensajesLeidos(map) {
+        try { localStorage.setItem(MENSAJES_LEIDOS_KEY, JSON.stringify(map)); } catch (e) { }
+    }
+    function idsLeidos(nick) {
+        const l = leerMensajesLeidos()[String(nick).toLowerCase()];
+        return Array.isArray(l) ? l : [];
+    }
+    function marcarConversacionLeida(nick) {
+        if (!nick) return;
+        const otro = String(nick).toLowerCase();
+        const yo = miNick().toLowerCase();
+        const set = new Set(idsLeidos(otro));
+        leerMensajes().forEach(function (m) {
+            if (String(m.de || '').toLowerCase() === otro && String(m.para || '').toLowerCase() === yo && m.id) {
+                set.add(m.id);
+            }
+        });
+        const map = leerMensajesLeidos();
+        map[otro] = Array.from(set).slice(-200);
+        guardarMensajesLeidos(map);
+    }
+    function contarNoLeidos(nick) {
+        const otro = String(nick).toLowerCase();
+        const yo = miNick().toLowerCase();
+        const leidos = new Set(idsLeidos(otro));
+        let n = 0;
+        leerMensajes().forEach(function (m) {
+            if (String(m.de || '').toLowerCase() === otro &&
+                String(m.para || '').toLowerCase() === yo &&
+                m.id && !leidos.has(m.id)) n++;
+        });
+        return n;
+    }
+    function totalNoLeidos() {
+        const convs = conversaciones();
+        return convs.reduce(function (acc, c) { return acc + contarNoLeidos(c.nick); }, 0);
+    }
+
+    // Una conversación por persona: el último mensaje de cada hilo.
+    function conversaciones() {
+        const yo = miNick().toLowerCase();
+        const mapa = new Map();
+        leerMensajes().forEach(function (m) {
+            const de = String(m.de || '').toLowerCase();
+            const para = String(m.para || '').toLowerCase();
+            if (de !== yo && para !== yo) return;
+            const otro = (de === yo) ? m.para : m.de;
+            if (!otro) return;
+            const clave = String(otro).toLowerCase();
+            const ts = Number(m.ts) || 0;
+            const prev = mapa.get(clave);
+            if (!prev || ts >= prev.ts) mapa.set(clave, { nick: otro, ultimo: m, ts: ts });
+        });
+        return Array.from(mapa.values()).sort(function (a, b) { return b.ts - a.ts; });
     }
 
     // Último nivel conocido de cada jugador (para amigos desconectados)
@@ -225,10 +290,12 @@
             if (de !== yo && para !== yo) return;
             const id = d.id || ('m' + (d.ts || 0) + '-' + de);
             if (msgs.some(function (x) { return x.id === id; })) return;
-            msgs.push({ id: id, de: d.de, para: d.para, texto: d.texto, ts: d.ts || Date.now() });
+            msgs.push({ id: id, de: d.de, para: d.para, texto: d.texto, ts: d.ts || Date.now(), avatar: d.avatar || null });
             cambiosMsg = true;
         });
         if (cambiosMsg) guardarMensajes(msgs);
+        // Si el chat de esa persona está abierto, lo que llega se marca leído
+        if (cambiosMsg && chatNick) marcarConversacionLeida(chatNick);
 
         actualizarBadge();
     }
@@ -237,7 +304,9 @@
     function abrirChat(nick) {
         if (!nick) return;
         if (String(nick).toLowerCase() === miNick().toLowerCase()) { window.alert('Ese eres tú 🙂'); return; }
+        chatFirma = '';
         chatNick = nick;
+        marcarConversacionLeida(nick);
         tabActual = 'mensajes';
         paginaJp = 1;
         const modal = document.querySelector('.jp-modal-grande');
@@ -247,6 +316,7 @@
     }
 
     function cerrarChat() {
+        chatFirma = '';
         chatNick = null;
         const modal = document.querySelector('.jp-modal-grande');
         if (modal) modal.classList.remove('jp-chat-abierto');
@@ -262,7 +332,8 @@
             de: yo,
             para: nick,
             texto: texto.trim().slice(0, 160),
-            ts: Date.now()
+            ts: Date.now(),
+            avatar: (window.avatarJugador || 'rojo')
         };
         const arr = leerMensajes();
         arr.push(msg);
@@ -270,7 +341,7 @@
 
         const enviarNtfy = function () {
             if (typeof window.upPublicar === 'function') {
-                window.upPublicar({ v: 1, tipo: 'mensaje', id: msg.id, de: msg.de, para: msg.para, texto: msg.texto, ts: msg.ts });
+                window.upPublicar({ v: 1, tipo: 'mensaje', id: msg.id, de: msg.de, para: msg.para, texto: msg.texto, ts: msg.ts, avatar: msg.avatar });
             }
         };
         if (location.protocol !== 'file:') {
@@ -441,10 +512,11 @@
         return lista;
     }
 
-    function cargar() {
+    // silencioso = true evita el cartel "Cargando…" en los refrescos automáticos
+    function cargar(silencioso) {
         if (cargando) return;
         cargando = true;
-        pintarCargando();
+        if (!silencioso) pintarCargando();
 
         const locales = (typeof window.upLeerLocal === 'function') ? (window.upLeerLocal() || []) : [];
         const pJugadores = (typeof window.upCargarOnline === 'function')
@@ -663,17 +735,30 @@
             '</div>';
     }
 
-    function filaMensajeHtml(m) {
+    // Una sola fila por conversación (con el último mensaje y los no leídos)
+    function filaConversacionHtml(c) {
         const yo = miNick().toLowerCase();
-        const esMio = String(m.de).toLowerCase() === yo;
-        const otro = esMio ? m.para : m.de;
+        const m = c.ultimo || {};
+        const esMio = String(m.de || '').toLowerCase() === yo;
+        const otro = c.nick;
         const j = jugadores.find(function (x) { return String(x.nick).toLowerCase() === String(otro).toLowerCase(); });
+        // Avatar: primero el de la lista/presencia; si no, el guardado en cache
+        const cache = leerNiveles()[String(otro).toLowerCase()] || {};
+        // Si el último mensaje lo envió la otra persona, trae su avatar; si lo envié yo,
+        // se usa el de la lista/presencia o el de la cache.
+        const avatar = (!esMio && m.avatar)
+            ? m.avatar
+            : ((j && j.avatar) ? j.avatar : (cache && cache.avatar ? cache.avatar : null));
+        const noLeidos = contarNoLeidos(otro);
         return '' +
             '<div class="jp-fila jp-fila-click jp-fila-mensaje" data-jp-chat="' + esc(otro) + '">' +
-            avatarHtml(otro, j ? j.avatar : null, '', j ? (j.enPartida ? 'partida' : j.enLinea) : null) +
-            '<span class="jp-nombre">' + (esMio ? 'Tú → ' : '') + esc(otro) +
-            '<small>' + esc(m.texto) + '</small></span>' +
-            '<span class="jp-nivel">' + haceCuanto(m.ts) + '</span>' +
+            avatarHtml(otro, avatar, '', j ? (j.enPartida ? 'partida' : j.enLinea) : null) +
+            '<span class="jp-nombre">' + esc(otro) +
+            '<small>' + (esMio ? 'Tú: ' : '') + esc(m.texto || '') + '</small></span>' +
+            '<span class="jp-mensaje-meta">' +
+            '<span class="jp-nivel">' + haceCuanto(c.ts) + '</span>' +
+            (noLeidos > 0 ? '<span class="jp-no-leidos">' + (noLeidos > 99 ? '99+' : noLeidos) + '</span>' : '') +
+            '</span>' +
             '</div>';
     }
 
@@ -691,7 +776,26 @@
 
     function pintarCargando() {
         const cont = document.getElementById('jp-lista');
-        if (cont) cont.innerHTML = '<div class="jp-vacio">Cargando jugadores…</div>';
+        if (cont) {
+            ultimaListaHtml = '';
+            cont.innerHTML = '<div class="jp-vacio">Cargando jugadores…</div>';
+        }
+    }
+
+    // Pinta el HTML de la lista solo si ha cambiado. Así el refresco
+    // automático no hace desaparecer ni parpadear la lista.
+    function pintarHtmlLista(cont, html) {
+        if (html === ultimaListaHtml) return;
+        ultimaListaHtml = html;
+        const scroll = cont.scrollTop;
+        cont.innerHTML = html;
+        cont.scrollTop = scroll;
+    }
+
+    function pintarHtmlFicha(lado, html) {
+        if (html === ultimaFichaHtml) return;
+        ultimaFichaHtml = html;
+        lado.innerHTML = html;
     }
 
     // Chat privado (estilo sala de espera)
@@ -708,6 +812,20 @@
 
         const j = jugadores.find(function (x) { return String(x.nick).toLowerCase() === otro; });
         const enLinea = !!(j && j.enLinea);
+
+        // Si no hay mensajes nuevos ni cambia la presencia, no repintamos:
+        // así el chat no parpadea ni se pierde lo que se está escribiendo.
+        const ultimoTs = msgs.length ? (msgs[msgs.length - 1].ts || 0) : 0;
+        const firma = String(chatNick) + '|' + msgs.length + '|' + ultimoTs + '|' + (enLinea ? '1' : '0');
+        if (firma === chatFirma && document.getElementById('jp-chat-input')) return;
+        chatFirma = firma;
+        ultimaListaHtml = '__chat__';
+
+        const inputPrev = document.getElementById('jp-chat-input');
+        const borrador = inputPrev ? inputPrev.value : '';
+        const teniaFoco = !!inputPrev && document.activeElement === inputPrev;
+        let caret = null;
+        try { caret = teniaFoco ? inputPrev.selectionStart : null; } catch (e) { }
 
         const burbujas = msgs.length
             ? msgs.map(function (m) {
@@ -735,7 +853,17 @@
         const log = document.getElementById('jp-chat-log');
         if (log) log.scrollTop = log.scrollHeight;
         const input = document.getElementById('jp-chat-input');
-        if (input) setTimeout(function () { try { input.focus(); } catch (e) { } }, 60);
+        if (input) {
+            if (borrador) input.value = borrador;
+            if (teniaFoco || !inputPrev) {
+                setTimeout(function () {
+                    try {
+                        input.focus();
+                        if (caret != null) input.setSelectionRange(caret, caret);
+                    } catch (e) { }
+                }, 30);
+            }
+        }
     }
 
     function pintarLista() {
@@ -749,28 +877,28 @@
             return;
         }
 
-        // Pestaña de mensajes privados
+        // Pestaña de mensajes privados: una fila por conversación
         if (tabActual === 'mensajes') {
-            const msgs = leerMensajes().slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-            if (!msgs.length) {
-                cont.innerHTML = '<div class="jp-vacio">No tienes mensajes privados.</div>';
+            const convs = conversaciones();
+            if (!convs.length) {
+                pintarHtmlLista(cont, '<div class="jp-vacio">No tienes mensajes privados.</div>');
             } else {
-                cont.innerHTML = msgs.slice(0, 40).map(filaMensajeHtml).join('');
+                pintarHtmlLista(cont, convs.slice(0, 40).map(filaConversacionHtml).join(''));
             }
-            pintarResumen(msgs.length);
+            pintarResumen(convs.length);
             actualizarBadge();
             pintarTabs();
             const pagM = document.getElementById('jp-pag');
-            if (pagM) pagM.textContent = msgs.length ? '1 / 1' : '0 / 0';
+            if (pagM) pagM.textContent = convs.length ? '1 / 1' : '0 / 0';
             return;
         }
 
         // Pestaña de solicitudes: lista independiente
         if (tabActual === 'solicitudes') {
             if (!solicitudes.length) {
-                cont.innerHTML = '<div class="jp-vacio">No tienes solicitudes pendientes.</div>';
+                pintarHtmlLista(cont, '<div class="jp-vacio">No tienes solicitudes pendientes.</div>');
             } else {
-                cont.innerHTML = solicitudes.map(filaPeticionHtml).join('');
+                pintarHtmlLista(cont, solicitudes.map(filaPeticionHtml).join(''));
             }
             pintarResumen(solicitudes.length);
             actualizarBadge();
@@ -790,7 +918,7 @@
             } else {
                 msg = 'Todavía no hay jugadores registrados.';
             }
-            cont.innerHTML = '<div class="jp-vacio">' + msg + '</div>';
+            pintarHtmlLista(cont, '<div class="jp-vacio">' + msg + '</div>');
             pintarResumen(0);
             actualizarBadge();
             pintarTabs();
@@ -804,7 +932,7 @@
         if (paginaJp < 1) paginaJp = 1;
         const trozo = lista.slice((paginaJp - 1) * POR_PAGINA_JP, paginaJp * POR_PAGINA_JP);
 
-        cont.innerHTML = trozo.map(filaHtml).join('');
+        pintarHtmlLista(cont, trozo.map(filaHtml).join(''));
         const pag = document.getElementById('jp-pag');
         if (pag) pag.textContent = paginaJp + ' / ' + totalPag;
         pintarResumen(lista.length);
@@ -818,7 +946,7 @@
         if (!el) return;
         const enLinea = jugadores.filter(function (j) { return j.enLinea; }).length;
         if (tabActual === 'mensajes') {
-            el.textContent = total + (total === 1 ? ' mensaje' : ' mensajes');
+            el.textContent = total + (total === 1 ? ' conversación' : ' conversaciones');
             return;
         }
         let txt = total + (total === 1 ? ' jugador' : ' jugadores') + ' · ' + enLinea + ' en línea';
@@ -837,7 +965,10 @@
             // Amigos (conectados / total)
             if (b.dataset.jpTab === 'amigos') b.textContent = 'Amigos (' + amigosOnline + '/' + amigosLista.length + ')';
             if (b.dataset.jpTab === 'solicitudes') b.textContent = 'Solicitudes (' + solicitudes.length + ')';
-            if (b.dataset.jpTab === 'mensajes') b.textContent = 'Mensajes (' + leerMensajes().length + ')';
+            if (b.dataset.jpTab === 'mensajes') {
+                const noLeidos = totalNoLeidos();
+                b.textContent = 'Mensajes' + (noLeidos ? ' (' + (noLeidos > 99 ? '99+' : noLeidos) + ')' : '');
+            }
             if (b.dataset.jpTab === 'recientes') b.textContent = 'Jugados recientemente';
         });
         // Barra lateral activa
@@ -857,6 +988,7 @@
         tabActual = tab;
         paginaJp = 1;
         detalleNick = null;
+        chatFirma = '';
         chatNick = null;
         const modalChat = document.querySelector('.jp-modal-grande');
         if (modalChat) modalChat.classList.remove('jp-chat-abierto');
@@ -902,7 +1034,6 @@
             '<button class="jp-side-btn" type="button" data-jp-sec="recientes">🕐 <span>Recientes</span></button>' +
             '<button class="jp-side-btn" type="button" data-jp-sec="buscar">🔍 <span>Buscar</span></button>' +
             '<button class="jp-side-btn" type="button" data-jp-sec="bloqueados">🚫 <span>Bloqueados</span></button>' +
-            '<button class="jp-side-btn jp-side-actualizar" type="button" data-jp-actualizar="1">🔄 <span>Actualizar</span></button>' +
             '</aside>' +
             '<main class="jp-main">' +
             '<div class="jp-main-head"><h2 id="jp-main-titulo">Amigos</h2><p>Gestiona tus amigos y jugadores</p></div>' +
@@ -967,13 +1098,6 @@
                 cerrar();
                 const b = document.getElementById('btnAjustesMenu');
                 if (b) b.click();
-                return;
-            }
-
-            if (e.target.closest('[data-jp-actualizar]')) {
-                // Publicar mi presencia ahora y recargar la lista
-                try { if (window.upPublicarPresencia) window.upPublicarPresencia(); } catch (err) { }
-                cargar();
                 return;
             }
 
@@ -1127,13 +1251,13 @@
             : null;
 
         if (!j) {
-            lado.innerHTML = '' +
+            pintarHtmlFicha(lado, '' +
                 '<div class="jp-card jp-card-vacia">' +
                 '<div class="jp-card-icono">👤</div>' +
                 '<div class="jp-card-vacia-txt">Selecciona un jugador<br>para ver su ficha</div>' +
                 '<button class="jp-add" type="button" id="jp-anadir-lado">👤 Añadir amigo</button>' +
                 '<div class="jp-lado-nota">Tu nick: <b>' + esc(yo) + '</b></div>' +
-                '</div>';
+                '</div>');
             return;
         }
 
@@ -1233,7 +1357,7 @@
             acciones += '<button class="jp-card-btn peligro" type="button" data-jp-bloquear="' + esc(j.nick) + '">🚫 Bloquear</button>';
         }
 
-        lado.innerHTML = '' +
+        pintarHtmlFicha(lado, '' +
             '<button class="jp-card-cerrar" type="button" data-jp-cerrar-detalle="1" title="Volver">← Volver</button>' +
             '<div class="jp-card">' +
             '<div class="jp-card-avatar">' + avatarHtml(j.nick, j.avatar, 'jp-card-avatar-img', j.enPartida ? 'partida' : j.enLinea) + '</div>' +
@@ -1262,7 +1386,7 @@
             '</div>' +
             '<div class="jp-det-sub">Historial reciente</div>' +
             '<div class="jp-det-lista">' + htmlHist + '</div>' +
-            '</div>';
+            '</div>');
     }
 
     // ---------- abrir / cerrar ----------
@@ -1281,7 +1405,7 @@
         if (window._jpPoll) clearInterval(window._jpPoll);
         window._jpPoll = setInterval(function () {
             const o = document.getElementById('jp-overlay');
-            if (o && o.classList.contains('abierto')) cargar();
+            if (o && o.classList.contains('abierto')) cargar(true);
         }, 15000);
     }
 
@@ -1289,6 +1413,7 @@
         const ov = document.getElementById('jp-overlay');
         if (ov) ov.classList.remove('abierto');
         chatNick = null;
+        chatFirma = '';
         const modalChat = document.querySelector('.jp-modal-grande');
         if (modalChat) modalChat.classList.remove('jp-chat-abierto');
         if (window._jpPoll) { clearInterval(window._jpPoll); window._jpPoll = null; }

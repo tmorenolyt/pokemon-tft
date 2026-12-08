@@ -99,7 +99,7 @@ test('móvil · jugadores: barra compacta y lista visible', async ({ page }) => 
 
     // Barra lateral compacta, sin página con scroll horizontal
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-    expect(await page.locator('.jp-side-btn').count()).toBe(5);
+    expect(await page.locator('.jp-side-btn').count()).toBe(4);
 
     // La lista tiene altura útil (no queda aplastada por pestañas/paginación)
     const altoLista = await page.locator('#jp-lista').evaluate(el => el.getBoundingClientRect().height);

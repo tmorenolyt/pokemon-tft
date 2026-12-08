@@ -3773,6 +3773,28 @@
     text-overflow: ellipsis;
     max-width: 100%;
 }
+.jp-mensaje-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+/* Número de mensajes sin leer de esa conversación */
+.jp-no-leidos {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #fbbf24;
+    color: #0a1322;
+    font-size: 0.62rem;
+    font-weight: 900;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+}
 
 /* Botón volver de la ficha (solo móvil) */
 .jp-card-cerrar { display: none; }
@@ -3832,21 +3854,6 @@
         align-items: center;
         gap: 10px;
     }
-}
-
-/* Botón Actualizar (sustituye a Limpiar) */
-.jp-side-btn.jp-side-actualizar {
-    margin-top: auto;
-    color: #7fd4ff;
-    border-color: rgba(77, 212, 247, 0.3);
-}
-.jp-side-btn.jp-side-actualizar:hover {
-    background: rgba(37, 99, 235, 0.22);
-    border-color: rgba(77, 212, 247, 0.5);
-    color: #eaf6ff;
-}
-@media (max-width: 900px) {
-    .jp-side-btn.jp-side-actualizar { margin-top: 0; }
 }
 
 /* ============================================================
