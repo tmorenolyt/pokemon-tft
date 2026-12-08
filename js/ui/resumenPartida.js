@@ -243,11 +243,16 @@
                 const _sid = u.pokemon.spriteId || u.pokemon.id;
                 const _shiny = (u.esShiny === true || u.pokemon.shiny === true)
                     && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(_sid, u.pokemon.nombre));
-                const sprite = (typeof getSpriteUrl === 'function')
+                // 🖼️ Sprite WebP estático (sin GIF animado) para el resumen final
+                const sprite = (typeof getSpriteUrlWebp === 'function')
+                    ? getSpriteUrlWebp(_sid, u.pokemon.nombre, _shiny)
+                    : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(_sid, u.pokemon.nombre, _shiny) : '');
+                const spriteFallback = (typeof getSpriteUrl === 'function')
                     ? getSpriteUrl(_sid, u.pokemon.nombre, _shiny)
-                    : '';
+                    : sprite;
+                const onErrorSpr = "this.onerror=null;this.src='" + spriteFallback + "';this.onerror=function(){this.style.display='none'};";
                 return '<div class="rp-unidad" title="' + u.pokemon.nombre + '">'
-                    + (sprite ? '<img class="rp-sprite" src="' + sprite + '" alt="' + u.pokemon.nombre + '" onerror="this.style.display=\'none\'">' : '')
+                    + (sprite ? '<img class="rp-sprite" src="' + sprite + '" alt="' + u.pokemon.nombre + '" onerror="' + onErrorSpr + '">' : '')
                     + '<div class="rp-estrellas">' + _htmlEstrellas(u.nivel) + '</div>'
                     + '<div class="rp-objetos">' + _htmlObjetos(u) + '</div>'
                     + '</div>';

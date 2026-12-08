@@ -2517,7 +2517,11 @@ function mostrarPantallaResultadosFinales(datosFinales) {
                 // ✨ Shiny: sprite brillante si la unidad lo era
                 const esShinyF = u.esShiny === true
                     && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(p.spriteId, p.nombre));
-                const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShinyF);
+                // 🖼️ Resultados/historial: sprite WebP estático
+                const spriteUrl = (typeof getSpriteUrlWebp === 'function')
+                    ? getSpriteUrlWebp(p.spriteId, p.nombre, esShinyF)
+                    : getSpriteUrl(p.spriteId, p.nombre, esShinyF);
+                const spriteFallback = getSpriteUrl(p.spriteId, p.nombre, esShinyF);
 
                 // 🎒 Objetos equipados (se ven también en el resumen final)
                 const objetos = Array.isArray(u.objetos) ? u.objetos : [];
@@ -2535,7 +2539,7 @@ function mostrarPantallaResultadosFinales(datosFinales) {
 
                 equipoHtml += `
                     <div class="unidad-final" title="${p.nombre}">
-                        <img src="${spriteUrl}" onerror="this.style.display='none'">
+                        <img src="${spriteUrl}" onerror="this.onerror=null;this.src='${spriteFallback}';this.onerror=function(){this.style.display='none'};">
                         <img class="estrellas-final" src="${getEstrellasUrl(nivel)}">
                         ${objetosHtml}
                     </div>

@@ -105,11 +105,27 @@ test('historial: posición correcta y lupa con todos los equipos', async ({ page
     const stats = (await page.locator('.perfil-hist-stat-val').allTextContents()).map(t => t.trim());
     expect(stats).toEqual(['2', '50%', '100%']);
 
+    // 🖼️ Los Pokémon del historial usan sprites WebP (no GIF)
+    const histSrcs = await page.locator('.perfil-hist-unidad img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
+    expect(histSrcs.length).toBeGreaterThan(0);
+    histSrcs.forEach(src => {
+        expect(src).toMatch(/assets\/sprites\/pokemon\/.*\.webp$/);
+        expect(src).not.toContain('/static/');
+    });
+
     // 🔍 Lupa de la partida en 2ª posición
     await page.locator('[data-hist-detalle="0"]').click();
     const overlay = page.locator('#pantallaResultadosFinales');
     await expect(overlay).toBeVisible({ timeout: 8000 });
     await expect(page.locator('#resultadosTitulo')).toHaveText('Segunda Posición');
+
+    // 🖼️ También los equipos de la "victoria total" usan WebP
+    const finalSrcs = await page.locator('.unidad-final > img:first-child').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
+    expect(finalSrcs.length).toBeGreaterThan(0);
+    finalSrcs.forEach(src => {
+        expect(src).toMatch(/assets\/sprites\/pokemon\/.*\.webp$/);
+        expect(src).not.toContain('/static/');
+    });
 
     const filas = page.locator('#resultadosLista .fila-resultado');
     await expect(filas).toHaveCount(8);

@@ -810,11 +810,16 @@
                 // ✨ Shiny: misma imagen brillante que en el resto del juego
                 const esShinyU = u.esShiny === true
                     && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(u.spriteId, u.nombre));
-                const spr = (typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '';
+                // 🖼️ En el historial se usan los sprites WebP estáticos
+                const spr = (typeof getSpriteUrlWebp === 'function')
+                    ? getSpriteUrlWebp(u.spriteId, u.nombre, esShinyU)
+                    : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '');
+                const sprFallback = (typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '';
+                const onErrorSpr = `this.onerror=null;this.src='${sprFallback}';this.onerror=function(){this.style.display='none'};`;
                 let estrellas = '';
                 for (let k = 0; k < Math.max(1, Math.min(3, u.nivel || 1)); k++) estrellas += '\u2605';
                 return `<div class="perfil-hist-unidad" title="${esc(u.nombre)}">
-                    ${spr ? `<img src="${spr}" alt="${esc(u.nombre)}" onerror="this.style.display='none'">` : ''}
+                    ${spr ? `<img src="${spr}" alt="${esc(u.nombre)}" onerror="${onErrorSpr}">` : ''}
                     <span class="perfil-hist-estrellas">${estrellas}</span>
                 </div>`;
             }).join('');

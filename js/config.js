@@ -207,6 +207,17 @@ function getSpriteUrl(spriteId, nombre, esShiny = false) {
     return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.${_extensionSprite(idFinal, esShiny)}`;
 }
 
+// Sprite WebP de la carpeta principal de Pokémon (no la de static)
+// para historiales y resúmenes: no anima y pesa menos.
+function getSpriteUrlWebp(spriteId, nombre, esShiny = false) {
+    let idFinal = spriteId;
+    if (nombre === "Vulpix") idFinal = 10103;
+    else if (nombre === "Ninetales") idFinal = 10104;
+    const carpeta = esShiny ? 'shiny/' : '';
+    return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.webp`;
+}
+window.getSpriteUrlWebp = getSpriteUrlWebp;
+
 function getSpriteUrlFallback(spriteId, nombre, esShiny = false) {
     let idFinal = spriteId;
     if (nombre === "Vulpix") idFinal = 10103;
