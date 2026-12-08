@@ -95,6 +95,7 @@
             const ext = window._resumenDatos && window._resumenDatos.sinergias;
             if (Array.isArray(ext)) {
                 return ext.map(function (s) { return { nombre: s.nombre, nivel: s.nivel || 1, esClase: !!s.esClase }; })
+                    .filter(function (s) { return (Number(s.nivel) || 0) >= 2; })
                     .sort(function (a, b) { return b.nivel - a.nivel; });
             }
         } catch (e) { }
@@ -110,8 +111,9 @@
             chips.push({ nombre: k, nivel: act.classes[k].nivel, esClase: true });
         });
 
-        chips.sort(function (a, b) { return b.nivel - a.nivel; });
-        return chips;
+        const activas = chips.filter(function (c) { return (Number(c.nivel) || 0) >= 2; });
+        activas.sort(function (a, b) { return b.nivel - a.nivel; });
+        return activas;
     }
 
     function _htmlSinergias() {

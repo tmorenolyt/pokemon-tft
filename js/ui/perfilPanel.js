@@ -824,7 +824,10 @@
                 </div>`;
             }).join('');
 
-            const chips = (e.sinergias || []).slice(0, 6).map(s => {
+            // Solo sinergias activas (nivel 2 o más), también en el historial online
+            const chips = (e.sinergias || [])
+                .filter(s => (Number(s.nivel) || 0) >= 2)
+                .slice(0, 6).map(s => {
                 let icono = '';
                 if (s.esClase) {
                     if (typeof getIconoClase === 'function') icono = getIconoClase(s.nombre);

@@ -1104,10 +1104,12 @@
                 };
                 const equipo = (typeof tablero !== 'undefined' && Array.isArray(tablero))
                     ? tablero.filter(Boolean).map(unidadAJson) : [];
+                // Solo sinergias realmente activas (nivel 2 o más)
                 const sinergias = ((window.sinergiasActuales && window.sinergiasActuales.player) || [])
                     .map(function (x) {
                         return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
-                    });
+                    })
+                    .filter(function (x) { return (Number(x.nivel) || 0) >= 2; });
                 // Snapshot del ranking COMPLETO (los 8 participantes) para que
                 // la lupa del historial muestre todos los equipos de la partida.
                 let jugadoresSnap = [];
@@ -1423,7 +1425,9 @@
             // Tus sinergias
             let sinHtml = '';
             try {
-                const sin = ((window.sinergiasActuales && window.sinergiasActuales.player) || []).slice(0, 8);
+                const sin = ((window.sinergiasActuales && window.sinergiasActuales.player) || [])
+                    .filter(function (x) { return (Number(x.nivelActual || x.nivel) || 0) >= 2; })
+                    .slice(0, 8);
                 sin.forEach(function (x) {
                     let ico = '';
                     if (x.esClase || x.tipo === 'clase') {
@@ -1644,7 +1648,7 @@
                 if (Array.isArray(sinAct) && sinAct.length) {
                     sinResumen = sinAct.map(function (x) {
                         return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
-                    });
+                    }).filter(function (x) { return (Number(x.nivel) || 0) >= 2; });
                 }
             } catch (e) { }
 

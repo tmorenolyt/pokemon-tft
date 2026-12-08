@@ -2550,11 +2550,13 @@ function mostrarPantallaResultadosFinales(datosFinales) {
         }
 
         let sinergiasHtml = '';
+        // 🧩 Solo sinergias activas (nivel 2 o más)
         const sinergiasArray = Object.keys(jugador.sinergias || {}).map(key => ({
             nombre: key,
             nivel: jugador.sinergias[key].nivel,
             esClase: jugador.sinergias[key].esClase
-        })).sort((a,b) => b.nivel - a.nivel);   // 🧩 TODAS las sinergias (antes solo 3)
+        })).filter(s => (Number(s.nivel) || 0) >= 2)
+           .sort((a,b) => b.nivel - a.nivel);
 
         sinergiasArray.forEach(s => {
             const icono = s.esClase ? getIconoClase(s.nombre) : getIconoTipo(s.nombre);

@@ -19,7 +19,8 @@ function jugador(nombre, esJugador, vida, equipo) {
         avatar: esJugador ? 'rojo' : 'azul',
         carpeta: esJugador ? 'jugador' : 'rivales',
         vida,
-        sinergias: { Fuego: { nivel: 2, esClase: false } },
+        // Fuego está activa (2) y Planta no (1): Planta no debe mostrarse
+        sinergias: { Fuego: { nivel: 2, esClase: false }, Planta: { nivel: 1, esClase: false } },
         equipo: equipo || []
     };
 }
@@ -41,7 +42,7 @@ const HISTORIAL = [
         victoria: false,
         nivel: 6,
         equipo: EQUIPO,
-        sinergias: [{ nombre: 'Fuego', nivel: 2, esClase: false }],
+        sinergias: [{ nombre: 'Fuego', nivel: 2, esClase: false }, { nombre: 'Planta', nivel: 1, esClase: false }],
         jugadores: [
             jugador('Tester', true, 12, EQUIPO),
             jugador('Sabrina', false, 30, []),
@@ -105,6 +106,12 @@ test('historial: posición correcta y lupa con todos los equipos', async ({ page
     const stats = (await page.locator('.perfil-hist-stat-val').allTextContents()).map(t => t.trim());
     expect(stats).toEqual(['2', '50%', '100%']);
 
+    // 🧩 Las sinergias inactivas (nivel 1) no se muestran
+    const chipsPrimera = page.locator('.perfil-hist-item').first().locator('.perfil-hist-chip');
+    await expect(chipsPrimera).toHaveCount(1);
+    await expect(chipsPrimera.first()).toHaveAttribute('title', /Fuego/);
+    expect(await page.locator('.perfil-hist-chip[title*="Planta"]').count()).toBe(0);
+
     // 🖼️ Los Pokémon del historial usan sprites WebP (no GIF)
     const histSrcs = await page.locator('.perfil-hist-unidad img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
     expect(histSrcs.length).toBeGreaterThan(0);
@@ -118,6 +125,9 @@ test('historial: posición correcta y lupa con todos los equipos', async ({ page
     const overlay = page.locator('#pantallaResultadosFinales');
     await expect(overlay).toBeVisible({ timeout: 8000 });
     await expect(page.locator('#resultadosTitulo')).toHaveText('Segunda Posición');
+
+    // 🧩 En la "victoria total" tampoco salen sinergias de nivel 1
+    expect(await page.locator('.sinergia-icono-final[title="Planta"]').count()).toBe(0);
 
     // 🖼️ También los equipos de la "victoria total" usan WebP
     const finalSrcs = await page.locator('.unidad-final > img:first-child').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
