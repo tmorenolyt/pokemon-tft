@@ -5479,3 +5479,94 @@ html.intro-pendiente #vistaMenu .footer {
     background: linear-gradient(180deg, #ffd54a, #f5a623);
     box-shadow: 0 0 10px rgba(255, 200, 60, 0.4);
 }
+
+/* ============================================================
+   Colección · pestaña Sinergias (tipos y clases)
+   ============================================================ */
+#vistaColeccion .col-sin-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 14px;
+    border: 2px solid rgba(120, 160, 230, 0.35);
+    background: linear-gradient(180deg, rgba(16, 30, 54, 0.92), rgba(9, 18, 34, 0.95));
+    color: #eaf3ff;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+    overflow: hidden;
+}
+#vistaColeccion .col-sin-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45); }
+#vistaColeccion .col-sin-card.activa {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 12px 26px rgba(251, 191, 36, 0.18);
+}
+#vistaColeccion .col-sin-card.es-clase { border-color: rgba(192, 132, 252, 0.5); }
+#vistaColeccion .col-sin-card.es-clase.activa { border-color: #c084fc; box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.55), 0 12px 26px rgba(192, 132, 252, 0.18); }
+#vistaColeccion .col-sin-icon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+}
+#vistaColeccion .col-sin-icon img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+#vistaColeccion .col-sin-nombre {
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    text-align: center;
+    line-height: 1.1;
+}
+#vistaColeccion .col-sin-tipo {
+    font-size: 0.5rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #9fc0e8;
+}
+#vistaColeccion .col-sin-card.es-clase .col-sin-tipo { color: #d8b4fe; }
+#vistaColeccion .col-sin-niveles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+}
+#vistaColeccion .col-sin-niveles b {
+    min-width: 16px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #ffe9a8;
+    font-size: 0.56rem;
+    font-weight: 900;
+    text-align: center;
+}
+#vistaColeccion .col-sin-icon .tipo-icon,
+#vistaColeccion .col-sin-icon .clase-icon { width: 48px; height: 48px; }
+#vistaColeccion .det-sin-icono { max-width: 180px; }
+#vistaColeccion .det-sin-icono img { width: 120px; height: 120px; object-fit: contain; }
+
+@media (max-width: 900px), (max-height: 560px) {
+    #vistaColeccion .col-sin-card { gap: 3px; padding: 5px 4px; }
+    #vistaColeccion .col-sin-icon { width: 34px; height: 34px; }
+    #vistaColeccion .col-sin-icon img,
+    #vistaColeccion .col-sin-icon .tipo-icon,
+    #vistaColeccion .col-sin-icon .clase-icon { width: 30px; height: 30px; }
+    #vistaColeccion .col-sin-nombre { font-size: 0.62rem; }
+    #vistaColeccion .col-sin-tipo { font-size: 0.44rem; }
+    #vistaColeccion .col-sin-niveles b { font-size: 0.5rem; padding: 0 4px; }
+    #vistaColeccion .det-sin-icono img { width: 74px; height: 74px; }
+}
+#vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 148px; }
+@media (max-width: 900px), (max-height: 560px) {
+    #vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 108px; }
+}

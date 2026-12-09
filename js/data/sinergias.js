@@ -11,18 +11,18 @@
 // ============================================================
 const TYPE_SYNERGIES = {
     "Fuego": {
-        2: { attackPercent: 0.05, spAttackPercent: 0.05, attackSpeedPercent: 0.05, desc: "+5% Ataque, Atq Esp y Velocidad" },
-        3: { attackPercent: 0.10, spAttackPercent: 0.10, attackSpeedPercent: 0.10, desc: "+10% Ataque, Atq Esp y Velocidad" },
-        4: { attackPercent: 0.18, spAttackPercent: 0.18, attackSpeedPercent: 0.18, desc: "+18% Ataque, Atq Esp y Velocidad" },
-        5: { attackPercent: 0.25, spAttackPercent: 0.25, attackSpeedPercent: 0.25, burnDamage: 0.03, desc: "+25% Atk/AtqEsp/Vel, QUEMADURA: 3% HP/s" },
-        6: { attackPercent: 0.30, spAttackPercent: 0.30, attackSpeedPercent: 0.30, burnDamage: 0.03, lastStand: true, desc: "+30% Atk/AtqEsp/Vel, QUEMADURA 3% HP/s, ÚLTIMO ALIENTO al <20% HP" }
+        2: { attackPercent: 0.05, spAttackPercent: 0.05, attackSpeedPercent: 0.05, burnDamage: 0.01, desc: "+5% Atk/AtqEsp/Vel. Los ataques queman: 1% HP/s (no acumulable) y -30% curación" },
+        3: { attackPercent: 0.10, spAttackPercent: 0.10, attackSpeedPercent: 0.10, burnDamage: 0.01, desc: "+10% Atk/AtqEsp/Vel. Los ataques queman: 1% HP/s y -30% curación" },
+        4: { attackPercent: 0.18, spAttackPercent: 0.18, attackSpeedPercent: 0.18, burnDamage: 0.01, desc: "+18% Atk/AtqEsp/Vel. Los ataques queman: 1% HP/s y -30% curación" },
+        5: { attackPercent: 0.25, spAttackPercent: 0.25, attackSpeedPercent: 0.25, burnDamage: 0.03, desc: "+25% Atk/AtqEsp/Vel. TODOS los enemigos QUEMADOS: 3% HP/s (no se cura)" },
+        6: { attackPercent: 0.30, spAttackPercent: 0.30, attackSpeedPercent: 0.30, burnDamage: 0.03, lastStand: true, desc: "+30% Atk/AtqEsp/Vel. Todos quemados 3% HP/s. Al bajar del 20% HP: -50% daño y +30% stats 3s" }
     },
     "Agua": {
         2: { attackPercent: 0.15, spAttackPercent: 0.15, desc: "+15% Ataque y Ataque Especial" },
         3: { attackPercent: 0.25, spAttackPercent: 0.25, desc: "+25% Ataque y Ataque Especial" },
         4: { attackPercent: 0.25, spAttackPercent: 0.25, defense: 220, spDefense: 220, desc: "+25% Atk/AtqEsp, +220 Def/DefEsp" },
-        5: { attackPercent: 0.25, spAttackPercent: 0.25, defense: 220, spDefense: 220, giantWave: true, desc: "+25% Atk/AtqEsp, +220 Def/DefEsp, OLA GIGANTE" },
-        6: { attackPercent: 0.25, spAttackPercent: 0.25, defense: 220, spDefense: 220, giantWave: true, giantWaveBoosted: true, cleanse: true, desc: "+25% Atk/AtqEsp, +220 Def/DefEsp, OLA GIGANTE POTENCIADA, LIMPIEZA EFECTOS" }
+        5: { attackPercent: 0.25, spAttackPercent: 0.25, defense: 220, spDefense: 220, giantWave: true, desc: "+25% Atk/AtqEsp, +220 Def/DefEsp. OLA GIGANTE cada 10s: 6% HP máx a todos los enemigos y -25% Vel 1.5s" },
+        6: { attackPercent: 0.25, spAttackPercent: 0.25, defense: 220, spDefense: 220, giantWave: true, giantWaveBoosted: true, cleanse: true, desc: "+25% Atk/AtqEsp, +220 Def/DefEsp. OLA GIGANTE POTENCIADA: 10% HP máx y limpia los efectos negativos de los aliados" }
     },
     "Planta": {
         2: { hpBonus: 0.05, regenPercent: 0.01, revivePoints: 2, desc: "+5% HP, +1% HP/s, +2 puntos por aliado caído" },
@@ -33,8 +33,8 @@ const TYPE_SYNERGIES = {
     },
     "Eléctrico": {
         2: { shockStacks: 1, desc: "Cada golpe aplica 1 stack de SHOCK. 6 stacks → DAÑO ELÉCTRICO (8% HP)" },
-        3: { shockStacks: 2, desc: "Cada golpe aplica 2 stacks de SHOCK. 6 stacks → DAÑO ELÉCTRICO (8% HP)" },
-        4: { shockStacks: 2, shockDamageMultiplier: 2, desc: "Cada golpe aplica 2 stacks. DAÑO DE SHOCK +100% (16% HP)" }
+        3: { shockStacks: 2, shockParalysis: 0.4, desc: "Cada golpe aplica 2 stacks. 6 stacks → 8% HP y PARÁLISIS 0,4s (cd 2,5s)" },
+        4: { shockStacks: 2, shockDamageMultiplier: 2, shockParalysis: 0.75, desc: "Cada golpe aplica 2 stacks. DAÑO DE SHOCK +100% (16% HP) y PARÁLISIS 0,75s (cd 2,5s)" }
     },
     "Psíquico": {
         2: { extraMoveGauge: 4, desc: "+4 energía por segundo para todos los aliados" },
@@ -44,11 +44,11 @@ const TYPE_SYNERGIES = {
         6: { extraMoveGauge: 8, moveAtStart: true, moveDamageStack: 0.15, desc: "+8 energía/s. Movimiento inicial. +15% daño de movimiento por cada uso (máx 10)" }
     },
     "Siniestro": {
-        2: { attackPercent: 0.08, spAttackPercent: 0.08, defenseReduction: 100, spDefenseReduction: 100, desc: "AURA DE MIEDO: -8% Atk/AtqEsp enemigo, -100 Def/DefEsp. Eliminar enemigos concede +1 stack." },
-        3: { attackPercent: 0.12, spAttackPercent: 0.12, defenseReduction: 180, spDefenseReduction: 180, desc: "AURA DE MIEDO: -12% Atk/AtqEsp enemigo, -180 Def/DefEsp. x5→+10% Atk, x15→+20%, x25→+30%, x40→+40%, x60→+60%." },
-        4: { attackPercent: 0.15, spAttackPercent: 0.15, defenseReduction: 0.50, spDefenseReduction: 0.50, defenseReductionFlat: 220, spDefenseReductionFlat: 220, desc: "AURA DE MIEDO: -15% Atk/AtqEsp enemigo, -50%+220 Def/DefEsp." },
-        5: { attackPercent: 0.15, spAttackPercent: 0.15, defenseReduction: 0.60, spDefenseReduction: 0.60, defenseReductionFlat: 250, spDefenseReductionFlat: 250, desc: "AURA DE MIEDO: -15% Atk/AtqEsp enemigo, -60%+250 Def/DefEsp." },
-        6: { attackPercent: 0.15, spAttackPercent: 0.15, defenseReduction: 0.60, spDefenseReduction: 0.60, defenseReductionFlat: 250, spDefenseReductionFlat: 250, desc: "AURA DE MIEDO: -15% Atk/AtqEsp enemigo, -60%+250 Def/DefEsp." }
+        // Solo 4 niveles (2, 3, 4 y 5), como el juego original.
+        2: { attackPercent: 0.08, spAttackPercent: 0.08, defenseReduction: 100, spDefenseReduction: 100, desc: "AURA DE MIEDO: reduce el Ataque y Atq. Esp. del enemigo un 8% y su Defensa y Def. Esp. 100 puntos." },
+        3: { attackPercent: 0.12, spAttackPercent: 0.12, defenseReduction: 180, spDefenseReduction: 180, desc: "AURA DE MIEDO: reduce el Ataque y Atq. Esp. del enemigo un 12% y su Defensa y Def. Esp. 180 puntos." },
+        4: { attackPercent: 0.15, spAttackPercent: 0.15, defenseReduction: 0.50, spDefenseReduction: 0.50, defenseReductionFlat: 220, spDefenseReductionFlat: 220, desc: "AURA DE MIEDO: reduce el Ataque y Atq. Esp. del enemigo un 15% y su Defensa y Def. Esp. un 50% + 220 puntos." },
+        5: { attackPercent: 0.15, spAttackPercent: 0.15, defenseReduction: 0.60, spDefenseReduction: 0.60, defenseReductionFlat: 250, spDefenseReductionFlat: 250, desc: "AURA DE MIEDO: reduce el Ataque y Atq. Esp. del enemigo un 15% y su Defensa y Def. Esp. un 60% + 250 puntos." }
     },
     "Hada": {
         2: { zacianStar: 1, desc: "Invoca a Zacian 1★ (no ocupa casilla)" },
@@ -100,9 +100,9 @@ const TYPE_SYNERGIES = {
     "Eevee": {
         2: { damagePercent: 0.15, desc: "Daño aumentado +15%" },
         3: { damagePercent: 0.15, damageReduction: 0.15, desc: "Daño +15% y Reducción de daño +15%" },
-        4: { damagePercent: 0.15, damageReduction: 0.15, extraMoveGauge: 8, desc: "Daño +15%, Reducción +15% y +8 energía por ataque" },
-        5: { damagePercent: 0.15, damageReduction: 0.15, extraMoveGauge: 8, moveDamagePercent: 0.45, desc: "+15% Daño/Reducción, +8 energía, +45% daño movimiento" },
-        6: { damagePercent: 0.15, damageReduction: 0.15, extraMoveGauge: 8, moveDamagePercent: 0.45, meteorShower: true, desc: "Todo lo anterior + LLUVIA DE METEOROS" }
+        4: { damagePercent: 0.15, damageReduction: 0.15, extraEnergyPerAttack: 8, desc: "Daño +15%, Reducción +15% y +8 energía por ataque" },
+        5: { damagePercent: 0.15, damageReduction: 0.15, extraEnergyPerAttack: 8, moveDamagePercent: 0.45, desc: "+15% Daño/Reducción, +8 energía por ataque, +45% daño movimiento" },
+        6: { damagePercent: 0.15, damageReduction: 0.15, extraEnergyPerAttack: 8, moveDamagePercent: 0.45, meteorShower: true, desc: "Todo lo anterior + LLUVIA DE METEOROS: al usar un movimiento, 3 meteoros golpean a enemigos aleatorios (8% HP máx cada uno)" }
     },
     "Acero": {
         2: { inmuneImpedimentos: true, desc: "Inmunidad a efectos de impedimento (congelación, quemadura, veneno, parálisis, etc.)" }
@@ -477,17 +477,17 @@ function crearItemSinergiaGrid(s, lado = 'player') {
 // ============================================================
 const DESCRIPCIONES_SINERGIA = {
 
-    "Fuego": "Los Pokémon de Tipo Fuego ganan **daño aumentado** y aplican **quemaduras** al golpear con sus ataques básicos.\n\nLa quemadura inflige un **1% de los HP máximos** del oponente por segundo (no acumulable entre varios Pokémon de Fuego) y reduce su **curación un 30%**.\n\nLa primera vez que los HP de un Pokémon de Fuego caen por debajo del **50%**, todos los aliados de Tipo Fuego ganan **Ataque, Atq. Esp. y Velocidad de Ataque** aumentados.",
+    "Fuego": "Los Pokémon de Tipo Fuego ganan **daño aumentado** y aplican **quemaduras** al golpear: **1% de los HP máximos por segundo** (no acumulable entre varios Pokémon de Fuego) y **-30% de curación**.\n\nLa primera vez que los HP de un Pokémon de Fuego caen por debajo del **50%**, todos los aliados de Tipo Fuego ganan **otra vez el bonus de Ataque, Atq. Esp. y Velocidad de Ataque de su nivel** (permanente durante el combate).\n\nA nivel 5 **todos los enemigos** quedan quemados al **3% HP/s** y esa quemadura **no se puede limpiar**. A nivel 6, al bajar del **20% HP**, el Pokémon de Fuego gana **-50% daño recibido y +30% stats durante 3 s**.",
 
-    "Agua": "Los Pokémon de Tipo Agua ganan **Ataque, Atq. Esp., Defensa y Def. Esp.** según el nivel de la sinergia.\n\nA niveles altos desatan **Olas Gigantes** que arrastran a los enemigos, y con la sinergia al máximo obtienen **Limpieza de Efectos** negativos al inicio de cada ronda.",
+    "Agua": "Los Pokémon de Tipo Agua ganan **Ataque, Atq. Esp., Defensa y Def. Esp.** según el nivel de la sinergia.\n\nA nivel 5 desatan una **Ola Gigante** cada 10 segundos que golpea a todos los enemigos (6% de su HP máximo) y los ralentiza.\n\nA nivel 6 la ola hace más daño (10% del HP máximo) y **limpia todos los efectos negativos** de tus Pokémon aliados.",
 
     "Planta": "Los Pokémon de Tipo Planta ganan **HP máximo** y **regeneran vida cada segundo**.\n\nCada aliado caído genera **Semillas Revivir** (+1 extra si el caído es de Tipo Planta). Las Semillas se acumulan sin límite y se canjean por recompensas en el panel de la sinergia.\n\nA niveles altos, sus ataques básicos y movimientos infligen **daño basado en el HP máximo** del objetivo.",
 
-    "Eléctrico": "Los Pokémon de Tipo Eléctrico aplican **stacks de Shock** con cada golpe.\n\nAl alcanzar **6 stacks**, el objetivo recibe una **descarga masiva** que le inflige un **8% de sus HP máximos** como daño de Atq. Esp.\n\nCon la sinergia al máximo, el daño del Shock se **duplica** y aplica **2 stacks por golpe**.",
+    "Eléctrico": "Los Pokémon de Tipo Eléctrico aplican **stacks de Shock** con cada golpe.\n\nAl alcanzar **6 stacks**, el objetivo recibe una **descarga masiva** que le inflige un **8% de sus HP máximos** como daño.\n\nCon **3 Eléctricos** la descarga además **paraliza 0,4 s**. Con **4 Eléctricos** el daño se **duplica (16% HP)** y la parálisis sube a **0,75 s**.\n\nLa parálisis no puede repetirse sobre el mismo objetivo hasta **2,5 s** después.",
 
     "Psíquico": "Los Pokémon de Tipo Psíquico otorgan **energía extra por segundo** a todos los aliados, acelerando el uso de sus movimientos.\n\nA niveles altos, los Pokémon Psíquicos **usan su movimiento al inicio del combate** y acumulan **daño de movimiento** adicional con cada uso.",
 
-    "Siniestro": "Los Pokémon de Tipo Siniestro proyectan un **Aura de Miedo** permanente que reduce el **Ataque y el Atq. Esp.** de todos los enemigos, además de reducir su **Defensa y Def. Esp.**.\n\nCada enemigo eliminado otorga **1 stack** al Aura. Al alcanzar **5 / 15 / 25 / 40 / 60 stacks**, el Aura gana **+10% / +20% / +30% / +40% / +60%** de potencia adicional.",
+    "Siniestro": "Los Pokémon de Tipo Siniestro proyectan un **Aura de Miedo** permanente que reduce el **Ataque y el Atq. Esp.** de todos los enemigos, además de reducir su **Defensa y Def. Esp.**.\n\nCada enemigo eliminado otorga **1 stack** al Aura. Al alcanzar **5 / 15 / 25 / 40 / 60 stacks**, el Aura otorga **+10% / +20% / +30% / +40% / +60% de Ataque** adicional a tus Pokémon Siniestro.",
 
     "Hada": "Los Pokémon de Tipo Hada invocan a **Zacian** en el campo de batalla para que los ayude.\n\nLa **estrella de Zacian** y sus habilidades (**Garra Metál, Corona Drenaje, Tajo Supremo**) dependen del nivel de la sinergia.\n\nCada Pokémon de Tipo Hada aumenta las **estadísticas de Zacian** un **+5%**.\n\nAdemás, el **HP de Zacian** aumenta según la vitalidad de tu equipo: recibe un **+25% del HP máximo total de todos los aliados** en el tablero y **+100 HP extra por cada Hada** presente. Cuanto más resistente sea tu equipo, más fuerte será Zacian. ⚔️",
 
@@ -507,7 +507,7 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Volador": "Los Pokémon de Tipo Volador obtienen efectos beneficiosos periódicos según el nivel.\n\n**Barrera de Viento**: -20% de daño recibido durante 3s cada 6s.\n\n**Ráfaga**: +20% de Velocidad durante 3s cada 6s.\n\n**Remolino**: inflige daño y reduce -40% la Velocidad de los enemigos durante 3s.",
 
-    "Eevee": "Los Pokémon Eevee ganan **daño, reducción de daño y energía** adicionales según el nivel.\n\nA niveles altos, desatan una **Lluvia de Meteoros** que golpea a todos los enemigos al inicio del combate.",
+    "Eevee": "Los Pokémon Eevee ganan **daño, reducción de daño y energía** adicionales según el nivel.\n\nAl atacar básicamente generan **+8 de energía** extra.\n\nA nivel 6, al **usar un movimiento** invocan una **Lluvia de Meteoros** que golpea a hasta **3 enemigos aleatorios** (8% de su HP máximo cada uno).",
 
     "Acero": "Los Pokémon de Tipo Acero ganan **inmunidad total** a los efectos de impedimento: **congelación, quemadura, veneno, parálisis, inmovilización** y cualquier otro efecto negativo que restrinja sus acciones.",
 

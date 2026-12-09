@@ -282,6 +282,93 @@ body.evolucion-en-curso .board-grid:has(.bank-cell.evolucionando) {
     position: relative;
 }
 
+/* ============================================================
+   🔥 BORDE DE LLAMAS · SINERGIA FUEGO NIVEL 5+
+   ============================================================ */
+.board-container.board-llamas-fuego,
+.board-wrapper.board-llamas-fuego,
+.arena-row.board-llamas-fuego {
+    position: relative;
+    isolation: isolate;
+    border-color: rgba(255, 120, 20, 0.85);
+    box-shadow:
+        0 0 26px rgba(255, 80, 0, 0.65),
+        0 0 60px rgba(255, 120, 0, 0.30) !important;
+    animation: fuegoBordePulso 1.8s ease-in-out infinite;
+}
+
+.board-container.board-llamas-fuego::before,
+.board-wrapper.board-llamas-fuego::before,
+.arena-row.board-llamas-fuego::before {
+    content: "";
+    display: block !important;
+    position: absolute;
+    inset: -18px;
+    border-radius: 28px;
+    padding: 18px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: -1;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    background:
+        radial-gradient(ellipse at 8% 0%,   rgba(255, 235, 90, 0.95) 0 7%, rgba(255, 140, 0, 0.70) 17%, transparent 42%),
+        radial-gradient(ellipse at 30% 0%,  rgba(255, 180, 30, 0.90) 0 6%, rgba(255, 90, 0, 0.58) 18%, transparent 45%),
+        radial-gradient(ellipse at 55% 0%,  rgba(255, 220, 60, 0.85) 0 8%, rgba(255, 110, 0, 0.55) 19%, transparent 43%),
+        radial-gradient(ellipse at 78% 0%,  rgba(255, 170, 20, 0.90) 0 6%, rgba(255, 70, 0, 0.60) 18%, transparent 44%),
+        radial-gradient(ellipse at 96% 0%,  rgba(255, 230, 80, 0.95) 0 7%, rgba(255, 120, 0, 0.65) 17%, transparent 42%),
+        radial-gradient(ellipse at 5% 100%,  rgba(255, 220, 60, 0.90) 0 7%, rgba(255, 110, 0, 0.60) 18%, transparent 44%),
+        radial-gradient(ellipse at 32% 100%, rgba(255, 180, 20, 0.90) 0 6%, rgba(255, 70, 0, 0.58) 18%, transparent 45%),
+        radial-gradient(ellipse at 58% 100%, rgba(255, 235, 90, 0.85) 0 8%, rgba(255, 120, 0, 0.55) 19%, transparent 43%),
+        radial-gradient(ellipse at 82% 100%, rgba(255, 160, 10, 0.90) 0 6%, rgba(255, 60, 0, 0.60) 18%, transparent 44%),
+        radial-gradient(ellipse at 97% 100%, rgba(255, 230, 80, 0.95) 0 7%, rgba(255, 110, 0, 0.65) 17%, transparent 42%);
+    filter: blur(9px) saturate(1.55);
+    opacity: 0.95;
+    animation: fuegoBordeLlamas 2.2s ease-in-out infinite alternate;
+}
+
+.board-container.board-llamas-fuego::after,
+.board-wrapper.board-llamas-fuego::after,
+.arena-row.board-llamas-fuego::after {
+    content: "";
+    display: block !important;
+    position: absolute;
+    inset: -3px;
+    border-radius: 17px;
+    pointer-events: none;
+    border: 2px solid rgba(255, 170, 40, 0.85);
+    box-shadow:
+        0 0 16px rgba(255, 120, 0, 0.90),
+        inset 0 0 24px rgba(255, 100, 0, 0.32);
+    animation: fuegoBordeFlicker 0.9s steps(2) infinite;
+}
+
+@keyframes fuegoBordePulso {
+    0%, 100% {
+        box-shadow:
+            0 0 22px rgba(255, 80, 0, 0.55),
+            0 0 50px rgba(255, 120, 0, 0.24);
+    }
+    50% {
+        box-shadow:
+            0 0 34px rgba(255, 90, 0, 0.80),
+            0 0 78px rgba(255, 140, 0, 0.38);
+    }
+}
+
+@keyframes fuegoBordeLlamas {
+    0%   { transform: scale(1); opacity: 0.82; filter: blur(8px) saturate(1.45); }
+    50%  { transform: scale(1.012); opacity: 1; filter: blur(10px) saturate(1.65); }
+    100% { transform: scale(1.02); opacity: 0.90; filter: blur(9px) saturate(1.55); }
+}
+
+@keyframes fuegoBordeFlicker {
+    0%, 100% { opacity: 0.92; border-color: rgba(255, 190, 60, 0.95); }
+    50%      { opacity: 0.60; border-color: rgba(255, 110, 0, 0.75); }
+}
+
 .board-container .label {
     font-size: 0.6rem;
     text-transform: uppercase;

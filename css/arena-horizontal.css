@@ -768,34 +768,88 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
 /* ============================================================
    SHOCK
    ============================================================ */
+/* Variante en flujo: debajo de los objetos equipados */
+.board-cell .shock-stacks.shock-stacks-inline {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-width: calc(100% - 6px);
+    height: 11px;
+    gap: 1px;
+    margin: 1px auto 0;
+}
+.board-cell .shock-stacks.shock-stacks-inline .shock-bolt {
+    flex: 0 0 16px;
+    width: 12px;
+    height: 16px;
+}
+/* 3 rayos en vertical a cada lado, justo encima de la barra de vida */
+.board-cell .hp-shock-wrap {
+    position: relative;
+    width: 100%;
+}
+.board-cell .hp-shock-wrap .shock-stacks.shock-stacks-split {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 4px);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0;
+    z-index: 4;
+    pointer-events: none;
+}
+.board-cell .shock-stacks-split .shock-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
 .shock-stacks {
     position: absolute;
-    left: 4px; right: 4px; bottom: 26px;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
     display: flex;
-    gap: 2px;
-    height: 9px;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: calc(100% - 6px);
+    max-width: 76px;
+    height: 14px;
     z-index: 5;
     pointer-events: none;
-    border-radius: 4px;
-    overflow: hidden;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
 }
-.shock-dot {
-    flex: 1;
-    height: 100%;
-    background: rgba(40, 30, 0, 0.8);
-    border-right: 1px solid rgba(0, 0, 0, 0.3);
-    transition: all 0.2s ease;
+.shock-bolt {
+    flex: 0 1 11px;
+    width: 11px;
+    height: 14px;
+    min-width: 0;
+    display: inline-flex;
+    color: rgba(35, 30, 10, 0.78);
+    transition: color 0.15s ease, filter 0.15s ease;
 }
-.shock-dot.filled {
-    background: linear-gradient(180deg, #fef3c7 0%, #facc15 50%, #a16207 100%);
-    box-shadow: 0 0 8px rgba(250, 204, 21, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+.shock-bolt svg { width: 100%; height: 100%; display: block; }
+.shock-bolt path { fill: currentColor; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.shock-bolt.filled {
+    color: #facc15;
+    filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9));
 }
-.shock-dot.filled:last-child {
-    animation: shockGlow 1s ease-in-out infinite;
+.shock-bolt.ultima { animation: shockBoltGlow 1s ease-in-out infinite; }
+@keyframes shockBoltGlow {
+    0%, 100% { filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.8)); }
+    50%      { filter: drop-shadow(0 0 8px rgba(255, 235, 80, 1)); }
 }
-@keyframes shockGlow {
-    0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-    50%      { box-shadow: 0 0 16px rgba(250, 204, 21, 1), 0 0 24px rgba(250, 204, 21, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+@media (max-width: 900px), (max-height: 560px) {
+    .shock-stacks { bottom: 24px; gap: 0; height: 11px; }
+    .shock-bolt { width: 8px; height: 11px; }
+    .board-cell .shock-stacks.shock-stacks-inline .shock-bolt { flex: 0 0 13px; width: 11px; height: 13px; }
 }
 .shock-rayo {
     position: fixed; pointer-events: none; z-index: 2000;

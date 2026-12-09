@@ -265,6 +265,96 @@ function mostrarEfectoImpacto(x, y, crit = false, area = false) {
 }
 
 // ============================================================
+// 🌊 OLA GIGANTE (sinergia Agua)
+// ============================================================
+function _asegurarEstilosOlaGigante() {
+    if (document.getElementById('estilosOlaGigante')) return;
+    const st = document.createElement('style');
+    st.id = 'estilosOlaGigante';
+    st.textContent = `
+        @keyframes olaGiganteSube { 0%{transform:translateY(58vh) scaleX(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateY(-100vh) scaleX(1.16);opacity:0;} }
+        @keyframes olaGiganteBaja { 0%{transform:translateY(-58vh) scaleX(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateY(100vh) scaleX(1.16);opacity:0;} }
+        @keyframes olaSalpicadura { 0%{transform:translate(-50%,-50%) scale(0.15);opacity:0.95;} 70%{opacity:0.7;} 100%{transform:translate(-50%,-50%) scale(2.1);opacity:0;} }
+    `;
+    document.head.appendChild(st);
+}
+
+// Ola grande que cruza la pantalla desde el lado que la lanza.
+function mostrarOlaGigante(lado = 'player') {
+    try {
+        _asegurarEstilosOlaGigante();
+        const d = document.createElement('div');
+        const anim = (lado === 'enemy') ? 'olaGiganteBaja' : 'olaGiganteSube';
+        d.style.cssText = 'position:fixed;left:-5%;top:50%;width:110%;height:42vh;margin-top:-21vh;pointer-events:none;z-index:1997;' +
+            'border-radius:50% 50% 45% 45% / 30% 30% 60% 60%;' +
+            'background:linear-gradient(180deg,rgba(190,245,255,0) 0%,rgba(120,220,255,0.55) 20%,rgba(60,160,255,0.78) 45%,rgba(20,90,200,0.35) 70%,rgba(0,40,120,0) 100%);' +
+            'box-shadow:0 0 60px rgba(80,190,255,0.55);filter:blur(1px);' +
+            'animation:' + anim + ' 0.95s ease-out forwards;';
+        document.body.appendChild(d);
+        setTimeout(() => { if (d.parentNode) d.remove(); }, 1100);
+    } catch (e) { }
+}
+
+// Salpicadura azul al impactar la ola en cada enemigo.
+function mostrarImpactoAgua(x, y) {
+    if (typeof x !== 'number' || typeof y !== 'number') return;
+    try {
+        _asegurarEstilosOlaGigante();
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:64px;height:64px;pointer-events:none;z-index:1999;border-radius:50%;' +
+            'background:radial-gradient(circle,rgba(210,250,255,0.95) 0%,rgba(90,200,255,0.7) 35%,rgba(30,110,230,0.25) 60%,transparent 75%);' +
+            'box-shadow:0 0 18px rgba(90,200,255,0.6);animation:olaSalpicadura 0.55s ease-out forwards;';
+        document.body.appendChild(d);
+        setTimeout(() => { if (d.parentNode) d.remove(); }, 650);
+    } catch (e) { }
+}
+
+// ============================================================
+// ☄️ LLUVIA DE METEOROS (sinergia Eevee nivel 6)
+// ============================================================
+function _asegurarEstilosMeteoros() {
+    if (document.getElementById('estilosMeteoros')) return;
+    const st = document.createElement('style');
+    st.id = 'estilosMeteoros';
+    st.textContent = `
+        @keyframes meteoroCae {0%{transform:translateY(-25vh) rotate(12deg);opacity:0;}10%{opacity:1;}100%{transform:translateY(115vh) rotate(12deg);opacity:0;}}
+        @keyframes impactoMeteoro {0%{transform:translate(-50%,-50%) scale(0.15);opacity:1;}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0;}}
+    `;
+    document.head.appendChild(st);
+}
+
+function mostrarLluviaMeteoros() {
+    try {
+        _asegurarEstilosMeteoros();
+        for (let i = 0; i < 14; i++) {
+            const d = document.createElement('div');
+            const left = Math.random() * 100;
+            const delay = Math.random() * 0.35;
+            d.style.cssText = 'position:fixed;left:' + left + 'vw;top:-20vh;width:6px;height:90px;pointer-events:none;z-index:1998;' +
+                'border-radius:50% 50% 40% 40%;' +
+                'background:linear-gradient(180deg,rgba(255,255,200,0) 0%,rgba(255,200,80,0.9) 40%,rgba(255,90,20,0.95) 100%);' +
+                'box-shadow:0 0 14px rgba(255,140,40,0.8);' +
+                'animation:meteoroCae 0.85s ease-in ' + delay.toFixed(2) + 's forwards;';
+            document.body.appendChild(d);
+            setTimeout(() => { if (d.parentNode) d.remove(); }, 1400);
+        }
+    } catch (e) { }
+}
+
+function mostrarImpactoMeteoro(x, y) {
+    if (typeof x !== 'number' || typeof y !== 'number') return;
+    try {
+        _asegurarEstilosMeteoros();
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:70px;height:70px;pointer-events:none;z-index:1999;border-radius:50%;' +
+            'background:radial-gradient(circle,rgba(255,240,180,0.95) 0%,rgba(255,160,40,0.75) 35%,rgba(220,60,10,0.35) 65%,transparent 80%);' +
+            'box-shadow:0 0 22px rgba(255,120,30,0.7);animation:impactoMeteoro 0.6s ease-out forwards;';
+        document.body.appendChild(d);
+        setTimeout(() => { if (d.parentNode) d.remove(); }, 700);
+    } catch (e) { }
+}
+
+// ============================================================
 // 🎵 SONIDOS
 // ============================================================
 

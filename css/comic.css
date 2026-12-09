@@ -276,6 +276,16 @@
     filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)) saturate(0.55) hue-rotate(170deg) brightness(1.25) !important;
 }
 
+/* ⚡ Parálisis del Shock (Eléctrico): tinte amarillo y parpadeo */
+.board-cell .unit-sprite.paralyzed {
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)) sepia(1) saturate(4) hue-rotate(5deg) brightness(1.25) !important;
+    animation: paralyzedBlink 0.28s steps(2) infinite;
+}
+@keyframes paralyzedBlink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.55; }
+}
+
 .board-cell .unit-sprite.burn {
     filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)) sepia(0.7) saturate(2.4) hue-rotate(-25deg) brightness(1.1) !important;
 }

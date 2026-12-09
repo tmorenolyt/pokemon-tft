@@ -367,6 +367,53 @@
     opacity: 0.5;
 }
 
+/* ⚡ Stacks de Shock en la carta, debajo de los objetos */
+#cartaPanel .carta-shock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(250, 204, 21, 0.18);
+}
+#cartaPanel .carta-shock-label {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #facc15;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.45);
+}
+#cartaPanel .carta-shock .shock-stacks {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    height: 16px;
+    gap: 2px;
+}
+#cartaPanel .carta-shock .shock-bolt {
+    flex: 0 0 17px;
+    width: 14px;
+    height: 17px;
+}
+#cartaPanel .carta-shock .shock-stacks.shock-stacks-split {
+    width: 190px;
+    height: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin: 0 auto;
+}
+#cartaPanel .carta-shock .shock-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 /* Responsive */
 @media (max-width: 480px) {
     #cartaPanel .carta-contenido {

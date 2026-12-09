@@ -289,6 +289,15 @@ function abrirCarta(tipo, indice) {
     }
     html += `</div>`;
 
+    // ⚡ Stacks de Shock, justo debajo de los objetos equipados
+    if (unidad.shockStacks > 0 && typeof shockStacksHtml === 'function') {
+        const nShock = Math.min(unidad.shockStacks, 6);
+        html += `<div class="carta-shock">
+            <div class="carta-shock-label">⚡ SHOCK ${nShock}/6</div>
+            <div class="shock-stacks shock-stacks-split shock-stacks-inline">${shockStacksSplitHtml(nShock)}</div>
+        </div>`;
+    }
+
     // Inyectar HTML
     const contenido = panel.querySelector('.carta-contenido');
     if (contenido) {

@@ -195,6 +195,7 @@ function _resetearBonusNeutro(unidad) {
     unidad.bonusAttackSpeed = 1;
     unidad.bonusDamageReduction = 1;
     unidad.bonusMoveDamage = 1;
+    unidad.extraEnergyPerAttack = 0;
 
     // 🆕 FIX E: recalcular stats tras resetear (para que maxHp baje
     // al quitar objetos). Si no, el maxHp se queda inflado hasta el
@@ -234,6 +235,20 @@ function _restaurarBonusObjetos(unidad, guardado) {
 // cada unidad y recalcula: es IDEMPOTENTE, así que llamar a
 // aplicarSinergias/aplicarSinergiasEnemigo muchas veces no acumula nada.
 // ============================================================
+// Inmunidad a impedimentos que viene SOLO de objetos (Capa Furtiva).
+// La sinergia Acero se aplica aparte en cada render, para que al perderla
+// la unidad recupere su estado real.
+function _inmunidadPorObjetos(unidad) {
+    try {
+        const objs = (unidad && Array.isArray(unidad.objetos)) ? unidad.objetos : [];
+        for (const nombre of objs) {
+            const o = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombre] : null;
+            if (o && o.efecto && o.efecto.inmuneImpedimentos) return true;
+        }
+    } catch (e) { }
+    return false;
+}
+
 function _aplicarAuraMiedoSobreUnidades(unidades, reductionBonus) {
     let atk = 0, spAtk = 0, defPct = 0, defFlat = 0;
     if (reductionBonus) {
@@ -281,6 +296,9 @@ function aplicarSinergias() {
     if (sinergias.types["Siniestro"]) {
         nivelSiniestro = sinergias.types["Siniestro"].nivel;
     }
+    // 🐉 Dragón: el bonus de Velocidad de Ataque va a TODOS los aliados.
+    const dragonBonus = (sinergias.types && sinergias.types["Dragón"])
+        ? sinergias.types["Dragón"].bonus : null;
 
     debugLog("🔍 SINERGIAS ACTIVAS:", Object.keys(sinergias.types));
     debugLog("🔍 HADA:", sinergias.types["Hada"]);
@@ -720,11 +738,11 @@ function aplicarSinergias() {
             unit.fearAuraAttackBonus = 0;
             unit.frostDamageBonus = 0;
             unit.shockStacksBonus = 0;
+            unit.shockParalysis = 0;
             unit.windBarrierActive = false;
             unit.windGustActive = false;
             unit.whirlwindActive = false;
             unit.ghostPermanent = false;
-            unit.ghostState = false;
             unit.ghostTimer = 0;
             unit.moveDamageStacks = 0;
             unit.moveDamageMaxStacks = 10;
@@ -787,7 +805,7 @@ function aplicarSinergias() {
             unit.debilidadDuracion = objetosGuardados.debilidadDuracion || 4;
             unit.debilidadStacks = objetosGuardados.debilidadStacks || 0;
             unit.debilidadTimer = objetosGuardados.debilidadTimer || 0;
-            unit.inmuneImpedimentos = objetosGuardados.inmuneImpedimentos || false;
+            unit.inmuneImpedimentos = _inmunidadPorObjetos(unit);
             unit.monedaExtra = objetosGuardados.monedaExtra;
             if (objetosGuardados.objetos.length > 0) {
                 unit.objetos = [...objetosGuardados.objetos];
@@ -817,7 +835,7 @@ function aplicarSinergias() {
                     // defenseReduction son la PENALIZACIÓN al rival, no un buff.
                     // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
                     // tus propios Siniestro) además de restarse al enemigo.
-                    if (tipo !== "Siniestro") {
+                    if (tipo !== "Siniestro" && tipo !== "Dragón") {
                         let bonusUnidad = bonus;
                         if (tipo === "Psíquico" && bonus.extraMoveGauge) {
                             // 🧠 La energía Psíquica va POR SEGUNDO a TODOS los
@@ -875,6 +893,18 @@ function aplicarSinergias() {
             }
             if (unit.pokemon.clase && sinergias.classes[unit.pokemon.clase]) {
                 unit.aplicarBonus(sinergias.classes[unit.pokemon.clase].bonus);
+            }
+            // 🐉 Dragón: +Vel. de Ataque a TODOS los aliados, no solo a los Dragón.
+            if (dragonBonus && dragonBonus.attackSpeedPercent) {
+                unit.bonusAttackSpeed *= (1 + dragonBonus.attackSpeedPercent);
+            }
+            // 👻 Si sigue en estado Fantasma, reaplicar sus bonus tras el reset
+            if (unit.ghostState && unit.ghostBonuses) {
+                const _gb = unit.ghostBonuses;
+                unit.bonusAttackSpeed *= (1 + (_gb.attackSpeed || 0));
+                unit.bonusAttack *= (1 + (_gb.attackPercent || 0));
+                unit.bonusSpAttack *= (1 + (_gb.spAttackPercent || 0));
+                unit.bonusDamageReduction *= (1 - Math.min(_gb.damageReduction || 0, 0.95));
             }
             unit.actualizarStats();
         }
@@ -1036,6 +1066,9 @@ function aplicarSinergiasEnemigo() {
     const fearBonusEnemigo = (nivelSiniestroEnemigo >= 2 && typeof calcularFearAuraBonus === 'function')
         ? calcularFearAuraBonus(window.enemyFearAuraStacks || 0)
         : 0;
+    // 🐉 Dragón enemigo: también afecta a TODOS sus aliados.
+    const dragonBonusEnemigo = (sinergias.types && sinergias.types["Dragón"])
+        ? sinergias.types["Dragón"].bonus : null;
 
     for (let unit of enemyBoard) {
         if (!unit) continue;
@@ -1142,13 +1175,13 @@ function aplicarSinergiasEnemigo() {
             unit.fixedDamage = false;
             unit.frostDamageBonus = 0;
             unit.shockStacksBonus = 0;
+            unit.shockParalysis = 0;
             unit.moveDamageStacks = 0;
             unit.moveDamageMaxStacks = 10;
             unit.psychicMoveDamageBonus = 1;
             unit.psiquicoMovimientoInicial = false;
             unit.energyPerSecond = 0;
             unit.ghostPermanent = false;
-            unit.ghostState = false;
             unit.ghostBonuses = { attackSpeed: 0, attackPercent: 0, spAttackPercent: 0, damageReduction: 0 };
             unit.fearAura = false;
             unit.fearAuraAttackBonus = 0;
@@ -1208,7 +1241,7 @@ function aplicarSinergiasEnemigo() {
             unit.debilidadDuracion = objetosGuardados.debilidadDuracion || 4;
             unit.debilidadStacks = objetosGuardados.debilidadStacks || 0;
             unit.debilidadTimer = objetosGuardados.debilidadTimer || 0;
-            unit.inmuneImpedimentos = objetosGuardados.inmuneImpedimentos || false;
+            unit.inmuneImpedimentos = _inmunidadPorObjetos(unit);
             unit.monedaExtra = objetosGuardados.monedaExtra;
             if (objetosGuardados.objetos.length > 0) {
                 unit.objetos = [...objetosGuardados.objetos];
@@ -1232,7 +1265,7 @@ function aplicarSinergiasEnemigo() {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
                     // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
-                    if (tipo !== "Siniestro") {
+                    if (tipo !== "Siniestro" && tipo !== "Dragón") {
                         let bonusUnidad = bonus;
                         if (tipo === "Psíquico" && bonus.extraMoveGauge) {
                             // 🧠 Energía Psíquica por segundo a todos los aliados.
@@ -1283,6 +1316,18 @@ function aplicarSinergiasEnemigo() {
             }
             if (unit.pokemon.clase && sinergias.classes[unit.pokemon.clase]) {
                 unit.aplicarBonus(sinergias.classes[unit.pokemon.clase].bonus);
+            }
+            // 🐉 Dragón: +Vel. de Ataque a TODOS los aliados, no solo a los Dragón.
+            if (dragonBonusEnemigo && dragonBonusEnemigo.attackSpeedPercent) {
+                unit.bonusAttackSpeed *= (1 + dragonBonusEnemigo.attackSpeedPercent);
+            }
+            // 👻 Si sigue en estado Fantasma, reaplicar sus bonus tras el reset
+            if (unit.ghostState && unit.ghostBonuses) {
+                const _gb = unit.ghostBonuses;
+                unit.bonusAttackSpeed *= (1 + (_gb.attackSpeed || 0));
+                unit.bonusAttack *= (1 + (_gb.attackPercent || 0));
+                unit.bonusSpAttack *= (1 + (_gb.spAttackPercent || 0));
+                unit.bonusDamageReduction *= (1 - Math.min(_gb.damageReduction || 0, 0.95));
             }
             unit.actualizarStats();
         }
@@ -1603,66 +1648,473 @@ function contarHadasEnTableroEnemigo() {
 // 🔥 BORDE DE LLAMAS - SINERGIA FUEGO NIVEL 5+
 // ============================================================
 
-function actualizarBordeLlamasCombate() {
-    const playerBoard = document.getElementById("playerBoard");
-    if (playerBoard) {
-        let fuegoNivel = 0;
-        try {
-            const sinergiasPlayer = getSinergiasActivas();
-            if (sinergiasPlayer && sinergiasPlayer.types && sinergiasPlayer.types["Fuego"]) {
-                fuegoNivel = sinergiasPlayer.types["Fuego"].nivel || 0;
-            }
-        } catch (e) {
-            console.warn("⚠️ No se pudo leer sinergias del jugador:", e);
-        }
+// ============================================================
+// 🔥 LLAMAS PROCEDURALES EN EL PERÍMETRO DEL TABLERO
+// ============================================================
+let _spriteLlamaCache = null;
+function _spriteLlama() {
+    if (_spriteLlamaCache) return _spriteLlamaCache;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,225,1)');
+    grad.addColorStop(0.22, 'rgba(255,225,90,0.95)');
+    grad.addColorStop(0.48, 'rgba(255,140,0,0.72)');
+    grad.addColorStop(0.72, 'rgba(235,45,0,0.30)');
+    grad.addColorStop(1, 'rgba(120,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    _spriteLlamaCache = c;
+    return c;
+}
 
-        const playerBoardContainer = playerBoard.closest('.board-container') || playerBoard;
+function _destruirFuegoTablero(grid) {
+    if (!grid) return;
+    const canvas = grid.querySelector(':scope > canvas.fuego-canvas');
+    if (!canvas) return;
+    const state = canvas.__fuegoState;
+    if (state) {
+        if (state.raf) cancelAnimationFrame(state.raf);
+        if (state.ro) { try { state.ro.disconnect(); } catch (e) { } }
+        if (state.onResize) window.removeEventListener('resize', state.onResize);
+    }
+    canvas.remove();
+}
 
-        if (fuegoNivel >= 5) {
-            playerBoardContainer.classList.add("board-llamas-fuego");
-        } else {
-            playerBoardContainer.classList.remove("board-llamas-fuego");
-        }
+function _crearFuegoTablero(grid, suppressSide) {
+    if (!grid) return;
+    const existente = grid.querySelector(':scope > canvas.fuego-canvas');
+    if (existente) {
+        if (existente.__fuegoState) existente.__fuegoState.suppressSide = suppressSide || null;
+        return;
+    }
+    const sprite = _spriteLlama();
+    if (!sprite) return;
+
+    if (getComputedStyle(grid).position === 'static') grid.style.position = 'relative';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fuego-canvas';
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;';
+    grid.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+
+    const state = {
+        canvas, ctx, grid, sprite, raf: 0, particles: [], last: performance.now(),
+        w: 1, h: 1, spawnAcc: 0, ro: null, onResize: null,
+        suppressSide: suppressSide || null   // 'left' | 'right' | null
+    };
+    canvas.__fuegoState = state;
+    function resize() {
+        const r = grid.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.w = Math.max(1, Math.round(r.width));
+        state.h = Math.max(1, Math.round(r.height));
+        canvas.width = Math.round(state.w * dpr);
+        canvas.height = Math.round(state.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    state.onResize = resize;
+    window.addEventListener('resize', resize);
+    if (typeof ResizeObserver === 'function') {
+        state.ro = new ResizeObserver(resize);
+        try { state.ro.observe(grid); } catch (e) { }
     }
 
-    const enemyBoardEl = document.getElementById("enemigoBoard");
-    if (enemyBoardEl) {
-        let fuegoNivelEnemigo = 0;
-        try {
-            const sinergiasEnemigo = getSinergiasActivasEnemigo();
-            if (sinergiasEnemigo && sinergiasEnemigo.types && sinergiasEnemigo.types["Fuego"]) {
-                fuegoNivelEnemigo = sinergiasEnemigo.types["Fuego"].nivel || 0;
+    function _paradasFuego(grad) {
+        grad.addColorStop(0, 'rgba(255,255,225,0.98)');
+        grad.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        grad.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        grad.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        grad.addColorStop(1, 'rgba(120,0,0,0)');
+        return grad;
+    }
+
+    function frame(now) {
+        const w = state.w, h = state.h;
+        const t = now / 1000;
+        const maxH = Math.max(28, Math.min(60, h * 0.17));
+        const maxW = Math.max(22, Math.min(52, w * 0.09));
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Banda base continua (efecto gasolina encendida)
+        ctx.globalAlpha = 0.16 + 0.05 * Math.sin(t * 9);
+        ctx.fillStyle = 'rgba(255,110,0,1)';
+        ctx.fillRect(0, h - maxH, w, maxH);
+        ctx.fillRect(0, 0, w, maxH);
+        if (state.suppressSide !== 'left') ctx.fillRect(0, 0, maxW, h);
+        if (state.suppressSide !== 'right') ctx.fillRect(w - maxW, 0, maxW, h);
+
+        ctx.globalAlpha = 1;
+
+        // --- Borde inferior: lenguas continuas hacia arriba ---
+        let g = _paradasFuego(ctx.createLinearGradient(0, h, 0, h - maxH));
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.92 + 0.08 * Math.sin(t * 11);
+        for (let x = 0; x < w; x += 3) {
+            const n = Math.sin(x * 0.043 + t * 5.2) * 0.55 + Math.sin(x * 0.097 - t * 7.7) * 0.30 + Math.sin(x * 0.019 + t * 3.3) * 0.15;
+            const hh = Math.max(7, 10 + (n * 0.5 + 0.5) * (maxH - 10) + Math.sin(x * 0.31 + t * 14) * 2.6);
+            ctx.fillRect(x, h - hh, 3.4, hh);
+        }
+
+        // --- Borde superior ---
+        g = _paradasFuego(ctx.createLinearGradient(0, 0, 0, maxH));
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.86 + 0.12 * Math.sin(t * 10 + 1.7);
+        for (let x = 0; x < w; x += 3) {
+            const n = Math.sin(x * 0.049 - t * 4.8) * 0.5 + Math.sin(x * 0.103 + t * 8.1) * 0.32 + Math.sin(x * 0.023 - t * 3.1) * 0.18;
+            const hh = Math.max(6, 9 + (n * 0.5 + 0.5) * (maxH - 9) + Math.sin(x * 0.28 - t * 12) * 2.2);
+            ctx.fillRect(x, 0, 3.4, hh);
+        }
+
+        // --- Laterales exteriores ---
+        if (state.suppressSide !== 'left') {
+            g = _paradasFuego(ctx.createLinearGradient(0, 0, maxW, 0));
+            ctx.fillStyle = g;
+            ctx.globalAlpha = 0.88 + 0.10 * Math.sin(t * 9.5 + 3.1);
+            for (let y = 0; y < h; y += 3) {
+                const n = Math.sin(y * 0.051 + t * 5.6) * 0.55 + Math.sin(y * 0.111 - t * 7.2) * 0.30;
+                const ww = Math.max(6, 8 + (n * 0.5 + 0.5) * (maxW - 8) + Math.sin(y * 0.27 + t * 13) * 2.0);
+                ctx.fillRect(0, y, ww, 3.4);
             }
-        } catch (e) {
-            console.warn("⚠️ No se pudo leer sinergias del enemigo:", e);
+        }
+        if (state.suppressSide !== 'right') {
+            g = _paradasFuego(ctx.createLinearGradient(w, 0, w - maxW, 0));
+            ctx.fillStyle = g;
+            ctx.globalAlpha = 0.88 + 0.10 * Math.sin(t * 9.5 + 5.4);
+            for (let y = 0; y < h; y += 3) {
+                const n = Math.sin(y * 0.047 - t * 5.1) * 0.55 + Math.sin(y * 0.107 + t * 7.9) * 0.30;
+                const ww = Math.max(6, 8 + (n * 0.5 + 0.5) * (maxW - 8) + Math.sin(y * 0.29 - t * 12) * 2.0);
+                ctx.fillRect(w - ww, y, ww, 3.4);
+            }
         }
 
-        const enemyBoardContainer = enemyBoardEl.closest('.board-container') || enemyBoardEl;
+        // Línea base muy brillante, como la gasolina encendida
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = 'rgba(255,246,190,0.95)';
+        ctx.fillRect(0, h - 2.4, w, 2.4);
+        ctx.fillRect(0, 0, w, 2.4);
+        if (state.suppressSide !== 'left') ctx.fillRect(0, 0, 2.4, h);
+        if (state.suppressSide !== 'right') ctx.fillRect(w - 2.4, 0, 2.4, h);
 
-        if (fuegoNivelEnemigo >= 5) {
-            enemyBoardContainer.classList.add("board-llamas-fuego");
-            enemyBoardContainer.classList.add("enemy-side");
-        } else {
-            enemyBoardContainer.classList.remove("board-llamas-fuego");
-            enemyBoardContainer.classList.remove("enemy-side");
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        state.raf = requestAnimationFrame(frame);
+    }
+    state.raf = requestAnimationFrame(frame);
+}
+
+function _destruirFuegoGap(host) {
+    if (!host) return;
+    const c = host.querySelector(':scope > canvas.fuego-canvas-gap');
+    if (!c) return;
+    const st = c.__fuegoGapState;
+    if (st) {
+        if (st.raf) cancelAnimationFrame(st.raf);
+        if (st.ro) { try { st.ro.disconnect(); } catch (e) { } }
+        if (st.onResize) window.removeEventListener('resize', st.onResize);
+    }
+    c.remove();
+}
+
+function _crearFuegoGap(playerBoard, enemyBoard) {
+    if (!playerBoard || !enemyBoard) return;
+    const host = document.querySelector('.arena-row') || playerBoard.parentElement;
+    if (!host) return;
+    if (host.querySelector(':scope > canvas.fuego-canvas-gap')) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fuego-canvas-gap';
+    canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:6;';
+    host.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+
+    const state = { canvas, ctx, host, playerBoard, enemyBoard, raf: 0, w: 1, h: 1, ro: null, onResize: null };
+    canvas.__fuegoGapState = state;
+
+    function recalc() {
+        const hr = host.getBoundingClientRect();
+        const pr = playerBoard.getBoundingClientRect();
+        const er = enemyBoard.getBoundingClientRect();
+        const izq = (pr.left <= er.left) ? pr : er;
+        const der = (pr.left <= er.left) ? er : pr;
+        const left = izq.right - hr.left - 4;
+        const right = der.left - hr.left + 4;
+        const top = Math.min(pr.top, er.top) - hr.top;
+        const bottom = Math.max(pr.bottom, er.bottom) - hr.top;
+        state.w = Math.max(1, Math.round(right - left));
+        state.h = Math.max(1, Math.round(bottom - top));
+        canvas.style.left = Math.round(left) + 'px';
+        canvas.style.top = Math.round(top) + 'px';
+        canvas.style.width = state.w + 'px';
+        canvas.style.height = state.h + 'px';
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(state.w * dpr);
+        canvas.height = Math.round(state.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    recalc();
+    state.onResize = recalc;
+    window.addEventListener('resize', recalc);
+    if (typeof ResizeObserver === 'function') {
+        state.ro = new ResizeObserver(recalc);
+        try { state.ro.observe(playerBoard); state.ro.observe(enemyBoard); } catch (e) { }
+    }
+
+    function frame(now) {
+        const w = state.w, h = state.h, t = now / 1000;
+        const maxH = Math.max(28, Math.min(60, h * 0.17));
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'lighter';
+
+        ctx.globalAlpha = 0.16 + 0.05 * Math.sin(t * 9);
+        ctx.fillStyle = 'rgba(255,110,0,1)';
+        ctx.fillRect(0, h - maxH, w, maxH);
+        ctx.fillRect(0, 0, w, maxH);
+        ctx.globalAlpha = 1;
+
+        let g = ctx.createLinearGradient(0, h, 0, h - maxH);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.92 + 0.08 * Math.sin(t * 11);
+        for (let x = 0; x < w; x += 3) {
+            const n = Math.sin(x * 0.043 + t * 5.2) * 0.55 + Math.sin(x * 0.097 - t * 7.7) * 0.30;
+            const hh = Math.max(7, 10 + (n * 0.5 + 0.5) * (maxH - 10) + Math.sin(x * 0.31 + t * 14) * 2.6);
+            ctx.fillRect(x, h - hh, 3.4, hh);
         }
+
+        g = ctx.createLinearGradient(0, 0, 0, maxH);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.86 + 0.12 * Math.sin(t * 10 + 1.7);
+        for (let x = 0; x < w; x += 3) {
+            const n = Math.sin(x * 0.049 - t * 4.8) * 0.5 + Math.sin(x * 0.103 + t * 8.1) * 0.32;
+            const hh = Math.max(6, 9 + (n * 0.5 + 0.5) * (maxH - 9) + Math.sin(x * 0.28 - t * 12) * 2.2);
+            ctx.fillRect(x, 0, 3.4, hh);
+        }
+
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = 'rgba(255,246,190,0.95)';
+        ctx.fillRect(0, h - 2.4, w, 2.4);
+        ctx.fillRect(0, 0, w, 2.4);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        state.raf = requestAnimationFrame(frame);
+    }
+    state.raf = requestAnimationFrame(frame);
+}
+
+function _destruirFuegoArena(host) {
+    if (!host) return;
+    const c = host.querySelector(':scope > canvas.fuego-canvas-arena');
+    if (!c) return;
+    const st = c.__fuegoArenaState;
+    if (st) {
+        if (st.raf) cancelAnimationFrame(st.raf);
+        if (st.ro) { try { st.ro.disconnect(); } catch (e) { } }
+        if (st.onResize) window.removeEventListener('resize', st.onResize);
+    }
+    c.remove();
+}
+
+function _crearFuegoArena(playerBoard, enemyBoard) {
+    if (!playerBoard || !enemyBoard) return;
+    const host = document.querySelector('.arena-row') || playerBoard.parentElement;
+    if (!host) return;
+    if (host.querySelector(':scope > canvas.fuego-canvas-arena')) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const MARGEN_FUEGO = 48; // más hacia fuera para que quepan llamas grandes
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fuego-canvas-arena';
+    canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:6;filter:blur(1.5px) saturate(1.25);';
+    host.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+
+    const state = { canvas, ctx, host, playerBoard, enemyBoard, raf: 0, w: 1, h: 1, ro: null, onResize: null };
+    canvas.__fuegoArenaState = state;
+
+    function recalc() {
+        const hr = host.getBoundingClientRect();
+        const pr = playerBoard.getBoundingClientRect();
+        const er = enemyBoard.getBoundingClientRect();
+        const left = Math.min(pr.left, er.left) - hr.left;
+        const top = Math.min(pr.top, er.top) - hr.top;
+        const right = Math.max(pr.right, er.right) - hr.left;
+        const bottom = Math.max(pr.bottom, er.bottom) - hr.top;
+        state.w = Math.max(1, Math.round(right - left + MARGEN_FUEGO * 2));
+        state.h = Math.max(1, Math.round(bottom - top + MARGEN_FUEGO * 2));
+        canvas.style.left = Math.round(left - MARGEN_FUEGO) + 'px';
+        canvas.style.top = Math.round(top - MARGEN_FUEGO) + 'px';
+        canvas.style.width = state.w + 'px';
+        canvas.style.height = state.h + 'px';
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(state.w * dpr);
+        canvas.height = Math.round(state.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    recalc();
+    state.onResize = recalc;
+    window.addEventListener('resize', recalc);
+    if (typeof ResizeObserver === 'function') {
+        state.ro = new ResizeObserver(recalc);
+        try { state.ro.observe(playerBoard); state.ro.observe(enemyBoard); state.ro.observe(host); } catch (e) { }
+    }
+
+    function frame(now) {
+        const w = state.w, h = state.h, t = now / 1000;
+        const maxH = Math.max(30, Math.min(MARGEN_FUEGO - 6, h * 0.16));
+        const maxW = Math.max(24, Math.min(MARGEN_FUEGO - 10, w * 0.055));
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Gasolina encendida: banda base continua
+        ctx.globalAlpha = 0.18 + 0.05 * Math.sin(t * 9);
+        ctx.fillStyle = 'rgba(255,110,0,1)';
+        ctx.fillRect(0, h - maxH, w, maxH);
+        ctx.fillRect(0, 0, w, maxH);
+        ctx.fillRect(0, 0, maxW, h);
+        ctx.fillRect(w - maxW, 0, maxW, h);
+        ctx.globalAlpha = 1;
+
+        // Borde inferior (continuo de lado a lado)
+        let g = ctx.createLinearGradient(0, h, 0, h - maxH);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.92 + 0.08 * Math.sin(t * 11);
+        for (let x = 0; x < w; x += 2) {
+            const n = Math.sin(x * 0.043 + t * 5.2) * 0.55 + Math.sin(x * 0.097 - t * 7.7) * 0.30 + Math.sin(x * 0.019 + t * 3.3) * 0.15;
+            const hh = Math.max(8, 11 + (n * 0.5 + 0.5) * (maxH - 11) + Math.sin(x * 0.31 + t * 14) * 2.6);
+            ctx.fillRect(x, h - hh, 2.2, hh);
+        }
+
+        // Borde superior
+        g = ctx.createLinearGradient(0, 0, 0, maxH);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.86 + 0.12 * Math.sin(t * 10 + 1.7);
+        for (let x = 0; x < w; x += 2) {
+            const n = Math.sin(x * 0.049 - t * 4.8) * 0.5 + Math.sin(x * 0.103 + t * 8.1) * 0.32 + Math.sin(x * 0.023 - t * 3.1) * 0.18;
+            const hh = Math.max(7, 10 + (n * 0.5 + 0.5) * (maxH - 10) + Math.sin(x * 0.28 - t * 12) * 2.2);
+            ctx.fillRect(x, 0, 2.2, hh);
+        }
+
+        // Laterales exteriores
+        g = ctx.createLinearGradient(0, 0, maxW, 0);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.88 + 0.10 * Math.sin(t * 9.5 + 3.1);
+        for (let y = 0; y < h; y += 2) {
+            const n = Math.sin(y * 0.051 + t * 5.6) * 0.55 + Math.sin(y * 0.111 - t * 7.2) * 0.30;
+            const ww = Math.max(7, 9 + (n * 0.5 + 0.5) * (maxW - 9) + Math.sin(y * 0.27 + t * 13) * 2.0);
+            ctx.fillRect(0, y, ww, 2.2);
+        }
+        g = ctx.createLinearGradient(w, 0, w - maxW, 0);
+        g.addColorStop(0, 'rgba(255,255,225,0.98)');
+        g.addColorStop(0.16, 'rgba(255,240,110,0.96)');
+        g.addColorStop(0.42, 'rgba(255,155,0,0.84)');
+        g.addColorStop(0.70, 'rgba(235,55,0,0.46)');
+        g.addColorStop(1, 'rgba(120,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.88 + 0.10 * Math.sin(t * 9.5 + 5.4);
+        for (let y = 0; y < h; y += 2) {
+            const n = Math.sin(y * 0.047 - t * 5.1) * 0.55 + Math.sin(y * 0.107 + t * 7.9) * 0.30;
+            const ww = Math.max(7, 9 + (n * 0.5 + 0.5) * (maxW - 9) + Math.sin(y * 0.29 - t * 12) * 2.0);
+            ctx.fillRect(w - ww, y, ww, 2.2);
+        }
+
+        // Línea base brillante continua
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = 'rgba(255,246,190,0.95)';
+        ctx.fillRect(0, h - 2.4, w, 2.4);
+        ctx.fillRect(0, 0, w, 2.4);
+        ctx.fillRect(0, 0, 2.4, h);
+        ctx.fillRect(w - 2.4, 0, 2.4, h);
+
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        state.raf = requestAnimationFrame(frame);
+    }
+    state.raf = requestAnimationFrame(frame);
+}
+
+function actualizarBordeLlamasCombate() {
+    let fuegoNivel = 0;
+    let fuegoNivelEnemigo = 0;
+    try {
+        const sinergiasPlayer = getSinergiasActivas();
+        if (sinergiasPlayer && sinergiasPlayer.types && sinergiasPlayer.types["Fuego"]) {
+            fuegoNivel = sinergiasPlayer.types["Fuego"].nivel || 0;
+        }
+    } catch (e) { }
+    try {
+        const sinergiasEnemigo = getSinergiasActivasEnemigo();
+        if (sinergiasEnemigo && sinergiasEnemigo.types && sinergiasEnemigo.types["Fuego"]) {
+            fuegoNivelEnemigo = sinergiasEnemigo.types["Fuego"].nivel || 0;
+        }
+    } catch (e) { }
+
+    const playerBoard = document.getElementById("playerBoard");
+    const enemyBoard = document.getElementById("enemigoBoard");
+    const activo = (fuegoNivel >= 5 || fuegoNivelEnemigo >= 5);
+
+    // Quitar el efecto de borde antiguo si quedara
+    document.querySelectorAll(".arena-row.board-llamas-fuego, .board-wrapper.board-llamas-fuego, .board-container.board-llamas-fuego").forEach(function (el) {
+        el.classList.remove("board-llamas-fuego");
+        el.classList.remove("enemy-side");
+    });
+
+    const host = document.querySelector('.arena-row');
+    if (activo && playerBoard && enemyBoard) {
+        // Limpiar efectos antiguos de canvas por mitad/gap si quedaran.
+        _destruirFuegoTablero(playerBoard);
+        _destruirFuegoTablero(enemyBoard);
+        _destruirFuegoGap(host);
+        // Un único canvas para todo el tablero: rodea el conjunto sin hueco central.
+        _crearFuegoArena(playerBoard, enemyBoard);
+    } else {
+        _destruirFuegoTablero(playerBoard);
+        _destruirFuegoTablero(enemyBoard);
+        _destruirFuegoGap(host);
+        _destruirFuegoArena(host);
     }
 }
 
 function limpiarBordeLlamasCombate() {
-    const playerBoard = document.getElementById("playerBoard");
-    const enemyBoardEl = document.getElementById("enemigoBoard");
-
-    if (playerBoard) {
-        const container = playerBoard.closest('.board-container') || playerBoard;
-        container.classList.remove("board-llamas-fuego");
-        container.classList.remove("enemy-side");
-    }
-    if (enemyBoardEl) {
-        const container = enemyBoardEl.closest('.board-container') || enemyBoardEl;
-        container.classList.remove("board-llamas-fuego");
-        container.classList.remove("enemy-side");
-    }
+    document.querySelectorAll(".arena-row.board-llamas-fuego, .board-wrapper.board-llamas-fuego, .board-container.board-llamas-fuego").forEach(function (el) {
+        el.classList.remove("board-llamas-fuego");
+        el.classList.remove("enemy-side");
+    });
+    _destruirFuegoTablero(document.getElementById("playerBoard"));
+    _destruirFuegoTablero(document.getElementById("enemigoBoard"));
+    _destruirFuegoGap(document.querySelector('.arena-row'));
+    _destruirFuegoArena(document.querySelector('.arena-row'));
 }
 
 window.actualizarBordeLlamasCombate = actualizarBordeLlamasCombate;

@@ -214,18 +214,32 @@ function renderFrostStacks(unidad) {
     return `<div class="frost-stacks">${frostStacksHtml(stacks)}</div>`;
 }
 
+function _shockBoltHtml(filled, ultima) {
+    return `<span class="shock-bolt${filled ? ' filled' : ''}${ultima ? ' ultima' : ''}">` +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></span>';
+}
+
 function shockStacksHtml(stacks) {
     let html = '';
-    for (let i = 0; i < 6; i++) {
-        html += `<span class="shock-dot${i < stacks ? ' filled' : ''}"></span>`;
-    }
+    for (let i = 0; i < 6; i++) html += _shockBoltHtml(i < stacks, i === stacks - 1 && i < stacks);
     return html;
 }
 
-function renderShockStacks(unidad) {
+// 3 rayos en vertical a la izquierda + 3 en vertical a la derecha
+function shockStacksSplitHtml(stacks) {
+    let izq = '', der = '';
+    for (let i = 0; i < 6; i++) {
+        const bolt = _shockBoltHtml(i < stacks, i === stacks - 1 && i < stacks);
+        if (i < 3) izq += bolt; else der += bolt;
+    }
+    return `<div class="shock-col shock-col-left">${izq}</div>` +
+        `<div class="shock-col shock-col-right">${der}</div>`;
+}
+
+function renderShockStacks(unidad, inline) {
     const stacks = (unidad && unidad.shockStacks) ? Math.min(unidad.shockStacks, 6) : 0;
     if (stacks <= 0) return '';
-    return `<div class="shock-stacks">${shockStacksHtml(stacks)}</div>`;
+    return `<div class="shock-stacks shock-stacks-split${inline ? ' shock-stacks-inline' : ''}">${shockStacksSplitHtml(stacks)}</div>`;
 }
 
 function actualizarFrostStacksVisual(elemento, unidad) {
@@ -242,8 +256,33 @@ function actualizarShockStacksVisual(elemento, unidad) {
     const stacks = Math.min(unidad.shockStacks || 0, 6);
     let container = elemento.querySelector('.shock-stacks');
     if (stacks <= 0) { if (container) container.remove(); return; }
-    if (!container) { container = document.createElement('div'); container.className = 'shock-stacks'; elemento.appendChild(container); }
-    container.innerHTML = shockStacksHtml(stacks);
+    if (!container) {
+        // La unidad no tenía stacks al pintarse: crear el contenedor
+        // pegado a la barra de vida, para que quede justo encima de ella.
+        container = document.createElement('div');
+        container.className = 'shock-stacks shock-stacks-split shock-stacks-inline';
+        const hpWrap = elemento.querySelector('.hp-shock-wrap');
+        if (hpWrap) {
+            hpWrap.appendChild(container);
+        } else {
+            const objetos = elemento.querySelector('.objetos-equipados');
+            const estrellas = elemento.querySelector('.unit-stars-right');
+            if (objetos && objetos.parentNode === elemento) {
+                objetos.insertAdjacentElement('afterend', container);
+            } else if (estrellas && estrellas.parentNode === elemento) {
+                estrellas.insertAdjacentElement('beforebegin', container);
+            } else {
+                elemento.appendChild(container);
+            }
+        }
+    } else {
+        // Compatibilidad con contenedores creados por versiones anteriores
+        container.classList.add('shock-stacks-inline');
+        container.classList.add('shock-stacks-split');
+        const hpWrap = elemento.querySelector('.hp-shock-wrap');
+        if (hpWrap && container.parentNode !== hpWrap) hpWrap.appendChild(container);
+    }
+    container.innerHTML = shockStacksSplitHtml(stacks);
 }
 
 function renderHPBar(unidad) {
@@ -363,6 +402,7 @@ function _renderMarcarZona(cell, zona) {
 function renderizarTableroJugador() {
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
+    const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
@@ -424,7 +464,7 @@ function renderizarTableroJugador() {
             if (u._quemado || u.burnDamage > 0) cell.classList.add('casilla-quemadura');
 
             let spriteClases = '';
-            if (u.frozen) spriteClases += ' frozen';
+            if (u.frozen) spriteClases += u._shockParalysis ? ' paralyzed' : ' frozen';
             if (u._quemado || u.burnDamage > 0) spriteClases += ' burn';
 
             const tieneDiscoEnObjetos = u.objetos && u.objetos.some(o => { const obj = window.OBJETOS && window.OBJETOS[o]; return obj && obj.efecto && obj.efecto.esDiscoUlti; });
@@ -440,14 +480,16 @@ function renderizarTableroJugador() {
                 ${renderSpriteHtml(u, spriteClases, 'player')}
                 <span class="unit-name ${u.esShiny ? 'shiny-name' : ''}">${u.pokemon.nombre}</span>
                 <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
-                ${renderHPBar(u)}
+                <div class="hp-shock-wrap">
+                    ${renderHPBar(u)}
+                    ${renderShockStacks(u, true)}
+                </div>
                 ${renderEnergyBar(u)}
                 ${renderUltiBar(u)}
                 ${objetosContenedor}
                 ${renderEstrellasHtml(u.nivel)}
                 ${renderBadgeFrontBack(u)}
                 ${renderFrostStacks(u)}
-                ${renderShockStacks(u)}
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
@@ -474,6 +516,7 @@ function renderizarTableroJugador() {
             if (zona) _renderMarcarZona(cell, zona);
         }
     }
+    if (_canvasFuego) grid.appendChild(_canvasFuego);
 }
 
 function renderizarBanquilloJugador() {
@@ -516,6 +559,7 @@ function renderizarBanquilloJugador() {
 function renderizarTableroEnemigo() {
     const grid = document.getElementById("enemigoBoard");
     if (!grid) return;
+    const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
@@ -536,7 +580,7 @@ function renderizarTableroEnemigo() {
             if (u._quemado || u.burnDamage > 0) cell.classList.add('casilla-quemadura');
 
             let spriteClases = '';
-            if (u.frozen) spriteClases += ' frozen';
+            if (u.frozen) spriteClases += u._shockParalysis ? ' paralyzed' : ' frozen';
             if (u._quemado || u.burnDamage > 0) spriteClases += ' burn';
 
             const tieneDiscoEnObjetos = u.objetos && u.objetos.some(o => { const obj = window.OBJETOS && window.OBJETOS[o]; return obj && obj.efecto && obj.efecto.esDiscoUlti; });
@@ -552,14 +596,16 @@ function renderizarTableroEnemigo() {
                 ${renderSpriteHtml(u, spriteClases, 'enemy')}
                 <span class="unit-name ${u.esShiny ? 'shiny-name' : ''}">${u.pokemon.nombre}</span>
                 <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
-                ${renderHPBar(u)}
+                <div class="hp-shock-wrap">
+                    ${renderHPBar(u)}
+                    ${renderShockStacks(u, true)}
+                </div>
                 ${renderEnergyBar(u)}
                 ${renderUltiBar(u)}
                 ${objetosContenedor}
                 ${renderEstrellasHtml(u.nivel)}
                 ${renderBadgeFrontBack(u)}
                 ${renderFrostStacks(u)}
-                ${renderShockStacks(u)}
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
@@ -590,6 +636,7 @@ function renderizarTableroEnemigo() {
             if (zona) _renderMarcarZona(cell, zona);
         }
     }
+    if (_canvasFuego) grid.appendChild(_canvasFuego);
 }
 
 function renderizarBanquilloEnemigo() {
@@ -773,6 +820,7 @@ function renderizarTablero(lado, unidades) {
         }
     }
 
+    const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
     grid.innerHTML = '';
     grid.style.display = 'grid';
     grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
@@ -821,7 +869,10 @@ function renderizarTablero(lado, unidades) {
                 ${renderSpriteHtml(unidad, '', unidad.equipo === 'player' ? 'player' : 'enemy')}
                 <span class="unit-name ${unidad.esShiny ? 'shiny-name' : ''}">${unidad.pokemon.nombre}</span>
                 <div class="unit-traits-left">${unidad.pokemon ? renderTraitsHtml(unidad.pokemon) : ''}</div>
-                ${renderHPBar(unidad)}
+                <div class="hp-shock-wrap">
+                    ${renderHPBar(unidad)}
+                    ${renderShockStacks(unidad, true)}
+                </div>
                 ${renderEnergyBar(unidad)}
                 ${renderUltiBar(unidad)}
                 ${objetosContenedor}
@@ -861,6 +912,7 @@ function renderizarTablero(lado, unidades) {
             if (zona) _renderMarcarZona(cell, zona);
         }
     }
+    if (_canvasFuego) grid.appendChild(_canvasFuego);
 }
 
 function moverUnidad(origenTipo, origenIdx, destinoTipo, destinoIdx) {

@@ -12,6 +12,7 @@
     let tab = 'cartas';
     let pagina = 1;
     let seleccion = null;
+    let sinSel = null;   // sinergia seleccionada (pestaña Sinergias)
     // 🔎 Filtros del álbum (solo pestaña Cartas)
     let filtros = { texto: '', tipo: 'todos', coste: 'todos', estado: 'todos' };
 
@@ -167,14 +168,14 @@
             '<div class="col-titulo">' +
             '<button class="col-back" type="button" id="colBack" title="Volver">←</button>' +
             '<h1>COLECCIÓN</h1>' +
-            '<p>Tu colección de cartas, objetos, emotes y aspectos.</p>' +
+            '<p>Tu colección de cartas, objetos, sinergias y aspectos.</p>' +
             '</div>' +
             '<div class="col-cuerpo">' +
             '<aside class="col-side">' +
             '<div class="col-side-title">Menú</div>' +
             '<button class="col-tab activo" type="button" data-col-tab="cartas"><span>📚</span><span>Cartas</span></button>' +
             '<button class="col-tab" type="button" data-col-tab="objetos"><span>🎁</span><span>Objetos</span></button>' +
-            '<button class="col-tab" type="button" data-col-tab="emotes"><span>😀</span><span>Emotes</span></button>' +
+            '<button class="col-tab" type="button" data-col-tab="sinergias"><span>🔗</span><span>Sinergias</span></button>' +
             '<button class="col-tab" type="button" data-col-tab="aspectos"><span>✨</span><span>Aspectos</span></button>' +
             '</aside>' +
             '<main class="col-main">' +
@@ -257,7 +258,19 @@
             tab = tabBtn.dataset.colTab;
             pagina = 1;
             seleccion = null;
+            if (tab === 'sinergias') sinSel = null;
             render();
+            return;
+        }
+        const sinCard = e.target.closest('[data-col-sin]');
+        if (sinCard) {
+            const nombre = sinCard.dataset.colSin;
+            const esClase = sinCard.dataset.colSinClase === '1';
+            sinSel = listaSinergias().find(function (s) {
+                return s.nombre === nombre && s.esClase === esClase;
+            }) || null;
+            marcarSeleccion();
+            renderDetalle();
             return;
         }
         const card = e.target.closest('[data-col-id]');
@@ -324,7 +337,7 @@
     // aparecen desde arriba, de izquierda a derecha.
     function animarPagina(grid) {
         if (!grid) return;
-        grid.querySelectorAll('.card-poke').forEach(function (c, i) {
+        grid.querySelectorAll('.card-poke, .col-sin-card').forEach(function (c, i) {
             c.classList.add('pagina-in');
             c.style.animationDelay = (i * 90) + 'ms';
         });
@@ -339,13 +352,20 @@
             const esObj = b.dataset.colObj && seleccion && seleccion.__objeto === b.dataset.colObj;
             b.classList.toggle('activa', !!(esPoke || esObj));
         });
+        grid.querySelectorAll('.col-sin-card').forEach(function (b) {
+            const esSin = sinSel && b.dataset.colSin === sinSel.nombre &&
+                (b.dataset.colSinClase === '1') === !!sinSel.esClase;
+            b.classList.toggle('activa', !!esSin);
+        });
     }
 
     // Actualiza solo el panel de detalle de la derecha
     function renderDetalle() {
         const det = document.getElementById('colDetalle');
         if (!det) return;
-        if (seleccion && seleccion.__objeto) {
+        if (tab === 'sinergias') {
+            det.innerHTML = detalleSinergiaHtml(sinSel);
+        } else if (seleccion && seleccion.__objeto) {
             det.innerHTML = detalleObjetoHtml(seleccion.__objeto);
         } else if (seleccion) {
             det.innerHTML = detallePokemonHtml(seleccion);
@@ -593,10 +613,95 @@
             '<p class="det-desc">' + esc(o.descripcion || '') + '</p></div>';
     }
 
+    // ---------- Sinergias (tipos y clases) ----------
+    function listaSinergias() {
+        const tipos = [];
+        const clases = [];
+        try {
+            const desc = function (nombre) {
+                try {
+                    return (typeof DESCRIPCIONES_SINERGIA !== 'undefined' && DESCRIPCIONES_SINERGIA[nombre]) || '';
+                } catch (e) { return ''; }
+            };
+            if (typeof TYPE_SYNERGIES !== 'undefined') {
+                Object.keys(TYPE_SYNERGIES).forEach(function (nombre) {
+                    tipos.push({ nombre: nombre, esClase: false, niveles: TYPE_SYNERGIES[nombre], descripcion: desc(nombre) });
+                });
+            }
+            if (typeof CLASS_SYNERGIES !== 'undefined') {
+                Object.keys(CLASS_SYNERGIES).forEach(function (nombre) {
+                    clases.push({ nombre: nombre, esClase: true, niveles: CLASS_SYNERGIES[nombre], descripcion: desc(nombre) });
+                });
+            }
+        } catch (e) { }
+        // Alfabético dentro de cada grupo: primero todos los tipos y luego las clases
+        const orden = function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es'); };
+        tipos.sort(orden);
+        clases.sort(orden);
+        return tipos.concat(clases);
+    }
+
+    function nivelesDe(s) {
+        return Object.keys(s && s.niveles ? s.niveles : {})
+            .map(Number).filter(function (n) { return !isNaN(n); }).sort(function (a, b) { return a - b; });
+    }
+
+    function tarjetaSinergiaHtml(s) {
+        const niveles = nivelesDe(s);
+        const activa = sinSel && sinSel.nombre === s.nombre && sinSel.esClase === s.esClase ? ' activa' : '';
+        const icono = s.esClase ? iconoClase(s.nombre) : iconoTipo(s.nombre);
+        return '<button class="col-sin-card' + (s.esClase ? ' es-clase' : '') + activa + '" type="button" ' +
+            'data-col-sin="' + esc(s.nombre) + '" data-col-sin-clase="' + (s.esClase ? '1' : '0') + '" ' +
+            'title="' + esc(s.nombre) + ' · ' + (s.esClase ? 'Clase' : 'Tipo') + '">' +
+            '<span class="col-sin-icon">' + icono + '</span>' +
+            '<span class="col-sin-nombre">' + esc(s.nombre) + '</span>' +
+            '<span class="col-sin-tipo">' + (s.esClase ? 'CLASE' : 'TIPO') + '</span>' +
+            '<span class="col-sin-niveles">' + niveles.map(function (n) { return '<b>' + n + '</b>'; }).join('') + '</span>' +
+            '</button>';
+    }
+
+    function detalleSinergiaHtml(s) {
+        if (!s) return '<div class="det-vacio">Elige un tipo o una clase para ver sus niveles y efectos.</div>';
+        const niveles = nivelesDe(s);
+        const umbral = niveles.length ? niveles[0] : 2;
+        const icono = s.esClase ? iconoClase(s.nombre) : iconoTipo(s.nombre);
+        let cuantos = 0;
+        try {
+            if (typeof TODOS_POKEMONS !== 'undefined') {
+                cuantos = TODOS_POKEMONS.filter(function (p) {
+                    return s.esClase ? p.clase === s.nombre : (p.tipos || []).indexOf(s.nombre) !== -1;
+                }).length;
+            }
+        } catch (e) { }
+        const bloques = niveles.map(function (n) {
+            const info = (s.niveles && s.niveles[n]) || {};
+            return '<div class="det-bloque">' +
+                '<div class="det-sub">Nivel ' + n + '</div>' +
+                '<p class="det-desc">' + esc(info.desc || 'Sin descripción.') + '</p>' +
+                '</div>';
+        }).join('');
+        // Texto general de la sinergia (mecánicas, stacks, etc.)
+        const infoGeneral = s.descripcion
+            ? '<div class="det-bloque"><div class="det-sub">Información</div>' +
+              '<p class="det-desc">' + esc(String(s.descripcion).replace(/\*\*/g, '')).replace(/\n+/g, '<br>') + '</p></div>'
+            : '';
+        return '<div class="det-nombre">' + esc(s.nombre) + '</div>' +
+            '<div class="det-rareza ' + (s.esClase ? 'r4' : 'r3') + '">' + (s.esClase ? 'Clase' : 'Tipo') + '</div>' +
+            '<div class="det-sprite det-sin-icono">' + icono + '</div>' +
+            '<div class="det-chips">' +
+            '<span class="col-chip">Se activa con ' + umbral + ' unidades</span>' +
+            '<span class="col-chip">' + niveles.length + (niveles.length === 1 ? ' nivel' : ' niveles') + '</span>' +
+            (cuantos ? '<span class="col-chip">' + cuantos + ' Pokémon</span>' : '') +
+            '</div>' +
+            infoGeneral +
+            bloques;
+    }
+
     function renderGrid() {
         const grid = document.getElementById('colGrid');
         const det = document.getElementById('colDetalle');
         if (!grid || !det) return;
+        grid.classList.toggle('col-grid-sin', tab === 'sinergias');
 
         // La barra de filtros solo aplica al álbum de cartas
         const filtrosEl = document.getElementById('colFiltros');
@@ -625,9 +730,26 @@
             return;
         }
 
-        if (tab === 'emotes' || tab === 'aspectos') {
-            grid.innerHTML = '<div class="col-vacio">Próximamente: ' +
-                (tab === 'emotes' ? 'emotes' : 'aspectos') + ' desbloqueables.</div>';
+        if (tab === 'sinergias') {
+            const todas = listaSinergias();
+            if (!todas.length) {
+                grid.innerHTML = '<div class="col-vacio">No hay sinergias disponibles.</div>';
+                det.innerHTML = '<div class="det-vacio">Sin información.</div>';
+                return;
+            }
+            if (!sinSel || !todas.some(function (s) { return s.nombre === sinSel.nombre && s.esClase === sinSel.esClase; })) {
+                sinSel = todas[0];
+            }
+            grid.innerHTML = todas.map(tarjetaSinergiaHtml).join('');
+            animarPagina(grid);
+            det.innerHTML = detalleSinergiaHtml(sinSel);
+            const pag = document.getElementById('colPag');
+            if (pag) pag.textContent = '1 / 1';
+            return;
+        }
+
+        if (tab === 'aspectos') {
+            grid.innerHTML = '<div class="col-vacio">Próximamente: aspectos desbloqueables.</div>';
             det.innerHTML = '<div class="det-vacio">Aún no hay contenido en esta pestaña.</div>';
             const pag = document.getElementById('colPag');
             if (pag) pag.textContent = '1 / 1';
@@ -682,7 +804,7 @@
     const SECCIONES = {
         cartas: ['Cartas', 'Todas las cartas de tu colección.'],
         objetos: ['Objetos', 'Objetos equipables y sus efectos.'],
-        emotes: ['Emotes', 'Próximamente: emotes desbloqueables.'],
+        sinergias: ['Sinergias', 'Tipos y clases: niveles, activación y efectos.'],
         aspectos: ['Aspectos', 'Próximamente: aspectos desbloqueables.']
     };
 

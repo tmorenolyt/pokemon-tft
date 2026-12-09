@@ -47,12 +47,15 @@ class Unidad {
         // Estadísticas básicas
         this.lifesteal = 0;
         this.extraMoveGauge = 0;
+        this.extraEnergyPerAttack = 0;   // Eevee: energía extra por ataque básico
         this.meteorShower = false;
         this.revivePoints = 0;
         this.maxHpDamage = 0;
         this.moveMaxHpDamage = 0;
         this.grassyField = false;
         this.burnDamage = 0;
+        this.burnUnremovable = false; // nivel 5+: la quemadura no se puede limpiar
+        this.healingReduction = 0;   // quemadura de Fuego: -30% curación
         this.lastStandActive = false;
         this.hasLastStand = false;
         this.critGuaranteed = false;
@@ -131,6 +134,9 @@ class Unidad {
         this.shockStacks = 0;
         this.shockStacksBonus = 0;
         this.shockDamageMultiplier = 1;
+        this.shockParalysis = 0;
+        this._shockParalysis = false;
+        this._shockParalysisCdUntil = 0;
         this.frostStacks = 0;
         this.frostDamageBonus = 0;
         this.frostReduceStats = false;
@@ -145,6 +151,7 @@ class Unidad {
         this.ghostBonuses = { attackSpeed: 0, attackPercent: 0, spAttackPercent: 0, damageReduction: 0 };
         this.ghostActivationTime = 2;
         this.ghostIntervalo = 0;
+        this.ghostPermanentTimer = 0;
 
         // Psíquico
         this.moveDamageStacks = 0;
@@ -525,6 +532,8 @@ class Unidad {
         if (bonus.damageReduction) this.bonusDamageReduction = 1 - bonus.damageReduction;
         if (bonus.lifesteal) this.lifesteal = bonus.lifesteal;
         if (bonus.extraMoveGauge) this.extraMoveGauge = bonus.extraMoveGauge;
+        if (bonus.extraEnergyPerAttack) this.extraEnergyPerAttack = bonus.extraEnergyPerAttack;
+        if (bonus.shockParalysis) this.shockParalysis = bonus.shockParalysis;
         if (bonus.moveDamagePercent) this.bonusMoveDamage = (this.bonusMoveDamage || 1) * (1 + bonus.moveDamagePercent);
         if (bonus.meteorShower) this.meteorShower = true;
         if (bonus.regenPercent) this.regenPerSecond = bonus.regenPercent;
@@ -664,6 +673,21 @@ class Unidad {
 
         this.damageTaken += dañoReal;
 
+        // 👻 El estado Fantasma se rompe al recibir daño (salvo nivel 4, que es permanente)
+        if (this.ghostState && !this.ghostPermanent) {
+            this.salirGhost();
+        }
+        if (!this.ghostPermanent) this.ghostTimer = 0;
+
+        // 🔥 Fuego: los golpes de un Pokémon de Fuego queman al objetivo
+        if (atacante && atacante.pokemon && atacante.pokemon.tipos &&
+            atacante.pokemon.tipos.includes("Fuego") && atacante.burnDamage > 0) {
+            this.burnDamage = Math.max(this.burnDamage || 0, atacante.burnDamage);
+            if (atacante.burnDamage >= 0.03) this.burnUnremovable = true;
+            this._quemado = true;
+            this.healingReduction = Math.max(this.healingReduction || 0, 0.30);
+        }
+
         // 🆕 Mayor golpe recibido / mayor golpe del atacante (un solo impacto)
         if (dañoReal > (this.maxHitTaken || 0)) this.maxHitTaken = dañoReal;
         if (atacante && dañoReal > (atacante.maxHitDealt || 0)) atacante.maxHitDealt = dañoReal;
@@ -704,7 +728,7 @@ class Unidad {
                         if (typeof obtenerPosicionUnidadActual === 'function') {
                             const pos = obtenerPosicionUnidadActual(this);
                             if (pos && typeof mostrarNumeroDaño === 'function') {
-                                mostrarNumeroDaño(pos.x, pos.y - 20, shockDamage, false);
+                                mostrarNumeroDaño(pos.x, pos.y - 20, shockDamage, false, false, true, 'Eléctrico', 'especial');
                             }
                         }
                     }
@@ -712,7 +736,30 @@ class Unidad {
                         const posRayo = obtenerPosicionUnidadActual(this);
                         if (posRayo) mostrarRayoShock(posRayo.x, posRayo.y, posRayo.elemento);
                     }
+                    // ⚡ Parálisis (nivel 3: 0,4s · nivel 4: 0,75s).
+                    // Cooldown por objetivo de 2,5s para que no se encadene.
+                    if (atacante.shockParalysis > 0) {
+                        const ahoraPar = performance.now();
+                        if (!this._shockParalysisCdUntil || ahoraPar >= this._shockParalysisCdUntil) {
+                            this._shockParalysisCdUntil = ahoraPar + 2500;
+                            if (!this.frozen) {
+                                this.frozen = true;
+                                this.frozenRealInicio = ahoraPar;
+                                this.frozenDuracion = atacante.shockParalysis;
+                                this.frozenTimer = atacante.shockParalysis;
+                                this._shockParalysis = true;
+                                if (typeof addConsoleMessage === 'function') {
+                                    addConsoleMessage('⚡ ' + this.pokemon.nombre + ' queda PARALIZADO ' + atacante.shockParalysis + 's', 'battle');
+                                }
+                            }
+                        }
+                    }
                     this.shockStacks = 0;
+                    // Quitar también el indicador visual de stacks tras la descarga
+                    if (typeof actualizarShockStacksVisual === 'function' && typeof obtenerPosicionUnidadActual === 'function') {
+                        const posReset = obtenerPosicionUnidadActual(this);
+                        if (posReset && posReset.elemento) actualizarShockStacksVisual(posReset.elemento, this);
+                    }
                 }
             }
         }
@@ -757,14 +804,23 @@ class Unidad {
 
         if (this.hasLastStand && !this.lastStandActive && this.hp / this.maxHp < 0.2) {
             this.lastStandActive = true;
-            this.bonusAttack *= 1.3;
-            this.bonusSpAttack *= 1.3;
-            this.bonusAttackSpeed *= 1.3;
-            this.bonusDamageReduction *= 0.5;
+            const _lsAtk = 1.3, _lsSp = 1.3, _lsVel = 1.3, _lsDr = 0.5;
+            this.bonusAttack *= _lsAtk;
+            this.bonusSpAttack *= _lsSp;
+            this.bonusAttackSpeed *= _lsVel;
+            this.bonusDamageReduction *= _lsDr;
             this.actualizarStats();
             if (typeof addConsoleMessage === 'function') {
-                addConsoleMessage(`🔥 ${this.pokemon.nombre} activa ÚLTIMO ALIENTO!`, 'info');
+                addConsoleMessage(`🔥 ${this.pokemon.nombre} activa ÚLTIMO ALIENTO durante 3s!`, 'info');
             }
+            setTimeout(() => {
+                if (!this || this.hp <= 0 || this.muerto) return;
+                this.bonusAttack /= _lsAtk;
+                this.bonusSpAttack /= _lsSp;
+                this.bonusAttackSpeed /= _lsVel;
+                this.bonusDamageReduction /= _lsDr;
+                this.actualizarStats();
+            }, 3000);
         }
 
         if (this.enlaceDolor && this.enlaceDolor.activo && this.enlaceDolor.objetivo) {
@@ -898,6 +954,9 @@ class Unidad {
         let curacionFinal = curacionBase;
         if (this.curacionEscudoBonus && this.curacionEscudoBonus > 0) {
             curacionFinal = Math.floor(curacionBase * (1 + this.curacionEscudoBonus));
+        }
+        if (this.healingReduction > 0) {
+            curacionFinal = Math.floor(curacionFinal * (1 - Math.min(this.healingReduction, 0.9)));
         }
 
         if (isNaN(curacionFinal) || !isFinite(curacionFinal)) curacionFinal = curacionBase;

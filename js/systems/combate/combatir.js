@@ -3,6 +3,101 @@
 // Extraído de js/systems/combate.js (sin cambios de lógica).
 // ============================================================
 
+// ============================================================
+// 🌊 SINERGIA AGUA · OLA GIGANTE
+// Nivel 5: cada 10 s una ola golpea a todos los enemigos.
+// Nivel 6: hace más daño y limpia los estados negativos de los aliados.
+// ============================================================
+function _limpiarEstadosNegativosOla(u) {
+    if (!u || u.hp <= 0 || u.muerto) return;
+    try {
+        u.poisonStacks = [];
+        if (!u.burnUnremovable) {
+            u.burnDamage = 0;
+            u._quemado = false;
+            u.healingReduction = 0;
+        }
+        u.frozen = false;
+        u.frozenTimer = 0;
+        u.frozenRealInicio = null;
+        u.shockStacks = 0;
+        u.frostStacks = 0;
+        u.debilidadStacks = 0;
+        u.debilidadTimer = 0;
+        u._knockbackUntil = 0;
+        if (u._slowBase !== undefined) {
+            u._slowsActivos = 0;
+            u.bonusAttackSpeed = u._slowBase;
+        }
+        if (typeof u.actualizarStats === 'function') u.actualizarStats();
+    } catch (e) { }
+}
+
+function _lanzarOlaGigante(lado, nivel, aliados, enemigos) {
+    const boost = (Number(nivel) || 5) >= 6;
+    const pct = boost ? 0.10 : 0.06;
+    const etiqueta = lado === 'player' ? 'tu equipo' : 'el rival';
+    if (typeof addConsoleMessage === 'function') {
+        addConsoleMessage('🌊 ¡OLA GIGANTE de ' + etiqueta + ' arrasa el campo!', 'battle');
+    }
+    try { if (typeof mostrarOlaGigante === 'function') mostrarOlaGigante(lado); } catch (e) { }
+    for (const objetivo of (enemigos || [])) {
+        if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) continue;
+        const damage = Math.max(1, Math.floor(objetivo.maxHp * pct));
+        objetivo.hp = Math.max(0, objetivo.hp - damage);
+        objetivo.damageTaken = (objetivo.damageTaken || 0) + damage;
+        try { actualizarCopiaEstadisticas(objetivo, 'damageTaken', damage); } catch (e) { }
+        // La ola arrastra: ralentiza un momento a los alcanzados
+        try { if (typeof movAplicarSlow === 'function') movAplicarSlow(objetivo, 0.25, 1.5, '(Ola Gigante)'); } catch (e) { }
+        try {
+            const pos = obtenerPosicionUnidadActual(objetivo);
+            if (typeof mostrarImpactoAgua === 'function') mostrarImpactoAgua(pos.x, pos.y);
+            else mostrarEfectoImpacto(pos.x, pos.y, false, true);
+            mostrarNumeroDaño(pos.x, pos.y, damage, false, false, true, 'Agua', 'especial');
+            if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, objetivo.hp, objetivo.maxHp, damage, objetivo);
+        } catch (e) { }
+    }
+    if (boost) {
+        for (const aliado of (aliados || [])) {
+            if (!aliado || aliado.hp <= 0 || aliado.muerto) continue;
+            _limpiarEstadosNegativosOla(aliado);
+        }
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage('✨ La Ola Gigante limpia los efectos negativos de ' + etiqueta + '.', 'battle');
+        }
+    }
+}
+
+// ============================================================
+// ☄️ SINERGIA EEVEE · LLUVIA DE METEOROS (nivel 6)
+// Al usar un movimiento, golpea a hasta 3 enemigos aleatorios.
+// ============================================================
+function _lanzarLluviaMeteoros(lado, enemigos) {
+    const vivos = (enemigos || []).filter(u => u && u.hp > 0 && !u.muerto);
+    if (!vivos.length) return;
+    // La lluvia golpea a hasta 3 enemigos aleatorios
+    const cuantos = Math.min(3, vivos.length);
+    const elegidos = vivos.slice().sort(() => Math.random() - 0.5).slice(0, cuantos);
+    const etiqueta = lado === 'player' ? 'tu equipo' : 'el rival';
+    if (typeof addConsoleMessage === 'function') {
+        addConsoleMessage('☄️ ¡LLUVIA DE METEOROS de ' + etiqueta + ' golpea a ' + elegidos.length + ' enemigo(s)!', 'battle');
+    }
+    try { if (typeof mostrarLluviaMeteoros === 'function') mostrarLluviaMeteoros(); } catch (e) { }
+    for (const objetivo of elegidos) {
+        const damage = Math.max(1, Math.floor(objetivo.maxHp * 0.08));
+        objetivo.hp = Math.max(0, objetivo.hp - damage);
+        objetivo.damageTaken = (objetivo.damageTaken || 0) + damage;
+        try { actualizarCopiaEstadisticas(objetivo, 'damageTaken', damage); } catch (e) { }
+        try {
+            const pos = obtenerPosicionUnidadActual(objetivo);
+            if (typeof mostrarImpactoMeteoro === 'function') mostrarImpactoMeteoro(pos.x, pos.y);
+            else mostrarEfectoImpacto(pos.x, pos.y, true, true);
+            mostrarNumeroDaño(pos.x, pos.y, damage, false, false, true, 'Fuego', 'especial');
+            if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, objetivo.hp, objetivo.maxHp, damage, objetivo);
+        } catch (e) { }
+    }
+}
+
 async function combatir() {
     if (!puedeCombatir()) return;
     // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
@@ -138,7 +233,7 @@ async function combatir() {
                 u.bolasLlamaEmbrujada = 0;
                 u._teletransporteAtkBonus = 1; u._teletransporteSpAtkBonus = 1;
                 u._teletransporteVelBonus = 1; u._teletransporteDefBonus = 0; u._teletransporteSpDefBonus = 0;
-                u.spriteIdAlternativo = null; u.poisonStacks = []; u.critGuaranteed = false;
+                u.spriteIdAlternativo = null; u.poisonStacks = []; u.ghostState = false; u.ghostActivo = false; u.ghostTimer = 0; u.ghostPermanentTimer = 0; u.burnDamage = 0; u.burnUnremovable = false; u._quemado = false; u.healingReduction = 0; u.critGuaranteed = false;
                 u.escudoTimer = 0; u.escudoActivo = false; u.escudoActual = 0;
                 u._regenAccumulator = 0; u.regenTimer = 0;
                 u._deathLogged = false; u._reviviendo = false; u._regenLogged = false;
@@ -258,7 +353,7 @@ async function combatir() {
             n._filaGlobal = coords._filaGlobal; n._colGlobal = coords._colGlobal;
             n.enlaceDolor = null; n.taunt = null; n.inmuneObjetivo = false;
             n.esquirlasHielo = 0; n._golpeDoble = false; n.bolasLlamaEmbrujada = 0;
-            n.spriteIdAlternativo = null; n.poisonStacks = [];
+            n.spriteIdAlternativo = null; n.poisonStacks = []; n.ghostState = false; n.ghostActivo = false; n.ghostTimer = 0; n.ghostPermanentTimer = 0; n.burnDamage = 0; n.burnUnremovable = false; n._quemado = false; n.healingReduction = 0;
             n.escudoTimer = 0; n.escudoActivo = false;
             n.golpesAcumulados = 0; n.cargaActiva = false; n.reduccionTimer = 0; n.metronomoStacks = 0;
             n.iraActiva = false; n.iraAliadosCaidos = 0;
@@ -294,7 +389,7 @@ async function combatir() {
             n._filaGlobal = coords._filaGlobal; n._colGlobal = coords._colGlobal;
             n.enlaceDolor = null; n.taunt = null; n.inmuneObjetivo = false;
             n.esquirlasHielo = 0; n._golpeDoble = false; n.bolasLlamaEmbrujada = 0;
-            n.spriteIdAlternativo = null; n.poisonStacks = [];
+            n.spriteIdAlternativo = null; n.poisonStacks = []; n.ghostState = false; n.ghostActivo = false; n.ghostTimer = 0; n.ghostPermanentTimer = 0; n.burnDamage = 0; n.burnUnremovable = false; n._quemado = false; n.healingReduction = 0;
             n.escudoTimer = 0; n.escudoActivo = false;
             n.golpesAcumulados = 0; n.cargaActiva = false; n.reduccionTimer = 0; n.metronomoStacks = 0;
             n.iraActiva = false; n.iraAliadosCaidos = 0;
@@ -335,12 +430,41 @@ async function combatir() {
 
         actualizarStatsEnVivo(jugadores, rivales);
 
+        // 🔥 Fuego nivel 5+: todos los enemigos empiezan quemados al 3% HP/s
+        try {
+            const fuegoJ = getSinergiasActivas().types["Fuego"];
+            if (fuegoJ && fuegoJ.nivel >= 5) {
+                rivales.forEach(u => {
+                    if (!u || u.hp <= 0 || u.muerto) return;
+                    u.burnDamage = Math.max(u.burnDamage || 0, 0.03);
+                    u.burnUnremovable = true;
+                    u._quemado = true;
+                    u.healingReduction = Math.max(u.healingReduction || 0, 0.30);
+                });
+                addConsoleMessage('🔥 Fuego nivel 5: todos los enemigos quedan QUEMADOS (3% HP/s)', 'battle');
+            }
+            const fuegoR = getSinergiasActivasEnemigo().types["Fuego"];
+            if (fuegoR && fuegoR.nivel >= 5) {
+                jugadores.forEach(u => {
+                    if (!u || u.hp <= 0 || u.muerto) return;
+                    u.burnDamage = Math.max(u.burnDamage || 0, 0.03);
+                    u.burnUnremovable = true;
+                    u._quemado = true;
+                    u.healingReduction = Math.max(u.healingReduction || 0, 0.30);
+                });
+                addConsoleMessage('🔥 El rival tiene Fuego nivel 5: tus Pokémon quedan QUEMADOS (3% HP/s)', 'battle');
+            }
+        } catch (e) { }
+
         let tickCounter = 0;
         const MAX_TICKS = COMBAT_CONFIG.MAX_TICKS;
         const TICK_INTERVAL_BASE = COMBAT_CONFIG.TICK_INTERVAL;
         let duracion = 0;
-        let ghostTimers = {};
         let windTimers = {};
+        let waterTimers = { player: 0, enemy: 0 };
+        let burnAccumulator = 0;
+        let fireComebackPlayer = false;
+        let fireComebackEnemy = false;
         // 🧠 Acumulador para la energía por segundo de la sinergia Psíquico.
         let psychicEnergyAccumulator = 0;
         const tiempoInicioCombate = performance.now();
@@ -464,25 +588,39 @@ async function combatir() {
 
             // --- Fantasma ---
             for (let j of jugadores) {
-                if (j && j.hp > 0 && !j.muerto && j.pokemon.tipos && j.pokemon.tipos.includes("Fantasma") && !j.ghostState && !j.ghostPermanent) {
-                    const key = j.pokemon.id + '_' + jugadoresIndices[jugadores.indexOf(j)];
-                    if (!ghostTimers[key]) ghostTimers[key] = 0;
-                    ghostTimers[key] += TICK_INTERVAL;
-                    if (ghostTimers[key] >= j.ghostActivationTime) { j.entrarGhost(); ghostTimers[key] = 0; }
-                }
-                if (j && j.hp > 0 && !j.muerto && j.pokemon.tipos && j.pokemon.tipos.includes("Fantasma") && j.ghostPermanent && !j.ghostState) {
-                    j.entrarGhost();
+                if (!j || j.hp <= 0 || j.muerto || !j.pokemon.tipos || !j.pokemon.tipos.includes("Fantasma")) continue;
+                if (j.ghostState) continue;
+                if (j.ghostPermanent) {
+                    // Nivel 4: entra cada 5 s y ya no sale al recibir daño
+                    j.ghostPermanentTimer = (j.ghostPermanentTimer || 0) + TICK_INTERVAL;
+                    if (j.ghostPermanentTimer >= (j.ghostIntervalo || 5)) {
+                        j.entrarGhost();
+                        j.ghostPermanentTimer = 0;
+                    }
+                } else {
+                    // Niveles 2-3: 2 s sin recibir daño (recibirDaño reinicia ghostTimer)
+                    j.ghostTimer = (j.ghostTimer || 0) + TICK_INTERVAL;
+                    if (j.ghostTimer >= (j.ghostActivationTime || 2)) {
+                        j.entrarGhost();
+                        j.ghostTimer = 0;
+                    }
                 }
             }
             for (let r of rivales) {
-                if (r && r.hp > 0 && !r.muerto && r.pokemon.tipos && r.pokemon.tipos.includes("Fantasma") && !r.ghostState && !r.ghostPermanent) {
-                    const key = r.pokemon.id + '_' + rivalesIndices[rivales.indexOf(r)];
-                    if (!ghostTimers[key]) ghostTimers[key] = 0;
-                    ghostTimers[key] += TICK_INTERVAL;
-                    if (ghostTimers[key] >= r.ghostActivationTime) { r.entrarGhost(); ghostTimers[key] = 0; }
-                }
-                if (r && r.hp > 0 && !r.muerto && r.pokemon.tipos && r.pokemon.tipos.includes("Fantasma") && r.ghostPermanent && !r.ghostState) {
-                    r.entrarGhost();
+                if (!r || r.hp <= 0 || r.muerto || !r.pokemon.tipos || !r.pokemon.tipos.includes("Fantasma")) continue;
+                if (r.ghostState) continue;
+                if (r.ghostPermanent) {
+                    r.ghostPermanentTimer = (r.ghostPermanentTimer || 0) + TICK_INTERVAL;
+                    if (r.ghostPermanentTimer >= (r.ghostIntervalo || 5)) {
+                        r.entrarGhost();
+                        r.ghostPermanentTimer = 0;
+                    }
+                } else {
+                    r.ghostTimer = (r.ghostTimer || 0) + TICK_INTERVAL;
+                    if (r.ghostTimer >= (r.ghostActivationTime || 2)) {
+                        r.entrarGhost();
+                        r.ghostTimer = 0;
+                    }
                 }
             }
 
@@ -548,6 +686,78 @@ async function combatir() {
                 }
             }
 
+            // --- 🌊 Agua: Ola Gigante (nivel 5+) ---
+            try {
+                const aguaJ = getSinergiasActivas().types["Agua"];
+                const hayAguaJ = jugadores.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Agua"));
+                if (aguaJ && aguaJ.bonus && aguaJ.bonus.giantWave && hayAguaJ) {
+                    waterTimers.player += TICK_INTERVAL;
+                    if (waterTimers.player >= 10) {
+                        waterTimers.player = 0;
+                        _lanzarOlaGigante('player', aguaJ.nivel, jugadores, rivales);
+                    }
+                } else {
+                    waterTimers.player = 0;
+                }
+
+                const aguaR = getSinergiasActivasEnemigo().types["Agua"];
+                const hayAguaR = rivales.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Agua"));
+                if (aguaR && aguaR.bonus && aguaR.bonus.giantWave && hayAguaR) {
+                    waterTimers.enemy += TICK_INTERVAL;
+                    if (waterTimers.enemy >= 10) {
+                        waterTimers.enemy = 0;
+                        _lanzarOlaGigante('enemy', aguaR.nivel, rivales, jugadores);
+                    }
+                } else {
+                    waterTimers.enemy = 0;
+                }
+            } catch (e) { }
+
+            // 🔥 Fuego: primer aliado de Fuego por debajo del 50% →
+            // todos los Fuego reciben OTRA VEZ el bonus de su nivel (permanente)
+            try {
+                if (!fireComebackPlayer) {
+                    const fJ = getSinergiasActivas().types["Fuego"];
+                    if (fJ && fJ.nivel >= 2) {
+                        const bajo = jugadores.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Fuego") && (u.hp / u.maxHp) < 0.5);
+                        if (bajo) {
+                            fireComebackPlayer = true;
+                            const aPct = (fJ.bonus && fJ.bonus.attackPercent) || 0;
+                            const sPct = (fJ.bonus && fJ.bonus.spAttackPercent) || 0;
+                            const vPct = (fJ.bonus && fJ.bonus.attackSpeedPercent) || 0;
+                            jugadores.forEach(u => {
+                                if (!u || u.hp <= 0 || u.muerto || !u.pokemon.tipos || !u.pokemon.tipos.includes("Fuego")) return;
+                                u.bonusAttack *= (1 + aPct);
+                                u.bonusSpAttack *= (1 + sPct);
+                                u.bonusAttackSpeed *= (1 + vPct);
+                                u.actualizarStats();
+                            });
+                            addConsoleMessage('🔥 ¡Sinergia Fuego! Un aliado baja del 50%: los Fuego ganan otro +' + Math.round(aPct * 100) + '% Atk/AtqEsp/Vel', 'battle');
+                        }
+                    }
+                }
+                if (!fireComebackEnemy) {
+                    const fR = getSinergiasActivasEnemigo().types["Fuego"];
+                    if (fR && fR.nivel >= 2) {
+                        const bajo = rivales.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Fuego") && (u.hp / u.maxHp) < 0.5);
+                        if (bajo) {
+                            fireComebackEnemy = true;
+                            const aPct = (fR.bonus && fR.bonus.attackPercent) || 0;
+                            const sPct = (fR.bonus && fR.bonus.spAttackPercent) || 0;
+                            const vPct = (fR.bonus && fR.bonus.attackSpeedPercent) || 0;
+                            rivales.forEach(u => {
+                                if (!u || u.hp <= 0 || u.muerto || !u.pokemon.tipos || !u.pokemon.tipos.includes("Fuego")) return;
+                                u.bonusAttack *= (1 + aPct);
+                                u.bonusSpAttack *= (1 + sPct);
+                                u.bonusAttackSpeed *= (1 + vPct);
+                                u.actualizarStats();
+                            });
+                            addConsoleMessage('🔥 El rival activa el ímpetu de Fuego (otro +' + Math.round(aPct * 100) + '% a sus Fuego)', 'battle');
+                        }
+                    }
+                }
+            } catch (e) { }
+
             // --- Articuno ---
             if (articunoUnidad && articunoVisible && !articunoActivado) actualizarArticunoTimer();
             if (window.articunoEnemigoUnidad && !window.articunoEnemigoActivado) {
@@ -577,6 +787,7 @@ async function combatir() {
             let huboMovimiento = false;
             for (let j of jugadores) {
                 if (j.hp <= 0 || j.muerto) continue;
+                if (j.frozen) continue;
                 if (j._knockbackUntil && j._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (j.taunt && j.taunt.atacante && j.taunt.atacante.hp > 0 && !j.taunt.atacante.muerto) objetivoMovimiento = j.taunt.atacante;
@@ -586,6 +797,7 @@ async function combatir() {
             }
             for (let r of rivales) {
                 if (r.hp <= 0 || r.muerto) continue;
+                if (r.frozen) continue;
                 if (r._knockbackUntil && r._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (r.taunt && r.taunt.atacante && r.taunt.atacante.hp > 0 && !r.taunt.atacante.muerto) objetivoMovimiento = r.taunt.atacante;
@@ -605,7 +817,7 @@ async function combatir() {
                     if (j.frozen) {
                         if (j.frozenRealInicio === undefined || j.frozenRealInicio === null) { j.frozenRealInicio = performance.now(); j.frozenDuracion = j.frozenDuracion || 3; }
                         const transcurridoFrozen = (performance.now() - j.frozenRealInicio) / 1000;
-                        if (transcurridoFrozen >= j.frozenDuracion) { j.frozen = false; j.frozenRealInicio = null; j.frozenTimer = 0; }
+                        if (transcurridoFrozen >= j.frozenDuracion) { j.frozen = false; j.frozenRealInicio = null; j.frozenTimer = 0; j._shockParalysis = false; }
                         else continue;
                     }
                     todos.push({ unidad: j, lado: 'player', vel: j.velocidadAtaque });
@@ -616,7 +828,7 @@ async function combatir() {
                     if (r.frozen) {
                         if (r.frozenRealInicio === undefined || r.frozenRealInicio === null) { r.frozenRealInicio = performance.now(); r.frozenDuracion = r.frozenDuracion || 3; }
                         const transcurridoFrozen = (performance.now() - r.frozenRealInicio) / 1000;
-                        if (transcurridoFrozen >= r.frozenDuracion) { r.frozen = false; r.frozenRealInicio = null; r.frozenTimer = 0; }
+                        if (transcurridoFrozen >= r.frozenDuracion) { r.frozen = false; r.frozenRealInicio = null; r.frozenTimer = 0; r._shockParalysis = false; }
                         else continue;
                     }
                     todos.push({ unidad: r, lado: 'enemy', vel: r.velocidadAtaque });
@@ -993,6 +1205,7 @@ async function combatir() {
                 }
                 if (crit) energiaGanada += 3;
                 if (at.unidad.extraMoveGauge > 0) energiaGanada += Math.floor(at.unidad.extraMoveGauge / 2);
+                if (at.unidad.extraEnergyPerAttack > 0) energiaGanada += at.unidad.extraEnergyPerAttack;
                 if (at.unidad.objetos) {
                     for (let obj of at.unidad.objetos) {
                         if (obj === "Pañuelo Elección") energiaGanada += 4;
@@ -1114,6 +1327,23 @@ async function combatir() {
                         if (murioExtra) { target.muerto = true; if (pos.elemento) ocultarUnidadMuerta(pos.elemento); }
                         if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, dañoExtra, target);
                     }
+                    // ☄️ Eevee nivel 6: Lluvia de Meteoros al USAR un movimiento
+                    if (movimientoEjecutado
+                        && at.unidad.pokemon && at.unidad.pokemon.tipos
+                        && at.unidad.pokemon.tipos.includes("Eevee")) {
+                        try {
+                            const sinAtacante = (at.lado === 'player')
+                                ? getSinergiasActivas()
+                                : getSinergiasActivasEnemigo();
+                            const eevee = (sinAtacante && sinAtacante.types) ? sinAtacante.types["Eevee"] : null;
+                            if (eevee && eevee.nivel >= 6 && eevee.bonus && eevee.bonus.meteorShower) {
+                                const enemigosVivos = (at.lado === 'player' ? rivales : jugadores)
+                                    .filter(u => u && u.hp > 0 && !u.muerto);
+                                _lanzarLluviaMeteoros(at.lado, enemigosVivos);
+                            }
+                        } catch (e) { }
+                    }
+
                     // 🧠 Psíquico nivel 6: +15% daño de movimiento POR USO
                     // (máx. 10 stacks). Se aplica a los movimientos siguientes,
                     // nunca a los ataques básicos.
@@ -1224,25 +1454,31 @@ async function combatir() {
                 if (jugadoresVivosCheck.length === 0 || rivalesVivosCheck.length === 0) break;
             }
 
-            // --- Burn ---
-            if (tickCounter % 3 === 0) {
+            // --- Burn: 1 tick por segundo, usando el % de cada unidad ---
+            burnAccumulator += TICK_INTERVAL;
+            if (burnAccumulator >= 1) {
+                burnAccumulator -= 1;
                 for (let j of jugadores) {
                     if (j.hp > 0 && !j.muerto && j.burnDamage > 0) {
-                        let dañoQuemadura = j.aplicarQuemadura(0.03);
-                        let posJ = obtenerPosicionUnidadActual(j);
-                        mostrarNumeroDaño(posJ.x, posJ.y - 30, dañoQuemadura, false, false, false, posJ.elemento || null);
-                        if (posJ.elemento) actualizarBarraVidaPokemon(posJ.elemento, j.hp, j.maxHp, dañoQuemadura, j);
-                        if (j.esZacian) actualizarBarrasZacian();
-                        if (j.hp <= 0) { j.muerto = true; if (posJ.elemento) ocultarUnidadMuerta(posJ.elemento); }
+                        let dañoQuemadura = j.aplicarQuemadura(j.burnDamage);
+                        if (dañoQuemadura > 0) {
+                            let posJ = obtenerPosicionUnidadActual(j);
+                            mostrarNumeroDaño(posJ.x, posJ.y - 30, dañoQuemadura, false, false, false, posJ.elemento || null);
+                            if (posJ.elemento) actualizarBarraVidaPokemon(posJ.elemento, j.hp, j.maxHp, dañoQuemadura, j);
+                            if (j.esZacian) actualizarBarrasZacian();
+                            if (j.hp <= 0) { j.muerto = true; if (posJ.elemento) ocultarUnidadMuerta(posJ.elemento); }
+                        }
                     }
                 }
                 for (let r of rivales) {
                     if (r.hp > 0 && !r.muerto && r.burnDamage > 0) {
-                        let dañoQuemadura = r.aplicarQuemadura(0.03);
-                        let posR = obtenerPosicionUnidadActual(r);
-                        mostrarNumeroDaño(posR.x, posR.y - 30, dañoQuemadura, false, false, false, posR.elemento || null);
-                        if (posR.elemento) actualizarBarraVidaPokemon(posR.elemento, r.hp, r.maxHp, dañoQuemadura, r);
-                        if (r.hp <= 0) { r.muerto = true; if (posR.elemento) ocultarUnidadMuerta(posR.elemento); }
+                        let dañoQuemadura = r.aplicarQuemadura(r.burnDamage);
+                        if (dañoQuemadura > 0) {
+                            let posR = obtenerPosicionUnidadActual(r);
+                            mostrarNumeroDaño(posR.x, posR.y - 30, dañoQuemadura, false, false, false, posR.elemento || null);
+                            if (posR.elemento) actualizarBarraVidaPokemon(posR.elemento, r.hp, r.maxHp, dañoQuemadura, r);
+                            if (r.hp <= 0) { r.muerto = true; if (posR.elemento) ocultarUnidadMuerta(posR.elemento); }
+                        }
                     }
                 }
             }

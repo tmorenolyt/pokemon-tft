@@ -118,3 +118,66 @@ test('colección: rejilla, pestañas y ficha del Pokémon', async ({ page }) => 
     await expect(page.locator('#vistaColeccion .card-poke').first()).toBeVisible();
     await expect(page.locator('#colMainSub')).toContainText('registrados');
 });
+
+test('colección: pestaña Sinergias con tipos y clases', async ({ page }) => {
+    await page.goto('/');
+
+    const overlay = page.locator('.bienvenida-overlay');
+    await overlay.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { });
+    for (let i = 0; i < 40 && await overlay.isVisible(); i++) {
+        await page.mouse.click(6, 6);
+        await page.waitForTimeout(120);
+    }
+    await expect(overlay).toBeHidden({ timeout: 6000 });
+
+    await page.click('#miBtnColeccion');
+    await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/);
+
+    // La antigua pestaña Emotes ya no existe: ahora es Sinergias
+    expect(await page.locator('[data-col-tab="emotes"]').count()).toBe(0);
+    await page.click('[data-col-tab="sinergias"]');
+    await expect(page.locator('#vistaColeccion .col-side .col-tab.activo')).toHaveText(/Sinergias/i);
+    await expect(page.locator('#colMainSub')).toContainText('Tipos y clases');
+
+    // Se listan tipos y clases
+    const cards = page.locator('#vistaColeccion .col-sin-card');
+    expect(await cards.count()).toBeGreaterThanOrEqual(20);
+    await expect(page.locator('#vistaColeccion .col-sin-card', { hasText: 'Fuego' })).toHaveCount(1);
+    await expect(page.locator('#vistaColeccion .col-sin-card', { hasText: 'Atacante' })).toHaveCount(1);
+
+    // Orden: primero tipos (A-Z) y después clases (A-Z)
+    const grupos = await cards.evaluateAll(list => list.map(c => c.dataset.colSinClase));
+    expect(grupos.slice(0, 17).every(x => x === '0')).toBe(true);
+    expect(grupos.slice(17).every(x => x === '1')).toBe(true);
+    const nombres = await page.locator('#vistaColeccion .col-sin-card .col-sin-nombre').allTextContents();
+    const tiposNombres = nombres.slice(0, 17);
+    const clasesNombres = nombres.slice(17);
+    expect(tiposNombres).toEqual(tiposNombres.slice().sort((a, b) => a.localeCompare(b, 'es')));
+    expect(clasesNombres).toEqual(clasesNombres.slice().sort((a, b) => a.localeCompare(b, 'es')));
+    expect(nombres[0]).toBe('Acero');
+
+    // Ficha de un tipo: niveles y efectos
+    await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Fuego' }).first().click();
+    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Fuego');
+    await expect(page.locator('#vistaColeccion .det-rareza')).toHaveText('Tipo');
+    await expect(page.locator('#vistaColeccion .det-chips')).toContainText('Se activa con 2 unidades');
+    expect(await page.locator('#vistaColeccion .det-bloque').count()).toBeGreaterThanOrEqual(6);
+    const bloqueNivel2 = page.locator('#vistaColeccion .det-bloque', { hasText: 'Nivel 2' }).first();
+    await expect(bloqueNivel2).toContainText('Nivel 2');
+    await expect(bloqueNivel2).toContainText('+5% Atk/AtqEsp/Vel');
+
+    // Ficha de una clase
+    await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Atacante' }).first().click();
+    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Atacante');
+    await expect(page.locator('#vistaColeccion .det-rareza')).toHaveText('Clase');
+    await expect(page.locator('#vistaColeccion .det-bloque', { hasText: 'Nivel 2' }).first()).toContainText('+15% Ataque');
+
+    // Siniestro solo tiene niveles 2, 3, 4 y 5 + info del Aura de Miedo
+    await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Siniestro' }).first().click();
+    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Siniestro');
+    const subtitulos = await page.locator('#vistaColeccion .det-bloque .det-sub').allTextContents();
+    const nivelesSiniestro = subtitulos.filter(t => /^Nivel\s+\d+$/.test(t.trim()));
+    expect(nivelesSiniestro).toEqual(['Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5']);
+    expect(subtitulos).not.toContain('Nivel 6');
+    await expect(page.locator('#vistaColeccion .det-bloque', { hasText: 'Información' })).toContainText('5 / 15 / 25 / 40 / 60');
+});
