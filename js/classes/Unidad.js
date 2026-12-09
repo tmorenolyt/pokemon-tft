@@ -53,13 +53,18 @@ class Unidad {
         this.maxHpDamage = 0;
         this.moveMaxHpDamage = 0;
         this.grassyField = false;
-        this.burnDamage = 0;
+        this.burnDamage = 0;       // quemadura ACTIVA sobre esta unidad
+        this.burnRate = 0;         // % de quemadura que aplican sus golpes (atacante Fuego)
         this.burnUnremovable = false; // nivel 5+: la quemadura no se puede limpiar
         this.healingReduction = 0;   // quemadura de Fuego: -30% curación
         this.lastStandActive = false;
         this.hasLastStand = false;
         this.critGuaranteed = false;
         this.areaDamage = false;
+        // 🥊 Lucha: +Vel. de Ataque acumulada por cada ataque básico y
+        // multiplicador de daño que solo afecta a ataques básicos.
+        this.attackSpeedPerBasic = 0;
+        this.basicAttackDamageMultiplier = 1;
         this.giantWave = false;
         this.giantWaveBoosted = false;
         this.cleanse = false;
@@ -137,9 +142,15 @@ class Unidad {
         this.shockParalysis = 0;
         this._shockParalysis = false;
         this._shockParalysisCdUntil = 0;
-        this.frostStacks = 0;
+        this.frostStacks = 0;        // ciclo actual (0-6) para el copo
+        this.frostVisualStacks = 0;  // copo mostrado (se queda en 6 tras Nevada)
+        this.frostTotalStacks = 0;   // total acumulado para el daño (sin límite)
+        this.frostStackBonus = 0;
         this.frostDamageBonus = 0;
         this.frostReduceStats = false;
+        // 🆕 Nevada (Hielo 5+): -10% Atk/AtqEsp temporal al congelar
+        this.frostAttackReduction = 0;
+        this._frostDebuffTimer = null;
         this.frozen = false;
         this.frozenTimer = 0;
 
@@ -338,6 +349,7 @@ class Unidad {
             'taunt',
             'enlaceDolor',
             '_inicializado',
+            '_frostDebuffTimer',
         ]);
 
         for (let key in this) {
@@ -475,8 +487,10 @@ class Unidad {
         const bonusDamageValido = (typeof this.bonusDamage === 'number' && !isNaN(this.bonusDamage)) ? this.bonusDamage : 1;
         const bonusAttackSpeedValido = (typeof this.bonusAttackSpeed === 'number' && !isNaN(this.bonusAttackSpeed) && this.bonusAttackSpeed > 0) ? this.bonusAttackSpeed : 1;
 
-        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus) * auraAtkMul);
-        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus) * auraSpAtkMul);
+        // ❄️ Nevada: reduce Atk/AtqEsp del objetivo mientras está activo
+        const frostAtkMul = Math.max(0, 1 - (this.frostAttackReduction || 0));
+        const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus) * auraAtkMul * frostAtkMul);
+        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus) * auraSpAtkMul * frostAtkMul);
 
         this.ataque = (!isNaN(ataqueCalculado) && isFinite(ataqueCalculado)) ? ataqueCalculado : 1;
         this.ataqueEspecial = (!isNaN(spAtkCalculado) && isFinite(spAtkCalculado)) ? spAtkCalculado : 1;
@@ -541,10 +555,12 @@ class Unidad {
         if (bonus.maxHpDamage) this.maxHpDamage = bonus.maxHpDamage;
         if (bonus.moveMaxHpDamage) this.moveMaxHpDamage = bonus.moveMaxHpDamage;
         if (bonus.grassyField) this.grassyField = true;
-        if (bonus.burnDamage) this.burnDamage = bonus.burnDamage;
+        if (bonus.burnDamage) this.burnRate = bonus.burnDamage;
         if (bonus.lastStand) this.hasLastStand = true;
         if (bonus.critGuaranteed) this.critGuaranteed = true;
         if (bonus.areaDamage) this.areaDamage = true;
+        if (bonus.attackSpeedPerBasic) this.attackSpeedPerBasic = bonus.attackSpeedPerBasic;
+        if (bonus.basicAttackDamagePercent) this.basicAttackDamageMultiplier = 1 + bonus.basicAttackDamagePercent;
         if (bonus.giantWave) this.giantWave = true;
         if (bonus.giantWaveBoosted) this.giantWaveBoosted = true;
         if (bonus.cleanse) this.cleanse = true;
@@ -597,7 +613,7 @@ class Unidad {
     // ===== RECIBIR DAÑO (BLINDADO CONTRA NaN) =====
     // ============================================================
 
-    recibirDaño(cantidad, atacante = null) {
+    recibirDaño(cantidad, atacante = null, esAtaqueBasico = false) {
         if (typeof cantidad !== 'number' || isNaN(cantidad) || !isFinite(cantidad) || cantidad <= 0) {
             return this.hp === 0;
         }
@@ -631,6 +647,12 @@ class Unidad {
         if (this.debilidadStack > 0 && this.debilidadStacks < this.debilidadMaxStacks) {
             this.debilidadStacks = Math.min(this.debilidadStacks + 1, this.debilidadMaxStacks);
             this.debilidadTimer = 0;
+        }
+
+        // ❄️ Escarcha: cada stack aumenta el daño recibido (sin límite).
+        // Se usa el total acumulado, aunque el copo se reinicie cada 6.
+        if ((this.frostTotalStacks || 0) > 0 && (this.frostStackBonus || 0) > 0) {
+            dañoReal = dañoReal * (1 + this.frostTotalStacks * this.frostStackBonus);
         }
 
         // ❄️ Giro Fuego de Ho-Oh: el 70% del daño de los aliados se comparte
@@ -681,9 +703,9 @@ class Unidad {
 
         // 🔥 Fuego: los golpes de un Pokémon de Fuego queman al objetivo
         if (atacante && atacante.pokemon && atacante.pokemon.tipos &&
-            atacante.pokemon.tipos.includes("Fuego") && atacante.burnDamage > 0) {
-            this.burnDamage = Math.max(this.burnDamage || 0, atacante.burnDamage);
-            if (atacante.burnDamage >= 0.03) this.burnUnremovable = true;
+            atacante.pokemon.tipos.includes("Fuego") && atacante.burnRate > 0) {
+            this.burnDamage = Math.max(this.burnDamage || 0, atacante.burnRate);
+            if (atacante.burnRate >= 0.03) this.burnUnremovable = true;
             this._quemado = true;
             this.healingReduction = Math.max(this.healingReduction || 0, 0.30);
         }
@@ -764,16 +786,22 @@ class Unidad {
             }
         }
 
-        if (atacante && atacante.pokemon.tipos && atacante.pokemon.tipos.includes("Hielo") && atacante.frostDamageBonus > 0) {
+        // ❄️ Escarcha: SOLO se aplica con ataques básicos de Pokémon de Hielo.
+        if (esAtaqueBasico && atacante && atacante.pokemon.tipos && atacante.pokemon.tipos.includes("Hielo") && atacante.frostDamageBonus > 0) {
             if (!this.inmuneImpedimentos) {
-                this.frostStacks = Math.min(this.frostStacks + 1, 6);
+                this.frostStacks = (this.frostStacks || 0) + 1;
+                this.frostTotalStacks = (this.frostTotalStacks || 0) + 1;
+                this.frostVisualStacks = this.frostStacks;
+                this.frostStackBonus = atacante.frostDamageBonus || this.frostStackBonus || 0;
                 if (typeof actualizarFrostStacksVisual === 'function' && typeof obtenerPosicionUnidadActual === 'function') {
                     const posFrost = obtenerPosicionUnidadActual(this);
                     if (posFrost && posFrost.elemento) actualizarFrostStacksVisual(posFrost.elemento, this);
                 }
+                // Al llegar a 6 se dispara Nevada. El copo se queda completo
+                // (visual) hasta el siguiente golpe; el ciclo vuelve a 0 y el
+                // daño adicional sigue acumulando con frostTotalStacks.
                 if (this.frostStacks >= 6) {
-                    let damagePercent = 0.04 + (this.frostStacks * atacante.frostDamageBonus);
-                    let damage = Math.floor(this.maxHp * damagePercent);
+                    const damage = Math.floor(this.maxHp * 0.04);
                     if (isFinite(damage) && !isNaN(damage) && damage > 0) {
                         this.hp = Math.max(0, this.hp - damage);
                         this.damageTaken += damage;
@@ -797,7 +825,18 @@ class Unidad {
                     this.frozenRealInicio = performance.now();
                     this.frozenDuracion = 0.6;
                     this.frozenTimer = 0.6;
-                    this.frostStacks = 0;
+                    this.frostStacks = 0; // nuevo ciclo; el copo sigue mostrando 6
+                    this.frostVisualStacks = 6;
+
+                    // Hielo nivel 5+: la Nevada reduce el Atk/AtqEsp del
+                    // objetivo un 10% hasta el final de la ronda.
+                    if (atacante.frostReduceStats) {
+                        this.frostAttackReduction = 0.10;
+                        this.actualizarStats();
+                        if (typeof addConsoleMessage === 'function') {
+                            addConsoleMessage('❄️ ' + this.pokemon.nombre + ' -10% Atk/AtqEsp (Nevada, hasta el final)', 'battle');
+                        }
+                    }
                 }
             }
         }

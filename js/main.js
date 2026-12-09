@@ -509,6 +509,7 @@ function reiniciarJuego() {
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     window.modoCreativo = false;
     modoCreativo = false;
+    document.body.classList.remove('modo-creativo');
     const btnResetSandboxReinicio = document.getElementById('btnResetSandbox');
     if (btnResetSandboxReinicio) btnResetSandboxReinicio.style.display = 'none';
     const btnPanelCreativeReinicio = document.getElementById('btnPanelCreative');
@@ -567,7 +568,7 @@ function reiniciarJuego() {
 
     if (zacianContainer) zacianContainer.style.display = 'none';
     if (articunoContainer) articunoContainer.style.display = 'none';
-    window.zacianEnemigoUnidad = null; window.articunoEnemigoUnidad = null; window.articunoEnemigoTimer = 0; window.articunoEnemigoActivado = false;
+    window.zacianEnemigoUnidad = null; window.articunoEnemigoUnidad = null; window.articunoEnemigoTimer = 0; window.articunoEnemigoInicio = null; window.articunoEnemigoActivado = false;
 
     tablero = new Array(20).fill(null); banquillo = new Array(CONFIG.BANQUILLO_MAXIMO).fill(null);
     enemyBoard = new Array(20).fill(null); enemyBanquillo = new Array(CONFIG.BANQUILLO_MAXIMO).fill(null);
@@ -735,12 +736,13 @@ function init() {
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     // ❄️ Nueva partida: limpiar el estado de Articuno (flag de Ventisca incluido)
     if (typeof resetArticunoAlTerminarCombate === 'function') resetArticunoAlTerminarCombate();
-    window.articunoEnemigoUnidad = null; window.articunoEnemigoTimer = 0; window.articunoEnemigoActivado = false;
+    window.articunoEnemigoUnidad = null; window.articunoEnemigoTimer = 0; window.articunoEnemigoInicio = null; window.articunoEnemigoActivado = false;
 
     // 🧪 El modo creativo se activa después de init(); una partida normal
     // nunca debe heredar el sandbox de una sesión creativa anterior.
     window.modoCreativo = false;
     modoCreativo = false;
+    document.body.classList.remove('modo-creativo');
     const btnResetSandboxInit = document.getElementById('btnResetSandbox');
     if (btnResetSandboxInit) btnResetSandboxInit.style.display = 'none';
     const btnPanelCreativeInit = document.getElementById('btnPanelCreative');

@@ -11,6 +11,8 @@ function iniciarAudio() {
 }
 
 function playPokemonCry(pokemonId) {
+    // 🆕 Zacian Coronado (sprite 10188) usa el grito de Zacian (888).
+    if (String(pokemonId) === '10188') pokemonId = 888;
     if (!audioContext) iniciarAudio();
     if (!audioContext) return;
 

@@ -81,6 +81,7 @@ const SPRITE_SCALE = {
     "830": 0.8,    // Eldegoss (0.5 m) — más grande
     "845": 0.8,    // Cramorant (0.8 m)
     "888": 1.3,    // Zacian (2.8 m)
+    "10188": 1.4,  // Zacian Coronado (3★) — el GIF es apaisado; con cover llena la carta
     "891": 0.8,    // Kubfu (0.6 m) — un pelín más grande
     "892": 1.3,    // Urshifu (1.9 m)
     "937": 1.3,    // Ceruledge (1.6 m)
@@ -103,6 +104,7 @@ const SPRITE_SCALE = {
 
 const SPRITE_OFFSET_X = {
     "150": "23%",  // Mewtwo — el GIF animado lo deja descentrado a la izquierda
+    "10188": "-7%", // Zacian Coronado — su masa visual está a la derecha; centrarlo
 };
 
 window.SPRITE_SCALE = SPRITE_SCALE;

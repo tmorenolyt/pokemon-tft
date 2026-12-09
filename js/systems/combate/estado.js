@@ -53,6 +53,7 @@ function bloquearEstadoCombate() {
     // ❄️ Lo mismo para el Articuno del rival (usaba su propio flag global).
     window.articunoEnemigoUnidad = null;
     window.articunoEnemigoTimer = 0;
+    window.articunoEnemigoInicio = null;
     window.articunoEnemigoActivado = false;
     // 🎞️ En móvil, sprites estáticos mientras dura el combate (menos CPU)
     if (window.spritesCombate) window.spritesCombate.estaticos();

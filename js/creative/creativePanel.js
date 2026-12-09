@@ -873,6 +873,7 @@ function accionCombatir() {
 function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
     window.modoCreativo = true;
+    document.body.classList.add('modo-creativo');
 
     // ?? Sandbox: fuera el monstruo PvE y el equipo enemigo inicial, para
     //    construir a mano contra quien quieras pelear.

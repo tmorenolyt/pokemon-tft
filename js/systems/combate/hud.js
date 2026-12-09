@@ -101,7 +101,8 @@ function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unid
                     sprite.classList.remove('frozen');
                     sprite.classList.remove('paralyzed');
                 }
-                if (unidad._quemado || unidad.burnDamage > 0) sprite.classList.add('burn');
+                // El tinte de quemadura solo se muestra en tus unidades, no en las rivales
+                if ((unidad._quemado || unidad.burnDamage > 0) && unidad.equipo !== 'enemy') sprite.classList.add('burn');
                 else sprite.classList.remove('burn');
             }
             if (unidad._quemado || unidad.burnDamage > 0) elemento.classList.add('casilla-quemadura');

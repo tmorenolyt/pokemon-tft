@@ -200,18 +200,29 @@ function renderTraitsHtml(pokemon) {
 function renderBadgeFrontBack(unidad) { return ''; }
 function renderBadgeInvasor(unidad, ladoTablero) { return ''; }
 
+// ❄️ Copo de nieve con 6 ramas. Cada stack ilumina una rama; a los 6
+// stacks se ilumina entero y pulsa. Más de 6 muestra un +N al lado.
 function frostStacksHtml(stacks) {
-    let html = '';
+    const lit = Math.min(stacks || 0, 6);
+    let arms = '';
     for (let i = 0; i < 6; i++) {
-        html += `<span class="frost-dot${i < stacks ? ' filled' : ''}"></span>`;
+        const on = i < lit ? ' on' : '';
+        arms += `<g class="frost-arm${on}" transform="rotate(${i * 60} 12 12)">` +
+            '<line x1="12" y1="12" x2="12" y2="2.2"/>' +
+            '<path d="M12 4.6 L9.7 6.2 M12 4.6 L14.3 6.2 M12 7.6 L10.1 8.9 M12 7.6 L13.9 8.9"/>' +
+            '</g>';
     }
-    return html;
+    return `<svg class="frost-snowflake" viewBox="0 0 24 24" aria-hidden="true">` +
+        arms + '<circle class="frost-core" cx="12" cy="12" r="1.6"/>' +
+        '</svg>';
 }
 
 function renderFrostStacks(unidad) {
-    const stacks = (unidad && unidad.frostStacks) ? Math.min(unidad.frostStacks, 6) : 0;
+    const stacks = (unidad && typeof unidad.frostVisualStacks === 'number')
+        ? unidad.frostVisualStacks
+        : ((unidad && unidad.frostStacks) ? unidad.frostStacks : 0);
     if (stacks <= 0) return '';
-    return `<div class="frost-stacks">${frostStacksHtml(stacks)}</div>`;
+    return `<div class="frost-stacks${stacks >= 6 ? ' full' : ''}">${frostStacksHtml(stacks)}</div>`;
 }
 
 function _shockBoltHtml(filled, ultima) {
@@ -236,6 +247,15 @@ function shockStacksSplitHtml(stacks) {
         `<div class="shock-col shock-col-right">${der}</div>`;
 }
 
+// Aura de fuego: dos arcos girando alrededor del borde de la casilla.
+function renderAuraFuegoHtml() {
+    return '<svg class="fuego-aura-ring" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">' +
+        '<rect class="fuego-aura-glow" x="6" y="6" width="88" height="108" rx="14" vector-effect="non-scaling-stroke"></rect>' +
+        '<rect class="fuego-aura-arc fuego-aura-arc-a" x="6" y="6" width="88" height="108" rx="14" pathLength="200" vector-effect="non-scaling-stroke"></rect>' +
+        '<rect class="fuego-aura-arc fuego-aura-arc-b" x="6" y="6" width="88" height="108" rx="14" pathLength="200" vector-effect="non-scaling-stroke"></rect>' +
+        '</svg>';
+}
+
 function renderShockStacks(unidad, inline) {
     const stacks = (unidad && unidad.shockStacks) ? Math.min(unidad.shockStacks, 6) : 0;
     if (stacks <= 0) return '';
@@ -244,10 +264,13 @@ function renderShockStacks(unidad, inline) {
 
 function actualizarFrostStacksVisual(elemento, unidad) {
     if (!elemento || !unidad) return;
-    const stacks = Math.min(unidad.frostStacks || 0, 6);
+    const stacks = (typeof unidad.frostVisualStacks === 'number')
+        ? unidad.frostVisualStacks
+        : (unidad.frostStacks || 0);
     let container = elemento.querySelector('.frost-stacks');
     if (stacks <= 0) { if (container) container.remove(); return; }
     if (!container) { container = document.createElement('div'); container.className = 'frost-stacks'; elemento.appendChild(container); }
+    container.classList.toggle('full', stacks >= 6);
     container.innerHTML = frostStacksHtml(stacks);
 }
 
@@ -403,6 +426,11 @@ function renderizarTableroJugador() {
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
     const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
+    let _auraFuego = false;
+    try {
+        const _s = (typeof getSinergiasActivas === 'function') ? getSinergiasActivas() : null;
+        _auraFuego = !!(_s && _s.types && _s.types['Fuego'] && _s.types['Fuego'].nivel >= 2);
+    } catch (e) { }
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
@@ -560,6 +588,11 @@ function renderizarTableroEnemigo() {
     const grid = document.getElementById("enemigoBoard");
     if (!grid) return;
     const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
+    let _auraFuego = false;
+    try {
+        const _s = (typeof getSinergiasActivasEnemigo === 'function') ? getSinergiasActivasEnemigo() : null;
+        _auraFuego = !!(_s && _s.types && _s.types['Fuego'] && _s.types['Fuego'].nivel >= 2);
+    } catch (e) { }
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
@@ -581,7 +614,7 @@ function renderizarTableroEnemigo() {
 
             let spriteClases = '';
             if (u.frozen) spriteClases += u._shockParalysis ? ' paralyzed' : ' frozen';
-            if (u._quemado || u.burnDamage > 0) spriteClases += ' burn';
+            // Los sprites rivales no llevan el tinte de quemadura
 
             const tieneDiscoEnObjetos = u.objetos && u.objetos.some(o => { const obj = window.OBJETOS && window.OBJETOS[o]; return obj && obj.efecto && obj.efecto.esDiscoUlti; });
             if (tieneDiscoEnObjetos !== u.tieneDiscoUlti) {
@@ -717,7 +750,116 @@ function renderizarTiendaObjetos() {
     }
 }
 
+function _pintarCartaArticuno(elemento) {
+    if (!elemento) return;
+    elemento.className = 'board-cell has-unit team-player cost-articuno';
+    elemento.classList.add('articuno-cell');
+    // Usamos el mismo renderizador que el resto de unidades: aplica escala
+    // (1.3), volteo correcto según el lado y fallback de sprite.
+    const unidadFalsa = {
+        pokemon: { nombre: 'Articuno', spriteId: 144, id: 144, tipos: ['Hielo', 'Volador'] },
+        esShiny: false,
+        spriteIdAlternativo: null
+    };
+    elemento.innerHTML = renderSpriteHtml(unidadFalsa, '', 'player');
+    const nombre = document.createElement('span');
+    nombre.className = 'unit-name';
+    nombre.textContent = 'Articuno';
+    elemento.appendChild(nombre);
+    const traits = document.createElement('div');
+    traits.className = 'unit-traits-left';
+    traits.innerHTML = `<span class="trait-icon">${getIconoTipo('Hielo')}</span><span class="trait-icon">${getIconoTipo('Volador')}</span>`;
+    elemento.appendChild(traits);
+    const hpContainer = document.createElement('div');
+    hpContainer.className = 'unit-hp-container';
+    hpContainer.innerHTML = `<div class="unit-hp-bar tft-style team-player"><div class="hp-fill" style="width:100%;"></div><div class="hp-segments"><div class="segment"></div><div class="segment"></div><div class="segment"></div><div class="segment"></div></div></div>`;
+    elemento.appendChild(hpContainer);
+    const energyBar = document.createElement('div');
+    energyBar.className = 'energy-bar';
+    energyBar.innerHTML = `<div class="energy-fill" style="width:0%;"></div>`;
+    elemento.appendChild(energyBar);
+    const badge = document.createElement('div');
+    badge.style.cssText = `position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:0.35rem;font-weight:700;padding:1px 6px;border-radius:4px;z-index:10;letter-spacing:0.5px;text-transform:uppercase;font-family:'Segoe UI',Arial,sans-serif;pointer-events:none;color:#67e8f9;background:rgba(0,0,0,0.7);border:1px solid rgba(103,232,249,0.4);text-shadow:0 0 10px rgba(103,232,249,0.4);">❄️ INVOCADO</div>`;
+    elemento.appendChild(badge);
+    elemento.style.cursor = 'default';
+    elemento.style.pointerEvents = 'none';
+    elemento.style.boxShadow = '0 0 40px rgba(103, 232, 249, 0.4), inset 0 0 40px rgba(103, 232, 249, 0.15)';
+}
+
+// Índice de la casilla libre donde se coloca Articuno (la misma de antes:
+// el primer hueco libre del tablero de preparación).
+function _indiceCeldaArticunoVirtual() {
+    if (typeof tablero === 'undefined' || !Array.isArray(tablero)) return -1;
+    for (let i = 0; i < tablero.length; i++) if (tablero[i] === null) return i;
+    return -1;
+}
+
+// Casilla fija de Articuno: A3 en tu tablero y H3 en el rival.
+function _indiceCeldaArticuno(lado) {
+    const coord = (lado === 'enemy') ? 'H3' : 'A3';
+    try {
+        if (typeof getIndiceDesdeCoordenada === 'function') {
+            const r = getIndiceDesdeCoordenada(coord);
+            if (r && r.indice >= 0) return r.indice;
+        }
+    } catch (e) { }
+    return (lado === 'enemy') ? 11 : 8;
+}
+
+// Durante el combate no se pinta la carta: se coloca SOLO el sprite de
+// Articuno en A3 (jugador) o H3 (rival) y se queda hasta el final.
+function mostrarArticunoEnCasilla(lado = 'player') {
+    const esEnemigo = lado === 'enemy';
+    const clave = esEnemigo ? '_articunoFlotanteEnemy' : '_articunoFlotantePlayer';
+    if (window[clave]) return;
+    const grid = document.getElementById(esEnemigo ? 'enemigoBoard' : 'playerBoard');
+    if (!grid) return;
+    const indice = _indiceCeldaArticuno(lado);
+    if (indice < 0 || !grid.children[indice]) return;
+    const r = grid.children[indice].getBoundingClientRect();
+    if (!r || r.width < 5) return;
+
+    const img = document.createElement('img');
+    img.className = 'articuno-flotante';
+    img.src = getSpriteUrl(144, 'Articuno', false);
+    img.alt = 'Articuno';
+    img.setAttribute('draggable', 'false');
+    // Grande, como el Articuno de la animación central, pero en su casilla.
+    const vmin = Math.min(window.innerWidth, window.innerHeight);
+    const esMovil = window.innerWidth < 900;
+    const size = Math.max(esMovil ? 72 : 120, Math.round(vmin * (esMovil ? 0.20 : 0.22)));
+    let flip = esEnemigo ? 1 : -1;
+    if (window.modoDosJugadores && window.turnoJugador === 2) flip = -flip;
+    img.style.cssText = 'position:fixed;z-index:6001;pointer-events:none;' +
+        'left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;' +
+        'width:' + size + 'px;height:' + size + 'px;object-fit:contain;' +
+        'transform:translate(-50%,-50%) scaleX(' + flip + ');' +
+        'filter:drop-shadow(0 0 18px rgba(191,232,255,0.95)) drop-shadow(0 0 40px rgba(79,184,255,0.65));';
+    try {
+        img.animate([
+            { opacity: 0, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(0.4)' },
+            { opacity: 1, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(1)', offset: 0.25 },
+            { opacity: 1, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(1)' }
+        ], { duration: 700, easing: 'ease-out' });
+    } catch (e) { }
+    document.body.appendChild(img);
+    window[clave] = img;
+}
+
+function ocultarArticunoEnCasilla() {
+    ['_articunoFlotantePlayer', '_articunoFlotanteEnemy'].forEach(function (clave) {
+        const img = window[clave];
+        if (img && img.parentNode) img.remove();
+        window[clave] = null;
+    });
+    // Compatibilidad con el nombre anterior
+    if (window._articunoFlotante) window._articunoFlotante = null;
+}
+
 function renderizarUnidadesVirtuales() {
+    // Durante el combate no se pinta la carta virtual (Articuno se muestra
+    // con su sprite flotante en mostrarArticunoEnCasilla).
+    if (typeof combatiendo !== 'undefined' && combatiendo) return;
     if (!window.unidadesVirtuales || window.unidadesVirtuales.length === 0) return;
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
@@ -729,39 +871,7 @@ function renderizarUnidadesVirtuales() {
         const indiceCelda = celdasLibres[idxVirtual];
         const cellVirtual = grid.children[indiceCelda];
         if (!cellVirtual) return;
-        cellVirtual.className = 'board-cell has-unit team-player cost-articuno';
-        cellVirtual.classList.add('articuno-cell');
-        cellVirtual.innerHTML = '';
-        const spriteUrl = getSpriteUrl(144, "Articuno", false);
-        const img = document.createElement('img');
-        img.className = 'unit-sprite';
-        img.src = spriteUrl;
-        img.alt = "Articuno";
-        img.setAttribute('draggable', 'false');
-        img.onerror = function () { this.style.display = 'none'; };
-        cellVirtual.appendChild(img);
-        const nombre = document.createElement('span');
-        nombre.className = 'unit-name';
-        nombre.textContent = 'Articuno';
-        cellVirtual.appendChild(nombre);
-        const traits = document.createElement('div');
-        traits.className = 'unit-traits-left';
-        traits.innerHTML = `<span class="trait-icon">${getIconoTipo('Hielo')}</span><span class="trait-icon">${getIconoTipo('Volador')}</span>`;
-        cellVirtual.appendChild(traits);
-        const hpContainer = document.createElement('div');
-        hpContainer.className = 'unit-hp-container';
-        hpContainer.innerHTML = `<div class="unit-hp-bar tft-style team-player"><div class="hp-fill" style="width:100%;"></div><div class="hp-segments"><div class="segment"></div><div class="segment"></div><div class="segment"></div><div class="segment"></div></div></div>`;
-        cellVirtual.appendChild(hpContainer);
-        const energyBar = document.createElement('div');
-        energyBar.className = 'energy-bar';
-        energyBar.innerHTML = `<div class="energy-fill" style="width:0%;"></div>`;
-        cellVirtual.appendChild(energyBar);
-        const badge = document.createElement('div');
-        badge.style.cssText = `position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:0.35rem;font-weight:700;padding:1px 6px;border-radius:4px;z-index:10;letter-spacing:0.5px;text-transform:uppercase;font-family:'Segoe UI',Arial,sans-serif;pointer-events:none;color:#67e8f9;background:rgba(0,0,0,0.7);border:1px solid rgba(103,232,249,0.4);text-shadow:0 0 10px rgba(103,232,249,0.4);">❄️ INVOCADO</div>`;
-        cellVirtual.appendChild(badge);
-        cellVirtual.style.cursor = 'default';
-        cellVirtual.style.pointerEvents = 'none';
-        cellVirtual.style.boxShadow = '0 0 40px rgba(103, 232, 249, 0.4), inset 0 0 40px rgba(103, 232, 249, 0.15)';
+        _pintarCartaArticuno(cellVirtual);
     });
 }
 
@@ -821,6 +931,29 @@ function renderizarTablero(lado, unidades) {
     }
 
     const _canvasFuego = grid.querySelector(':scope > canvas.fuego-canvas');
+    // 🆕 FIX: el aura depende del EQUIPO de la unidad, no del tablero donde se
+    // pinta. Durante el combate una unidad puede cruzar a la mitad contraria y
+    // antes perdía su aura de Fuego al renderizarse en el tablero rival.
+    // Se calcula de forma perezosa para no duplicar trabajo en cada repintado.
+    let _auraFuegoPlayer = null, _auraFuegoEnemy = null;
+    const _auraFuegoDe = function (equipo) {
+        if (equipo === 'player') {
+            if (_auraFuegoPlayer === null) {
+                try {
+                    const _sp = (typeof getSinergiasActivas === 'function') ? getSinergiasActivas() : null;
+                    _auraFuegoPlayer = !!(_sp && _sp.types && _sp.types['Fuego'] && _sp.types['Fuego'].nivel >= 2);
+                } catch (e) { _auraFuegoPlayer = false; }
+            }
+            return _auraFuegoPlayer;
+        }
+        if (_auraFuegoEnemy === null) {
+            try {
+                const _se = (typeof getSinergiasActivasEnemigo === 'function') ? getSinergiasActivasEnemigo() : null;
+                _auraFuegoEnemy = !!(_se && _se.types && _se.types['Fuego'] && _se.types['Fuego'].nivel >= 2);
+            } catch (e) { _auraFuegoEnemy = false; }
+        }
+        return _auraFuegoEnemy;
+    };
     grid.innerHTML = '';
     grid.style.display = 'grid';
     grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
@@ -867,6 +1000,8 @@ function renderizarTablero(lado, unidades) {
             const objetosContenedor = objetosHtml ? `<div class="objetos-equipados" style="display:flex;gap:4px;justify-content:center;align-items:center;position:relative;width:100%;padding:2px 4px;z-index:3;min-height:26px;margin-top:6px;">${objetosHtml}</div>` : '';
                         cell.innerHTML = `
                 ${renderSpriteHtml(unidad, '', unidad.equipo === 'player' ? 'player' : 'enemy')}
+                ${(_auraFuegoDe(unidad.equipo) && unidad.pokemon.tipos && unidad.pokemon.tipos.includes('Fuego')) ? renderAuraFuegoHtml() : ''}
+                ${renderFrostStacks(unidad)}
                 <span class="unit-name ${unidad.esShiny ? 'shiny-name' : ''}">${unidad.pokemon.nombre}</span>
                 <div class="unit-traits-left">${unidad.pokemon ? renderTraitsHtml(unidad.pokemon) : ''}</div>
                 <div class="hp-shock-wrap">
@@ -1538,6 +1673,8 @@ function renderIconoLlamarada(unidad) {
 }
 
 window.renderIconoLlamarada = renderIconoLlamarada;
+window.mostrarArticunoEnCasilla = mostrarArticunoEnCasilla;
+window.ocultarArticunoEnCasilla = ocultarArticunoEnCasilla;
 
 (function agregarKeyframeLlamarada() {
     if (document.getElementById('keyframe-llamarada')) return;

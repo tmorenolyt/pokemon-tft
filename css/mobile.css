@@ -2524,6 +2524,83 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         height: 21px !important;
         max-width: 21px !important;
     }
+
+    /* 🧪 MODO CREATIVO: el baúl del rival se abre como espejo del jugador,
+       pegado a la derecha y a la misma altura, sólo en este modo. */
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo {
+        display: flex !important;
+        visibility: visible !important;
+        position: fixed !important;
+        right: 6px !important;
+        left: auto !important;
+        top: var(--bank-top, var(--spl-top, 38px)) !important;
+        bottom: auto !important;
+        width: 116px !important;
+        min-width: 0 !important;
+        max-width: 116px !important;
+        max-height: var(--bank-h, calc(100dvh - var(--spl-top, 38px) - 8px)) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: 5px 5px 6px !important;
+        gap: 3px !important;
+        border-radius: 12px !important;
+        align-items: stretch !important;
+        background: linear-gradient(260deg, rgba(6, 12, 24, 0.55) 0%, rgba(6, 12, 24, 0.78) 100%) !important;
+        border: 1px solid rgba(248, 113, 113, 0.18) !important;
+        z-index: 9600 !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-label {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 0 2px 0 !important;
+        padding: 0 2px 4px 0 !important;
+        font-size: 0.56rem !important;
+        font-weight: 900 !important;
+        letter-spacing: 1px !important;
+        color: #f87171 !important;
+        text-align: right !important;
+        border-bottom: 1px solid rgba(248, 113, 113, 0.22) !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+    }
+
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-label::after {
+        content: ' BAÚL ENEMIGO';
+    }
+
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo .objeto-slot-vertical {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        flex: 0 0 32px !important;
+        border-radius: 7px !important;
+    }
+
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo .objeto-slot-vertical img {
+        width: 21px !important;
+        height: 21px !important;
+        max-width: 21px !important;
+    }
+
+    /* 🧪 El modo creativo se comporta como en PC: no hay ranking del
+       torneo (en el laboratorio no tiene sentido), así que se quita
+       siempre, no solo al abrir el baúl. */
+    body.tft-layout.modo-creativo #rankingTorneo {
+        display: none !important;
+    }
 }
 
 /* ============================================================

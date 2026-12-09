@@ -436,6 +436,25 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
         actualizarCopiaEstadisticas(atacante, 'damageDealt', daño);
     }
 
+    // 🥊 Lucha: el Robo de Vida drena HP al infligir daño TAMBIÉN con
+    // movimientos (la carta dice "al infligir daño", no solo básicos).
+    if (atacante.lifesteal > 0 && daño > 0 && atacante.hp > 0) {
+        const curacion = Math.floor(daño * atacante.lifesteal);
+        if (curacion > 0) {
+            atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
+            atacante.healingDone = (atacante.healingDone || 0) + curacion;
+            if (typeof actualizarCopiaEstadisticas === 'function') {
+                actualizarCopiaEstadisticas(atacante, 'healingDone', curacion);
+            }
+            const posAt = (typeof obtenerPosicionUnidadActual === 'function')
+                ? obtenerPosicionUnidadActual(atacante)
+                : null;
+            if (posAt && posAt.elemento && typeof actualizarBarraVidaPokemon === 'function') {
+                actualizarBarraVidaPokemon(posAt.elemento, atacante.hp, atacante.maxHp, 0, atacante);
+            }
+        }
+    }
+
     const posObj = typeof obtenerPosicionUnidadActual === 'function'
         ? obtenerPosicionUnidadActual(objetivo)
         : null;

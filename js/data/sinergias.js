@@ -63,11 +63,11 @@ const TYPE_SYNERGIES = {
         4: { ghostAttackSpeed: 0.55, ghostAttackPercent: 0.55, ghostSpAttackPercent: 0.55, ghostDamageReduction: 0.50, ghostPermanent: true, ghostIntervalo: 5, desc: "Estado FANTASMA: +55% Vel/Atk/AtqEsp, -50% daño. Entra cada 5s, PERMANENTE" }
     },
     "Lucha": {
-        2: { lifesteal: 0.25, attackSpeedPercent: 0.15, desc: "25% ROBOVIDA, +15% Velocidad de Ataque" },
-        3: { lifesteal: 0.35, attackSpeedPercent: 0.20, desc: "35% ROBOVIDA, +20% Velocidad de Ataque" },
-        4: { lifesteal: 0.40, attackSpeedPercent: 0.25, desc: "40% ROBOVIDA, +25% Velocidad de Ataque" },
-        5: { lifesteal: 0.50, attackPercent: 3.40, critGuaranteed: true, desc: "50% ROBOVIDA, +340% Ataque, CRÍTICO ASEGURADO" },
-        6: { lifesteal: 0.60, attackPercent: 3.40, areaDamage: true, critGuaranteed: true, desc: "60% ROBOVIDA, +340% Ataque, DAÑO EN ÁREA, CRÍTICO ASEGURADO" }
+        2: { lifesteal: 0.25, attackSpeedPerBasic: 0.15, desc: "25% ROBOVIDA, +15% Vel. Ataque por ataque básico" },
+        3: { lifesteal: 0.35, attackSpeedPerBasic: 0.20, desc: "35% ROBOVIDA, +20% Vel. Ataque por ataque básico" },
+        4: { lifesteal: 0.40, attackSpeedPerBasic: 0.25, desc: "40% ROBOVIDA, +25% Vel. Ataque por ataque básico" },
+        5: { lifesteal: 0.50, basicAttackDamagePercent: 3.40, critGuaranteed: true, desc: "50% ROBOVIDA, +340% DAÑO DE ATAQUE BÁSICO, CRÍTICO ASEGURADO" },
+        6: { lifesteal: 0.60, basicAttackDamagePercent: 3.40, areaDamage: true, critGuaranteed: true, desc: "60% ROBOVIDA, +340% DAÑO BÁSICO, DAÑO EN ÁREA, CRÍTICO ASEGURADO" }
     },
     "Veneno": {
         2: { poisonInfinite: true, poisonStackable: true, desc: "Veneno INFINITO y ACUMULABLE" },
@@ -80,8 +80,8 @@ const TYPE_SYNERGIES = {
         2: { frostDamage: 0.02, desc: "ESCARCHA: Cada stack +2% daño extra" },
         3: { frostDamage: 0.04, desc: "ESCARCHA: Cada stack +4% daño extra" },
         4: { frostDamage: 0.08, desc: "ESCARCHA: Cada stack +8% daño extra" },
-        5: { frostDamage: 0.08, frostReduceStats: true, desc: "ESCARCHA: +8% daño/stack. Nevada reduce Atk/AtqEsp 10%" },
-        6: { frostDamage: 0.08, frostReduceStats: true, articunoBlizzard: true, articunoTimer: 10, desc: "ESCARCHA: +8% daño/stack. Articuno usa Ventisca a los 10s" }
+        5: { frostDamage: 0.08, frostReduceStats: true, desc: "ESCARCHA: +8% daño/stack. Nevada reduce Atk/AtqEsp 10% hasta el final de la ronda" },
+        6: { frostDamage: 0.08, frostReduceStats: true, articunoBlizzard: true, articunoTimer: 10, desc: "ESCARCHA: +8% daño/stack. Tras 10s, Articuno usa Ventisca y se marcha" }
     },
     "Dragón": {
         2: { attackSpeedPercent: 0.10, desc: "+10% Velocidad de Ataque para TODOS los aliados" }
@@ -493,11 +493,11 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Fantasma": "Si los Pokémon de Tipo Fantasma **no reciben daño durante 2 segundos**, entran en **Estado Fantasma**.\n\nMientras están en ese estado, ganan **Velocidad de Ataque, Ataque y Atq. Esp.**, y reciben **-50% de daño**. El estado se elimina inmediatamente al recibir daño.\n\nCon la sinergia al máximo, el Estado Fantasma es **permanente** y se reactiva cada **5 segundos**.",
 
-    "Lucha": "Los Pokémon de Tipo Lucha ganan **Robo de Vida** y **Velocidad de Ataque** aumentadas.\n\nCon la sinergia al máximo, además ganan un **+340% de Ataque**, sus ataques son **críticos garantizados** y golpean en **área**.",
+    "Lucha": "Los Pokémon de Tipo Lucha **drenan vida** al infligir daño, y **cada ataque básico aumenta su Velocidad de Ataque** (+15% / +20% / +25% según nivel).\n\nA nivel 5 **dejan de ganar Velocidad de Ataque**, pero el **daño de sus ataques básicos aumenta un +340%** y son **críticos garantizados**.\n\nA nivel 6, además, sus ataques básicos **golpean en área**.",
 
     "Veneno": "Los movimientos de los Pokémon de Tipo Veneno **envenenan** a los oponentes al impactar.\n\nEl veneno es **infinito** y **acumulable**: el daño por segundo de cada stack se multiplica según el nivel de la sinergia.\n\nA niveles altos, aplican **Veneno Grave** (daño fijo adicional cada 2 segundos) y su daño se vuelve **fijo**, ignorando defensas.",
 
-    "Hielo": "Los Pokémon de Tipo Hielo aplican **Escarcha** con sus ataques básicos: cada stack hace que el oponente reciba **daño adicional** (+2% / +4% / +8% por stack según nivel).\n\nAl acumular **6 stacks**, activan un efecto de **Nevada** que **congela al oponente durante 0.6 segundos** y le inflige un **4% de sus HP máximos** como daño de Atq. Esp.\n\nCon la sinergia al máximo, **Articuno aparece a los 10 segundos** y usa Ventisca sobre todos los enemigos.",
+    "Hielo": "Los Pokémon de Tipo Hielo aplican **Escarcha** con sus ataques básicos: cada stack hace que el oponente reciba **daño adicional** (+2% / +4% / +8% por stack según nivel), y esos stacks **no tienen límite**.\n\nCada **6 stacks**, activan una **Nevada** que **congela al oponente durante 0.6 segundos** y le inflige un **4% de sus HP máximos** como daño de Atq. Esp.\n\nA nivel 5, la Nevada también reduce su **Atk/AtqEsp un 10% hasta el final de la ronda**.\n\nCon la sinergia al máximo, tras **10 segundos de combate**, **Articuno aparece**, usa **Ventisca** sobre todos los enemigos, los congela **3 segundos** y se marcha.",
 
     "Dragón": "Los Pokémon de Tipo Dragón otorgan **+10% de Velocidad de Ataque** a **todos los aliados** (no solo a los de Tipo Dragón).",
 

@@ -22,6 +22,11 @@ function _limpiarEstadosNegativosOla(u) {
         u.frozenRealInicio = null;
         u.shockStacks = 0;
         u.frostStacks = 0;
+        u.frostVisualStacks = 0;
+        u.frostTotalStacks = 0;
+        u.frostStackBonus = 0;
+        u.frostAttackReduction = 0;
+        if (u._frostDebuffTimer) { clearTimeout(u._frostDebuffTimer); u._frostDebuffTimer = null; }
         u.debilidadStacks = 0;
         u.debilidadTimer = 0;
         u._knockbackUntil = 0;
@@ -233,7 +238,7 @@ async function combatir() {
                 u.bolasLlamaEmbrujada = 0;
                 u._teletransporteAtkBonus = 1; u._teletransporteSpAtkBonus = 1;
                 u._teletransporteVelBonus = 1; u._teletransporteDefBonus = 0; u._teletransporteSpDefBonus = 0;
-                u.spriteIdAlternativo = null; u.poisonStacks = []; u.ghostState = false; u.ghostActivo = false; u.ghostTimer = 0; u.ghostPermanentTimer = 0; u.burnDamage = 0; u.burnUnremovable = false; u._quemado = false; u.healingReduction = 0; u.critGuaranteed = false;
+                u.spriteIdAlternativo = null; u.poisonStacks = []; u.ghostState = false; u.ghostActivo = false; u.ghostTimer = 0; u.ghostPermanentTimer = 0; u.burnDamage = 0; u.burnUnremovable = false; u._quemado = false; u.healingReduction = 0;
                 u.escudoTimer = 0; u.escudoActivo = false; u.escudoActual = 0;
                 u._regenAccumulator = 0; u.regenTimer = 0;
                 u._deathLogged = false; u._reviviendo = false; u._regenLogged = false;
@@ -340,7 +345,9 @@ async function combatir() {
             }
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'player'; n.metronomoBonus = 1; n.energiaLista = false;
-            n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            // 🔥 Lucha: conservar los críticos garantizados que aplica la
+            // sinergia (aplicarSinergias() se ejecuta antes de clonar).
+            n.energy = n.pokemon.startingEnergy || 0;
             if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
@@ -376,7 +383,9 @@ async function combatir() {
             }
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'enemy'; n.metronomoBonus = 1; n.energiaLista = false;
-            n.energy = n.pokemon.startingEnergy || 0; n.critGuaranteed = false;
+            // 🔥 Lucha: conservar los críticos garantizados que aplica la
+            // sinergia (aplicarSinergiasEnemigo() se ejecuta antes de clonar).
+            n.energy = n.pokemon.startingEnergy || 0;
             if (n.esZacian) n.hp = n.maxHp; // 🩹 Zacian siempre empieza al máximo
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
@@ -463,6 +472,7 @@ async function combatir() {
         let windTimers = {};
         let waterTimers = { player: 0, enemy: 0 };
         let burnAccumulator = 0;
+        let burnVisualCounter = 0;
         let fireComebackPlayer = false;
         let fireComebackEnemy = false;
         // 🧠 Acumulador para la energía por segundo de la sinergia Psíquico.
@@ -759,12 +769,21 @@ async function combatir() {
             } catch (e) { }
 
             // --- Articuno ---
-            if (articunoUnidad && articunoVisible && !articunoActivado) actualizarArticunoTimer();
+            // ❄️ Ahora Articuno no existe hasta los 10s: el timer debe correr
+            // aunque todavía no haya unidad visible.
+            if (!articunoActivado) actualizarArticunoTimer();
             if (window.articunoEnemigoUnidad && !window.articunoEnemigoActivado) {
-                window.articunoEnemigoTimer = (window.articunoEnemigoTimer || 0) + TICK_INTERVAL;
+                // ❄️ Tiempo REAL de combate (no ticks): cada vuelta del bucle
+                // puede incluir esperas de movimiento de ~1.5s, así que sumar
+                // TICK_INTERVAL hacía que tardara mucho más de 10s.
+                if (!window.articunoEnemigoInicio) window.articunoEnemigoInicio = performance.now();
+                window.articunoEnemigoTimer = (performance.now() - window.articunoEnemigoInicio) / 1000;
                 if (window.articunoEnemigoTimer >= 10) {
                     window.articunoEnemigoActivado = true;
                     addConsoleMessage(`❄️ ¡ARTICUNO ENEMIGO usa VENTISCA!`, 'battle');
+                    if (typeof mostrarArticunoEnCasilla === 'function') mostrarArticunoEnCasilla('enemy');
+                    if (typeof mostrarVentiscaHieloPersistente === 'function') mostrarVentiscaHieloPersistente();
+                    if (typeof mostrarVentiscaHielo === 'function') mostrarVentiscaHielo({ intensidad: 'ataque', lado: 'enemy' });
                     for (let jugador of jugadores) {
                         if (jugador && jugador.hp > 0 && !jugador.muerto) {
                             let damage = Math.floor(jugador.maxHp * 0.25) + Math.floor(jugador.hp * 0.08);
@@ -780,6 +799,7 @@ async function combatir() {
                         }
                     }
                     window.articunoEnemigoUnidad = null;
+                    window.articunoEnemigoInicio = null;
                 }
             }
 
@@ -937,15 +957,18 @@ async function combatir() {
                 // Antes se mutaba bonusDamage del atacante en cada básico y nunca se
                 // revertía, multiplicando su daño de forma exponencial. Eliminado.
 
+                // 🥊 Lucha: el +340% del nivel 5-6 solo afecta al DAÑO DE
+                // ATAQUE BÁSICO (no al Ataque general ni a los movimientos).
+                const multBasicoLucha = at.unidad.basicAttackDamageMultiplier || 1;
                 if (usarEspecial) {
-                    let baseDamage = (at.unidad.ataqueEspecial * multiplicadorCrit) + dañoExtraMaxHp;
+                    let baseDamage = ((at.unidad.ataqueEspecial * multiplicadorCrit) * multBasicoLucha) + dañoExtraMaxHp;
                     let reduccion = target.defensaEspecial / (target.defensaEspecial + (window.DEFENSA_K || 100));
                     daño = Math.max(1, Math.floor(baseDamage * (1 - reduccion)));
                     // 🧠 Psíquico nivel 6: los stacks de daño de movimiento se
                     // acumulan al USAR un movimiento (ver más abajo), no con
                     // los ataques básicos.
                 } else {
-                    let baseDamage = (at.unidad.ataque * multiplicadorCrit) + dañoExtraMaxHp;
+                    let baseDamage = ((at.unidad.ataque * multiplicadorCrit) * multBasicoLucha) + dañoExtraMaxHp;
                     let reduccion = target.defensa / (target.defensa + (window.DEFENSA_K || 100));
                     daño = Math.max(1, Math.floor(baseDamage * (1 - reduccion)));
                 }
@@ -963,6 +986,12 @@ async function combatir() {
                 if (at.unidad.ultiTragamisilActiva) daño = Math.floor(daño * at.unidad.ultiTragamisilDaño);
                 at.unidad.velocidadAtaque = velocidadAtaqueOriginal;
                 at.unidad.comboVsEscudoActivo = false;
+                // 🥊 Lucha: cada ataque básico aumenta su Velocidad de Ataque
+                // (niveles 2-4; a nivel 5+ la sinergia deja de subirla).
+                if (at.unidad.attackSpeedPerBasic > 0) {
+                    at.unidad.bonusAttackSpeed += at.unidad.attackSpeedPerBasic;
+                    at.unidad.actualizarStats();
+                }
                 at.unidad.damageDealt += daño;
                 actualizarCopiaEstadisticas(at.unidad, 'damageDealt', daño);
 
@@ -1005,7 +1034,7 @@ async function combatir() {
                         let dañoGarra = Math.floor(daño * 0.6);
                         at.unidad.damageDealt += dañoGarra;
                         actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoGarra);
-                        segundoTarget.recibirDaño(dañoGarra, at.unidad);
+                        segundoTarget.recibirDaño(dañoGarra, at.unidad, true);
                         mostrarNumeroDaño(posSegundo.x, posSegundo.y, dañoGarra, false);
                         animarUnidadDaño(posSegundo.elemento);
                         if (posSegundo.elemento) actualizarBarraVidaPokemon(posSegundo.elemento, segundoTarget.hp, segundoTarget.maxHp, dañoGarra, segundoTarget);
@@ -1102,7 +1131,7 @@ async function combatir() {
                     }
                 }
 
-                let murio = target.recibirDaño(daño, at.unidad);
+                let murio = target.recibirDaño(daño, at.unidad, true);
                 if (murio) {
                     target.muerto = true;
                     if (pos.elemento) ocultarUnidadMuerta(pos.elemento);
@@ -1111,7 +1140,7 @@ async function combatir() {
                 if (at.unidad._golpeDoble && !murio) {
                     at.unidad.damageDealt += daño;
                     actualizarCopiaEstadisticas(at.unidad, 'damageDealt', daño);
-                    const murioDoble = target.recibirDaño(daño, at.unidad);
+                    const murioDoble = target.recibirDaño(daño, at.unidad, true);
                     if (typeof mostrarNumeroDaño === 'function') mostrarNumeroDaño(pos.x, pos.y - 10, daño, crit, target.escudoActual > 0, usarEspecial);
                     animarUnidadDaño(pos.elemento);
                     if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, daño, target);
@@ -1146,13 +1175,6 @@ async function combatir() {
                 if (target && target.esZacian) {
                     mostrarEfectoImpacto(pos.x, pos.y, crit, at.unidad.areaDamage);
                     mostrarNumeroDaño(pos.x, pos.y - 20, daño, crit);
-                    actualizarBarrasZacian();
-                }
-                if (at.unidad.esZacian && at.unidad.drainCrown) {
-                    let curacion = Math.floor(daño * 0.20);
-                    at.unidad.hp = Math.min(at.unidad.maxHp, at.unidad.hp + curacion);
-                    at.unidad.healingDone += curacion;
-                    actualizarCopiaEstadisticas(at.unidad, 'healingDone', curacion);
                     actualizarBarrasZacian();
                 }
                 if (murio && at.unidad.fearAura) {
@@ -1458,6 +1480,17 @@ async function combatir() {
             burnAccumulator += TICK_INTERVAL;
             if (burnAccumulator >= 1) {
                 burnAccumulator -= 1;
+                // 🔥 Cada 2 s, una llama sobre cada Pokémon quemado
+                burnVisualCounter++;
+                if (burnVisualCounter % 2 === 0) {
+                    try {
+                        for (const u of jugadores) {
+                            if (!u || u.hp <= 0 || u.muerto || !(u.burnDamage > 0)) continue;
+                            const pos = obtenerPosicionUnidadActual(u);
+                            if (typeof mostrarLlamaQuemaduraUnidad === 'function') mostrarLlamaQuemaduraUnidad(pos.x, pos.y);
+                        }
+                    } catch (e) { }
+                }
                 for (let j of jugadores) {
                     if (j.hp > 0 && !j.muerto && j.burnDamage > 0) {
                         let dañoQuemadura = j.aplicarQuemadura(j.burnDamage);
@@ -2043,6 +2076,10 @@ ronda = fase;
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
         liberarEstadoCombate();
         } finally {
+        // ❄️ El sprite de Articuno se mantiene durante la celebración y se
+        // retira al terminar el combate (incluido el fin de ronda).
+        if (typeof ocultarArticunoEnCasilla === 'function') ocultarArticunoEnCasilla();
+        if (typeof ocultarVentiscaHieloPersistente === 'function') ocultarVentiscaHieloPersistente();
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
         try {
             if (typeof combateAudioActual !== 'undefined' && combateAudioActual) {

@@ -49,19 +49,19 @@ test('Fuego: niveles 2-4 queman al 1% y 5-6 al 3%', () => {
     assert.equal(s.types['Fuego'].bonus.burnDamage, 0.03);
 });
 
-test('Fuego: aplicarSinergias pone burnDamage en los atacantes de Fuego', () => {
+test('Fuego: aplicarSinergias pone burnRate en los atacantes (sin quemarse a sí mismos)', () => {
     const m = mundoFuego();
     const unidades = ['Charmander', 'Ceruledge'].map(n => crearUnidad(m, n));
     m.tablero = unidades;
     m.aplicarSinergias();
-    for (const u of unidades) assert.equal(u.burnDamage, 0.01);
+    for (const u of unidades) { assert.equal(u.burnRate, 0.01); assert.equal(u.burnDamage, 0); assert.ok(!u._quemado); }
 });
 
 test('Fuego: un golpe de Fuego quema al objetivo y reduce su curación', () => {
     const m = mundoFuego();
     const atacante = crearUnidad(m, 'Charmander');
     const objetivo = crearUnidad(m, 'Pikachu');
-    atacante.burnDamage = 0.01;
+    atacante.burnRate = 0.01;
 
     objetivo.recibirDaño(10, atacante);
     assert.equal(objetivo.burnDamage, 0.01);
@@ -122,7 +122,7 @@ test('Fuego: la quemadura de nivel 5 (3%) es imborrable', () => {
     const m = mundoFuego();
     const atacante = crearUnidad(m, 'Charmander');
     const objetivo = crearUnidad(m, 'Pikachu');
-    atacante.burnDamage = 0.03;
+    atacante.burnRate = 0.03;
     objetivo.recibirDaño(10, atacante);
     assert.equal(objetivo.burnUnremovable, true);
     assert.equal(objetivo.burnDamage, 0.03);

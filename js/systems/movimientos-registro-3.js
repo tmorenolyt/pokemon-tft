@@ -508,6 +508,49 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             log(`🔥 ${atacante.pokemon.nombre} usa LLAMA REAVIVADORA!`);
             const esJugador = atacante.equipo === 'player';
             const arrayAliados = esJugador ? window.jugadores : window.rivales;
+
+            // 🆕 FIX: un aliado puede morir cruzado en la mitad contraria del
+            // tablero. Al revivir debe volver a SU mitad (si no, se pinta en el
+            // tablero enemigo y parece que Ho-Oh revive a un rival).
+            const _colocarEnMitadPropia = function (unidad) {
+                if (!unidad) return;
+                const filas = (typeof FILAS_ARENA === 'number') ? FILAS_ARENA : 4;
+                const colMin = esJugador ? 0 : 4;
+                const colMax = esJugador ? 3 : 7;
+                const colActual = unidad._colGlobal;
+                if (typeof colActual === 'number' && colActual >= colMin && colActual <= colMax) return;
+                const filaActual = (typeof unidad._filaGlobal === 'number') ? unidad._filaGlobal : 0;
+                const ocupadas = new Set();
+                const todas = [...(window.jugadores || []), ...(window.rivales || [])];
+                for (const u of todas) {
+                    if (!u || u === unidad || u.muerto || u.hp <= 0) continue;
+                    if (typeof movAsegurarPosicionGlobal === 'function') movAsegurarPosicionGlobal(u);
+                    if (typeof u._filaGlobal === 'number' && typeof u._colGlobal === 'number') {
+                        ocupadas.add(u._filaGlobal + ',' + u._colGlobal);
+                    }
+                }
+                const colFrente = esJugador ? 3 : 4;
+                const candidatos = [];
+                for (let f = 0; f < filas; f++) {
+                    for (let c = colMin; c <= colMax; c++) {
+                        if (ocupadas.has(f + ',' + c)) continue;
+                        candidatos.push({
+                            f, c,
+                            d: Math.abs(f - filaActual) + Math.abs(c - colFrente)
+                        });
+                    }
+                }
+                candidatos.sort((a, b) => a.d - b.d);
+                const dest = candidatos[0];
+                if (!dest) return;
+                if (typeof movSetPosicionGlobal === 'function') {
+                    movSetPosicionGlobal(unidad, dest.f, dest.c);
+                } else {
+                    unidad._filaGlobal = dest.f;
+                    unidad._colGlobal = dest.c;
+                }
+            };
+
             let porcentajeCuracion = 0.45;
             if (atacante.nivel >= 3) porcentajeCuracion = 1.00;
             const aliadosMuertos = (arrayAliados || []).filter(a => a && a !== atacante && (a.muerto === true || a.hp <= 0));
@@ -520,6 +563,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 const aliadoRevivido = aRevivir[rI];
                 aliadoRevivido.hp = aliadoRevivido.maxHp;
                 aliadoRevivido.muerto = false;
+                _colocarEnMitadPropia(aliadoRevivido);
                 // 🔧 FIX v3.6: resetear flag de muerte + activar flag de reviviendo
                 aliadoRevivido._deathLogged = false;
                 aliadoRevivido._reviviendo = true;
@@ -537,6 +581,12 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     movMostrarLineaProyectil(atacante, aliadoRevivido, 'rgba(251, 146, 60, 0.95)', 600);
                 }
                 setTimeout(() => {
+                    // 1) Repintar PRIMERO: el repintado crea celdas nuevas y
+                    //    borraría cualquier borde/efecto aplicado antes.
+                    if (typeof renderizarCombate === 'function') {
+                        renderizarCombate();
+                    }
+                    // 2) Aplicar el efecto visual sobre la celda ya repintada.
                     if (typeof obtenerPosicionUnidadActual === 'function') {
                         const pos = obtenerPosicionUnidadActual(aliadoRevivido);
                         if (pos && pos.elemento) {
@@ -565,21 +615,20 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                             if (typeof actualizarBarraVidaPokemon === 'function') {
                                 actualizarBarraVidaPokemon(pos.elemento, aliadoRevivido.hp, aliadoRevivido.maxHp);
                             }
-                            if (typeof movMostrarEfectoVisual === 'function') {
-                                movMostrarEfectoVisual(aliadoRevivido, { color: MOV_COLOR.ORANGE, icono: 'mov:Llama Reavivadora', intensidad: 'strong', sizeIcono: 'large', duracionMs: 1500, persistente: false });
-                            }
                         }
-                    }
-                    if (typeof renderizarCombate === 'function') {
-                        renderizarCombate();
                     }
                 }, 200 + rI * 100);
                 }
+                // Efectos DESPUÉS del último repintado: si se aplican antes,
+                // el siguiente render borra el borde naranja de los revividos.
                 setTimeout(() => {
                     if (typeof movMostrarEfectoVisual === 'function') {
+                        for (const rev of aRevivir) {
+                            movMostrarEfectoVisual(rev, { color: MOV_COLOR.ORANGE, icono: 'mov:Llama Reavivadora', intensidad: 'strong', sizeIcono: 'large', duracionMs: 1500, persistente: false });
+                        }
                         movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Llama Reavivadora', intensidad: 'strong', sizeIcono: 'large', duracionMs: 1200, persistente: false });
                     }
-                }, 100);
+                }, 240 + (aRevivir.length - 1) * 100);
             } else {
                 const aliadosVivos = (arrayAliados || []).filter(a => a && a.hp > 0 && !a.muerto);
                 if (aliadosVivos.length === 0) {

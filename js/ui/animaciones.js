@@ -272,24 +272,41 @@ function _asegurarEstilosOlaGigante() {
     const st = document.createElement('style');
     st.id = 'estilosOlaGigante';
     st.textContent = `
-        @keyframes olaGiganteSube { 0%{transform:translateY(58vh) scaleX(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateY(-100vh) scaleX(1.16);opacity:0;} }
-        @keyframes olaGiganteBaja { 0%{transform:translateY(-58vh) scaleX(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateY(100vh) scaleX(1.16);opacity:0;} }
+        /* 🆕 Ola en vertical que cruza en horizontal: sale del lado del
+           tablero que la activa (jugador → derecha, rival → izquierda). */
+        @keyframes olaGiganteDerecha { 0%{transform:translateX(-70vw) scaleY(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateX(75vw) scaleY(1.16);opacity:0;} }
+        @keyframes olaGiganteIzquierda { 0%{transform:translateX(70vw) scaleY(1.02);opacity:0;} 12%{opacity:1;} 100%{transform:translateX(-75vw) scaleY(1.16);opacity:0;} }
         @keyframes olaSalpicadura { 0%{transform:translate(-50%,-50%) scale(0.15);opacity:0.95;} 70%{opacity:0.7;} 100%{transform:translate(-50%,-50%) scale(2.1);opacity:0;} }
     `;
     document.head.appendChild(st);
 }
 
-// Ola grande que cruza la pantalla desde el lado que la lanza.
+// Ola grande en vertical que cruza la pantalla EN HORIZONTAL desde el
+// lado del tablero que la activa (jugador: izquierda → derecha; rival:
+// derecha → izquierda).
 function mostrarOlaGigante(lado = 'player') {
     try {
         _asegurarEstilosOlaGigante();
         const d = document.createElement('div');
-        const anim = (lado === 'enemy') ? 'olaGiganteBaja' : 'olaGiganteSube';
-        d.style.cssText = 'position:fixed;left:-5%;top:50%;width:110%;height:42vh;margin-top:-21vh;pointer-events:none;z-index:1997;' +
-            'border-radius:50% 50% 45% 45% / 30% 30% 60% 60%;' +
-            'background:linear-gradient(180deg,rgba(190,245,255,0) 0%,rgba(120,220,255,0.55) 20%,rgba(60,160,255,0.78) 45%,rgba(20,90,200,0.35) 70%,rgba(0,40,120,0) 100%);' +
-            'box-shadow:0 0 60px rgba(80,190,255,0.55);filter:blur(1px);' +
+        d.className = 'ola-gigante';
+        d.dataset.lado = (lado === 'enemy') ? 'enemy' : 'player';
+        const anim = (lado === 'enemy') ? 'olaGiganteIzquierda' : 'olaGiganteDerecha';
+        // Espuma blanca en el borde de avance: derecha para el jugador,
+        // izquierda para el rival.
+        const grad = (lado === 'enemy')
+            ? 'linear-gradient(270deg,rgba(0,30,90,0) 0%,rgba(10,70,180,0.65) 18%,rgba(30,130,245,0.90) 45%,rgba(90,200,255,0.95) 68%,rgba(200,245,255,1) 84%,rgba(255,255,255,0.95) 92%,rgba(255,255,255,0) 100%)'
+            : 'linear-gradient(90deg,rgba(0,30,90,0) 0%,rgba(10,70,180,0.65) 18%,rgba(30,130,245,0.90) 45%,rgba(90,200,255,0.95) 68%,rgba(200,245,255,1) 84%,rgba(255,255,255,0.95) 92%,rgba(255,255,255,0) 100%)';
+        d.style.cssText = 'position:fixed;left:50%;top:-10%;width:32vw;height:125vh;margin-left:-16vw;pointer-events:none;z-index:1997;' +
+            'border-radius:44% 66% 54% 62% / 40% 36% 64% 60%;' +
+            'background:' + grad + ';' +
+            'box-shadow:0 0 90px rgba(60,170,255,0.80), inset 0 0 50px rgba(255,255,255,0.40);filter:blur(1px);' +
             'animation:' + anim + ' 0.95s ease-out forwards;';
+        // Cresta de espuma en el borde de avance (derecha jugador / izquierda rival)
+        const foam = document.createElement('div');
+        foam.style.cssText = 'position:absolute;top:0;bottom:0;width:24%;' +(lado === 'enemy' ? 'left:0;' : 'right:0;') +
+            'background:linear-gradient(' + (lado === 'enemy' ? '270deg' : '90deg') + ',rgba(255,255,255,0.95) 0%,rgba(210,248,255,0.55) 45%,rgba(255,255,255,0) 100%);' +
+            'border-radius:50%;filter:blur(2.5px);pointer-events:none;';
+        d.appendChild(foam);
         document.body.appendChild(d);
         setTimeout(() => { if (d.parentNode) d.remove(); }, 1100);
     } catch (e) { }
@@ -338,6 +355,19 @@ function mostrarLluviaMeteoros() {
             document.body.appendChild(d);
             setTimeout(() => { if (d.parentNode) d.remove(); }, 1400);
         }
+    } catch (e) { }
+}
+
+// Llama breve sobre un Pokémon quemado (cada 2 s)
+function mostrarLlamaQuemaduraUnidad(x, y) {
+    if (typeof x !== 'number' || typeof y !== 'number') return;
+    try {
+        const d = document.createElement('div');
+        d.className = 'llama-quemadura-unidad';
+        d.style.left = x + 'px';
+        d.style.top = y + 'px';
+        document.body.appendChild(d);
+        setTimeout(() => { if (d.parentNode) d.remove(); }, 950);
     } catch (e) { }
 }
 
@@ -684,6 +714,197 @@ function mostrarNevadaHielo(x, y, elemento = null) {
         document.body.appendChild(copo);
         setTimeout(() => { if (copo.parentNode) copo.remove(); }, 800);
     } catch (e) {}
+}
+
+// ============================================================
+// ❄️ VENTISCA DE ARTICUNO (sinergia Hielo nivel 6)
+// ============================================================
+// Remolino de nieve a pantalla completa con ráfagas, niebla azul y
+// un copo central. Se usa al aparecer Articuno y al lanzar Ventisca.
+function _asegurarEstilosVentiscaHielo() {
+    if (document.getElementById('estilosVentiscaHielo')) return;
+    const st = document.createElement('style');
+    st.id = 'estilosVentiscaHielo';
+    st.textContent = `
+        @keyframes ventiscaHieloFade { 0%{opacity:0;} 12%{opacity:var(--vh-max,1);} 72%{opacity:var(--vh-max,1);} 100%{opacity:0;} }
+        @keyframes ventiscaHieloFadeIn { 0%{opacity:0;} 100%{opacity:var(--vh-max,1);} }
+        @keyframes ventiscaHieloCopoLoop {
+            0%{opacity:0;transform:translate(0,0) rotate(0deg);}
+            10%{opacity:var(--o,0.8);}
+            85%{opacity:var(--o,0.8);}
+            100%{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--rot,360deg));}
+        }
+        @keyframes ventiscaHieloCentroLoop {
+            0%,100%{opacity:0.45;transform:translate(-50%,-50%) scale(0.9) rotate(0deg);}
+            50%{opacity:0.8;transform:translate(-50%,-50%) scale(1.08) rotate(180deg);}
+        }
+        @keyframes ventiscaHieloGiro { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+        @keyframes ventiscaHieloGiroInv { from{transform:rotate(360deg);} to{transform:rotate(0deg);} }
+        @keyframes ventiscaHieloCopo {
+            0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(0.7);}
+            18%{opacity:var(--o,0.9);}
+            100%{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--rot,360deg)) scale(1);}
+        }
+        @keyframes ventiscaHieloCentro {
+            0%{opacity:0;transform:translate(-50%,-50%) scale(0.35) rotate(0deg);}
+            22%{opacity:0.95;}
+            100%{opacity:0;transform:translate(-50%,-50%) scale(1.65) rotate(220deg);}
+        }
+        .ventisca-hielo { position:fixed;inset:0;z-index:1996;pointer-events:none;overflow:hidden;opacity:0;animation:ventiscaHieloFade 2.6s ease-out forwards; }
+        .ventisca-hielo .vh-haze { position:absolute;inset:0;background:
+            radial-gradient(circle at 50% 46%,rgba(238,252,255,0.52) 0%,rgba(130,205,255,0.34) 28%,rgba(45,115,230,0.22) 52%,rgba(15,40,110,0.10) 74%,transparent 88%),
+            linear-gradient(180deg,rgba(120,205,255,0.16) 0%,rgba(40,110,220,0.12) 100%); }
+        .ventisca-hielo .vh-swirl { position:absolute;left:50%;top:48%;width:115vmax;height:115vmax;margin:-57.5vmax 0 0 -57.5vmax;border-radius:50%;
+            background:repeating-conic-gradient(from 0deg,rgba(232,251,255,0.48) 0deg 13deg,rgba(135,210,255,0.14) 13deg 31deg,transparent 31deg 56deg);
+            -webkit-mask-image:radial-gradient(circle,transparent 0 16%,#000 40%,transparent 78%);mask-image:radial-gradient(circle,transparent 0 16%,#000 40%,transparent 78%);
+            filter:blur(3px);animation:ventiscaHieloGiro 4.5s linear infinite;opacity:0.92; }
+        .ventisca-hielo .vh-swirl-2 { width:92vmax;height:92vmax;margin:-46vmax 0 0 -46vmax;opacity:0.62;animation:ventiscaHieloGiroInv 6.5s linear infinite; }
+        .ventisca-hielo.vh-movil .vh-swirl { filter:blur(2px);opacity:0.78; }
+        .ventisca-hielo .vh-copo { position:absolute;border-radius:50%;background:linear-gradient(180deg,#ffffff 0%,rgba(200,242,255,0.55) 60%,rgba(140,215,255,0.15) 100%);filter:blur(0.4px);box-shadow:0 0 6px rgba(205,242,255,0.75);animation:ventiscaHieloCopo var(--dur,1.6s) ease-in var(--delay,0s) forwards; }
+        .ventisca-hielo .vh-copo-centro { position:absolute;left:50%;top:46%;width:16vmin;height:16vmin;transform:translate(-50%,-50%);
+            filter:drop-shadow(0 0 22px #d9f5ff) drop-shadow(0 0 55px #6ac9ff);animation:ventiscaHieloCentro 2.6s ease-out forwards;z-index:2; }
+        @keyframes ventiscaArticunoEntra {
+            0%{opacity:0;transform:translate(-50%,-50%) scale(0.45);}
+            20%{opacity:1;}
+            100%{opacity:0;transform:translate(-50%,-50%) scale(1.15);}
+        }
+        .ventisca-hielo .vh-articuno { position:absolute;left:50%;top:44%;width:22vmin;height:22vmin;object-fit:contain;
+            transform:translate(-50%,-50%);z-index:1;
+            filter:drop-shadow(0 0 22px #bfe8ff) drop-shadow(0 0 60px #4fb8ff);animation:ventiscaArticunoEntra 2.6s ease-out forwards; }
+    `;
+    document.head.appendChild(st);
+}
+
+function mostrarVentiscaHielo(opciones = {}) {
+    try {
+        if (typeof document === 'undefined' || !document.body) return;
+        const fuerte = opciones.intensidad === 'ataque';
+        const esMovil = window.innerWidth < 900;
+        _asegurarEstilosVentiscaHielo();
+
+        const ov = document.createElement('div');
+        ov.className = 'ventisca-hielo';
+        ov.style.setProperty('--vh-max', fuerte ? '1' : '0.78');
+        ov.style.animationDuration = (fuerte ? 3.0 : 2.5) + 's';
+
+        const haze = document.createElement('div');
+        haze.className = 'vh-haze';
+        ov.appendChild(haze);
+
+        const s1 = document.createElement('div');
+        s1.className = 'vh-swirl';
+        ov.appendChild(s1);
+        // En móvil un solo remolino para no castigar la GPU
+        if (!esMovil) {
+            const s2 = document.createElement('div');
+            s2.className = 'vh-swirl vh-swirl-2';
+            ov.appendChild(s2);
+        } else {
+            ov.classList.add('vh-movil');
+        }
+
+        // El sprite de Articuno se coloca aparte, sobre su casilla del tablero.
+        const centro = document.createElement('div');
+        centro.className = 'vh-copo-centro';
+        centro.style.animationDuration = (fuerte ? 3.0 : 2.5) + 's';
+        centro.innerHTML = '<svg viewBox="0 0 64 64" width="100%" height="100%">' +
+            '<g stroke="#eaf9ff" stroke-width="2.4" stroke-linecap="round" fill="none">' +
+            '<line x1="32" y1="4" x2="32" y2="60"/><line x1="8" y1="18" x2="56" y2="46"/><line x1="8" y1="46" x2="56" y2="18"/>' +
+            '<path d="M32 4 L27 12 M32 4 L37 12 M32 60 L27 52 M32 60 L37 52 M8 18 L17 17 M8 18 L13 26 M56 46 L47 47 M56 46 L51 38 M8 46 L17 47 M8 46 L13 38 M56 18 L47 17 M56 18 L51 26"/>' +
+            '</g><circle cx="32" cy="32" r="4" fill="#eaf9ff"/></svg>';
+        ov.appendChild(centro);
+
+        const n = esMovil ? (fuerte ? 38 : 26) : (fuerte ? 62 : 42);
+        for (let i = 0; i < n; i++) {
+            const p = document.createElement('div');
+            p.className = 'vh-copo';
+            const w = 2 + Math.random() * 4.5;
+            const h = 12 + Math.random() * 30;
+            const x = Math.random() * 100;
+            const y = Math.random() * 100;
+            const dx = (Math.random() * 2 - 1) * 52;
+            const dy = (Math.random() * 2 - 1) * 42;
+            const dur = 0.9 + Math.random() * (fuerte ? 1.7 : 1.3);
+            const delay = Math.random() * 0.55;
+            const op = (0.45 + Math.random() * 0.50) * (fuerte ? 1 : 0.9);
+            const rot = (Math.random() * 2 - 1) * 900;
+            p.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + w + 'px;height:' + h + 'px;' +
+                '--dx:' + dx + 'vw;--dy:' + dy + 'vh;--rot:' + rot + 'deg;--dur:' + dur + 's;--delay:' + delay + 's;--o:' + op + ';';
+            ov.appendChild(p);
+        }
+
+        document.body.appendChild(ov);
+        setTimeout(() => { if (ov.parentNode) ov.remove(); }, (fuerte ? 3100 : 2600));
+    } catch (e) { }
+}
+
+// Ventisca CONTINUA: se queda activa hasta que termina el combate.
+function mostrarVentiscaHieloPersistente() {
+    try {
+        if (window._ventiscaHieloPersistente) return;
+        if (typeof document === 'undefined' || !document.body) return;
+        const esMovil = window.innerWidth < 900;
+        _asegurarEstilosVentiscaHielo();
+
+        const ov = document.createElement('div');
+        ov.className = 'ventisca-hielo ventisca-persistente';
+        ov.style.setProperty('--vh-max', '0.85');
+        ov.style.animation = 'ventiscaHieloFadeIn 0.8s ease-out forwards';
+        if (esMovil) ov.classList.add('vh-movil');
+
+        const haze = document.createElement('div');
+        haze.className = 'vh-haze';
+        ov.appendChild(haze);
+
+        const s1 = document.createElement('div');
+        s1.className = 'vh-swirl';
+        ov.appendChild(s1);
+        if (!esMovil) {
+            const s2 = document.createElement('div');
+            s2.className = 'vh-swirl vh-swirl-2';
+            ov.appendChild(s2);
+        }
+
+        const centro = document.createElement('div');
+        centro.className = 'vh-copo-centro';
+        centro.style.animation = 'ventiscaHieloCentroLoop 3s ease-in-out infinite';
+        centro.innerHTML = '<svg viewBox="0 0 64 64" width="100%" height="100%">' +
+            '<g stroke="#eaf9ff" stroke-width="2.4" stroke-linecap="round" fill="none">' +
+            '<line x1="32" y1="4" x2="32" y2="60"/><line x1="8" y1="18" x2="56" y2="46"/><line x1="8" y1="46" x2="56" y2="18"/>' +
+            '<path d="M32 4 L27 12 M32 4 L37 12 M32 60 L27 52 M32 60 L37 52 M8 18 L17 17 M8 18 L13 26 M56 46 L47 47 M56 46 L51 38 M8 46 L17 47 M8 46 L13 38 M56 18 L47 17 M56 18 L51 26"/>' +
+            '</g><circle cx="32" cy="32" r="4" fill="#eaf9ff"/></svg>';
+        ov.appendChild(centro);
+
+        const n = esMovil ? 26 : 42;
+        for (let i = 0; i < n; i++) {
+            const p = document.createElement('div');
+            p.className = 'vh-copo';
+            const w = 1.5 + Math.random() * 4;
+            const h = 10 + Math.random() * 28;
+            const x = Math.random() * 100;
+            const y = Math.random() * 100;
+            const dx = (Math.random() * 2 - 1) * 52;
+            const dy = (Math.random() * 2 - 1) * 42;
+            const dur = 3 + Math.random() * 3;
+            const delay = -Math.random() * dur;
+            const op = 0.35 + Math.random() * 0.5;
+            const rot = (Math.random() * 2 - 1) * 720;
+            p.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + w + 'px;height:' + h + 'px;' +
+                '--dx:' + dx + 'vw;--dy:' + dy + 'vh;--rot:' + rot + 'deg;--o:' + op + ';' +
+                'animation:ventiscaHieloCopoLoop ' + dur + 's ease-in ' + delay + 's infinite;';
+            ov.appendChild(p);
+        }
+
+        document.body.appendChild(ov);
+        window._ventiscaHieloPersistente = ov;
+    } catch (e) { }
+}
+
+function ocultarVentiscaHieloPersistente() {
+    if (window._ventiscaHieloPersistente) {
+        if (window._ventiscaHieloPersistente.parentNode) window._ventiscaHieloPersistente.remove();
+        window._ventiscaHieloPersistente = null;
+    }
 }
 
 function animarUnidadDaño(el) {
@@ -1745,6 +1966,7 @@ initUnidadesVirtuales();
 let _articunoTiempoRealInicio = null;
 let _articunoEsperandoCombate = true;
 let _articunoYaUsoVentisca = false;
+let _articunoPendiente = false;
 
 function debeAparecerArticuno() {
     const sinergias = getSinergiasActivas();
@@ -1788,7 +2010,15 @@ function invocarArticuno() {
     _articunoTiempoRealInicio = null; _articunoEsperandoCombate = true;
     addConsoleMessage(`❄️ ¡Articuno aparece!`, 'fusion');
     if (typeof playPokemonCry === 'function') playPokemonCry(144);
-    if (typeof renderizar === 'function') renderizar();
+    // ❄️ Ventisca CONTINUA mientras Articuno esté en combate.
+    if (typeof mostrarVentiscaHieloPersistente === 'function') mostrarVentiscaHieloPersistente();
+    // Durante el combate NO repintamos la preparación: se coloca una carta
+    // flotante de Articuno sobre la casilla donde aparecía antes.
+    if (typeof combatiendo !== 'undefined' && combatiendo) {
+        if (typeof mostrarArticunoEnCasilla === 'function') mostrarArticunoEnCasilla();
+    } else if (typeof renderizar === 'function') {
+        renderizar();
+    }
     mostrarArticunoUI();
 }
 
@@ -1807,27 +2037,53 @@ function mostrarArticunoUI() {
 }
 
 function iniciarTimerArticuno() {
-    if (!articunoUnidad || !articunoVisible || articunoActivado) return;
+    // ❄️ Articuno ya NO aparece en preparación: se invoca a los 10s de combate.
+    if (typeof debeAparecerArticuno === 'function' && !debeAparecerArticuno()) return;
+    if (_articunoYaUsoVentisca) return;
+    // Por si quedara una invocación de una ronda anterior
+    if (articunoUnidad && articunoVisible) {
+        quitarArticunoDelTablero();
+        articunoUnidad = null;
+        articunoVisible = false;
+    }
     _articunoTiempoRealInicio = performance.now();
     _articunoEsperandoCombate = false;
-    articunoTimer = 0; _articunoYaUsoVentisca = false;
+    articunoTimer = 0;
+    _articunoPendiente = true;
 }
 
 function actualizarArticunoTimer() {
-    if (!articunoUnidad || !articunoVisible || articunoActivado) return;
+    if (!_articunoPendiente || _articunoYaUsoVentisca) return;
     if (_articunoEsperandoCombate || _articunoTiempoRealInicio === null) return;
     const ahora = performance.now();
     articunoTimer = (ahora - _articunoTiempoRealInicio) / 1000;
-    mostrarArticunoUI();
-    if (articunoTimer >= 10) lanzarVentisca();
+    if (articunoTimer >= 10) {
+        _articunoPendiente = false;
+        aparecerArticunoYVentisca();
+    }
+}
+
+// A los 10s: aparece Articuno (con su ventisca de aparición), usa Blizzard
+// y se marcha. El daño de Blizzard se resuelve en lanzarVentisca().
+function aparecerArticunoYVentisca() {
+    if (_articunoYaUsoVentisca) return;
+    invocarArticuno();
+    if (!articunoUnidad) return; // por si se perdió la sinergia
+    _articunoEsperandoCombate = false;
+    if (typeof mostrarArticunoUI === 'function') mostrarArticunoUI();
+    setTimeout(() => { lanzarVentisca(); }, 750);
 }
 
 function lanzarVentisca() {
     if (articunoActivado) return;
     articunoActivado = true; _articunoYaUsoVentisca = true;
+    if (typeof mostrarArticunoUI === 'function') mostrarArticunoUI();
     addConsoleMessage(`❄️ ¡ARTICUNO usa VENTISCA!`, 'battle');
-    for (let i = 0; i < enemyBoard.length; i++) {
-        const enemy = enemyBoard[i];
+    if (typeof mostrarVentiscaHielo === 'function') mostrarVentiscaHielo({ intensidad: 'ataque' });
+    // 🆕 En combate hay que golpear a los clones vivos (window.rivales),
+    // no a las unidades de preparación de enemyBoard.
+    const objetivosVentisca = (window.rivales && window.rivales.length) ? window.rivales : enemyBoard;
+    for (const enemy of objetivosVentisca) {
         if (enemy && !enemy.muerto && enemy.hp > 0) {
             let damage = Math.floor(enemy.maxHp * 0.25) + Math.floor(enemy.hp * 0.08);
             enemy.hp = Math.max(0, enemy.hp - damage);
@@ -1836,7 +2092,9 @@ function lanzarVentisca() {
             enemy.frozenRealInicio = performance.now();
             enemy.frozenDuracion = 3; enemy.frozenTimer = 3;
             if (typeof actualizarCopiaEstadisticas === 'function') actualizarCopiaEstadisticas(enemy, 'damageTaken', damage);
-            let pos = obtenerPosicionUnidad('enemy', i);
+            let pos = (typeof obtenerPosicionUnidadActual === 'function')
+                ? obtenerPosicionUnidadActual(enemy)
+                : obtenerPosicionUnidad('enemy', 0);
             if (pos && pos.elemento) {
                 mostrarEfectoImpacto(pos.x, pos.y, false, true);
                 mostrarNumeroDaño(pos.x, pos.y, damage, false);
@@ -1853,7 +2111,13 @@ function lanzarVentisca() {
         articunoUnidad = null; articunoVisible = false; articunoActivado = false;
         articunoTimer = 0; _articunoTiempoRealInicio = null; _articunoEsperandoCombate = true;
         if (articunoContainer) articunoContainer.style.display = 'none';
-        if (typeof renderizar === 'function') renderizar();
+        // La carta de Articuno se queda hasta el final del combate/celebración.
+        if (typeof combatiendo !== 'undefined' && combatiendo) {
+            // No repintar la preparación durante el combate
+            if (typeof renderizarCombate === 'function') renderizarCombate();
+        } else if (typeof renderizar === 'function') {
+            renderizar();
+        }
     }, 2000);
 }
 
@@ -1870,7 +2134,10 @@ function resetArticunoAlTerminarCombate() {
     _articunoTiempoRealInicio = null;
     _articunoEsperandoCombate = true;
     _articunoYaUsoVentisca = false;
+    _articunoPendiente = false;
     if (articunoContainer) articunoContainer.style.display = 'none';
+    if (typeof ocultarArticunoEnCasilla === 'function') ocultarArticunoEnCasilla();
+    if (typeof ocultarVentiscaHieloPersistente === 'function') ocultarVentiscaHieloPersistente();
 }
 
 // ============================================================
@@ -1881,6 +2148,10 @@ window.invocarArticuno = invocarArticuno;
 window.quitarArticunoDelTablero = quitarArticunoDelTablero;
 window.actualizarArticunoTimer = actualizarArticunoTimer;
 window.lanzarVentisca = lanzarVentisca;
+window.aparecerArticunoYVentisca = aparecerArticunoYVentisca;
+window.mostrarVentiscaHielo = mostrarVentiscaHielo;
+window.mostrarVentiscaHieloPersistente = mostrarVentiscaHieloPersistente;
+window.ocultarVentiscaHieloPersistente = ocultarVentiscaHieloPersistente;
 window.resetArticunoAlTerminarCombate = resetArticunoAlTerminarCombate;
 window.iniciarTimerArticuno = iniciarTimerArticuno;
 window.COLOR_DANO_FISICO = COLOR_DANO_FISICO;

@@ -196,6 +196,9 @@ function _resetearBonusNeutro(unidad) {
     unidad.bonusDamageReduction = 1;
     unidad.bonusMoveDamage = 1;
     unidad.extraEnergyPerAttack = 0;
+    // 🥊 Lucha: quitar la acumulación de Vel. Ataque y el bonus de básicos.
+    unidad.attackSpeedPerBasic = 0;
+    unidad.basicAttackDamageMultiplier = 1;
 
     // 🆕 FIX E: recalcular stats tras resetear (para que maxHp baje
     // al quitar objetos). Si no, el maxHp se queda inflado hasta el
@@ -415,9 +418,10 @@ function aplicarSinergias() {
             const zacianPokemon = {
                 id: 999,
                 nombre: "Zacian",
-                spriteId: 888,
+                // 🆕 3★ usa el sprite de Zacian Coronado (10188.gif)
+                spriteId: starLevel >= 3 ? 10188 : 888,
                 tipos: ["Hada", "Acero"],
-                clase: "",
+                clase: "Atacante",
                 rol: "frontline",
                 hp: hpFinalZacian,
                 ataque: stats.ataque,
@@ -461,12 +465,15 @@ function aplicarSinergias() {
             zacian.hp = zacian.maxHp;
 
             if (bonusHada.drainCrown) {
-                zacian.lifesteal = 0.20;
-                zacian.bonusAttack = (zacian.bonusAttack || 1) * 1.20;
-                zacian.bonusSpAttack = (zacian.bonusSpAttack || 1) * 1.20;
-                zacian.bonusHp = (zacian.bonusHp || 1) * 1.20;
+                // 🆕 Corona Drenaje debe coincidir con el objeto de la tienda:
+                // RoboVida +25%, Atk/AtqEsp +10%, Def/DefEsp +100 (sin HP extra).
+                zacian.lifesteal = 0.25;
+                zacian.bonusAttack = (zacian.bonusAttack || 1) * 1.10;
+                zacian.bonusSpAttack = (zacian.bonusSpAttack || 1) * 1.10;
+                zacian.bonusDefense = (zacian.bonusDefense || 0) + 100;
+                zacian.bonusSpDefense = (zacian.bonusSpDefense || 0) + 100;
                 zacian.actualizarStats();
-                zacian.hp = Math.min(zacian.hp, zacian.maxHp);
+                zacian.hp = zacian.maxHp;
 
                 if (!zacian.objetos) zacian.objetos = [];
                 if (!zacian.objetos.includes("Corona Drenaje")) {
@@ -565,6 +572,8 @@ function aplicarSinergias() {
         zacianExistente.nivel = starLevel;
 
         zacianExistente.pokemon.tipos = ["Hada", "Acero"];
+        // 🆕 3★ usa el sprite de Zacian Coronado; 1★/2★ el normal.
+        zacianExistente.pokemon.spriteId = starLevel >= 3 ? 10188 : 888;
 
         zacianExistente.metalClaw = bonusHada.metalClaw || false;
         zacianExistente.crowned = bonusHada.crowned || false;
@@ -585,10 +594,12 @@ function aplicarSinergias() {
         zacianExistente.bonusHp = 1;
 
         if (bonusHada.drainCrown) {
-            zacianExistente.lifesteal = 0.20;
-            zacianExistente.bonusAttack *= 1.20;
-            zacianExistente.bonusSpAttack *= 1.20;
-            zacianExistente.bonusHp *= 1.20;
+            // 🆕 Mismos valores que el objeto Corona Drenaje de la tienda.
+            zacianExistente.lifesteal = 0.25;
+            zacianExistente.bonusAttack *= 1.10;
+            zacianExistente.bonusSpAttack *= 1.10;
+            zacianExistente.bonusDefense = 100;
+            zacianExistente.bonusSpDefense = 100;
 
             if (!zacianExistente.objetos) zacianExistente.objetos = [];
             if (!zacianExistente.objetos.includes("Corona Drenaje")) {
@@ -597,6 +608,8 @@ function aplicarSinergias() {
             zacianObjetos = [...zacianExistente.objetos];
         } else {
             zacianExistente.lifesteal = 0;
+            zacianExistente.bonusDefense = 0;
+            zacianExistente.bonusSpDefense = 0;
             if (zacianExistente.objetos && zacianExistente.objetos.includes("Corona Drenaje")) {
                 zacianExistente.objetos = zacianExistente.objetos.filter(o => o !== "Corona Drenaje");
             }
@@ -716,7 +729,7 @@ function aplicarSinergias() {
             _resetearBonusNeutro(unit);
 
             unit.meteorShower = false;
-            unit.burnDamage = 0;
+            unit.burnRate = 0;
             unit.critGuaranteed = false;
             unit.areaDamage = false;
             unit.hasLastStand = false;
@@ -948,11 +961,8 @@ function aplicarSinergias() {
     // ============================================================
     const hieloSinergia = sinergias.types["Hielo"];
     if (hieloSinergia && hieloSinergia.bonus && hieloSinergia.bonus.articunoBlizzard) {
-        const yaInvocado = (typeof articunoUnidad !== 'undefined' && articunoUnidad !== null && articunoVisible === true);
-
-        if (!yaInvocado && typeof invocarArticuno === 'function') {
-            invocarArticuno();
-        }
+        // ❄️ Articuno ya no se invoca en preparación: aparece a los 10s del
+        // combate (iniciarTimerArticuno / actualizarArticunoTimer).
     } else {
         if (typeof articunoUnidad !== 'undefined' && articunoUnidad && articunoVisible) {
             if (typeof quitarArticunoDelTablero === 'function') {
@@ -1155,7 +1165,7 @@ function aplicarSinergiasEnemigo() {
             _resetearBonusNeutro(unit);
 
             unit.meteorShower = false;
-            unit.burnDamage = 0;
+            unit.burnRate = 0;
             unit.critGuaranteed = false;
             unit.areaDamage = false;
             unit.hasLastStand = false;
@@ -1426,6 +1436,8 @@ function aplicarSinergiasEnemigo() {
             zacianEnemigoExistente.nivel = starLevel;
 
             zacianEnemigoExistente.pokemon.tipos = ["Hada", "Acero"];
+            // 🆕 3★ usa el sprite de Zacian Coronado; 1★/2★ el normal.
+            zacianEnemigoExistente.pokemon.spriteId = starLevel >= 3 ? 10188 : 888;
 
             zacianEnemigoExistente.metalClaw = bonusHadaEnemigo.metalClaw || false;
             zacianEnemigoExistente.crowned = bonusHadaEnemigo.crowned || false;
@@ -1446,10 +1458,12 @@ function aplicarSinergiasEnemigo() {
             zacianEnemigoExistente.bonusHp = 1;
 
             if (bonusHadaEnemigo.drainCrown) {
-                zacianEnemigoExistente.lifesteal = 0.20;
-                zacianEnemigoExistente.bonusAttack *= 1.20;
-                zacianEnemigoExistente.bonusSpAttack *= 1.20;
-                zacianEnemigoExistente.bonusHp *= 1.20;
+                // 🆕 Mismos valores que el objeto Corona Drenaje de la tienda.
+                zacianEnemigoExistente.lifesteal = 0.25;
+                zacianEnemigoExistente.bonusAttack *= 1.10;
+                zacianEnemigoExistente.bonusSpAttack *= 1.10;
+                zacianEnemigoExistente.bonusDefense = 100;
+                zacianEnemigoExistente.bonusSpDefense = 100;
 
                 if (!zacianEnemigoExistente.objetos) zacianEnemigoExistente.objetos = [];
                 if (!zacianEnemigoExistente.objetos.includes("Corona Drenaje")) {
@@ -1457,6 +1471,8 @@ function aplicarSinergiasEnemigo() {
                 }
             } else {
                 zacianEnemigoExistente.lifesteal = 0;
+                zacianEnemigoExistente.bonusDefense = 0;
+                zacianEnemigoExistente.bonusSpDefense = 0;
                 if (zacianEnemigoExistente.objetos && zacianEnemigoExistente.objetos.includes("Corona Drenaje")) {
                     zacianEnemigoExistente.objetos = zacianEnemigoExistente.objetos.filter(o => o !== "Corona Drenaje");
                 }
@@ -1492,7 +1508,8 @@ function aplicarSinergiasEnemigo() {
                 const zacianPokemon = {
                     id: 999,
                     nombre: "Zacian",
-                    spriteId: 888,
+                    // 🆕 3★ usa el sprite de Zacian Coronado (10188.gif)
+                    spriteId: starLevel >= 3 ? 10188 : 888,
                     tipos: ["Hada", "Acero"],
                     clase: "Atacante",
                     rol: "frontline",
@@ -1538,12 +1555,14 @@ function aplicarSinergiasEnemigo() {
                 zacianEnemigo.hp = zacianEnemigo.maxHp;
 
                 if (bonusHadaEnemigo.drainCrown) {
-                    zacianEnemigo.lifesteal = 0.20;
-                    zacianEnemigo.bonusAttack = (zacianEnemigo.bonusAttack || 1) * 1.20;
-                    zacianEnemigo.bonusSpAttack = (zacianEnemigo.bonusSpAttack || 1) * 1.20;
-                    zacianEnemigo.bonusHp = (zacianEnemigo.bonusHp || 1) * 1.20;
+                    // 🆕 Mismos valores que el objeto Corona Drenaje de la tienda.
+                    zacianEnemigo.lifesteal = 0.25;
+                    zacianEnemigo.bonusAttack = (zacianEnemigo.bonusAttack || 1) * 1.10;
+                    zacianEnemigo.bonusSpAttack = (zacianEnemigo.bonusSpAttack || 1) * 1.10;
+                    zacianEnemigo.bonusDefense = (zacianEnemigo.bonusDefense || 0) + 100;
+                    zacianEnemigo.bonusSpDefense = (zacianEnemigo.bonusSpDefense || 0) + 100;
                     zacianEnemigo.actualizarStats();
-                    zacianEnemigo.hp = Math.min(zacianEnemigo.hp, zacianEnemigo.maxHp);
+                    zacianEnemigo.hp = zacianEnemigo.maxHp;
 
                     if (!zacianEnemigo.objetos) zacianEnemigo.objetos = [];
                     if (!zacianEnemigo.objetos.includes("Corona Drenaje")) {
@@ -1603,13 +1622,18 @@ function aplicarSinergiasEnemigo() {
             articunoEnemigo.equipo = 'enemy';
             window.articunoEnemigoUnidad = articunoEnemigo;
             window.articunoEnemigoTimer = 0;
+            // Si se crea al empezar el combate, el reloj de 10s arranca ya.
+            window.articunoEnemigoInicio = (typeof combatiendo !== 'undefined' && combatiendo)
+                ? performance.now() : null;
             window.articunoEnemigoActivado = false;
             addConsoleMessage(`❄️ ¡ENEMIGO invoca a Articuno!`, 'enemy');
+            // La ventisca visual del rival se lanza a los 10s, al usar Blizzard.
         }
     } else {
         if (typeof window.articunoEnemigoUnidad !== 'undefined' && window.articunoEnemigoUnidad) {
             window.articunoEnemigoUnidad = null;
             window.articunoEnemigoTimer = 0;
+            window.articunoEnemigoInicio = null;
             window.articunoEnemigoActivado = false;
         }
     }
@@ -2064,6 +2088,25 @@ function _crearFuegoArena(playerBoard, enemyBoard) {
     state.raf = requestAnimationFrame(frame);
 }
 
+// Añade/quita el aura de fuego en las casillas ya pintadas, al instante
+function _aplicarAuraFuegoCeldas(boardId, unidades, activo) {
+    const grid = document.getElementById(boardId);
+    if (!grid || typeof renderAuraFuegoHtml !== 'function') return;
+    for (let i = 0; i < (unidades || []).length; i++) {
+        const u = unidades[i];
+        if (!u || !u.pokemon) continue;
+        const cell = grid.querySelector('.board-cell[data-indice="' + i + '"]');
+        if (!cell) continue;
+        const existe = !!cell.querySelector('.fuego-aura-ring');
+        const debe = !!(activo && u.pokemon.tipos && u.pokemon.tipos.includes('Fuego'));
+        if (debe && !existe) cell.insertAdjacentHTML('beforeend', renderAuraFuegoHtml());
+        else if (!debe && existe) {
+            const el = cell.querySelector('.fuego-aura-ring');
+            if (el) el.remove();
+        }
+    }
+}
+
 function actualizarBordeLlamasCombate() {
     let fuegoNivel = 0;
     let fuegoNivelEnemigo = 0;
@@ -2104,6 +2147,12 @@ function actualizarBordeLlamasCombate() {
         _destruirFuegoGap(host);
         _destruirFuegoArena(host);
     }
+
+    // El aura de las unidades de Fuego aparece en el mismo instante que el borde
+    try {
+        _aplicarAuraFuegoCeldas('playerBoard', (typeof tablero !== 'undefined' ? tablero : []), fuegoNivel >= 2);
+        _aplicarAuraFuegoCeldas('enemigoBoard', (typeof enemyBoard !== 'undefined' ? enemyBoard : []), fuegoNivelEnemigo >= 2);
+    } catch (e) { }
 }
 
 function limpiarBordeLlamasCombate() {
@@ -2115,6 +2164,7 @@ function limpiarBordeLlamasCombate() {
     _destruirFuegoTablero(document.getElementById("enemigoBoard"));
     _destruirFuegoGap(document.querySelector('.arena-row'));
     _destruirFuegoArena(document.querySelector('.arena-row'));
+    document.querySelectorAll('#playerBoard .fuego-aura-ring, #enemigoBoard .fuego-aura-ring').forEach(function (el) { el.remove(); });
 }
 
 window.actualizarBordeLlamasCombate = actualizarBordeLlamasCombate;

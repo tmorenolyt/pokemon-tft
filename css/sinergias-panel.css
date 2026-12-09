@@ -827,6 +827,77 @@ body.tft-layout #juegoContainer #objetosVerticalContainerEnemigo {
     display: none !important;
 }
 
+/* 🧪 MODO CREATIVO: al abrir el baúl, mostrar también el del rival
+   a la derecha del enemigo y a la misma altura que el del jugador. */
+@media (min-width: 1101px) {
+    body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainerEnemigo {
+        display: flex !important;
+        position: fixed !important;
+        right: 8px !important;
+        left: auto !important;
+        top: var(--spl-top, 264px) !important;
+        bottom: auto !important;
+        width: 180px !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: var(--spl-h, 480px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        flex: 0 0 auto !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 6px !important;
+        padding: 8px !important;
+        margin: 0 !important;
+        background: linear-gradient(260deg, rgba(6, 12, 24, 0.22) 0%, rgba(6, 12, 24, 0.48) 55%, rgba(6, 12, 24, 0.68) 100%) !important;
+        border: none !important;
+        border-radius: 12px !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        z-index: 9001 !important;
+    }
+
+    body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-label {
+        display: block !important;
+        font-size: 0.72rem !important;
+        font-weight: 900 !important;
+        letter-spacing: 1.6px !important;
+        color: #f87171 !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+        text-align: right !important;
+        padding: 0 2px 7px 0 !important;
+        margin: 0 !important;
+        border-bottom: 1px solid rgba(248, 113, 113, 0.22) !important;
+        width: 100% !important;
+    }
+
+    body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-label::after {
+        content: ' BAÚL ENEMIGO';
+    }
+
+    body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainerEnemigo .objetos-vertical-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainerEnemigo .objeto-slot-vertical {
+        width: 52px !important;
+        height: 52px !important;
+        min-width: 52px !important;
+        min-height: 52px !important;
+        border-radius: 9px !important;
+        padding: 1px !important;
+        font-size: 1.3rem !important;
+    }
+}
+
 body.baul-flotante-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label {
     display: block !important;
     font-size: 0.72rem !important;
