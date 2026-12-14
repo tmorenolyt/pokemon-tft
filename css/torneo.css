@@ -7,15 +7,15 @@
    ============================================================ */
 .ranking-torneo {
     position: fixed;
-    /* 🆕 Ranking a la derecha, como en TFT */
+    /* 🆕 Ranking a la IZQUIERDA (las sinergias pasaron a la derecha) */
     /* Misma altura que el panel de sinergias (--spl-top lo fija el JS) */
     top: var(--spl-top, 210px);
-    left: auto;
-    right: 4px;
+    left: 4px;
+    right: auto;
     width: 208px;
-    /* Degradado sutil: el ranking va sobre el banco enemigo, así se lee
+    /* Degradado sutil: el ranking va sobre el tablero, así se lee
        bien sin taparlo con un panel opaco. */
-    background: linear-gradient(90deg, rgba(6, 12, 24, 0) 0%, rgba(6, 12, 24, .55) 45%, rgba(6, 12, 24, .82) 100%);
+    background: linear-gradient(270deg, rgba(6, 12, 24, 0) 0%, rgba(6, 12, 24, .55) 45%, rgba(6, 12, 24, .82) 100%);
     border: none;
     border-radius: 10px;
     padding: 6px;
@@ -397,46 +397,43 @@ body.modo-espia .action-bar {
     filter: grayscale(1);
 }
 
+/* Tu tablero debe seguir viéndose (y pudiéndose tocar) mientras espías:
+   el espía solo cambia el lado del rival. */
 body.modo-espia #playerBoard .board-cell {
-    opacity: 0.4;
-    pointer-events: none;
+    opacity: 1 !important;
+    pointer-events: auto !important;
 }
 
 .aviso-espia {
     position: fixed;
-    top: 20px;
+    /* Un poco más abajo, para no chocar con la barra superior. */
+    top: 76px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 100010;
-    background: linear-gradient(135deg, #c43055, #a0204a);
-    border: 2px solid #e03a6a;
-    color: #fff;
-    padding: 10px 24px;
-    border-radius: 30px;
-    font-size: 0.9rem;
+    background: none;
+    border: none;
+    color: #ffffff;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.92rem;
     font-weight: 800;
-    box-shadow: 0 8px 25px rgba(196, 48, 85, 0.6);
+    box-shadow: none;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+    pointer-events: none;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.65);
     animation: slideDownEspia 0.3s ease-out;
 }
 
+/* Sin botón: se sale del espía pulsando tu fila en el ranking. */
 .aviso-espia button {
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    color: #fff;
-    padding: 4px 14px;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 800;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.2s;
+    display: none !important;
 }
 
-.aviso-espia button:hover {
-    background: rgba(255, 255, 255, 0.35);
+@media (max-width: 1100px) {
+    .aviso-espia { top: 64px; font-size: 0.82rem; }
 }
 
 @keyframes slideDownEspia {

@@ -16,6 +16,12 @@
     pointer-events: none;
 }
 
+/* Sin sinergias: el panel no se muestra (antes quedaba el hueco con
+   "Sin sinergias todavía"). Se oculta aunque esté abierto. */
+#panelSinergiasOverlay.spl-oculto {
+    display: none !important;
+}
+
 #panelSinergiasOverlay.open {
     display: block;
 }
@@ -25,11 +31,14 @@
     /* Pegado al borde izquierdo, arrancando justo debajo del panel del
        entrenador (--spl-top/--spl-h los calcula el JS) para no taparlo
        ni tapar el banquillo. */
-    /* A la derecha del banco (--spl-left lo calcula el JS) para que el banco
-       siga visible y se pueda arrastrar desde él. */
-    left: var(--spl-left, 8px);
+    /* 🆕 Panel a la DERECHA (--spl-right lo calcula el JS). El detalle se
+       abre a su izquierda gracias a 'row-reverse', así no se sale de la
+       pantalla. */
+    left: auto;
+    right: var(--spl-right, 8px);
     top: var(--spl-top, 264px);
     bottom: auto;
+    flex-direction: row-reverse;
     width: 180px;
     /* El panel se ajusta a su contenido: termina donde acaba la última
        sinergia. --spl-h es sólo el máximo (alto disponible). */
@@ -54,7 +63,7 @@
     flex-direction: column;
     /* Sin caja azul: mismo tratamiento que el ranking (degradado sutil,
        sin borde ni blur) para que se lea sobre el tablero. */
-    background: linear-gradient(100deg, rgba(6, 12, 24, 0.14) 0%, rgba(6, 12, 24, 0.42) 55%, rgba(6, 12, 24, 0.64) 100%);
+    background: linear-gradient(260deg, rgba(6, 12, 24, 0.14) 0%, rgba(6, 12, 24, 0.42) 55%, rgba(6, 12, 24, 0.64) 100%);
     border: none;
     border-radius: 12px;
     box-shadow: none;
@@ -661,21 +670,22 @@
        panel del entrenador y --spl-left a la derecha del banco para no taparlo.
        Se sigue abriendo con el botón ⚔️ del dock. */
     #panelSinergiasOverlay .spl-shell {
-        left: var(--spl-left, 8px);
+        left: auto;
+        right: var(--spl-right, 8px);
         top: var(--spl-top, 44px);
         bottom: auto;
         max-height: var(--spl-h, calc(100dvh - 100px));
         width: 180px;
         height: auto;
         gap: 8px;
-        max-width: calc(100vw - var(--spl-left, 8px) - 8px);
+        max-width: calc(100vw - var(--spl-right, 8px) - 8px);
     }
     #panelSinergiasOverlay .spl-list {
         max-height: var(--spl-h, calc(100dvh - 100px));
     }
-    /* Al abrir el detalle se coloca a la derecha de la lista, sin salirse. */
+    /* Al abrir el detalle se coloca a la IZQUIERDA de la lista, sin salirse. */
     #panelSinergiasOverlay .spl-detail {
-        width: min(430px, calc(100vw - var(--spl-left, 8px) - 200px));
+        width: min(430px, calc(100vw - var(--spl-right, 8px) - 200px));
         max-height: var(--spl-h, calc(100dvh - 100px));
     }
 }
@@ -787,6 +797,54 @@
     line-height: 1;
 }
 
+/* ============================================================
+   🕹️ DOCK LATERAL DERECHO (sinergias · baúl · datos de combate)
+   Antes vivían arriba, en la cabecera. Ahora van en vertical sobre
+   el borde derecho, como en las referencias de TFT.
+   ============================================================ */
+#juegoContainer .dock-lateral {
+    position: fixed;
+    right: 10px;
+    top: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 9997;
+}
+
+#juegoContainer .dock-lateral .dock-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+}
+
+/* Móvil en horizontal: más pequeño y arriba, para dejar libre el panel
+   de sinergias (que arranca debajo). */
+@media (max-height: 700px) and (max-width: 1100px) {
+    #juegoContainer .dock-lateral {
+        right: 6px;
+        /* Centrado en vertical: queda al lado del panel de sinergias */
+        top: 50%;
+        transform: translateY(-50%);
+        gap: 4px;
+    }
+
+    #juegoContainer .dock-lateral .dock-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.72rem;
+    }
+
+    #juegoContainer .dock-lateral .dock-badge {
+        min-width: 12px;
+        height: 12px;
+        font-size: 0.42rem;
+        top: -3px;
+        right: -3px;
+    }
+}
+
 /* ---------------- BAÚL (escritorio) ----------------
    Ocupa exactamente el mismo hueco que la lista de sinergias, así el
    botón 📦 "cambia" un panel por el otro. En móvil se usa el
@@ -794,9 +852,10 @@
 body.baul-flotante-open #juegoContainer #objetosVerticalContainer {
     display: flex !important;
     position: fixed !important;
-    left: var(--spl-left, 8px) !important;
+    /* Ocupa el mismo hueco que la lista de sinergias (ahora a la DERECHA) */
+    right: var(--spl-right, 8px) !important;
+    left: auto !important;
     top: var(--spl-top, 264px) !important;
-    right: auto !important;
     bottom: auto !important;
     width: 180px !important;
     max-width: none !important;
@@ -812,13 +871,21 @@ body.baul-flotante-open #juegoContainer #objetosVerticalContainer {
     gap: 6px !important;
     padding: 8px !important;
     margin: 0 !important;
-    background: linear-gradient(100deg, rgba(6, 12, 24, 0.22) 0%, rgba(6, 12, 24, 0.48) 55%, rgba(6, 12, 24, 0.68) 100%) !important;
+    background: linear-gradient(260deg, rgba(6, 12, 24, 0.22) 0%, rgba(6, 12, 24, 0.48) 55%, rgba(6, 12, 24, 0.68) 100%) !important;
     border: none !important;
     border-radius: 12px !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     z-index: 9001 !important;
+}
+
+/* 🧪 CREATIVO: el baúl del rival ocupa la derecha, así que el del jugador
+   se queda a la izquierda para poder ver los dos a la vez. */
+body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainer {
+    left: var(--spl-left, 8px) !important;
+    right: auto !important;
+    background: linear-gradient(100deg, rgba(6, 12, 24, 0.22) 0%, rgba(6, 12, 24, 0.48) 55%, rgba(6, 12, 24, 0.68) 100%) !important;
 }
 
 /* El panel de objetos del rival se quita de la vista (el baúl enemigo

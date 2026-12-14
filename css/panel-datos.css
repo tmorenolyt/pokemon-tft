@@ -121,9 +121,12 @@
     text-overflow: ellipsis;
 }
 
-/* Mientras se consultan los datos de combate, el ranking se oculta
-   (vuelve al cerrar el panel). El banco del rival se mantiene. */
-body.pd-abierto #rankingTorneo {
+/* 🆕 El ranking vive a la IZQUIERDA y este panel a la derecha: ya no se
+   pisan, así que el ranking NO se oculta al abrir los datos de combate. */
+
+/* El panel de datos sí comparte hueco con la lista de sinergias (ambos a
+   la derecha), así que la lista se oculta mientras está abierto. */
+body.pd-abierto #panelSinergiasOverlay .spl-shell {
     visibility: hidden;
 }
 
@@ -371,10 +374,11 @@ body.pd-abierto #rankingTorneo {
     }
 
     .panel-datos-contenido {
-        /* Mismo hueco que el ranking fijo (100 px) para no tapar nada más. */
-        width: 108px;
-        margin: var(--spl-top, 38px) 4px 0 0;
-        max-height: calc(100dvh - var(--spl-top, 38px) - 8px);
+        /* Mismo hueco y misma alineación que la lista de sinergias: ancho
+           100 px, mismo margen derecho y mismo techo (el del ranking). */
+        width: 100px;
+        margin: var(--spl-top-movil, 76px) 36px 0 0;
+        max-height: calc(100dvh - var(--spl-top-movil, 76px) - 10px);
         border-radius: 10px;
     }
 

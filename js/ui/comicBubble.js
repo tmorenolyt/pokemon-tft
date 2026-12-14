@@ -504,6 +504,8 @@ function mostrarReaccionJugador(victoriaJugador) {
 // La frase es la descripción de la ronda: MONSTRUOS_PVE[ronda].descripcion.
 // ============================================================
 function mostrarConsejoJugadorPvE(frase, duracionMs = 6000) {
+    // ⛔ Desactivado: no mostrar el mensaje previo del jugador en rondas PvE.
+    return;
     if (window.modoDosJugadores) return; // 👥 Sin bocadillos en 2 jugadores
     if (window.modoCreativo) return;
     // 🎓 En el tutorial habla el Profesor Oak: sin avisos de PvE ("Dos Aipom...")

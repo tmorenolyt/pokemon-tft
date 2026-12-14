@@ -26,25 +26,33 @@
     // ============================================================
     // Calcular qué se desbloquea al pasar del nivel actual al siguiente
     // ============================================================
+    const enCreativo = function () { return window.modoCreativo === true; };
+    // Niveles por encima de la tabla (creativo) usan el máximo conocido
+    const slotsDeNivel = function (n) {
+        const v = TABLA_MAX_UNIDADES[n];
+        return (typeof v === 'number') ? v : 6;
+    };
+
     function calcularRecompensaSubida() {
         const nivelActual = (typeof nivelJugador !== 'undefined') ? Number(nivelJugador) : 1;
         const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? CONFIG.NIVEL_MAXIMO : 8;
-        const nivelSiguiente = Math.min(nivelActual + 1, nivelMax);
+        // 🧪 En creativo se puede subir siempre un nivel más (sin tope)
+        const nivelSiguiente = enCreativo() ? (nivelActual + 1) : Math.min(nivelActual + 1, nivelMax);
 
-        if (nivelActual >= nivelMax) {
+        if (!enCreativo() && nivelActual >= nivelMax) {
             return {
                 esMaximo: true,
                 daSlot: false,
                 daDisco: false,
-                slotsActuales: TABLA_MAX_UNIDADES[nivelActual] || 1,
-                slotsSiguientes: TABLA_MAX_UNIDADES[nivelActual] || 1,
+                slotsActuales: slotsDeNivel(nivelActual),
+                slotsSiguientes: slotsDeNivel(nivelActual),
                 nivelActual,
                 nivelSiguiente
             };
         }
 
-        const slotsActuales = TABLA_MAX_UNIDADES[nivelActual] || 1;
-        const slotsSiguientes = TABLA_MAX_UNIDADES[nivelSiguiente] || 1;
+        const slotsActuales = slotsDeNivel(nivelActual);
+        const slotsSiguientes = slotsDeNivel(nivelSiguiente);
 
         return {
             esMaximo: false,
@@ -138,6 +146,17 @@
         const nivelActual = (typeof nivelJugador !== 'undefined') ? Number(nivelJugador) : 1;
         const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? CONFIG.NIVEL_MAXIMO : 8;
 
+        // 🧪 Creativo: nunca se bloquea por nivel máximo; sube 1 nivel por click
+        if (enCreativo()) {
+            btn.disabled = false;
+            btn.classList.remove('btn-exp-max');
+            const sig = nivelActual + 1;
+            btn.title = (sig === 5 || sig === 8)
+                ? `Subir a nivel ${sig}: consigues un Disco Definitivo (creativo)`
+                : `Subir 1 nivel (creativo) · nivel ${sig}`;
+            return;
+        }
+
         if (nivelActual >= nivelMax) {
             btn.disabled = true;
             btn.classList.add('btn-exp-max');
@@ -145,7 +164,10 @@
         } else {
             btn.disabled = false;
             btn.classList.remove('btn-exp-max');
-            btn.title = '+4 EXP';
+            // Si toca Disco Definitivo, el tooltip lo anuncia
+            btn.title = btn.classList.contains('exp-disco-siguiente')
+                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+                : '+4 EXP';
         }
     }
 
@@ -158,7 +180,7 @@
             const nivelActual = (typeof nivelJugador !== 'undefined') ? Number(nivelJugador) : 1;
             const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? CONFIG.NIVEL_MAXIMO : 8;
 
-            if (nivelActual >= nivelMax) {
+            if (!enCreativo() && nivelActual >= nivelMax) {
                 wrapper.classList.add('nivel-maximo');
             } else {
                 wrapper.classList.remove('nivel-maximo');

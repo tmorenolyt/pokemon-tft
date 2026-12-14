@@ -326,7 +326,8 @@ function volverAlMenuDesdeAjustes() {
     try { if (typeof window.upMarcarAbandonada === 'function') window.upMarcarAbandonada(); } catch (e) { }
 
     if (typeof reiniciarJuego === 'function') {
-        reiniciarJuego();
+        // Solo limpiar estado: no preparar una partida nueva al salir al menú.
+        reiniciarJuego({ soloLimpiar: true });
     }
 
     // 🗺️ Restaurar el fondo del menú a un mapa desbloqueado

@@ -628,9 +628,27 @@ function movAplicarVeneno(objetivo, dañoPorSeg, duracionSeg, atacante = null) {
 
     const nombreOrigen = (atacante && atacante.pokemon) ? atacante.pokemon.nombre : '???';
 
+    // ☠️ Sinergia Veneno:
+    // - Nivel 2+: el veneno dura hasta el final de la ronda (infinito)
+    //   y los stacks se acumulan. Sin la sinergia, repetir el mismo
+    //   movimiento refresca el veneno en vez de apilarlo.
+    const infinito = !!(atacante && atacante.poisonInfinite);
+    const apilable = !!(atacante && atacante.poisonStackable);
+    const duracionFinal = infinito ? Infinity : duracionSeg;
+
+    if (!apilable) {
+        const existente = objetivo.poisonStacks.find(s => s && s.origen === nombreOrigen);
+        if (existente) {
+            existente.daño = Math.max(existente.daño || 0, dañoPorSeg);
+            existente.tiempoRestante = duracionFinal;
+            existente.multiplicador = multiplicadorAtacante;
+            return;
+        }
+    }
+
     objetivo.poisonStacks.push({
         daño: dañoPorSeg,
-        tiempoRestante: duracionSeg,
+        tiempoRestante: duracionFinal,
         tick: 1,
         multiplicador: multiplicadorAtacante,   // 🆕
         origen: nombreOrigen                     // 🆕

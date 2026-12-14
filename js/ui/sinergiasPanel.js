@@ -96,15 +96,17 @@
         return on;
     }
 
-    // El panel va pegado a la izquierda, arrancando justo debajo del
-    // panel del entrenador y terminando antes del banquillo: así no tapa
-    // información ni impide arrastrar desde el banco.
+    // El panel va pegado a la DERECHA (el ranking ocupa la izquierda),
+    // arrancando justo debajo de la cabecera y terminando antes del
+    // banquillo: así no tapa información ni impide arrastrar desde el banco.
     function aplicarGeometria() {
         const body = document.body;
         const quitar = function () {
             body.style.removeProperty('--spl-top');
             body.style.removeProperty('--spl-h');
             body.style.removeProperty('--spl-left');
+            body.style.removeProperty('--spl-right');
+            body.style.removeProperty('--spl-top-movil');
             body.style.removeProperty('--spl-bank-shift');
         };
 
@@ -129,7 +131,20 @@
         const info = col.querySelector('.player-info-panel');
         const cr = col.getBoundingClientRect();
         const ir = info ? info.getBoundingClientRect() : traits.getBoundingClientRect();
-        const top = Math.round(ir.bottom + 8);
+        let top = Math.round(ir.bottom + 8);
+        const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+        // 🕹️ En móvil el dock lateral va centrado a la derecha del panel, así
+        // que no hay que empujar el panel hacia abajo por su culpa.
+        // 🏆 El panel se alinea con la parte de arriba del ranking.
+        if (esMovil) {
+            const rk = document.getElementById('rankingTorneo');
+            if (rk) {
+                const rr = rk.getBoundingClientRect();
+                if (rr.height > 0 && rr.top > 0) {
+                    body.style.setProperty('--spl-top-movil', Math.round(rr.top) + 'px');
+                }
+            }
+        }
         // Nunca más allá del borde visible de la ventana (la columna puede
         // ser más alta que la pantalla y el panel quedaría cortado).
         let fondo = Math.min(cr.bottom, window.innerHeight) - 8;
@@ -148,50 +163,29 @@
         body.style.setProperty('--spl-top', top + 'px');
         body.style.setProperty('--spl-h', alto + 'px');
 
-        // La LISTA se queda donde estaba: pegada al borde izquierdo en
-        // escritorio. Solo el DETALLE se aparta a la derecha del banco
-        // (ajustarDetalleDerechaBanco) para que no lo tape al abrirlo.
-        const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-        const izquierda = (esMovil && rb && rb.width > 0) ? Math.round(rb.right + 8) : 8;
-        body.style.setProperty('--spl-left', izquierda + 'px');
+        // 🆕 La LISTA va pegada al borde DERECHO (--spl-right). Se sigue
+        // guardando --spl-left para el baúl del creativo (que va a la
+        // izquierda, como espejo del baúl del rival).
+        body.style.setProperty('--spl-right', '8px');
+        body.style.setProperty('--spl-left', '8px');
 
-        // 🧩 El panel de sinergias (180 px desde el borde izquierdo) puede
-        // caer encima del banco en pantallas estrechas. Como el panel es
-        // clicable, se comía el pointerdown y el arrastre "no enganchaba".
-        // Se desplaza el banco a la derecha lo justo para dejarlo libre.
-        let desplazamientoBanco = 0;
-        if (!esMovil && rb && rb.width > 0) {
-            const baseBancoLeft = cr.left + 70;          // left base del CSS
-            const limiteLista = 8 + 180 + 8;             // panel + margen
-            const maximo = Math.max(0, cr.width - 70 - 85 - 6);
-            if (baseBancoLeft < limiteLista) {
-                desplazamientoBanco = Math.min(limiteLista - baseBancoLeft, maximo);
-            }
-        }
-        body.style.setProperty('--spl-bank-shift', Math.round(desplazamientoBanco) + 'px');
+        // El panel ya no vive a la izquierda, así que el banco vertical no
+        // necesita apartarse hacia la derecha.
+        body.style.setProperty('--spl-bank-shift', '0px');
 
         // Si hay una sinergia abierta, recalcular su separación del banco
         ajustarDetalleDerechaBanco();
     }
 
-    // 🆕 La tarjeta de información de la sinergia se abre a la DERECHA del
-    // banco: la lista se queda igual, pero el detalle no debe taparlo.
+    // 🆕 Con el panel a la derecha, el detalle se abre a la IZQUIERDA de la
+    // lista (row-reverse). El banco queda abajo o en la columna izquierda,
+    // así que no hay que apartar el detalle: solo se limpian los márgenes
+    // que pudieran quedar de la posición antigua.
     function ajustarDetalleDerechaBanco() {
         const det = ESTADO.detalleEl;
         if (!det) return;
         det.style.marginLeft = '';
-        if (!ESTADO.seleccion) return;
-        const lista = document.querySelector('#panelSinergiasOverlay .spl-list');
-        const banco = document.querySelector('#juegoContainer .side-column-player .bank-container-player');
-        if (!lista || !banco) return;
-        const rl = lista.getBoundingClientRect();
-        const rb = banco.getBoundingClientRect();
-        if (rl.width <= 0 || rb.width <= 0) return;
-        const shell = lista.parentElement;
-        const gapCss = parseFloat(getComputedStyle(shell).columnGap || '0') || 0;
-        // Espacio extra necesario para que el detalle empiece tras el banco
-        const extra = Math.max(0, Math.round(rb.right + 8 - (rl.right + gapCss)));
-        if (extra > 0) det.style.marginLeft = extra + 'px';
+        det.style.marginRight = '';
     }
 
     // Mantiene el panel abierto mientras se juega en escritorio.
@@ -310,6 +304,10 @@
         const activas = lista.filter(s => s.activa).length;
         const inactivas = lista.length - activas;
 
+        // 🆕 Sin sinergias: el panel no se muestra (antes quedaba un hueco
+        //    con el texto "Sin sinergias todavía").
+        ESTADO.el.classList.toggle('spl-oculto', lista.length === 0);
+
     ESTADO.el.querySelector('.spl-title b').textContent =
         (ESTADO.lado === 'enemy')
             ? ((typeof tJuego === 'function') ? tJuego('SINERGIAS RIVAL', 'RIVAL SYNERGIES') : 'SINERGIAS RIVAL')
@@ -320,7 +318,7 @@
     if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> ' + _sin;
 
         if (!lista.length) {
-            ESTADO.listaEl.innerHTML = '<div class="spl-empty">' + ((typeof tJuego === 'function') ? tJuego('⚔️ Sin sinergias todavía', '⚔️ No synergies yet') : '⚔️ Sin sinergias todavía') + '</div>';
+            ESTADO.listaEl.innerHTML = '';
             ESTADO.firma = '';
             renderDetalle();
             return;

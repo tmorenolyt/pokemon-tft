@@ -113,6 +113,20 @@ function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unid
     }
 }
 
+// ☠️ Veneno Grave (Veneno nivel 5+): añade un stack de 280 daño/s
+// que dura hasta el final de la ronda (veneno infinito).
+function aplicarVenenoGrave(objetivo, dano) {
+    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return false;
+    if (!Array.isArray(objetivo.poisonStacks)) objetivo.poisonStacks = [];
+    objetivo.poisonStacks.push({ daño: dano, multiplicador: 1, tiempoRestante: Infinity });
+    const pos = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(objetivo) : null;
+    if (pos && pos.elemento) pos.elemento.classList.add('casilla-veneno');
+    if (typeof addConsoleMessage === 'function') {
+        addConsoleMessage(`☠️ ¡Veneno Grave! ${objetivo.pokemon.nombre} recibe +${dano} daño de veneno/s`, 'battle');
+    }
+    return true;
+}
+
 function procesarVeneno(unidad, deltaTiempo) {
     if (!unidad || unidad.hp <= 0 || unidad.muerto) return;
     if (!unidad.poisonStacks || unidad.poisonStacks.length === 0) {
@@ -207,6 +221,21 @@ function procesarVeneno(unidad, deltaTiempo) {
     }
 }
 
+// 🌿 ¿La unidad está dentro del área 3×3 de su Campo de Hierba?
+function _unidadEnCampoHierba(unidad) {
+    try {
+        const centros = window._campoHierbaCentros;
+        if (!unidad || !centros) return false;
+        const c = centros[unidad.equipo];
+        if (!c || typeof c.fila !== 'number' || typeof c.col !== 'number') return false;
+        const f = unidad._filaGlobal, col = unidad._colGlobal;
+        if (typeof f !== 'number' || typeof col !== 'number') return false;
+        return Math.abs(f - c.fila) <= 1 && Math.abs(col - c.col) <= 1;
+    } catch (e) {
+        return false;
+    }
+}
+
 function procesarRegeneracion(unidad, tickInterval) {
     if (!unidad || unidad.hp <= 0 || unidad.muerto) return;
     if (unidad.regenPorSegundo > 0) {
@@ -241,6 +270,25 @@ function procesarRegeneracion(unidad, tickInterval) {
         if (unidad.regenTimer >= unidad.regenIntervalo) {
             unidad.regenTimer = 0;
             let curacion = Math.floor(unidad.maxHp * unidad.regenPorSegundo);
+            let curado = unidad.curar(curacion);
+            if (curado > 0) {
+                let pos = obtenerPosicionUnidadActual(unidad);
+                if (pos && curado >= unidad.maxHp * COMBAT_CONFIG.UMBRAL_CURACION_VISIBLE) {
+                    if (typeof mostrarNumeroCuracion === 'function') mostrarNumeroCuracion(pos.x, pos.y, curado);
+                }
+                unidad.healingDone += curado;
+                if (typeof actualizarCopiaEstadisticas === 'function') actualizarCopiaEstadisticas(unidad, 'healingDone', curado);
+                if (pos && pos.elemento) actualizarBarraVidaPokemon(pos.elemento, unidad.hp, unidad.maxHp, 0, unidad);
+            }
+        }
+    }
+    // 🌿 Planta nivel 6: Campo de Hierba (4% HP máx/s solo para los
+    // aliados que estén dentro del área de 3×3).
+    if (unidad.grassyFieldHeal > 0 && _unidadEnCampoHierba(unidad)) {
+        unidad._grassyAccumulator = (unidad._grassyAccumulator || 0) + tickInterval;
+        if (unidad._grassyAccumulator >= 1) {
+            unidad._grassyAccumulator -= 1;
+            let curacion = Math.floor(unidad.maxHp * unidad.grassyFieldHeal);
             let curado = unidad.curar(curacion);
             if (curado > 0) {
                 let pos = obtenerPosicionUnidadActual(unidad);

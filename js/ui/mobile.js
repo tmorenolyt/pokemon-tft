@@ -29,10 +29,82 @@
     // y si el banco se estiraba hasta el fondo, la 8ª casilla caía
     // fuera del recorte y solo se veían 7.
     // ------------------------------------------------------------
-    function ajustarAltoBancosMovil() {
+    // ------------------------------------------------------------
+    // 📐 Paneles laterales a la altura del ranking
+    // El ranking va centrado en vertical (top:50% + translateY(-50%)), así
+    // que su techo depende del alto de la pantalla. El baúl y el panel de
+    // datos de combate usan --spl-top-movil: se calcula aquí SIEMPRE (no
+    // solo cuando el panel de sinergias ya se ha medido), para que los
+    // tres paneles arranquen exactamente a la misma altura.
+    // ------------------------------------------------------------
+    function alinearPanelesRanking() {
+        const body = document.body;
         const bajo = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-        const activo = document.body.classList.contains('tft-layout') && bajo;
+        if (!bajo) {
+            body.style.removeProperty('--spl-top-movil');
+            const btnFuera = document.getElementById('btnAdelantarNivel');
+            if (btnFuera) btnFuera.style.removeProperty('--xp-badge');
+            return;
+        }
+        const rk = document.getElementById('rankingTorneo');
+        if (!rk) return;
+        const r = rk.getBoundingClientRect();
+        if (r.height <= 0 || r.top <= 0) return;
+        const v = Math.round(r.top) + 'px';
+        if (body.style.getPropertyValue('--spl-top-movil') !== v) {
+            body.style.setProperty('--spl-top-movil', v);
+        }
+
+        // 🆙 Tamaño del círculo de XP: el máximo que cabe entre el final del
+        // ranking (con separación) y el borde inferior. Así el botón puede
+        // crecer sin llegar a tocar el ranking en ninguna pantalla.
+        const btnXp = document.getElementById('btnAdelantarNivel');
+        if (btnXp) {
+            // Si el ranking no está visible (creativo), no hay tope: grande.
+            let badge = 58;
+            if (r.bottom > 0) {
+                const margenRanking = 8;   // separación mínima con el ranking
+                const fondoBtn = 4;        // 'bottom' del botón en CSS
+                const extraPildora = 7;    // alto total - alto del círculo (2 + 15 - 10)
+                const libre = window.innerHeight - fondoBtn - extraPildora - (r.bottom + margenRanking);
+                badge = Math.max(44, Math.min(64, Math.round(libre)));
+            }
+            const valor = badge + 'px';
+            if (btnXp.style.getPropertyValue('--xp-badge') !== valor) {
+                btnXp.style.setProperty('--xp-badge', valor);
+            }
+        }
+    }
+
+    function ajustarAltoBancosMovil() {
+        alinearPanelesRanking();
+        const bajo = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const lados = ['player', 'enemy'];
+
+        // 📱 BANCOS ESTILO PC: son filas horizontales fijas (CSS), así que no
+        //    hay que fijarles alto por JS. La clase activa ese layout.
+        //    Solo en pantallas bajas de verdad (móvil en horizontal): en
+        //    tablets (600 px de alto) se queda el banco vertical de siempre.
+        const horizontal = bajo && document.body.classList.contains('tft-layout') && window.innerHeight <= 560;
+        document.body.classList.toggle('bancos-horizontal-movil', horizontal);
+        if (horizontal) {
+            for (let i = 0; i < lados.length; i++) {
+                const bank = document.querySelector('#juegoContainer .side-column-' + lados[i] + ' .bank-container-' + lados[i]);
+                if (!bank) continue;
+                bank.style.removeProperty('height');
+                bank.style.removeProperty('min-height');
+                bank.style.removeProperty('max-height');
+                bank.style.removeProperty('flex');
+                bank.removeAttribute('data-alto-banco');
+            }
+            // Sin alto de banco vertical: los paneles (baúl/sinergias) usan
+            // su posición por defecto, justo bajo el dock lateral.
+            document.body.style.removeProperty('--bank-top');
+            document.body.style.removeProperty('--bank-h');
+            return;
+        }
+
+        const activo = document.body.classList.contains('tft-layout') && bajo;
         for (let i = 0; i < lados.length; i++) {
             const lado = lados[i];
             const bank = document.querySelector('#juegoContainer .side-column-' + lado + ' .bank-container-' + lado);
@@ -329,5 +401,5 @@
     // Red de seguridad: el HUD puede cambiar de alto tras pintar la partida.
     setInterval(ajustarAltoBancosMovil, 600);
 
-    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul, ajustarAltoBancosMovil };
+    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul, ajustarAltoBancosMovil, alinearPanelesRanking };
 })();

@@ -59,6 +59,7 @@
         "js/ui/logrosPanel.js",
         "js/ui/perfilPanel.js",
         "js/ui/render.js",
+        "js/ui/botonXP.js",
         "js/ui/panelDatosCombate.js",
         "js/ui/dragDrop.js",
         "js/ui/dragObjetos.js",
@@ -118,6 +119,7 @@
         "css/perfil-historial.css",
         "css/sinergias-panel.css",
         "css/mobile.css",
-        "css/resumen-partida.css"
+        "css/resumen-partida.css",
+        "css/hud-reloj.css"
     ]
 }

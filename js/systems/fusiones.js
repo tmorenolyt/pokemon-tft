@@ -459,11 +459,12 @@ function verificarTodasLasFusiones() {
                         console.warn('⚠️ fusiones.js: spriteIdOriginal === spriteIdNuevo, el flicker no se verá');
                     }
 
-                    // Antes se saltaba la animacion si ya se habia animado ese
-                    // "hito" (misma especie y nivel) en la partida: al fusionar
-                    // varias veces la misma familia no se veia nada. Ahora se
-                    // anima SIEMPRE que sea una evolucion real (cambia el sprite).
-                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo;
+                    // 🎬 Solo se muestra la animación de 2★ la PRIMERA vez que
+                    // esa familia evoluciona a 2★ en la partida. Las copias
+                    // 2★ repetidas de la misma familia no repiten la carta.
+                    // La evolución a 3★ sí se anima siempre.
+                    const repetido2 = (nuevoNivel === 2) && _hitoYaAnimado(nombreOriginal, 2);
+                    const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo && !repetido2;
 
                     if (debeAnimar) {
                         animacionesFusion.push({
@@ -479,6 +480,24 @@ function verificarTodasLasFusiones() {
                         });
                         _marcarHitoAnimado(nombreOriginal, nuevoNivel);
                         console.log(`🎬 fusiones.js: ANIMACIÓN (nuevoNivel=${nuevoNivel}, hitoYaAnimado=${hitoYaAnimado}, esShiny=${eraShiny})`);
+                    } else if (nuevoNivel === 3) {
+                        // 🎬 3★ sin evolución (Machamp, Snorlax, Urshifu...):
+                        // antes no se mostraba carta y quedaba a la vista la
+                        // animación anterior de 2★. Mostramos la mejora a 3★
+                        // con su carta y sus 3 estrellas.
+                        animacionesFusion.push({
+                            ubicacion: primerUbicacion,
+                            indice: primerIndice,
+                            tipo: 'mejora3',
+                            pokemon: evolucionData || original.pokemon,
+                            nivel: 3,
+                            spriteId: spriteIdNuevo,
+                            nombreOriginal: nombreOriginal,
+                            spriteIdOriginal: spriteIdOrig,
+                            esShiny: eraShiny
+                        });
+                        _marcarHitoAnimado(nombreOriginal, 3);
+                        console.log(`🎬 fusiones.js: ANIMACIÓN MEJORA 3★ (${nombreOriginal})`);
                     } else {
                         console.log(`🎬 fusiones.js: SIN animación (nuevoNivel=${nuevoNivel}, hitoYaAnimado=${hitoYaAnimado}, esEvolucionReal=${esEvolucionReal})`);
 
@@ -589,7 +608,7 @@ function verificarTodasLasFusiones() {
                         : `#playerBoard .board-cell:nth-child(${ev.indice + 1})`;
                     const cell = document.querySelector(selectorCelda);
 
-                    if (ev.tipo === 'evolucion' && typeof animarEvolucionPokemon === 'function') {
+                    if ((ev.tipo === 'evolucion' || ev.tipo === 'mejora3') && typeof animarEvolucionPokemon === 'function') {
                         console.log('🎬 fusiones.js: LLAMANDO a animarEvolucionPokemon');
                         console.log('   → ubicacion:', ev.ubicacion);
                         console.log('   → indice:', ev.indice);

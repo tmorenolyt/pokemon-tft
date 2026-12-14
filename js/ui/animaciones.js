@@ -1308,9 +1308,15 @@ function _restaurarContenedoresVisibles(containerVis, juegoVis, menuVis) {
 function animarEvolucionPokemon(datosPokemon) {
     return new Promise((resolve) => {
         const pokemon = datosPokemon && datosPokemon.pokemon ? datosPokemon.pokemon : null;
-        const nivelFinal = (datosPokemon && typeof datosPokemon.nivel === 'number')
-            ? datosPokemon.nivel
-            : (pokemon && typeof pokemon.nivel === 'number' ? pokemon.nivel : 2);
+        // 🎬 Nivel final robusto: si el dato y la unidad discrepan, nos
+        // quedamos con el MAYOR (el resultado de la fusión), y lo limitamos
+        // a 1-3 para que el icono de estrellas siempre sea el correcto.
+        let nivelFinal = Number(datosPokemon && datosPokemon.nivel);
+        const nivelUnidad = Number(pokemon && pokemon.nivel);
+        if (!Number.isFinite(nivelFinal)) nivelFinal = nivelUnidad;
+        if (Number.isFinite(nivelUnidad) && nivelUnidad > nivelFinal) nivelFinal = nivelUnidad;
+        if (!Number.isFinite(nivelFinal)) nivelFinal = 2;
+        nivelFinal = Math.max(1, Math.min(3, Math.round(nivelFinal)));
         const spriteIdFinal = (datosPokemon && datosPokemon.spriteId)
             ? datosPokemon.spriteId
             : (pokemon && (pokemon.spriteId || pokemon.id) ? (pokemon.spriteId || pokemon.id) : 0);
@@ -1733,6 +1739,8 @@ function animarEvolucionPokemon(datosPokemon) {
         carta.appendChild(estrellasEl);
 
         const bannerEvol = document.createElement('div');
+        // La carta mantiene siempre el texto "¡EVOLUCIÓN!"; lo único
+        // que cambia entre niveles es el número de estrellas.
         bannerEvol.textContent = '✨ ¡EVOLUCIÓN! ✨';
         bannerEvol.style.cssText = `
             font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
@@ -2168,6 +2176,17 @@ window.playSonidoGolpeMelee = playSonidoGolpeMelee;
 window.mostrarNumeroDaño = mostrarNumeroDaño;
 window.mostrarNumeroCuracion = mostrarNumeroCuracion;
 window.crearFlashImpacto = crearFlashImpacto;
+// 🌪️ VFX del Remolino de Volador 4: giro de viento sobre la casilla golpeada.
+function mostrarRemolinoVolador(elemento) {
+    if (!elemento) return;
+    try {
+        const vfx = document.createElement('div');
+        vfx.className = 'vfx-remolino';
+        elemento.appendChild(vfx);
+        setTimeout(() => { if (vfx.parentNode) vfx.remove(); }, 900);
+    } catch (e) { }
+}
+window.mostrarRemolinoVolador = mostrarRemolinoVolador;
 window.mostrarAnimacionSubidaEstrella = mostrarAnimacionSubidaEstrella;
 window.animarEvolucionPokemon = animarEvolucionPokemon;
 window.animarKnockbackGolpe = animarKnockbackGolpe;

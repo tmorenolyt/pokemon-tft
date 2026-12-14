@@ -1888,7 +1888,13 @@ function actualizarRankingTorneo() {
             const esJugador = this.dataset.esJugador === 'true';
             const nombreRival = this.dataset.rival;
 
-            if (esJugador) return;
+            // 👤 Pulsar tu propia fila vuelve a tu equipo (sale del espía).
+            if (esJugador) {
+                if (document.body.classList.contains('modo-espia') && typeof cerrarEspia === 'function') {
+                    cerrarEspia();
+                }
+                return;
+            }
 
             if (typeof abrirInspeccionRival === 'function') {
                 abrirInspeccionRival(nombreRival);
@@ -2083,8 +2089,17 @@ function abrirInspeccionRival(nombreRival) {
     } catch (eSinEspiaAbrir) { }
     // Refrescar el ranking para pintar el ojo en el rival espiado.
     if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
-    // Sin cartel rojo de espia: el ojo del ranking y el panel ya lo indican.
-    // Para salir, pulsa otra vez sobre el mismo rival en el ranking.
+    // 🏷️ Aviso con botón para volver a tu equipo (tu tablero sigue visible).
+    try {
+        let aviso = document.getElementById('avisoEspia');
+        if (!aviso) {
+            aviso = document.createElement('div');
+            aviso.id = 'avisoEspia';
+            aviso.className = 'aviso-espia';
+            document.body.appendChild(aviso);
+        }
+        aviso.innerHTML = '<span>👀 <strong>' + rivalData.nombre + '</strong></span>';
+    } catch (eAviso) { }
 
     if (typeof addConsoleMessage === 'function') {
         addConsoleMessage('Espiando el equipo de ' + rivalData.nombre, 'info');
@@ -2166,6 +2181,10 @@ function cerrarEspia() {
         arenaEl.style.backgroundImage = _espiaEstadoAnterior.fondoArena;
     }
     document.body.classList.remove('modo-espia');
+    try {
+        const aviso = document.getElementById('avisoEspia');
+        if (aviso) aviso.remove();
+    } catch (eAviso) { }
     // Al salir del espia, el panel de sinergias vuelve a tus sinergias.
     try {
         if (window.panelSinergiasAbierto && typeof window.abrirPanelSinergias === 'function') {

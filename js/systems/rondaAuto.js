@@ -46,6 +46,8 @@ function _raPintarPrep(restante) {
         else h.classList.remove('overtime');
     }
     if (v) v.textContent = Math.max(0, restante) + 's';
+    // Etiqueta del HUD: durante la preparación cuenta "Prep."
+    try { if (typeof ponerFaseReloj === 'function') ponerFaseReloj('Prep.'); } catch (e) { }
 
     // Cuenta atras sonora: solo en los ultimos 5 segundos, un tic por segundo
     try {
@@ -186,11 +188,9 @@ function actualizarBotonCombatir() {
     const tracker = document.getElementById('rondasTracker');
     if (tracker) tracker.style.display = creativo ? 'none' : '';
     const reloj = document.getElementById('combateTimerHeader');
-    // ?? En creativo/tutorial tampoco se muestra el reloj de duracion de la partida.
-    const relojPartida = document.getElementById('partidaTimerValue');
-    if (relojPartida && relojPartida.parentElement) {
-        relojPartida.parentElement.style.display = (creativo || tutorial) ? 'none' : '';
-    }
+    // En creativo/tutorial tampoco se muestra el HUD (tiempo + ronda + cuenta atras).
+    const hudReloj = document.getElementById('hudReloj');
+    if (hudReloj) hudReloj.style.display = (creativo || tutorial) ? 'none' : '';
     if (reloj && (creativo || tutorial)) reloj.style.display = 'none';
 }
 

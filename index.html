@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=a7beb14cb1" />
+    <link rel="stylesheet" href="css/bundle.css?v=309be49f93" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -848,22 +848,25 @@
             <!-- HEADER -->
             <div class="header">
                 <div class="header-left">
-                    <!-- 🆕 Par de botones (sinergias / baúl): solo uno abierto a la vez -->
+                    <!-- 🏆 Ranking a la IZQUIERDA: su botón vive aquí, junto al HUD -->
                     <div class="dock-paneles" id="dockPaneles">
-                        <button type="button" id="btnDockSinergias" class="dock-btn" title="Sinergias" aria-label="Sinergias">⚔️</button>
-                        <button type="button" id="btnDockBaul" class="dock-btn" title="Baúl de objetos" aria-label="Baúl de objetos">📦<span class="dock-badge" id="btnDockBaulBadge">0</span></button>
+                        <button id="btnDockRanking" class="dock-btn" title="Ranking" aria-label="Ranking">🏆</button>
                     </div>
-                    <h1>⚔️ TFT Arena</h1>
-                    <span class="stat-item" title="Tiempo total de partida">
-                        <span class="icon">⏳</span>
-                        <span class="value" id="partidaTimerValue">00:00</span>
-                    </span>
+                    <!-- ⏱ HUD agrupado: tiempo de partida + ronda actual + cuenta atrás -->
+                    <div class="hud-reloj" id="hudReloj" title="Tiempo de partida, ronda y cuenta atrás">
+                        <div class="hud-reloj-tiempo" id="hudRelojTiempo" title="Tiempo total de partida">
+                            <span class="hud-reloj-valor" id="partidaTimerValue">00:00</span>
+                            <span class="hud-reloj-ronda" id="hudRondaActual">Ronda 1</span>
+                        </div>
+                        <span class="hud-reloj-sep" aria-hidden="true"></span>
+                        <div class="combate-timer hud-reloj-fase" id="combateTimerHeader" style="display:none;">
+                            <span class="hud-fase-label" id="combateFaseLabel">Prep.</span>
+                            <span class="hud-fase-num" id="combateTimerValor">44</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="header-center">
                     <div class="rondas-tracker" id="rondasTracker" title="Rondas jugadas (⚔️ PvP · 🐾 PvE)"></div>
-                    <span class="combate-timer" id="combateTimerHeader" style="display:none;">
-                        ⏱️ <span id="combateTimerValor">44</span>
-                    </span>
                 </div>
                                 <div class="header-right">
                     <span class="enemy-level-display" id="enemyLevelDisplay">
@@ -875,13 +878,16 @@
                         <span class="gold-value-enemy" id="enemyGoldValue">9</span>
                         <span class="gold-label" data-es="oro" data-en="gold">oro</span>
                     </span>
-                    <!-- ⚙️ Ajustes primero, luego datos de combate y ranking -->
+                    <!-- ⚙️ Ajustes. Sinergias, baúl y datos viven en el dock lateral derecho -->
                     <button class="btn-volver-menu" id="btnAjustes" title="Ajustes">⚙️</button>
-                    <div class="dock-paneles dock-derecha" id="dockDatos">
-                        <button id="btnPostCombate" class="dock-btn" title="Datos de combate (D)" aria-label="Datos de combate">📊</button>
-                        <button id="btnDockRanking" class="dock-btn" title="Ranking" aria-label="Ranking">🏆</button>
-                    </div>
                 </div>
+            </div>
+
+            <!-- 🕹️ DOCK LATERAL DERECHO: sinergias · baúl · datos de combate -->
+            <div class="dock-lateral" id="dockLateral">
+                <button type="button" id="btnDockSinergias" class="dock-btn" title="Sinergias" aria-label="Sinergias">⚔️</button>
+                <button type="button" id="btnDockBaul" class="dock-btn" title="Baúl de objetos" aria-label="Baúl de objetos">📦<span class="dock-badge" id="btnDockBaulBadge">0</span></button>
+                <button id="btnPostCombate" class="dock-btn" title="Datos de combate (D)" aria-label="Datos de combate">📊</button>
             </div>
 
             <!-- ARENA -->
@@ -943,6 +949,13 @@
                         </div>
 
                         <div class="bank-container bank-container-player">
+    <!-- 🏷️ Racha + nombre (primera casilla del banco, a la izquierda) -->
+    <div class="bank-racha" id="bankRachaPlayer">
+        <span class="br-ico" id="bankRachaPlayerIcon">🤝</span>
+        <span class="br-num" id="bankRachaPlayerNum">x0</span>
+        <span class="br-nombre" id="bankRachaPlayerNombre">Entrenador</span>
+    </div>
+
     <!-- 🆕 NUEVO HEADER: Pokéballs + Contador -->
     <div class="bank-header" id="bankHeaderPlayer">
         <!-- Contenedor de las Pokéballs (se llena por JS) -->
@@ -1012,6 +1025,13 @@
                         </div>
 
                         <div class="bank-container bank-container-enemy">
+    <!-- 🏷️ Racha + nombre (primera casilla del banco enemigo) -->
+    <div class="bank-racha" id="bankRachaEnemy">
+        <span class="br-ico" id="bankRachaEnemyIcon">🤝</span>
+        <span class="br-num" id="bankRachaEnemyNum">x0</span>
+        <span class="br-nombre" id="bankRachaEnemyNombre">Rival</span>
+    </div>
+
     <!-- 🆕 NUEVO HEADER: Pokéballs + Contador -->
     <div class="bank-header" id="bankHeaderEnemy">
         <!-- Contenedor de las Pokéballs (se llena por JS) -->
@@ -1054,37 +1074,55 @@
                         <!-- 🆕 FIX PUNTO 4: Ranking del torneo -->
             <div id="rankingTorneo" class="ranking-torneo"></div>
 
-            <!-- BOTÓN VENDER FLOTANTE -->
+            <!-- BOTÓN VENDER FLOTANTE (ocupa el sitio del botón de tienda) -->
             <div id="btnVenderDrag" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
                 <span class="vender-drag-icono">🛒</span>
                 <span class="vender-drag-precio" id="venderDragPrecio">0</span>
             </div>
-            <!-- 🆕 BOTÓN VENDER FLOTANTE (derecha de la barra de acciones) -->
-            <div id="btnVenderDrag2" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
-                <span class="vender-drag-icono">🛒</span>
-                <span class="vender-drag-precio" id="venderDragPrecio2">0</span>
-            </div>
 
             <div class="action-bar">
                 <div class="action-bar-left">
-                    <div class="nivel-exp-wrapper">
-                        <div class="nivel-numero-col">
-                            <span class="nivel-numero" id="levelNumber">1</span>
-                        </div>
-                        <div class="exp-col">
-                            <div class="exp-label" data-es="NIVEL" data-en="LEVEL">NIVEL</div>
-                            <div class="exp-bar">
-                                <div class="exp-fill" id="expBarFill"></div>
-                            </div>
-                            <div class="exp-text">
-                                <span class="actual" id="expActual">0</span>
-                                <span class="sep">/</span>
-                                <span class="max" id="expMax">4</span>
-                                <span class="xp">XP</span>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- 🆙 NIVEL + EXPERIENCIA (estilo TFT): pokéball, +4 EXP,
+                         etiqueta y píldora con el nivel y la XP. El propio
+                         círculo se rellena por dentro con la experiencia. -->
+                    <button id="btnAdelantarNivel" class="btn-action btn-exp"
+                            title="Comprar +4 EXP por 4 de oro (E)"
+                            aria-label="Comprar 4 puntos de experiencia por 4 de oro">
+                        <span class="exp-badge">
+                            <span class="exp-fill-circulo" aria-hidden="true"></span>
+                            <span class="exp-ball" aria-hidden="true"></span>
+                            <!-- 💿 Aviso: el siguiente nivel da un Disco Definitivo -->
+                            <img class="exp-disco-aviso" src="assets/icons/objetos/disco-definitivo.webp"
+                                 alt="" aria-hidden="true" draggable="false">
+                            <span class="exp-core">
+                                <span class="exp-buy">
+                                    <span class="exp-gem" aria-hidden="true"></span>
+                                    <span class="exp-gain">4</span>
+                                </span>
+                                <span class="exp-name" data-es="COMPRAR XP" data-en="BUY XP">COMPRAR XP</span>
+                            </span>
+                        </span>
+                        <span class="nivel-exp-wrapper">
+                            <span class="nivel-pill">
+                                <span class="nivel-label" data-es="NIVEL" data-en="LEVEL">NIVEL</span>
+                                <span class="nivel-numero" id="levelNumber">1</span>
+                                <span class="nivel-dot">·</span>
+                                <span class="exp-text">
+                                    <span class="actual" id="expActual">0</span>
+                                    <span class="sep">/</span>
+                                    <span class="max" id="expMax">4</span>
+                                </span>
+                            </span>
+                        </span>
+                        <span class="key-hint" title="Atajo: E">E</span>
+                    </button>
                 </div>
+
+                <!-- 🎒 Hueco central: aquí se coloca el banco del jugador
+                     (escritorio). Deja el botón de XP a su izquierda y la
+                     tienda a su derecha. En móvil no ocupa espacio. -->
+                <div class="action-bar-spacer" aria-hidden="true"></div>
+
                                 <div class="action-bar-right">
                     <!-- 🆕 PREVIEW: qué desbloqueas al subir de nivel -->
                     <button
@@ -1099,16 +1137,12 @@
     </span>
 </button>
 
-                    <button id="btnAdelantarNivel" class="btn-action btn-exp" title="Subir experiencia (E)">
-                        <span class="icon">+</span>
-                        <span class="value">4</span>
-                        <span class="label">XP</span>
-                        <span class="key-hint" title="Atajo: E">E</span>
-                    </button>
                     <button id="btnAbrirTiendaAccion" onclick="toggleTienda()" class="btn-action btn-tienda" title="Abrir/cerrar tienda (B)">
-                        <img src="assets/icons/moneda.webp" alt="Oro" class="btn-tienda-coin-img" onerror="this.outerHTML='💰'">
-                        <span id="tiendaOroBtn" class="btn-tienda-gold">10</span>
-                        <span class="btn-tienda-cart">🛒</span>
+                        <span class="btn-tienda-gem" aria-hidden="true"></span>
+                        <span class="btn-tienda-info">
+                            <span id="tiendaOroBtn" class="btn-tienda-gold">10</span>
+                            <span class="btn-tienda-label" data-es="TIENDA" data-en="SHOP">TIENDA</span>
+                        </span>
                         <span class="key-hint" title="Atajo: B">B</span>
                     </button>
 
@@ -1292,12 +1326,8 @@
 
     <div id="tiendaOverlay" class="tienda-overlay" style="display:none;">
         <div class="tienda-modal">
-            <!-- Cabecera de la tienda: oro actual + cerrar -->
+            <!-- Cabecera de la tienda: solo cerrar (el oro ya se ve en el HUD) -->
             <div class="tienda-header">
-                <span class="tienda-oro" id="tiendaOroWrap" title="Tu oro">
-                    <img class="coin-icon" src="assets/icons/moneda.webp" alt="oro" draggable="false">
-                    <span id="tiendaOro">0</span>
-                </span>
                 <button class="tienda-cerrar" id="btnCerrarTienda" type="button" title="Cerrar tienda (Esc)">✕</button>
             </div>
             <div class="tienda-info">
@@ -1484,7 +1514,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=a7beb14cb1"></script>
+    <script defer src="js/bundle.js?v=309be49f93"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

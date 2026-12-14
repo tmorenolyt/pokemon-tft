@@ -481,7 +481,7 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Agua": "Los Pokémon de Tipo Agua ganan **Ataque, Atq. Esp., Defensa y Def. Esp.** según el nivel de la sinergia.\n\nA nivel 5 desatan una **Ola Gigante** cada 10 segundos que golpea a todos los enemigos (6% de su HP máximo) y los ralentiza.\n\nA nivel 6 la ola hace más daño (10% del HP máximo) y **limpia todos los efectos negativos** de tus Pokémon aliados.",
 
-    "Planta": "Los Pokémon de Tipo Planta ganan **HP máximo** y **regeneran vida cada segundo**.\n\nCada aliado caído genera **Semillas Revivir** (+1 extra si el caído es de Tipo Planta). Las Semillas se acumulan sin límite y se canjean por recompensas en el panel de la sinergia.\n\nA niveles altos, sus ataques básicos y movimientos infligen **daño basado en el HP máximo** del objetivo.",
+    "Planta": "Los Pokémon de Tipo Planta ganan **HP máximo** y **regeneran vida cada segundo**.\n\nCada aliado caído genera **Semillas Revivir** (+1 extra si el caído es de Tipo Planta). Las Semillas se acumulan sin límite y se canjean por recompensas en el panel de la sinergia.\n\nA niveles altos, sus ataques básicos y movimientos añaden **daño basado en su propio HP máximo**.\n\nA nivel 6, además, se genera un **Campo de Hierba** que cura un **4% del HP máximo por segundo** a todos tus Pokémon en el campo.",
 
     "Eléctrico": "Los Pokémon de Tipo Eléctrico aplican **stacks de Shock** con cada golpe.\n\nAl alcanzar **6 stacks**, el objetivo recibe una **descarga masiva** que le inflige un **8% de sus HP máximos** como daño.\n\nCon **3 Eléctricos** la descarga además **paraliza 0,4 s**. Con **4 Eléctricos** el daño se **duplica (16% HP)** y la parálisis sube a **0,75 s**.\n\nLa parálisis no puede repetirse sobre el mismo objetivo hasta **2,5 s** después.",
 

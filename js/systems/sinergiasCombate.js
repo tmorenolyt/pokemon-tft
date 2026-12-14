@@ -199,6 +199,8 @@ function _resetearBonusNeutro(unidad) {
     // 🥊 Lucha: quitar la acumulación de Vel. Ataque y el bonus de básicos.
     unidad.attackSpeedPerBasic = 0;
     unidad.basicAttackDamageMultiplier = 1;
+    // 🌿 Planta: el Campo de Hierba se asigna por lado tras el reset.
+    unidad.grassyFieldHeal = 0;
 
     // 🆕 FIX E: recalcular stats tras resetear (para que maxHp baje
     // al quitar objetos). Si no, el maxHp se queda inflado hasta el
@@ -848,7 +850,9 @@ function aplicarSinergias() {
                     // defenseReduction son la PENALIZACIÓN al rival, no un buff.
                     // Antes se aplicaban aquí como mejora (+8/12/15% de Atk a
                     // tus propios Siniestro) además de restarse al enemigo.
-                    if (tipo !== "Siniestro" && tipo !== "Dragón") {
+                    // Roca tampoco: su +320 Def.Esp. va a TODOS los aliados
+                    // (se aplica después del bucle, una sola vez).
+                    if (tipo !== "Siniestro" && tipo !== "Dragón" && tipo !== "Roca") {
                         let bonusUnidad = bonus;
                         if (tipo === "Psíquico" && bonus.extraMoveGauge) {
                             // 🧠 La energía Psíquica va POR SEGUNDO a TODOS los
@@ -923,6 +927,29 @@ function aplicarSinergias() {
         }
     }
 
+    // 🌿 Planta nivel 6: Campo de Hierba -> todos los aliados del lado
+    // curan un 4% de su HP máximo por segundo (además de su regeneración).
+    try {
+        const plantaJugador = sinergias.types["Planta"];
+        const campoJugador = !!(plantaJugador && plantaJugador.bonus && plantaJugador.bonus.grassyField);
+        for (let u of tablero) {
+            if (!u) continue;
+            u.grassyFieldHeal = campoJugador ? 0.04 : 0;
+        }
+    } catch (e) { }
+
+    // 🪨 Roca: +320 Def. Esp. a TODOS los aliados (no solo a los Roca).
+    try {
+        const rocaJugador = sinergias.types["Roca"];
+        if (rocaJugador && rocaJugador.bonus && rocaJugador.bonus.spDefense) {
+            for (let u of tablero) {
+                if (!u) continue;
+                u.bonusSpDefense += rocaJugador.bonus.spDefense;
+                u.actualizarStats();
+            }
+        }
+    } catch (e) { }
+
     // 🧠 Psíquico: energía extra POR SEGUNDO para TODOS los aliados
     // (no solo los Psíquicos), como dice la carta.
     const psiquicoJugador = sinergias.types["Psíquico"];
@@ -948,8 +975,8 @@ function aplicarSinergias() {
 
         _aplicarAuraMiedoSobreUnidades(enemyBoard, sinergias.types["Siniestro"].bonus);
     } else {
-        // 🆕 FIX v13: si el jugador NO tiene Siniestro ≥ 2, resetear AMBOS
-        // contadores (esto es lo que faltaba: el panel se quedaba congelado)
+        // 🆕 Si el jugador NO tiene Siniestro ≥ 2, resetear SOLO sus
+        // stacks (los del rival son independientes y no deben borrarse).
         fearAuraStacks = 0;
         window.fearAuraStacks = 0;
         // 🆕 y quitar la penalización que el Aura pudiera haber dejado puesta
@@ -1275,7 +1302,7 @@ function aplicarSinergiasEnemigo() {
                 if (sinergias.types[tipo]) {
                     let bonus = sinergias.types[tipo].bonus;
                     // ⚠️ Igual que en el jugador: Siniestro no da bonus propios.
-                    if (tipo !== "Siniestro" && tipo !== "Dragón") {
+                    if (tipo !== "Siniestro" && tipo !== "Dragón" && tipo !== "Roca") {
                         let bonusUnidad = bonus;
                         if (tipo === "Psíquico" && bonus.extraMoveGauge) {
                             // 🧠 Energía Psíquica por segundo a todos los aliados.
@@ -1342,6 +1369,28 @@ function aplicarSinergiasEnemigo() {
             unit.actualizarStats();
         }
     }
+
+    // 🌿 Planta nivel 6 del rival: mismo Campo de Hierba (4% HP máx/s).
+    try {
+        const plantaEnemigo = sinergias.types["Planta"];
+        const campoEnemigo = !!(plantaEnemigo && plantaEnemigo.bonus && plantaEnemigo.bonus.grassyField);
+        for (let u of enemyBoard) {
+            if (!u) continue;
+            u.grassyFieldHeal = campoEnemigo ? 0.04 : 0;
+        }
+    } catch (e) { }
+
+    // 🪨 Roca del rival: +320 Def. Esp. a TODOS sus aliados.
+    try {
+        const rocaEnemigo = sinergias.types["Roca"];
+        if (rocaEnemigo && rocaEnemigo.bonus && rocaEnemigo.bonus.spDefense) {
+            for (let u of enemyBoard) {
+                if (!u) continue;
+                u.bonusSpDefense += rocaEnemigo.bonus.spDefense;
+                u.actualizarStats();
+            }
+        }
+    } catch (e) { }
 
     // 🧠 Psíquico del rival: energía extra POR SEGUNDO para TODOS sus aliados
     const psiquicoEnemigo = sinergias.types["Psíquico"];

@@ -957,9 +957,11 @@ function renderizarTablero(lado, unidades) {
     grid.innerHTML = '';
     grid.style.display = 'grid';
     grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
-    grid.style.gap = '10px';
+    // El gap lo define el CSS (también en combate) para no separar los
+    // tableros ni cambiar el tamaño de las cartas al empezar a pelear.
     grid.style.maxWidth = '720px';
-    grid.style.margin = '0 auto';
+    // No fijar el margin vertical aquí: el CSS mantiene la bajada del
+    // tablero (margin-top) también durante el combate.
     grid.style.alignItems = 'start';
     const totalSlots = TOTAL_CASILLAS_LADO;
     const unidadPorIndice = new Map();
@@ -976,6 +978,10 @@ function renderizarTablero(lado, unidades) {
         if (unidadPorIndice.has(indiceLocal)) { for (let j = 0; j < totalSlots; j++) { if (!unidadPorIndice.has(j)) { unidadPorIndice.set(j, u); break; } } }
         else unidadPorIndice.set(indiceLocal, u);
     }
+
+    // 🌿 El Campo de Hierba se pinta como una capa de fondo de la rejilla
+    // (3×3 casillas), para que el área sea continua y sin costuras.
+
             for (let i = 0; i < totalSlots; i++) {
         const cell = document.createElement('div');
         cell.className = 'board-cell';
@@ -1048,6 +1054,84 @@ function renderizarTablero(lado, unidades) {
         }
     }
     if (_canvasFuego) grid.appendChild(_canvasFuego);
+    _actualizarCapasCampoHierba();
+}
+
+// 🌿 Capa del Campo de Hierba: un único rectángulo sobre las 9 casillas
+// (aunque cruce al tablero rival), con hojas animadas tipo Látigo Cepa.
+function _htmlHojasCampo() {
+    const colores = ['#4ade80', '#22c55e', '#86efac', '#16a34a'];
+    let html = '';
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+        const left = (Math.random() * 96 + 2).toFixed(1);
+        const dur = (3.4 + Math.random() * 2.8).toFixed(2);
+        const delay = (-Math.random() * parseFloat(dur)).toFixed(2);
+        const sway = ((Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 24)).toFixed(0);
+        const size = 0.9 + Math.random() * 0.7;
+        const color = colores[i % colores.length];
+        html += '<span class="campo-hierba-hoja" style="left:' + left + '%;width:' + (16 * size).toFixed(1) + 'px;height:' + (12 * size).toFixed(1) + 'px;--sway:' + sway + 'px;animation-duration:' + dur + 's;animation-delay:' + delay + 's;">'
+            + '<svg viewBox="-2 -12 34 24" aria-hidden="true"><path d="M0 0 C 7 -9 19 -11 28 -4 C 20 5 8 9 0 3 Z" fill="' + color + '" stroke="rgba(0,0,0,.25)" stroke-width=".8"/></svg></span>';
+    }
+    return html;
+}
+
+function _actualizarCapasCampoHierba() {
+    try {
+        const arena = document.querySelector('#juegoContainer .arena-row');
+        if (!arena) return;
+        const centros = window._campoHierbaCentros || {};
+        const claves = Object.keys(centros).filter(k => {
+            const c = centros[k];
+            return c && typeof c.fila === 'number' && typeof c.col === 'number';
+        });
+        const ra = arena.getBoundingClientRect();
+        const usados = new Set();
+
+        claves.forEach((clave, n) => {
+            const c = centros[clave];
+            const celdas = [];
+            for (let f = Math.max(0, c.fila - 1); f <= Math.min(4, c.fila + 1); f++) {
+                for (let col = Math.max(0, c.col - 1); col <= Math.min(7, c.col + 1); col++) {
+                    const lado = (col <= 3) ? 'player' : 'enemy';
+                    const offset = (lado === 'player') ? 0 : 4;
+                    const grid = document.getElementById(lado === 'player' ? 'playerBoard' : 'enemigoBoard');
+                    const idx = f * 4 + (col - offset);
+                    const cell = grid ? grid.children[idx] : null;
+                    if (!cell) continue;
+                    const r = cell.getBoundingClientRect();
+                    if (r.width > 0 && r.height > 0) celdas.push(r);
+                }
+            }
+            if (!celdas.length) return;
+
+            const left = Math.min(...celdas.map(r => r.left)) - ra.left - 5;
+            const top = Math.min(...celdas.map(r => r.top)) - ra.top - 5;
+            const right = Math.max(...celdas.map(r => r.right)) - ra.left + 5;
+            const bottom = Math.max(...celdas.map(r => r.bottom)) - ra.top + 5;
+            const w = right - left, h = bottom - top;
+            if (w <= 0 || h <= 0) return;
+
+            let capa = arena.querySelector('.campo-hierba-capa[data-campo="' + n + '"]');
+            if (!capa) {
+                capa = document.createElement('div');
+                capa.className = 'campo-hierba-capa';
+                capa.dataset.campo = String(n);
+                capa.innerHTML = _htmlHojasCampo();
+                arena.appendChild(capa);
+            }
+            capa.style.left = left + 'px';
+            capa.style.top = top + 'px';
+            capa.style.width = w + 'px';
+            capa.style.height = h + 'px';
+            capa.style.setProperty('--alto', h + 'px');
+            usados.add(String(n));
+        });
+
+        arena.querySelectorAll('.campo-hierba-capa').forEach(el => {
+            if (!usados.has(el.dataset.campo)) el.remove();
+        });
+    } catch (e) { }
 }
 
 function moverUnidad(origenTipo, origenIdx, destinoTipo, destinoIdx) {
@@ -1242,9 +1326,11 @@ function actualizarInfoJugador() {
     const capsule = document.getElementById('bankCapsulePlayer');
     if (capsule) {
         capsule.innerHTML = '';
-        for (let i = 0; i < 6; i++) {
+        // 🏐 Se iluminan de DERECHA a IZQUIERDA: primero la última bola
+        const BOLAS_BANCO = 6;
+        for (let i = 0; i < BOLAS_BANCO; i++) {
             const ball = document.createElement('div');
-            ball.className = 'p-ball' + (i < enTablero ? ' filled' : '');
+            ball.className = 'p-ball' + (i >= BOLAS_BANCO - enTablero ? ' filled' : '');
             capsule.appendChild(ball);
         }
     }
@@ -1271,6 +1357,12 @@ function actualizarInfoJugador() {
         playerStreakValEl.textContent = texto;
         playerStreakEl.classList.remove('racha-positiva', 'racha-negativa', 'racha-cero');
         playerStreakEl.classList.add(clase);
+
+        // 🏷️ Chapa del banco (primera casilla): racha (el nombre se pone más abajo)
+        const chipIco = document.getElementById('bankRachaPlayerIcon');
+        if (chipIco) chipIco.textContent = icono;
+        const chipNum = document.getElementById('bankRachaPlayerNum');
+        if (chipNum) chipNum.textContent = 'x' + Math.abs(racha || 0);
     }
 
     actualizarExpBar();
@@ -1340,6 +1432,10 @@ function actualizarInfoJugador() {
 
     if (playerNameEl) playerNameEl.textContent = nombreMostrar;
 
+    // 🏷️ Nombre en la chapa del banco (primera casilla)
+    const chipNombreBanco = document.getElementById('bankRachaPlayerNombre');
+    if (chipNombreBanco) chipNombreBanco.textContent = nombreMostrar;
+
         if (playerAvatarEl) {
         const srcNuevo = `assets/avatars/${carpetaMostrar}/${avatarMostrar}.webp`;
         const imgActual = playerAvatarEl.querySelector('img');
@@ -1375,6 +1471,14 @@ function actualizarInfoEnemigo() {
         const enemyHealthBarInfo = document.getElementById("enemyHealthBarInfo");
 
         if (enemyNameEl) enemyNameEl.textContent = window.rivalActual.nombre;
+
+        // 🏷️ Chapa del banco enemigo (racha + nombre)
+        const chipNombrePvE = document.getElementById('bankRachaEnemyNombre');
+        if (chipNombrePvE) chipNombrePvE.textContent = window.rivalActual.nombre || 'Rival';
+        const chipIcoPvE = document.getElementById('bankRachaEnemyIcon');
+        if (chipIcoPvE) chipIcoPvE.textContent = '🤝';
+        const chipNumPvE = document.getElementById('bankRachaEnemyNum');
+        if (chipNumPvE) chipNumPvE.textContent = 'x0';
 
         // Avatar: usar el sprite del monstruo
         if (enemyAvatarEl) {
@@ -1439,6 +1543,18 @@ function actualizarInfoEnemigo() {
         if (enemyBoardCount) enemyBoardCount.textContent = monstruosVivos;
         if (enemyBoardMax) enemyBoardMax.textContent = monstruosVivos;
 
+        // 🏐 Pokéballs del banco enemigo en PvE (una por monstruo vivo)
+        const capsuleEnemyPvE = document.getElementById('bankCapsuleEnemy');
+        if (capsuleEnemyPvE) {
+            capsuleEnemyPvE.innerHTML = '';
+            // Igual que el jugador: de derecha a izquierda
+            for (let i = 0; i < 6; i++) {
+                const ball = document.createElement('div');
+                ball.className = 'p-ball' + (i >= 6 - monstruosVivos ? ' filled' : '');
+                capsuleEnemyPvE.appendChild(ball);
+            }
+        }
+
         // 🎯 FIX: en PvE el contador siempre está "lleno" (vivos == total),
         // así el número sale en blanco y no en naranja.
         const headerEnemy = document.getElementById('bankHeaderEnemy');
@@ -1475,7 +1591,7 @@ function actualizarInfoEnemigo() {
         capsuleEnemy.innerHTML = '';
         for (let i = 0; i < 6; i++) {
             const ball = document.createElement('div');
-            ball.className = 'p-ball' + (i < enTableroEnemy ? ' filled' : '');
+            ball.className = 'p-ball' + (i >= 6 - enTableroEnemy ? ' filled' : '');
             capsuleEnemy.appendChild(ball);
         }
     }
@@ -1542,12 +1658,25 @@ function actualizarInfoEnemigo() {
         enemyStreakValEl.textContent = textoEnemigo;
         enemyStreakEl.classList.remove('racha-positiva', 'racha-negativa', 'racha-cero');
         enemyStreakEl.classList.add(claseEnemigo);
+
+        // 🏷️ Chapa del banco enemigo (racha + nombre)
+        const chipNombreE = document.getElementById('bankRachaEnemyNombre');
+        const enemyNameActual = document.getElementById('enemyName');
+        if (chipNombreE) {
+            chipNombreE.textContent = ((enemyNameActual && enemyNameActual.textContent.trim()) ||
+                (window.rivalActual && window.rivalActual.nombre) || 'Rival');
+        }
+        const chipIcoE = document.getElementById('bankRachaEnemyIcon');
+        if (chipIcoE) chipIcoE.textContent = iconoEnemigo;
+        const chipNumE = document.getElementById('bankRachaEnemyNum');
+        if (chipNumE) chipNumE.textContent = 'x' + Math.abs(rachaEnemigo || 0);
     }
 }
 
 function actualizarExpBar() {
     let coste = getExpNecesaria();
     let porcentaje = coste > 0 ? (experiencia / coste) * 100 : 100;
+    const porcentajeLimitado = Math.max(0, Math.min(100, porcentaje));
     const expBarFill = document.getElementById("expBarFill");
     if (expBarFill) expBarFill.style.width = `${porcentaje}%`;
     const expActual = document.getElementById("expActual");
@@ -1556,6 +1685,51 @@ function actualizarExpBar() {
     if (expMax) expMax.textContent = coste;
     const levelNumber = document.getElementById("levelNumber");
     if (levelNumber) levelNumber.textContent = nivelJugador;
+
+    // 🆙 El anillo y el propio círculo del botón de nivel + XP se rellenan
+    //    con la experiencia (el círculo sube como un nivel de líquido).
+    const btnExp = document.getElementById("btnAdelantarNivel");
+    if (btnExp) {
+        const creativo = (window.modoCreativo === true);
+        // 🧪 En creativo no hay XP: el botón sube 1 nivel por click
+        const pct = creativo ? 0 : porcentajeLimitado;
+        btnExp.style.setProperty("--xp-pct", `${pct}%`);
+        btnExp.classList.toggle('exp-con-progreso', !creativo && experiencia > 0 && porcentajeLimitado > 0);
+
+        const nivelActual = Number(nivelJugador) || 1;
+        const siguiente = nivelActual + 1;
+        const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? Number(CONFIG.NIVEL_MAXIMO) : 8;
+        // 💿 Si el SIGUIENTE nivel entrega el Disco Definitivo (5 y 8),
+        //    el botón muestra el icono del disco.
+        const discoAlSubir = (creativo || nivelActual < nivelMax) && (siguiente === 5 || siguiente === 8);
+        btnExp.classList.toggle('exp-disco-siguiente', discoAlSubir);
+        if (discoAlSubir) {
+            btnExp.setAttribute('data-disco-siguiente', String(siguiente));
+        } else {
+            btnExp.removeAttribute('data-disco-siguiente');
+        }
+
+        // Texto del botón: +4 XP / SUBIR NIVEL (creativo)
+        const gainEl = btnExp.querySelector('.exp-gain');
+        if (gainEl) gainEl.textContent = creativo ? '1' : '4';
+        const nameEl = btnExp.querySelector('.exp-name');
+        if (nameEl) {
+            nameEl.textContent = creativo ? 'SUBIR NIVEL' : (nameEl.dataset.es || 'COMPRAR XP');
+        }
+
+        // Aviso también en el tooltip del botón
+        if (!btnExp.dataset.titleBase) btnExp.dataset.titleBase = btnExp.title || '';
+        const _tituloBase = btnExp.dataset.titleBase;
+        if (creativo) {
+            btnExp.title = discoAlSubir
+                ? `Subir a nivel ${siguiente}: consigues un Disco Definitivo (creativo)`
+                : `Subir 1 nivel (creativo) · nivel ${siguiente}`;
+        } else {
+            btnExp.title = discoAlSubir
+                ? `Al subir a nivel ${siguiente} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+                : _tituloBase;
+        }
+    }
 }
 
 function updateShopChances() {

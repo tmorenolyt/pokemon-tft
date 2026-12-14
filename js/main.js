@@ -144,7 +144,20 @@ function mostrarTimerCombate() {
     if (valor) {
         valor.textContent = '0s';
     }
+    ponerFaseReloj('Combate');
 }
+
+// 🏷️ Etiqueta de fase del HUD agrupado (Prep. / Combate)
+function ponerFaseReloj(texto) {
+    const el = document.getElementById('combateFaseLabel');
+    if (!el) return;
+    let t = texto;
+    if (typeof tJuego === 'function') {
+        t = (texto === 'Combate') ? tJuego('Combate', 'Battle') : tJuego('Prep.', 'Prep.');
+    }
+    if (el.textContent !== t) el.textContent = t;
+}
+window.ponerFaseReloj = ponerFaseReloj;
 
 function ocultarTimerCombate() {
     const header = document.getElementById('combateTimerHeader');
@@ -335,7 +348,14 @@ function renderizarTrackerRondas() {
     const _tablaES = 'Daño al perder (base + vivos) — R2-4: 1 · R5-8: 2 · R9-11: 3 · R13-15: 4 · R16-17: 5 · R19: 7 · R20-21: 8 · R22-23: 10';
     const _tablaEN = 'Damage on loss (base + alive) — R2-4: 1 · R5-8: 2 · R9-11: 3 · R13-15: 4 · R16-17: 5 · R19: 7 · R20-21: 8 · R22-23: 10';
     const _tablaDano = (typeof tJuego === 'function') ? tJuego(_tablaES, _tablaEN) : _tablaES;
-    let html = '<span class="rt-ronda" title="' + _tablaDano + '">' + _rondaTxt + ' ' + actual + '</span>';
+    // 🕒 "Ronda N" vive ahora en el HUD agrupado de la izquierda
+    const hudRonda = document.getElementById('hudRondaActual');
+    if (hudRonda) {
+        const txtRonda = _rondaTxt + ' ' + actual;
+        if (hudRonda.textContent !== txtRonda) hudRonda.textContent = txtRonda;
+        if (hudRonda.title !== _tablaDano) hudRonda.title = _tablaDano;
+    }
+    let html = '';
     for (let r = desde; r <= hasta; r++) {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
@@ -488,7 +508,11 @@ window.darDiscoDefinitivo = darDiscoDefinitivo;
 // Se eliminaron para que solo exista una implementación.
 
 
-function reiniciarJuego() {
+// 🧹 `opts.soloLimpiar` (usado al VOLVER AL MENÚ): reinicia el estado de la
+// partida pero NO prepara una partida nueva (ni rival, ni tienda, ni el
+// Pokémon inicial, que hacía sonar su grito como si empezara otra partida).
+function reiniciarJuego(opts) {
+    const soloLimpiar = !!(opts && opts.soloLimpiar);
     // Nueva partida: se limpian los nombres de rival del tracker.
     window._nombresRondas = {};
     detenerCronometroPartida();
@@ -544,7 +568,7 @@ function reiniciarJuego() {
     // 🏆 Nueva partida: reiniciar contadores "de run" de los logros.
     window._logroTorneoContado = false;
     window._torneoTerminado = false;
-    if (typeof Logros !== 'undefined') Logros.evento('run_inicio');
+    if (!soloLimpiar && typeof Logros !== 'undefined') Logros.evento('run_inicio');
 
     if (typeof resetNuevaVerde === 'function') resetNuevaVerde();
 
@@ -574,6 +598,15 @@ function reiniciarJuego() {
     enemyBoard = new Array(20).fill(null); enemyBanquillo = new Array(CONFIG.BANQUILLO_MAXIMO).fill(null);
     tienda = []; enemyTienda = [];
     unidadesPendientes = []; window.unidadesPendientes = [];
+
+    // 🧹 Salir al menú = solo limpiar: se para aquí para no preparar una
+    // partida nueva (rival, PvE, tienda, Pokémon inicial con su grito…).
+    if (soloLimpiar) {
+        // Se repinta la interfaz con los tableros vacíos para no dejar
+        // restos visuales de la partida anterior (sin sonidos).
+        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+        return;
+    }
 
     // ============================================================
     // 🆕 FIX PvE: en ronda PvE spawnear monstruo, si no, rival normal

@@ -1,0 +1,119 @@
+// ============================================================
+// E2E · El tablero mantiene su posición bajada también cuando
+// se repinta para el combate.
+// ============================================================
+const { test, expect } = require('@playwright/test');
+
+test('el tablero no se sube al renderizar el combate', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.addInitScript(() => {
+        localStorage.setItem('tutorial1jVisto', '1');
+        localStorage.setItem('pktft_perfil_v1', JSON.stringify({
+            nombre: 'Tester', avatar: 'rojo', titulo: 'Entrenador',
+            frase: 'Hola', insignias: [], emote: '😀', efecto: 'ninguno',
+            mapa: 'auto', colorBorde: '#4dd4f7'
+        }));
+    });
+    await page.goto('/');
+    await page.click('#miBtnJugar');
+    await page.click('#jmRapida');
+    await page.locator('#btnJugar').click();
+    await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(700);
+
+    const res = await page.evaluate(() => {
+        const g = document.getElementById('playerBoard');
+        const antes = g.getBoundingClientRect().top;
+        renderizarTablero('player', []);
+        const despues = g.getBoundingClientRect().top;
+        const d1 = document.querySelector('#playerBoard .board-cell[data-coord="D1"]').getBoundingClientRect();
+        const e1 = document.querySelector('#enemigoBoard .board-cell[data-coord="E1"]').getBoundingClientRect();
+        const a2 = document.querySelector('#playerBoard .board-cell[data-coord="A2"]').getBoundingClientRect();
+        return {
+            antes, despues,
+            margin: getComputedStyle(g).marginTop,
+            anchoCarta: d1.width,
+            huecoCentro: e1.left - d1.right,
+            separacionFilas: a2.top - d1.bottom
+        };
+    });
+
+    const margen = parseFloat(res.margin);
+    expect(margen).toBeGreaterThanOrEqual(30);
+    expect(margen).toBeLessThanOrEqual(104);
+    // Las filas van separadas (pero poquito).
+    expect(res.separacionFilas).toBeGreaterThanOrEqual(6);
+    expect(res.separacionFilas).toBeLessThanOrEqual(10);
+    expect(Math.abs(res.despues - res.antes)).toBeLessThanOrEqual(1);
+    // Cartas un poco más grandes y tableros más cerca en el centro.
+    expect(res.anchoCarta).toBeGreaterThanOrEqual(74);
+    // Los dos tableros quedan pegados en el centro (sin hueco).
+    expect(res.huecoCentro).toBeLessThanOrEqual(1);
+});
+
+test('cartas del tablero: fondo por coste (color original) y borde por coste', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.addInitScript(() => {
+        localStorage.setItem('tutorial1jVisto', '1');
+        localStorage.setItem('pktft_perfil_v1', JSON.stringify({
+            nombre: 'Tester', avatar: 'rojo', titulo: 'Entrenador',
+            frase: 'Hola', insignias: [], emote: '😀', efecto: 'ninguno',
+            mapa: 'auto', colorBorde: '#4dd4f7'
+        }));
+    });
+    await page.goto('/');
+    await page.click('#miBtnJugar');
+    await page.click('#jmRapida');
+    await page.locator('#btnJugar').click();
+    await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(800);
+
+    const res = await page.evaluate(() => {
+        const p = TODOS_POKEMONS.find(x => x.nombre === 'Machamp'); // coste 4
+        const u = new Unidad(p, 1, p.id, p.coste);
+        u.equipo = 'player'; u._indiceActual = 0; u._indiceTablero = 'player';
+        u._filaGlobal = 0; u._colGlobal = 0; u.objetos = [];
+        u.actualizarStats(); u.hp = u.maxHp;
+        tablero[0] = u;
+        renderizar();
+        const cell = document.querySelector('#playerBoard .board-cell[data-indice="0"]');
+        const cs = getComputedStyle(cell);
+        return { bg: cs.backgroundImage, border: cs.borderColor, radio: cs.borderRadius };
+    });
+
+    // Machamp es coste 4 → gradiente naranja original (#b86338 → #8f4a28).
+    expect(res.bg).toContain('linear-gradient');
+    expect(res.bg).toContain('rgb(184, 99, 56)');
+    expect(res.border).not.toBe('rgba(0, 0, 0, 0)');
+    expect(res.radio).not.toBe('0px');
+});
+
+test('el tablero nunca se mete debajo de la barra de acciones', async ({ browser }) => {
+    for (const vp of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+        const ctx = await browser.newContext({ viewport: vp });
+        const page = await ctx.newPage();
+        await page.addInitScript(() => {
+            localStorage.setItem('tutorial1jVisto', '1');
+            localStorage.setItem('pktft_perfil_v1', JSON.stringify({
+                nombre: 'Tester', avatar: 'rojo', titulo: 'Entrenador',
+                frase: 'Hola', insignias: [], emote: '😀', efecto: 'ninguno',
+                mapa: 'auto', colorBorde: '#4dd4f7'
+            }));
+        });
+        await page.goto('/');
+        await page.click('#miBtnJugar');
+        await page.click('#jmRapida');
+        await page.locator('#btnJugar').click();
+        await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(() => {
+            const ultima = document.querySelector('#playerBoard .board-cell[data-coord="A5"]').getBoundingClientRect();
+            const barra = document.querySelector('.action-bar');
+            const carta = document.querySelector('#playerBoard .board-cell[data-coord="A1"]').getBoundingClientRect();
+            return { bottom: ultima.bottom, barraTop: barra.getBoundingClientRect().top, w: carta.width, h: carta.height };
+        });
+        expect(r.bottom, `tablero vs barra en ${vp.width}x${vp.height}`).toBeLessThan(r.barraTop);
+        expect(r.h, `carta más alta que ancha en ${vp.width}x${vp.height}`).toBeGreaterThan(r.w);
+        await ctx.close();
+    }
+});

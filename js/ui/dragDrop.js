@@ -357,43 +357,27 @@
     }
 
     function posicionarBotonVenderDrag() {
-        const actionBar = document.querySelector('.action-bar');
-        if (!actionBar) return;
+        const btn = document.getElementById('btnVenderDrag');
+        if (!btn || btn.style.display === 'none') return;
 
-        const rect = actionBar.getBoundingClientRect();
+        // 🛒 El botón de vender OCUPA EL SITIO del botón de la tienda:
+        // mismo tamaño y misma posición (la tienda se oculta al arrastrar).
+        const tienda = document.getElementById('btnAbrirTiendaAccion');
+        const actionBar = document.querySelector('.action-bar');
+        const ancla = (tienda && tienda.getBoundingClientRect().width > 0) ? tienda : actionBar;
+        if (!ancla) return;
+
+        const rect = ancla.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
-        const separacion = 6;
-
-        const btn = document.getElementById('btnVenderDrag');
-        if (btn && btn.style.display !== 'none') {
-            const anchoBtn = btn.offsetWidth || 90;
-            const altoBtn  = btn.offsetHeight || 54;
-            let left = rect.left - anchoBtn - separacion;
-            let top;
-            if (left < 8) {
-                left = Math.max(8, rect.left);
-                top = Math.max(8, rect.top - altoBtn - 8);
-            } else {
-                top = rect.top + (rect.height - altoBtn) / 2;
-            }
-            btn.style.left = left + 'px';
-            btn.style.top  = top + 'px';
-        }
-
-        // 🆕 Botón vender duplicado (a la derecha de la barra de acciones)
-        const btn2 = document.getElementById('btnVenderDrag2');
-        if (btn2 && btn2.style.display !== 'none') {
-            const anchoBtn2 = btn2.offsetWidth || 90;
-            const altoBtn2  = btn2.offsetHeight || 54;
-            btn2.style.left = (rect.right + separacion) + 'px';
-            btn2.style.top  = (rect.top + (rect.height - altoBtn2) / 2) + 'px';
-        }
+        btn.style.left = rect.left + 'px';
+        btn.style.top = rect.top + 'px';
+        btn.style.width = rect.width + 'px';
+        btn.style.height = rect.height + 'px';
     }
 
     function mostrarBotonVenderDrag(tipoOrigen, unidad) {
         const btn = document.getElementById('btnVenderDrag');
-        const btn2 = document.getElementById('btnVenderDrag2');
         if (!btn) return;
 
         const esJugador = tipoOrigen === 'tablero' || tipoOrigen === 'banquillo';
@@ -401,7 +385,7 @@
 
         if (!esVendible) {
             btn.style.display = 'none';
-            if (btn2) btn2.style.display = 'none';
+            mostrarTiendaVender(false);
             return;
         }
 
@@ -414,44 +398,41 @@
 
         const precioEl = document.getElementById('venderDragPrecio');
         if (precioEl) precioEl.textContent = precio;
-        const precioEl2 = document.getElementById('venderDragPrecio2');
-        if (precioEl2) precioEl2.textContent = precio;
 
         btn.style.display = 'flex';
         btn.classList.remove('drag-hover');
         btn.classList.remove('drag-invalido');
-        if (btn2) {
-            btn2.style.display = 'flex';
-            btn2.classList.remove('drag-hover');
-            btn2.classList.remove('drag-invalido');
-        }
 
+        // 🔁 El botón de tienda desaparece mientras arrastras: en su sitio
+        // queda el de vender (mismo tamaño).
+        mostrarTiendaVender(true);
         posicionarBotonVenderDrag();
 
-        // 📐 Cachear los rectángulos: durante el arrastre no cambian, así
+        // 📐 Cachear el rectángulo: durante el arrastre no cambia, así
         // no se pide layout en cada frame para saber si el cursor está encima.
-        dragState.btnVenderRects = [['btnVenderDrag', btn], ['btnVenderDrag2', btn2]]
-            .filter(function (par) { return par[1] && par[1].style.display !== 'none'; })
-            .map(function (par) {
-                const r = par[1].getBoundingClientRect();
-                return { id: par[0], left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-            });
+        const r = btn.getBoundingClientRect();
+        dragState.btnVenderRects = [
+            { id: 'btnVenderDrag', left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+        ];
+    }
+
+    // 🛒 Oculta (visibility) el botón de la tienda mientras se vende, para
+    // que el de vender lo sustituya sin mover nada de la barra.
+    function mostrarTiendaVender(ocultar) {
+        const tienda = document.getElementById('btnAbrirTiendaAccion');
+        if (!tienda) return;
+        tienda.classList.toggle('tienda-oculta-vender', !!ocultar);
     }
 
     function ocultarBotonVenderDrag() {
         dragState.btnVenderRects = null;
         const btn = document.getElementById('btnVenderDrag');
-        const btn2 = document.getElementById('btnVenderDrag2');
         if (btn) {
             btn.style.display = 'none';
             btn.classList.remove('drag-hover');
             btn.classList.remove('drag-invalido');
         }
-        if (btn2) {
-            btn2.style.display = 'none';
-            btn2.classList.remove('drag-hover');
-            btn2.classList.remove('drag-invalido');
-        }
+        mostrarTiendaVender(false);
     }
 
     function getBotonVenderSobre(e) {
@@ -847,9 +828,6 @@
 
         if (btnVenderSobre) {
             btnVenderSobre.classList.add('drag-hover');
-            const otroId = btnVenderSobre.id === 'btnVenderDrag' ? 'btnVenderDrag2' : 'btnVenderDrag';
-            const otro = document.getElementById(otroId);
-            if (otro) otro.classList.remove('drag-hover');
             document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
                 c.classList.remove('drag-over-valida');
                 c.classList.remove('drag-over-invalida');
@@ -868,9 +846,7 @@
             }
         } else {
             const btnVender = document.getElementById('btnVenderDrag');
-            const btnVender2 = document.getElementById('btnVenderDrag2');
             if (btnVender) btnVender.classList.remove('drag-hover');
-            if (btnVender2) btnVender2.classList.remove('drag-hover');
             resaltarCeldaDestino({ clientX: x, clientY: y });
         }
     }

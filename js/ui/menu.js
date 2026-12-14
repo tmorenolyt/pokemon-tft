@@ -416,7 +416,9 @@ function volverAlMenu() {
     if (juegoEl && juegoEl.style.display !== 'none') {
         try { if (typeof window.pararPrepAuto === 'function') window.pararPrepAuto(); } catch (e) { }
         try { if (typeof detenerCronometroPartida === 'function') detenerCronometroPartida(); } catch (e) { }
-        try { if (typeof reiniciarJuego === 'function') reiniciarJuego(); } catch (e) { }
+        // Solo limpiar: no arrancar una partida nueva al salir (sonaría el
+        // grito del Pokémon inicial, como si empezara otra partida).
+        try { if (typeof reiniciarJuego === 'function') reiniciarJuego({ soloLimpiar: true }); } catch (e) { }
         juegoEl.style.display = 'none';
     }
     // El panel de sinergias y el baúl viven siempre abiertos dentro de la

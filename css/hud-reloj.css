@@ -1,0 +1,144 @@
+/* ============================================================
+   HUD DEL RELOJ (arriba a la izquierda)
+   Tiempo de partida + ronda actual + cuenta atrás, agrupados en
+   un solo bloque al estilo TFT:
+
+      01:56   │  PREP.  9s
+      Ronda 3 │
+
+   - #hudReloj          bloque contenedor
+   - #hudRelojTiempo    columna con el tiempo y la ronda
+   - #combateTimerHeader fase (Prep. / Combate) + número
+   ============================================================ */
+
+#hudReloj {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: rgba(6, 12, 24, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    /* Misma altura que la barra de antes (36 px) para no empujar el layout */
+    min-height: 36px;
+    box-sizing: border-box;
+}
+
+/* --- Columna izquierda: tiempo arriba, ronda debajo --- */
+#hudReloj .hud-reloj-tiempo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.05;
+    min-width: 0;
+}
+
+#hudReloj #partidaTimerValue {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+}
+
+#hudReloj .hud-reloj-ronda {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #7dd3fc;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+/* --- Separador vertical fino --- */
+#hudReloj .hud-reloj-sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 2px 0;
+    background: linear-gradient(180deg,
+            rgba(148, 163, 184, 0),
+            rgba(148, 163, 184, 0.6),
+            rgba(148, 163, 184, 0));
+}
+
+/* --- Fase + cuenta atrás (sin la cápsula dorada de antes) --- */
+#hudReloj .hud-reloj-fase {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    text-shadow: none;
+    letter-spacing: 0;
+    color: #fbbf24;
+    font-weight: 900;
+}
+
+#hudReloj .hud-fase-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+#hudReloj .hud-fase-num {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+/* Últimos segundos: el número se pone rojo y late (antes latía la cápsula) */
+#hudReloj .combate-timer.overtime {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    animation: none;
+    color: inherit;
+}
+
+#hudReloj .combate-timer.overtime .hud-fase-num {
+    color: #ef4444;
+    text-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+    animation: hudRelojPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes hudRelojPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+/* ============================================================
+   Móvil horizontal: bloque más compacto
+   ============================================================ */
+@media (max-width: 1100px) {
+    #hudReloj {
+        gap: 7px;
+        padding: 2px 8px;
+        min-height: 30px;
+        border-radius: 8px;
+    }
+    #hudReloj #partidaTimerValue { font-size: 0.82rem; }
+    #hudReloj .hud-reloj-ronda { font-size: 0.58rem; }
+    #hudReloj .hud-fase-label { font-size: 0.58rem; }
+    #hudReloj .hud-fase-num { font-size: 1rem; }
+}
+
+/* Pantallas muy estrechas: se quita la etiqueta de fase y se deja el número */
+@media (max-width: 720px) {
+    #hudReloj { gap: 6px; padding: 2px 7px; }
+    #hudReloj .hud-fase-label { display: none; }
+    #hudReloj #partidaTimerValue { font-size: 0.78rem; }
+    #hudReloj .hud-fase-num { font-size: 0.95rem; }
+}

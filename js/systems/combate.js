@@ -186,5 +186,6 @@ window.restaurarPosicionesOriginales = restaurarPosicionesOriginales;
 window.actualizarBarraVidaPokemon = actualizarBarraVidaPokemon;
 window.animarSaltoGanadoresJugador = animarSaltoGanadoresJugador;
 window.procesarVeneno = procesarVeneno;
+window.aplicarVenenoGrave = aplicarVenenoGrave;
 window.procesarRegeneracion = procesarRegeneracion;
 window.obtenerPosicionUnidadActual = obtenerPosicionUnidadActual;

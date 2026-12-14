@@ -28,8 +28,9 @@
         gap: 2px !important;
         position: fixed !important;
         top: 44px !important;
-        right: 8px !important;
-        left: auto !important;
+        /* 🆕 El ranking vive a la IZQUIERDA (las sinergias, a la derecha) */
+        left: 8px !important;
+        right: auto !important;
         bottom: auto !important;
         width: 214px !important;
         max-width: calc(100vw - 16px) !important;
@@ -991,10 +992,12 @@
     body.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo {
         display: flex !important;
         position: fixed !important;
-        top: 44px !important;
+        /* Deja libre el dock lateral derecho (⚔️ 📦 📊) */
+        top: max(44px, 120px) !important;
         bottom: auto !important;
-        left: 8px !important;
-        right: auto !important;
+        /* 🆕 El baúl del jugador ocupa la DERECHA (como las sinergias) */
+        left: auto !important;
+        right: 8px !important;
         width: auto !important;
         max-width: 60px !important;
         height: auto !important;
@@ -1013,9 +1016,10 @@
         z-index: 150000 !important;
         align-self: auto !important;
     }
+    /* El baúl del rival (solo creativo) se coloca en la IZQUIERDA */
     body.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo {
-        left: auto !important;
-        right: 8px !important;
+        left: 8px !important;
+        right: auto !important;
     }
     /* Sin título en móvil: ni emoji 📦 ni la palabra "baúl".
        La tira se reconoce por los iconos de los objetos. */
@@ -1168,6 +1172,41 @@
     #juegoContainer .exp-bar { width: 100% !important; max-width: 100% !important; height: 10px !important; }
     #juegoContainer .exp-label { font-size: 0.48rem !important; }
     #juegoContainer .exp-text { font-size: 0.48rem !important; }
+
+    /* 🆙 Botón NIVEL + XP compacto (círculo + píldora) en móvil */
+    #juegoContainer .action-bar #btnAdelantarNivel.btn-exp {
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        flex: 0 0 auto !important;
+    }
+    #juegoContainer .btn-exp .exp-badge {
+        width: 30px; height: 30px; margin-top: 4px;
+        border-width: 1.5px;
+    }
+    #juegoContainer .btn-exp .exp-ball {
+        width: 12px; height: 12px; top: -4px; border-width: 1.5px;
+    }
+    #juegoContainer .btn-exp .exp-ball::after { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; }
+    #juegoContainer .btn-exp .exp-gem { width: 6px; height: 6px; border-radius: 1px; }
+    #juegoContainer .btn-exp .exp-gain { font-size: 0.62rem; }
+    #juegoContainer .btn-exp .exp-name { display: none; }
+    #juegoContainer .btn-exp .nivel-exp-wrapper {
+        height: 11px; padding: 0 4px; margin-top: -5px;
+        transform: none !important; gap: 0 !important;
+    }
+    #juegoContainer .btn-exp .nivel-label { display: none; }
+    #juegoContainer .btn-exp .nivel-numero { font-size: 0.52rem !important; }
+    #juegoContainer .btn-exp .nivel-dot { font-size: 0.4rem; }
+    #juegoContainer .btn-exp .exp-text .actual,
+    #juegoContainer .btn-exp .exp-text .max,
+    #juegoContainer .btn-exp .exp-text .sep { font-size: 0.4rem !important; }
+    #juegoContainer .btn-exp .key-hint { display: none !important; }
     #juegoContainer .action-bar .btn-action .key-hint { display: none !important; }
     #juegoContainer .action-bar::-webkit-scrollbar { display: none; }
     #juegoContainer .action-bar .btn-action {
@@ -1874,7 +1913,10 @@
    ============================================================ */
 @media (max-width: 2000px) and (min-width: 1101px) {
     .action-bar {
-        bottom: 12px !important;
+        bottom: 2px !important;
+        /* Un pelín menos de padding para que el botón de nivel + XP
+           (círculo + píldora) quepa sin subir la barra al tablero. */
+        padding: 2px 14px !important;
     }
 
     /* Las casillas tienen aspect-ratio: el tablero crece en alto según su ancho.
@@ -2372,22 +2414,30 @@ body.graficos-ligeros .character-image {
         display: block !important;
     }
 
-    /* ?? SINERGIAS: fijas a la izquierda */
+    /* ?? SINERGIAS: fijas a la DERECHA (el ranking pasó a la izquierda) y
+       centradas en vertical, a media altura de la pantalla. */
     body.tft-layout #panelSinergiasOverlay .spl-shell {
-        left: 4px !important;
-        top: var(--spl-top, 38px) !important;
-        width: 106px !important;
-        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
+        left: auto !important;
+        /* Justo a la derecha del tablero y sin tocar la columna de botones
+           del dock (⚔️ 📦 📊), que queda en el hueco de la derecha. */
+        right: 36px !important;
+        /* Alineado con la parte de arriba del ranking */
+        top: var(--spl-top-movil, 76px) !important;
+        transform: none !important;
+        width: 100px !important;
+        max-height: calc(100dvh - var(--spl-top-movil, 76px) - 10px) !important;
     }
     body.tft-layout #panelSinergiasOverlay .spl-list {
-        width: 106px !important;
+        width: 100px !important;
         /* Sobre la hierba clara el degradado de PC se queda corto: un velo
            oscuro suave mantiene la lectura sin convertirlo en tarjeta opaca. */
-        background: linear-gradient(100deg, rgba(6, 12, 24, 0.62) 0%, rgba(6, 12, 24, 0.38) 100%) !important;
-        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
+        background: linear-gradient(260deg, rgba(6, 12, 24, 0.62) 0%, rgba(6, 12, 24, 0.38) 100%) !important;
+        max-height: calc(100dvh - var(--spl-top-movil, 76px) - 10px) !important;
         border-radius: 10px !important;
     }
-    body.tft-layout #panelSinergiasOverlay .spl-head { padding: 5px 5px 4px 6px !important; gap: 4px !important; }
+    /* Sin cabecera vacía: en móvil el panel no tiene título, así que esa
+       franja sólo dejaba una línea ámbar encima de la lista. */
+    body.tft-layout #panelSinergiasOverlay .spl-head { display: none !important; }
     body.tft-layout #panelSinergiasOverlay .spl-head-ico { width: 18px !important; height: 18px !important; font-size: .62rem !important; border-radius: 5px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-close { width: 17px !important; height: 17px !important; font-size: .5rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-rows { padding: 2px !important; gap: 0 !important; }
@@ -2400,20 +2450,22 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     body.tft-layout #panelSinergiasOverlay .spl-sep { padding: 3px 3px 1px !important; font-size: .38rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-foot { padding: 2px 5px 3px !important; font-size: .4rem !important; }
 
-    /* ?? RANKING: fijo a la derecha */
+    /* ?? RANKING: fijo a la IZQUIERDA (las sinergias, a la derecha) y
+       centrado en vertical, a media altura de la pantalla. */
     body.tft-layout #rankingTorneo {
         display: flex !important;
         flex-direction: column !important;
         position: fixed !important;
-        top: var(--spl-top, 38px) !important;
-        right: 18px !important;
-        left: auto !important;
+        top: 50% !important;
+        left: 4px !important;
+        right: auto !important;
+        transform: translateY(-50%) !important;
         width: 94px !important;
-        max-height: calc(100dvh - var(--spl-top, 38px) - 8px) !important;
+        max-height: calc(100dvh - 16px) !important;
         overflow-y: auto !important;
         padding: 4px !important;
         gap: 1px !important;
-        background: linear-gradient(90deg, rgba(6, 12, 24, 0) 0%, rgba(6, 12, 24, .55) 45%, rgba(6, 12, 24, .82) 100%) !important;
+        background: linear-gradient(270deg, rgba(6, 12, 24, 0) 0%, rgba(6, 12, 24, .55) 45%, rgba(6, 12, 24, .82) 100%) !important;
         border: none !important;
         border-radius: 10px !important;
         box-shadow: none !important;
@@ -2467,14 +2519,19 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
 @media (max-height: 700px) and (min-width: 770px) and (max-width: 1100px) {
     body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer {
         position: fixed !important;
-        left: 6px !important;
-        /* Misma altura que el banco, como en PC (--bank-top/--bank-h los pone
-           mobile.js con la posición real del banco del jugador). */
-        top: var(--bank-top, var(--spl-top, 38px)) !important;
-        width: 116px !important;
+        /* 🆕 Pegado a la DERECHA, como en PC (ocupa el hueco de sinergias),
+           dejando libre la columna de botones del dock. */
+        right: 36px !important;
+        left: auto !important;
+        /* Misma altura que la lista de sinergias (arriba del ranking) */
+        top: var(--spl-top-movil, 76px) !important;
+        transform: none !important;
+        /* Mismo ancho que la lista de sinergias: los dos paneles quedan
+           alineados por arriba y por la derecha. */
+        width: 100px !important;
         min-width: 0 !important;
-        max-width: 116px !important;
-        max-height: var(--bank-h, calc(100dvh - var(--spl-top, 38px) - 8px)) !important;
+        max-width: 100px !important;
+        max-height: calc(100dvh - var(--spl-top-movil, 76px) - 10px) !important;
         overflow-y: auto !important;
         padding: 5px 5px 6px !important;
         gap: 3px !important;
@@ -2488,14 +2545,25 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         display: block !important;
         width: 100% !important;
         margin: 0 0 2px 0 !important;
-        padding: 0 0 4px 2px !important;
+        padding: 0 2px 4px 0 !important;
         font-size: 0.56rem !important;
         font-weight: 900 !important;
         letter-spacing: 1px !important;
         color: #fbbf24 !important;
-        text-align: left !important;
+        text-align: right !important;
         border-bottom: 1px solid rgba(251, 191, 36, 0.22) !important;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+    }
+
+    /* 🧪 CREATIVO en móvil: el baúl del rival ocupa la derecha, así que el
+       del jugador vuelve a la izquierda para ver los dos a la vez. */
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainer {
+        left: 6px !important;
+        right: auto !important;
+    }
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label {
+        padding: 0 0 4px 2px !important;
+        text-align: left !important;
     }
     body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label::after {
         content: ' BAÚL';
@@ -2533,12 +2601,13 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         position: fixed !important;
         right: 6px !important;
         left: auto !important;
-        top: var(--bank-top, var(--spl-top, 38px)) !important;
+        top: var(--spl-top-movil, 76px) !important;
+        transform: none !important;
         bottom: auto !important;
-        width: 116px !important;
+        width: 100px !important;
         min-width: 0 !important;
-        max-width: 116px !important;
-        max-height: var(--bank-h, calc(100dvh - var(--spl-top, 38px) - 8px)) !important;
+        max-width: 100px !important;
+        max-height: calc(100dvh - var(--spl-top-movil, 76px) - 10px) !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
         padding: 5px 5px 6px !important;
@@ -2658,6 +2727,11 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
         width: 100% !important;
         bottom: 1px !important;
         justify-content: center !important;
+    }
+    /* Con la barra de definitiva, los objetos bajan 1 px más para no
+       quedar pegados/encima de ella. */
+    body.tft-layout #juegoContainer .board-cell:has(.ulti-bar) .objetos-equipados {
+        bottom: 0 !important;
     }
 }
 
@@ -3518,3 +3592,401 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; 
     body.modo-1j .j1-btn-tutorial { padding: 4px 6px !important; font-size: 0.58rem !important; }
 }
 
+/* ============================================================
+   📱 BANCOS ESTILO PC EN MÓVIL (filas horizontales)
+   ------------------------------------------------------------
+   Antes eran dos tiras verticales a los lados del tablero. Ahora,
+   como en PC, cada banco es una fila de 8 cartas:
+     · Rival: arriba, bajo la cabecera.
+     · Jugador: abajo, justo encima de la barra de acciones.
+   Las columnas laterales se quedan sin ancho y el tablero se
+   centra usando todo el hueco entre las dos filas.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    /* Hueco reservado arriba (banco rival) y abajo (banco jugador) */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .arena-row {
+        box-sizing: border-box !important;
+        padding: 50px 0 50px 0 !important;
+    }
+
+    /* Las columnas laterales ya no llevan el banco: sin ancho */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-player,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-enemy {
+        flex: 0 0 0 !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+    }
+
+    /* --- Panel del banco: fila horizontal centrada --- */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-player .bank-container-player,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-enemy .bank-container-enemy {
+        position: fixed !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        margin: 0 !important;
+        width: auto !important;
+        max-width: calc(100vw - 8px) !important;
+        height: 42px !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 3px 4px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        overflow: visible !important;
+        background: rgba(8, 16, 32, 0.86) !important;
+        border: 1px solid rgba(74, 106, 138, 0.5) !important;
+        border-radius: 10px !important;
+        box-sizing: border-box !important;
+        z-index: 100005 !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-player .bank-container-player {
+        bottom: 52px !important;
+        top: auto !important;
+    }
+
+    /* En partida normal la barra de acciones no ocupa sitio, así que el
+       banco del jugador baja del todo y el tablero gana ese alto. */
+    body.tft-layout.bancos-horizontal-movil:not(.modo-creativo) #juegoContainer .arena-row {
+        padding-bottom: 6px !important;
+    }
+    body.tft-layout.bancos-horizontal-movil:not(.modo-creativo) #juegoContainer .side-column-player .bank-container-player {
+        bottom: 4px !important;
+    }
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-enemy .bank-container-enemy {
+        top: 37px !important;
+        bottom: auto !important;
+        margin-left: 0 !important;
+        left: 50% !important;
+    }
+    /* Con monedas del rival, el banco ya no se desplaza */
+    body.tft-layout.bancos-horizontal-movil.enemy-coin-on #juegoContainer .side-column-enemy .bank-container-enemy {
+        left: 50% !important;
+    }
+
+    /* --- Rejilla: 8 casillas en fila --- */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .bank-grid,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #banquilloGrid,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #enemyBanquilloGrid {
+        display: flex !important;
+        flex-direction: row !important;
+        grid-template-columns: none !important;
+        grid-template-rows: none !important;
+        gap: 2px !important;
+        height: 100% !important;
+        width: auto !important;
+        min-height: 0 !important;
+        flex: 0 0 auto !important;
+        align-items: center !important;
+        align-content: center !important;
+        justify-content: center !important;
+        justify-items: center !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .bank-cell {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        min-height: 36px !important;
+        max-height: 36px !important;
+        flex: 0 0 36px !important;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 6px !important;
+    }
+
+    /* Cabecera del banco (contador) compacta, dentro de la fila */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .bank-header {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 4px 0 2px !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: transparent !important;
+        border: none !important;
+        flex: 0 0 auto !important;
+    }
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #bankCapsulePlayer,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #bankCapsuleEnemy {
+        display: none !important;
+    }
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .big-counter {
+        font-size: 0.6rem !important;
+        line-height: 1 !important;
+    }
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .big-counter .max {
+        font-size: 0.52rem !important;
+    }
+
+    /* El tablero vuelve a mandar por su proporción 4:5 (casillas cuadradas)
+       en lugar de estirarse a todo el ancho al quedar libres las columnas */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .board-wrapper {
+        flex: 0 0 auto !important;
+        max-width: none !important;
+        /* Alto definido: así las casillas salen de la proporción del tablero
+           y no del ancho (en pantallas estrechas quedaba diminuto). */
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .board-grid {
+        width: auto !important;
+        max-width: none !important;
+        height: 100% !important;
+        /* Cartas un poco más anchas que altas, como las del tablero de PC */
+        aspect-ratio: 8 / 7 !important;
+        align-content: stretch !important;
+    }
+
+    /* Chapa de racha + nombre: encima del banco del jugador */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-player .bank-container-player .bank-racha {
+        position: absolute !important;
+        bottom: calc(100% + 3px) !important;
+        top: auto !important;
+        left: 2px !important;
+        max-width: 200px !important;
+    }
+}
+
+/* ============================================================
+   📱 XP Y TIENDA A LAS ESQUINAS (móvil)
+   ------------------------------------------------------------
+   El botón de XP se va abajo a la izquierda y la tienda abajo a la
+   derecha. En partida normal la barra central deja de pintar caja
+   (no le queda nada dentro); en creativo mantiene sus botones.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    /* La barra deja de estar centrada con transform: si no, los botones
+       fijos se colocarían respecto a ella y no respecto a la pantalla. */
+    #juegoContainer .action-bar {
+        left: 0 !important;
+        right: 0 !important;
+        /* Centrada por márgenes (sin transform, que rompería el 'fixed'
+           de los botones de las esquinas) */
+        width: max-content !important;
+        max-width: calc(100vw - 8px) !important;
+        margin: 0 auto !important;
+        transform: none !important;
+        justify-content: center !important;
+    }
+
+    #juegoContainer .action-bar #btnAdelantarNivel.btn-exp {
+        position: fixed !important;
+        left: 6px !important;
+        right: auto !important;
+        bottom: 4px !important;
+        top: auto !important;
+        pointer-events: auto !important;
+        z-index: 100010 !important;
+    }
+
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        position: fixed !important;
+        right: 6px !important;
+        left: auto !important;
+        bottom: 4px !important;
+        top: auto !important;
+        pointer-events: auto !important;
+        z-index: 100010 !important;
+    }
+
+    /* 🛒 TIENDA CIRCULAR (como el botón de XP): círculo dorado con el icono
+       y el oro dentro, y la etiqueta TIENDA en una píldora debajo. */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        width: 50px !important;
+        min-width: 50px !important;
+        max-width: 50px !important;
+        /* Alto = círculo (50) + píldora TIENDA que asoma por debajo */
+        height: 62px !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 0 0 0 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* El círculo dorado detrás del icono y el oro */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda::before {
+        content: '';
+        position: absolute;
+        left: 50% !important;
+        top: 0 !important;
+        transform: translateX(-50%) !important;
+        width: 50px !important;
+        height: 50px !important;
+        border-radius: 50% !important;
+        background: radial-gradient(circle at 50% 35%, #ffe79a 0%, #f7bd33 55%, #d38500 100%) !important;
+        border: 2px solid rgba(255, 246, 205, 0.95) !important;
+        box-shadow: 0 0 10px rgba(251, 191, 36, 0.55), 0 0 20px rgba(217, 119, 6, 0.30), inset 0 0 10px rgba(120, 60, 0, 0.35) !important;
+        pointer-events: none !important;
+        z-index: 0 !important;
+    }
+
+    /* Icono (gema) dentro del círculo, arriba y centrado */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gem {
+        position: absolute !important;
+        top: 8px !important;
+        left: 50% !important;
+        width: 13px !important;
+        height: 13px !important;
+        margin: 0 0 0 -9.2px !important;
+        z-index: 2 !important;
+    }
+
+    /* Oro dentro del círculo, debajo de la gema */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-info {
+        position: absolute !important;
+        top: 26px !important;
+        left: 0 !important;
+        right: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        z-index: 2 !important;
+    }
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gold {
+        font-size: 0.92rem !important;
+        line-height: 1 !important;
+    }
+
+    /* Etiqueta TIENDA: píldora dorada debajo del círculo */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-label {
+        position: absolute !important;
+        left: 50% !important;
+        /* 26 px (top del bloque de oro) + 21 px → justo debajo del círculo */
+        top: 21px !important;
+        transform: translateX(-50%) !important;
+        margin: 0 !important;
+        padding: 1px 6px !important;
+        border-radius: 999px !important;
+        background: linear-gradient(180deg, #ffd76a 0%, #f0a71c 100%) !important;
+        border: 1.5px solid rgba(255, 246, 205, 0.95) !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+        font-size: 0.34rem !important;
+        letter-spacing: 0.7px !important;
+        line-height: 1.25 !important;
+        color: #6b3a00 !important;
+        text-shadow: none !important;
+        white-space: nowrap !important;
+        z-index: 3 !important;
+    }
+
+    /* 🗑️ Botón de vender: ocupa el sitio circular de la tienda al arrastrar
+       (dragDrop.js copia su rectángulo, aquí se redondea y se compacta). */
+    #juegoContainer .btn-vender-drag-banco {
+        width: 50px !important;
+        min-width: 0 !important;
+        height: 50px !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 50% !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    #juegoContainer .btn-vender-drag-banco .vender-drag-icono {
+        font-size: 0.95rem !important;
+        line-height: 1 !important;
+    }
+    #juegoContainer .btn-vender-drag-banco .vender-drag-precio {
+        font-size: 0.92rem !important;
+        line-height: 1.05 !important;
+    }
+
+    /* 🧪 Creativo: el baúl del jugador y el del rival comparten altura
+       (alineados arriba), en vez de centrarse cada uno por su cuenta. */
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainer,
+    body.tft-layout.modo-creativo.mob-baul-open #juegoContainer #objetosVerticalContainerEnemigo {
+        top: var(--spl-top-movil, 76px) !important;
+        transform: none !important;
+    }
+
+    /* 🆙 Botón de XP grande en móvil (esquina inferior izquierda).
+       El tamaño del círculo lo calcula mobile.js en --xp-badge: es el
+       máximo que cabe dejando separación con el ranking de arriba. */
+    #juegoContainer .btn-exp {
+        --xp-badge: 48px;
+    }
+    #juegoContainer .btn-exp .exp-badge {
+        width: var(--xp-badge) !important;
+        height: var(--xp-badge) !important;
+        border-width: 2px !important;
+        /* Menos margen arriba: la pokéball ya sobresale y así el conjunto
+           no crece tanto hacia el ranking. */
+        margin-top: 2px !important;
+    }
+    #juegoContainer .btn-exp .exp-ball {
+        width: calc(var(--xp-badge) * 0.38) !important;
+        height: calc(var(--xp-badge) * 0.38) !important;
+        top: calc(var(--xp-badge) * -0.125) !important;
+    }
+    #juegoContainer .btn-exp .exp-ball::after {
+        width: calc(var(--xp-badge) * 0.145) !important;
+        height: calc(var(--xp-badge) * 0.145) !important;
+        margin: calc(var(--xp-badge) * -0.0725) 0 0 calc(var(--xp-badge) * -0.0725) !important;
+    }
+    #juegoContainer .btn-exp .exp-gem {
+        width: calc(var(--xp-badge) * 0.19) !important;
+        height: calc(var(--xp-badge) * 0.19) !important;
+    }
+    #juegoContainer .btn-exp .exp-gain { font-size: calc(var(--xp-badge) * 0.29) !important; }
+    /* 🛒 "COMPRAR XP" también en móvil (como en PC). El tamaño va atado al
+       círculo para que no se desajuste ni se salga del badge. */
+    #juegoContainer .btn-exp .exp-name {
+        display: block !important;
+        font-size: calc(var(--xp-badge) * 0.112) !important;
+        letter-spacing: 0.1px !important;
+        line-height: 1.15 !important;
+        white-space: nowrap !important;
+    }
+    #juegoContainer .btn-exp .nivel-exp-wrapper {
+        height: 15px !important;
+        padding: 0 7px !important;
+        /* La píldora se solapa al círculo: así el botón es más justo de alto
+           y el círculo puede ser más grande sin acercarse al ranking. */
+        margin-top: -10px !important;
+    }
+    #juegoContainer .btn-exp .nivel-numero { font-size: 0.72rem !important; }
+    #juegoContainer .btn-exp .nivel-dot { font-size: 0.56rem !important; }
+    #juegoContainer .btn-exp .exp-text .actual,
+    #juegoContainer .btn-exp .exp-text .max,
+    #juegoContainer .btn-exp .exp-text .sep { font-size: 0.54rem !important; }
+    #juegoContainer .btn-exp .exp-disco-aviso {
+        width: calc(var(--xp-badge) * 0.79) !important;
+        height: calc(var(--xp-badge) * 0.79) !important;
+    }
+
+    /* En partida normal la barra se queda sin botones: no pinta caja ni
+       tapa clics (solo quedan XP y tienda, ya fijos en las esquinas). */
+    body:not(.modo-creativo) #juegoContainer .action-bar {
+        height: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        pointer-events: none !important;
+        overflow: visible !important;
+    }
+}

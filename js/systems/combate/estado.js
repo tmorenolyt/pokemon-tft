@@ -87,6 +87,12 @@ function liberarEstadoCombate() {
     }
     debugLogCombate("🔓 Estado de combate LIBERADO");
     metronomoGlobalStacks = 0;
+    // 🌿 Quitar el VFX del Campo de Hierba al terminar el combate.
+    window._campoHierbaLado = null;
+    window._campoHierbaCentros = null;
+    try {
+        document.querySelectorAll('.campo-hierba-vfx, .campo-hierba-capa').forEach(function (e) { e.remove(); });
+    } catch (e) { }
 }
 
 function restaurarPosicionesOriginales() {

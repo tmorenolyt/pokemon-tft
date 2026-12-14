@@ -427,19 +427,27 @@ body.dragging-active * {
    BOTÓN DE VENDER - FLOTANTE (fuera del .action-bar)
    ============================================================ */
 
+/* Mientras se arrastra un Pokémon, la tienda se oculta (sin mover nada)
+   para que el botón de vender ocupe exactamente su sitio. */
+#btnAbrirTiendaAccion.tienda-oculta-vender {
+    visibility: hidden !important;
+}
+
 .btn-vender-drag-banco {
     position: fixed;
     z-index: 9999;
 
-    /* Los valores reales los escribe dragDrop.js */
+    /* Los valores reales (tamaño y posición de la tienda) los escribe
+       dragDrop.js */
     left: 0;
     top: 0;
 
     width: auto;
-    min-width: 82px;
-    height: 58px;
+    min-width: 132px;
+    height: 64px;
     padding: 0 14px;
     margin: 0;
+    box-sizing: border-box;
 
     display: none;
     align-items: center;
@@ -470,14 +478,14 @@ body.dragging-active * {
 }
 
 .btn-vender-drag-banco .vender-drag-icono {
-    font-size: 1.65rem;
+    font-size: 1.8rem;
     line-height: 1;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
     transition: transform 0.15s ease;
 }
 
 .btn-vender-drag-banco .vender-drag-precio {
-    font-size: 1.25rem;
+    font-size: 1.45rem;
     font-weight: 900;
     color: #FFFFFF;
     text-shadow:

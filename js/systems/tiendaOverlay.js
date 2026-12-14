@@ -175,10 +175,13 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         const banner = document.createElement('div');
         banner.className = 'objeto-banner';
         banner.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 10px; color: #fbbf24; font-size: 0.9rem;';
+        const _notaObjeto = (typeof tJuego === 'function')
+            ? tJuego('(Solo puedes comprar 1 objeto por ronda)', '(You can only buy 1 item per round)')
+            : '(Solo puedes comprar 1 objeto por ronda)';
         banner.innerHTML = `
             <div class="objeto-banner-title" style="font-size: 1.45rem; margin-bottom: 6px; font-weight: 800;">🎁 ¡Ronda de OBJETOS!</div>
             <div class="objeto-banner-sub" style="font-size: 0.8rem; color: #93c5fd;">Elige 1 objeto GRATIS para tu equipo</div>
-            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">((typeof tJuego === 'function') ? tJuego('(Solo puedes comprar 1 objeto por ronda)', '(You can only buy 1 item per round)') : '(Solo puedes comprar 1 objeto por ronda)')</div>
+            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">${_notaObjeto}</div>
         `;
         grid.appendChild(banner);
 
@@ -906,6 +909,50 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 }
 
 // ============================================================
+// ===== AUTO-COMPRA DE LA PRIMERA TIENDA =====
+// ------------------------------------------------------------
+// En la primera tienda de Pokémon (ronda 2) es obligatorio comprar
+// al menos uno antes de combatir. Si el jugador no compra, al ir a
+// combatir (o al acabarse la cuenta atrás) se compra uno al azar de
+// los 3 ofrecidos, para que la ronda nunca se quede bloqueada.
+// ============================================================
+async function _autoComprarPokemonRonda2SiToca() {
+    try {
+        // También en online: si no compró en la primera tienda, se compra
+        // uno al azar igual que en PC/partida rápida.
+        if (window.modoCreativo) return false;
+        if (window.modoTutorial) return false;
+        if (typeof fase === 'undefined' || fase !== 2) return false;
+        if (typeof tiendaRonda2Comprada === 'undefined' || tiendaRonda2Comprada) return false;
+        if (typeof tienda === 'undefined' || !Array.isArray(tienda) || !tienda.length) return false;
+
+        // Solo entre las cartas que el jugador pueda pagar.
+        const opciones = tienda
+            .map((p, idx) => ({ p, idx }))
+            .filter(x => x.p && (typeof oro === 'undefined' || oro >= x.p.coste));
+        if (!opciones.length) return false;
+
+        const elegido = opciones[Math.floor(Math.random() * opciones.length)];
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage(`🛒 No compraste ningún Pokémon: se compra ${elegido.p.nombre} al azar (${elegido.p.coste}💰)`, 'buy');
+        }
+
+        if (typeof comprarDesdeTiendaIndependiente === 'function') {
+            await comprarDesdeTiendaIndependiente(elegido.p, elegido.idx);
+        }
+
+        // Si la compra se completó (la carta deja su hueco a null), la
+        // primera compra de la ronda queda hecha. Cubre también el caso
+        // de que la compra provoque una fusión (ese flujo no marca el flag).
+        if (tienda[elegido.idx] === null) tiendaRonda2Comprada = true;
+        return tiendaRonda2Comprada === true;
+    } catch (e) {
+        return false;
+    }
+}
+window._autoComprarPokemonRonda2SiToca = _autoComprarPokemonRonda2SiToca;
+
+// ============================================================
 // ===== REFRESCAR TIENDA =====
 // ============================================================
 
@@ -1131,9 +1178,30 @@ function actualizarVisibilidadBotonTienda() {
     const btnAbrirAccion = document.getElementById('btnAbrirTiendaAccion');
     const btnAdelantar = document.getElementById('btnAdelantarNivel');
 
+    // 🆙 El botón de nivel + XP mantiene su nivel y anillo visibles: el
+    // "bloqueado" se marca con clase (atenúa solo el +4 EXP).
+    const marcarExp = (bloqueado) => {
+        if (!btnAdelantar) return;
+        // 🧪 En creativo el botón siempre está disponible: sube 1 nivel por click
+        if (window.modoCreativo === true) bloqueado = false;
+        btnAdelantar.disabled = bloqueado;
+        btnAdelantar.style.opacity = '';
+        btnAdelantar.classList.toggle('exp-bloqueado', bloqueado);
+    };
+
+    // 🚫 RONDA 1: todavía no hay tienda ni +4 EXP, así que sus botones
+    //    no deben verse hasta la ronda 2. Se ocultan con la clase del body
+    //    (siguen ocupando su hueco para no mover el banco ni el tablero).
+    //    En creativo y en el tutorial se mantienen visibles porque se usan
+    //    como banco de pruebas y como guía paso a paso.
+    const enArranque = (fase <= 1) && window.modoCreativo !== true && window.modoTutorial !== true;
+    document.body.classList.toggle('ronda-sin-tienda', enArranque);
+    if (btnAbrirAccion) btnAbrirAccion.setAttribute('aria-hidden', enArranque ? 'true' : 'false');
+    if (btnAdelantar) btnAdelantar.setAttribute('aria-hidden', enArranque ? 'true' : 'false');
+
     if (fase <= 1) {
         if (btnAbrirAccion) { btnAbrirAccion.disabled = true; btnAbrirAccion.style.opacity = '0.4'; }
-        if (btnAdelantar) { btnAdelantar.disabled = true; btnAdelantar.style.opacity = '0.4'; }
+        marcarExp(true);
         return;
     }
 
@@ -1141,12 +1209,12 @@ function actualizarVisibilidadBotonTienda() {
         // En ronda 2 la tienda sigue disponible despues de la primera compra
         if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
         // 🆕 Desde la ronda 2 ya se puede comprar +4 EXP.
-        if (btnAdelantar) { btnAdelantar.disabled = false; btnAdelantar.style.opacity = '1'; }
+        marcarExp(false);
         return;
     }
 
     if (btnAbrirAccion) { btnAbrirAccion.disabled = false; btnAbrirAccion.style.opacity = '1'; }
-    if (btnAdelantar) { btnAdelantar.disabled = false; btnAdelantar.style.opacity = '1'; }
+    marcarExp(false);
 }
 
 // ============================================================

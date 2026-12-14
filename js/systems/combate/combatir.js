@@ -103,7 +103,45 @@ function _lanzarLluviaMeteoros(lado, enemigos) {
     }
 }
 
+// 🌪️ Remolino (Volador 4): golpea a un rival, le hace daño y le baja
+// un 40% la Vel. de Ataque durante 3 s.
+function _golpeRemolinoVolador(objetivo, ladoAtacante) {
+    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    const damage = Math.floor(objetivo.maxHp * 0.10);
+    objetivo.hp = Math.max(0, objetivo.hp - damage);
+    objetivo.damageTaken += damage;
+    if (typeof actualizarCopiaEstadisticas === 'function') {
+        actualizarCopiaEstadisticas(objetivo, 'damageTaken', damage);
+    }
+    objetivo.bonusAttackSpeed *= 0.60;
+    objetivo.actualizarStats();
+    setTimeout(() => {
+        if (!objetivo) return;
+        objetivo.bonusAttackSpeed /= 0.60;
+        objetivo.actualizarStats();
+    }, 3000);
+
+    const pos = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(objetivo) : null;
+    if (pos) {
+        if (typeof mostrarEfectoImpacto === 'function') mostrarEfectoImpacto(pos.x, pos.y, false, true);
+        if (typeof mostrarNumeroDaño === 'function') mostrarNumeroDaño(pos.x, pos.y, damage, false);
+        if (pos.elemento && typeof mostrarRemolinoVolador === 'function') mostrarRemolinoVolador(pos.elemento);
+    }
+    if (typeof addConsoleMessage === 'function') {
+        addConsoleMessage(`🌪️ Remolino golpea a ${objetivo.pokemon.nombre} (-${damage} y -40% Vel. 3s)`, 'battle');
+    }
+    if (objetivo.hp <= 0) {
+        objetivo.muerto = true;
+        if (pos && pos.elemento && typeof ocultarUnidadMuerta === 'function') ocultarUnidadMuerta(pos.elemento);
+    }
+}
+
 async function combatir() {
+    // 🛒 Primera tienda de Pokémon (ronda 2): si el jugador no ha comprado
+    // ninguno de los 3 ofrecidos, se compra uno al azar antes de combatir.
+    if (typeof _autoComprarPokemonRonda2SiToca === 'function') {
+        try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
+    }
     if (!puedeCombatir()) return;
     // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
     //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
@@ -198,8 +236,12 @@ async function combatir() {
             const nivelSiniestroJugador = (sinergiasActuales.types && sinergiasActuales.types["Siniestro"])
                 ? sinergiasActuales.types["Siniestro"].nivel : 0;
             
+            // Flags para saber si cada lado tiene Aura de Miedo activa
+            // (los stacks suben con CUALQUIER enemigo eliminado del equipo).
+            window._auraMiedoActivaJugador = (nivelSiniestroJugador >= 2);
+
             if (nivelSiniestroJugador < 2) {
-                // El jugador NO tiene Siniestro activo → resetear AMBOS
+                // El jugador NO tiene Siniestro activo → resetear SOLO sus stacks.
                 fearAuraStacks = 0;
                 window.fearAuraStacks = 0;
             } else {
@@ -213,6 +255,7 @@ async function combatir() {
             const nivelSiniestroEnemigo = (sinergiasEnemigo.types && sinergiasEnemigo.types["Siniestro"])
                 ? sinergiasEnemigo.types["Siniestro"].nivel : 0;
             
+            window._auraMiedoActivaEnemigo = (nivelSiniestroEnemigo >= 2);
             if (nivelSiniestroEnemigo < 2) {
                 window.enemyFearAuraStacks = 0;
             }
@@ -439,6 +482,31 @@ async function combatir() {
 
         actualizarStatsEnVivo(jugadores, rivales);
 
+        // 🌿 Planta nivel 6: el Campo de Hierba ocupa un área de 3×3
+        // casillas centrada en el aliado con más HP (incluida la suya),
+        // como en la imagen de referencia. Se fija al iniciar el combate.
+        try {
+            const plantaJ = getSinergiasActivas().types["Planta"];
+            const plantaE = getSinergiasActivasEnemigo().types["Planta"];
+            const _centroCampo = (lista) => {
+                let mejor = null;
+                for (const u of lista) {
+                    if (!u || u.muerto || u.hp <= 0) continue;
+                    if (!mejor || u.maxHp > mejor.maxHp) mejor = u;
+                }
+                if (!mejor) return null;
+                return { fila: mejor._filaGlobal, col: mejor._colGlobal };
+            };
+            const centros = {};
+            if (plantaJ && plantaJ.bonus && plantaJ.bonus.grassyField) centros.player = _centroCampo(jugadores);
+            if (plantaE && plantaE.bonus && plantaE.bonus.grassyField) centros.enemy = _centroCampo(rivales);
+            window._campoHierbaLado = { player: !!centros.player, enemy: !!centros.enemy };
+            window._campoHierbaCentros = centros;
+        } catch (e) {
+            window._campoHierbaLado = null;
+            window._campoHierbaCentros = null;
+        }
+
         // 🔥 Fuego nivel 5+: todos los enemigos empiezan quemados al 3% HP/s
         try {
             const fuegoJ = getSinergiasActivas().types["Fuego"];
@@ -471,12 +539,36 @@ async function combatir() {
         let duracion = 0;
         let windTimers = {};
         let waterTimers = { player: 0, enemy: 0 };
+        // 🌪️ Remolino de Volador 4: 5 saltos entre rivales aleatorios,
+        // empezando al inicio del combate (el primero en el primer tick).
+        let remolinoJ = null, remolinoE = null;
+        try {
+            const vJ = getSinergiasActivas().types["Volador"];
+            const vE = getSinergiasActivasEnemigo().types["Volador"];
+            if (vJ && vJ.bonus && vJ.bonus.whirlwind) remolinoJ = { restantes: 5, timer: 0 };
+            if (vE && vE.bonus && vE.bonus.whirlwind) remolinoE = { restantes: 5, timer: 0 };
+        } catch (e) { }
         let burnAccumulator = 0;
         let burnVisualCounter = 0;
         let fireComebackPlayer = false;
         let fireComebackEnemy = false;
         // 🧠 Acumulador para la energía por segundo de la sinergia Psíquico.
         let psychicEnergyAccumulator = 0;
+
+        // ☠️ Veneno Grave (Veneno 5+): cada 2 s un rival al azar recibe
+        // +280 daño de veneno/s; a nivel 6 la frecuencia sube a 1 s.
+        let badlyPoisonTimerJugador = 0, badlyPoisonTimerEnemigo = 0;
+        let _bpJ = null, _bpE = null;
+        try {
+            const vJ = getSinergiasActivas().types["Veneno"];
+            const vE = getSinergiasActivasEnemigo().types["Veneno"];
+            if (vJ && vJ.bonus && vJ.bonus.badlyPoison) {
+                _bpJ = { dano: vJ.bonus.badlyPoisonDamage || 280, intervalo: vJ.nivel >= 6 ? 1 : 2 };
+            }
+            if (vE && vE.bonus && vE.bonus.badlyPoison) {
+                _bpE = { dano: vE.bonus.badlyPoisonDamage || 280, intervalo: vE.nivel >= 6 ? 1 : 2 };
+            }
+        } catch (e) { }
         const tiempoInicioCombate = performance.now();
         // 🕒 Ronda automática: el combate dura 44 s (cuenta atrás en el header).
         const LIMITE_COMBATE_SEG = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
@@ -487,6 +579,8 @@ async function combatir() {
         const _sinLimiteTiempo = (_esSandbox || _esTutorial);
         if (contadorHeader) { contadorHeader.style.display = _sinLimiteTiempo ? 'none' : 'inline-flex'; contadorHeader.classList.remove('overtime'); }
         if (contadorHeaderValor && !_sinLimiteTiempo) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
+        // 🏷️ El HUD agrupado pasa a "Combate" mientras dura la pelea
+        try { if (!_sinLimiteTiempo && typeof ponerFaseReloj === 'function') ponerFaseReloj('Combate'); } catch (e) { }
         window._overtimeAnunciado = false;
         addConsoleMessage(_esTutorial ? '⚔️ ¡El combate comienza! (tutorial: sin límite de tiempo)' : `⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
@@ -543,6 +637,31 @@ async function combatir() {
                 aplicarEnergiaPsiquica(jugadores);
                 aplicarEnergiaPsiquica(rivales);
             }
+
+            // ☠️ Veneno Grave (Veneno 5+): un rival al azar cada 2 s
+            // (1 s a nivel 6) recibe un stack de 280 daño/s.
+            try {
+                if (_bpJ) {
+                    badlyPoisonTimerJugador += TICK_INTERVAL;
+                    if (badlyPoisonTimerJugador >= _bpJ.intervalo) {
+                        badlyPoisonTimerJugador -= _bpJ.intervalo;
+                        const vivos = rivales.filter(u => u && u.hp > 0 && !u.muerto);
+                        if (vivos.length) {
+                            aplicarVenenoGrave(vivos[Math.floor(Math.random() * vivos.length)], _bpJ.dano);
+                        }
+                    }
+                }
+                if (_bpE) {
+                    badlyPoisonTimerEnemigo += TICK_INTERVAL;
+                    if (badlyPoisonTimerEnemigo >= _bpE.intervalo) {
+                        badlyPoisonTimerEnemigo -= _bpE.intervalo;
+                        const vivos = jugadores.filter(u => u && u.hp > 0 && !u.muerto);
+                        if (vivos.length) {
+                            aplicarVenenoGrave(vivos[Math.floor(Math.random() * vivos.length)], _bpE.dano);
+                        }
+                    }
+                }
+            } catch (e) { }
 
             // --- Escudos, regen, veneno, debilidad ---
             for (let j of jugadores) {
@@ -695,6 +814,51 @@ async function combatir() {
                     }
                 }
             }
+
+            // --- 🌪️ Volador 4: Remolino entre rivales aleatorios ---
+            try {
+                if (remolinoJ && remolinoJ.restantes > 0) {
+                    // El primer golpe sale al empezar el combate.
+                    if (remolinoJ.restantes === 5) {
+                        const vivos = rivales.filter(u => u && u.hp > 0 && !u.muerto);
+                        if (vivos.length) {
+                            _golpeRemolinoVolador(vivos[Math.floor(Math.random() * vivos.length)], 'player');
+                        }
+                        remolinoJ.restantes = 4;
+                        remolinoJ.timer = 0;
+                    } else {
+                        remolinoJ.timer += TICK_INTERVAL;
+                        if (remolinoJ.timer >= 1.2) {
+                            remolinoJ.timer -= 1.2;
+                            const vivos = rivales.filter(u => u && u.hp > 0 && !u.muerto);
+                            if (vivos.length) {
+                                _golpeRemolinoVolador(vivos[Math.floor(Math.random() * vivos.length)], 'player');
+                            }
+                            remolinoJ.restantes--;
+                        }
+                    }
+                }
+                if (remolinoE && remolinoE.restantes > 0) {
+                    if (remolinoE.restantes === 5) {
+                        const vivos = jugadores.filter(u => u && u.hp > 0 && !u.muerto);
+                        if (vivos.length) {
+                            _golpeRemolinoVolador(vivos[Math.floor(Math.random() * vivos.length)], 'enemy');
+                        }
+                        remolinoE.restantes = 4;
+                        remolinoE.timer = 0;
+                    } else {
+                        remolinoE.timer += TICK_INTERVAL;
+                        if (remolinoE.timer >= 1.2) {
+                            remolinoE.timer -= 1.2;
+                            const vivos = jugadores.filter(u => u && u.hp > 0 && !u.muerto);
+                            if (vivos.length) {
+                                _golpeRemolinoVolador(vivos[Math.floor(Math.random() * vivos.length)], 'enemy');
+                            }
+                            remolinoE.restantes--;
+                        }
+                    }
+                }
+            } catch (e) { }
 
             // --- 🌊 Agua: Ola Gigante (nivel 5+) ---
             try {
@@ -930,7 +1094,9 @@ async function combatir() {
 
                 if (at.unidad.dañoPorcentajeMaxHP > 0 && !usarEspecial) dañoExtraMaxHp = Math.floor(at.unidad.maxHp * at.unidad.dañoPorcentajeMaxHP);
                 if (at.unidad.dañoPorcentajeMaxHPObjetivo > 0 && !usarEspecial) dañoExtraMaxHp += Math.floor(target.maxHp * at.unidad.dañoPorcentajeMaxHPObjetivo);
-                if (at.unidad.moveMaxHpDamage > 0 && usarEspecial) dañoExtraMaxHp = Math.floor(at.unidad.maxHp * at.unidad.moveMaxHpDamage);
+                // 🌿 Planta nivel 5+: los ataques básicos añaden un % del HP
+                // máximo propio como daño extra (1%).
+                if (at.unidad.maxHpDamage > 0) dañoExtraMaxHp += Math.floor(at.unidad.maxHp * at.unidad.maxHpDamage);
 
                 if (at.unidad.cargaGolpes > 0) {
                     at.unidad.golpesAcumulados++;
@@ -1177,25 +1343,43 @@ async function combatir() {
                     mostrarNumeroDaño(pos.x, pos.y - 20, daño, crit);
                     actualizarBarrasZacian();
                 }
-                if (murio && at.unidad.fearAura) {
-                    // Cada lado acumula SU PROPIO contador de Aura de Miedo.
-                    // Antes solo se incrementaba el del jugador activo, así que
-                    // el Aura del rival (y la del otro humano en 2P) se quedaba
-                    // siempre a 0 stacks.
-                    if (at.lado === 'enemy') {
-                        window.enemyFearAuraStacks = (window.enemyFearAuraStacks || 0) + 1;
-                    } else {
-                        fearAuraStacks++;
-                        window.fearAuraStacks = fearAuraStacks;
-                    }
+                if (murio) {
+                    // 🌑 Aura de Miedo: cada enemigo eliminado por tu equipo
+                    // otorga 1 stack (no hace falta que el que mate sea de
+                    // Tipo Siniestro; solo que el equipo tenga Siniestro 2+).
+                    const auraActiva = (at.lado === 'enemy')
+                        ? !!window._auraMiedoActivaEnemigo
+                        : !!window._auraMiedoActivaJugador;
+                    if (auraActiva) {
+                        if (at.lado === 'enemy') {
+                            window.enemyFearAuraStacks = (window.enemyFearAuraStacks || 0) + 1;
+                        } else {
+                            fearAuraStacks++;
+                            window.fearAuraStacks = fearAuraStacks;
+                        }
 
-                    // 🆕 FIX: log de diagnóstico para verificar que sube
-                    if (window.DEBUG_COMBATE) {
-                        console.log(`😨 Aura de Miedo (${at.lado}) → jugador=${fearAuraStacks}, rival=${window.enemyFearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
-                    }
+                        // 🌑 El bonus de Aura de los Siniestro del lado se
+                        // actualiza AL INSTANTE al cruzar 5/15/25/40/60.
+                        const stacksAura = (at.lado === 'enemy')
+                            ? (window.enemyFearAuraStacks || 0)
+                            : fearAuraStacks;
+                        const bonusAura = (typeof calcularFearAuraBonus === 'function')
+                            ? calcularFearAuraBonus(stacksAura) : 0;
+                        const listaAura = (at.lado === 'enemy') ? rivales : jugadores;
+                        for (const u of listaAura) {
+                            if (u && u.fearAura) {
+                                u.fearAuraAttackBonus = bonusAura;
+                                u.actualizarStats();
+                            }
+                        }
 
-                    if (typeof actualizarCartaSinergia === 'function') {
-                        setTimeout(() => actualizarCartaSinergia(), 100);
+                        if (window.DEBUG_COMBATE) {
+                            console.log(`😨 Aura de Miedo (${at.lado}) → jugador=${fearAuraStacks}, rival=${window.enemyFearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
+                        }
+
+                        if (typeof actualizarCartaSinergia === 'function') {
+                            setTimeout(() => actualizarCartaSinergia(), 100);
+                        }
                     }
                 }
                 if (murio && at.lado === 'player') {
@@ -1366,6 +1550,28 @@ async function combatir() {
                         } catch (e) { }
                     }
 
+                    // 🌿 Planta nivel 5+: los movimientos añaden un % del HP
+                    // máximo del atacante como daño de Atq. Esp. (una vez por
+                    // movimiento, mitigado por la Def. Esp. del objetivo).
+                    if (movimientoEjecutado && at.unidad.moveMaxHpDamage > 0 && target && target.hp > 0) {
+                        try {
+                            const extraRaw = at.unidad.maxHp * at.unidad.moveMaxHpDamage;
+                            const spDefObj = target.defensaEspecial || 0;
+                            const redSp = spDefObj / (spDefObj + (window.DEFENSA_K || 100));
+                            const dañoMaxHp = Math.max(1, Math.floor(extraRaw * (1 - redSp)));
+                            at.unidad.damageDealt += dañoMaxHp;
+                            actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoMaxHp);
+                            const posExtra = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(target) : null;
+                            if (posExtra) {
+                                if (typeof mostrarNumeroDaño === 'function') mostrarNumeroDaño(posExtra.x, posExtra.y - 20, dañoMaxHp, false, target.escudoActual > 0, true);
+                                if (posExtra.elemento && typeof animarUnidadDaño === 'function') animarUnidadDaño(posExtra.elemento);
+                            }
+                            const murioExtra = target.recibirDaño(dañoMaxHp, at.unidad);
+                            if (murioExtra) { target.muerto = true; if (posExtra && posExtra.elemento && typeof ocultarUnidadMuerta === 'function') ocultarUnidadMuerta(posExtra.elemento); }
+                            if (posExtra && posExtra.elemento) actualizarBarraVidaPokemon(posExtra.elemento, target.hp, target.maxHp, dañoMaxHp, target);
+                        } catch (e) { }
+                    }
+
                     // 🧠 Psíquico nivel 6: +15% daño de movimiento POR USO
                     // (máx. 10 stacks). Se aplica a los movimientos siguientes,
                     // nunca a los ataques básicos.
@@ -1437,30 +1643,6 @@ async function combatir() {
                         let murioOtro = otro.recibirDaño(dañoArea, at.unidad);
                         if (murioOtro) { otro.muerto = true; if (posOtro.elemento) ocultarUnidadMuerta(posOtro.elemento); }
                         if (posOtro.elemento) actualizarBarraVidaPokemon(posOtro.elemento, otro.hp, otro.maxHp, dañoArea, otro);
-                    }
-                }
-                if (at.unidad.isVolador && !at.unidad.whirlwindActive) {
-                    const sinergiaVolador = at.lado === 'player' ? getSinergiasActivas().types["Volador"] : getSinergiasActivasEnemigo().types["Volador"];
-                    if (sinergiaVolador && sinergiaVolador.bonus.whirlwind) {
-                        at.unidad.whirlwindActive = true;
-                        let enemigos = at.lado === 'player' ? rivales : jugadores;
-                        for (let enemy of enemigos) {
-                            if (enemy && enemy.hp > 0 && !enemy.muerto) {
-                                let damage = Math.floor(enemy.maxHp * 0.10);
-                                at.unidad.damageDealt += damage;
-                                actualizarCopiaEstadisticas(at.unidad, 'damageDealt', damage);
-                                enemy.hp = Math.max(0, enemy.hp - damage);
-                                enemy.damageTaken += damage;
-                                actualizarCopiaEstadisticas(enemy, 'damageTaken', damage);
-                                enemy.bonusAttackSpeed *= 0.60;
-                                enemy.actualizarStats();
-                                let posEnemy = obtenerPosicionUnidadActual(enemy);
-                                mostrarEfectoImpacto(posEnemy.x, posEnemy.y, false, true);
-                                mostrarNumeroDaño(posEnemy.x, posEnemy.y, damage, false);
-                                if (enemy.hp <= 0) { enemy.muerto = true; if (posEnemy.elemento) ocultarUnidadMuerta(posEnemy.elemento); }
-                                setTimeout(() => { enemy.bonusAttackSpeed /= 0.60; enemy.actualizarStats(); }, 3000);
-                            }
-                        }
                     }
                 }
 

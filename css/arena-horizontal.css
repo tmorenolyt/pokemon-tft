@@ -600,7 +600,9 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
     min-width: 0;
     display: flex; flex-direction: column;
     gap: 8px;
-    padding: 12px;
+    /* Sin padding lateral: las cartas ganan ancho y los dos tableros
+       quedan pegados en el centro. */
+    padding: 4px 0 12px;
 
     background: transparent !important;
     backdrop-filter: none !important;
@@ -635,9 +637,33 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
     align-items: start;
 }
 
+/* En escritorio sobra hueco por abajo: bajar un poco las casillas para
+   que el tablero quede más centrado. En móvil ya ocupa todo el alto. */
+@media (min-width: 1101px) {
+    .board-grid {
+        /* Fila a fila con un pelín de aire. Al separar las filas el tablero
+           crece hacia arriba, así que se resta ese hueco al margen superior:
+           la fila de abajo (A5-H5) se queda exactamente donde estaba y las
+           de arriba suben lo justo. */
+        --board-row-gap: 8px;
+        --board-top-gap: clamp(32px, calc(9vh - 32px), 72px);
+        margin-top: var(--board-top-gap);
+        gap: var(--board-row-gap) 6px;
+    }
+
+    /* Las cartas crecen con el ancho disponible (aspect-ratio), pero nunca
+       deben meterse debajo de la barra de acciones. En pantallas bajas
+       (1366×768, 1600×900) se limitan al alto real disponible:
+       100vh - barra (~82px) - top del tablero (174px) - 2px de aire. */
+    .board-cell {
+        width: 100%;
+        max-height: calc((100vh - 194px - var(--board-top-gap) - 4 * var(--board-row-gap)) / 5);
+    }
+}
+
 .board-cell {
     position: relative;
-    aspect-ratio: 1 / 1.18;
+    aspect-ratio: 1 / 1.22;
     border-radius: 10px;
     border: 1.5px solid rgba(77, 212, 247, 0.20);
     background: transparent;
@@ -677,11 +703,13 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
 
 .board-cell.has-unit { border: 1.5px solid rgba(77, 212, 247, 0.40); }
 
-.board-cell.cost-1.has-unit { background: linear-gradient(145deg, #3d5560, #2a3d47); border-color: #5a7a82; }
-.board-cell.cost-2.has-unit { background: linear-gradient(145deg, #2a5588, #1d3d66); border-color: #4a7aaa; }
-.board-cell.cost-3.has-unit { background: linear-gradient(145deg, #6a3a85, #4f2a68); border-color: #9a5ab5; }
-.board-cell.cost-4.has-unit { background: linear-gradient(145deg, #b86338, #8f4a28); border-color: #da8a5a; }
-.board-cell.cost-5.has-unit { background: linear-gradient(145deg, #c49338, #a0761f); border-color: #e8b85a; border-width: 2px; }
+/* Colores originales por coste + un brillo muy suave arriba para que la
+   casilla se lea como carta (mismo tono, sólo un poco más de volumen). */
+.board-cell.cost-1.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 46%), linear-gradient(145deg, #3d5560, #2a3d47); border-color: #5a7a82; }
+.board-cell.cost-2.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 46%), linear-gradient(145deg, #2a5588, #1d3d66); border-color: #4a7aaa; }
+.board-cell.cost-3.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 46%), linear-gradient(145deg, #6a3a85, #4f2a68); border-color: #9a5ab5; }
+.board-cell.cost-4.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 46%), linear-gradient(145deg, #b86338, #8f4a28); border-color: #da8a5a; }
+.board-cell.cost-5.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 46%), linear-gradient(145deg, #c49338, #a0761f); border-color: #e8b85a; border-width: 2px; }
 
 .board-cell .unit-sprite {
     width: 58px !important; height: 58px !important;
@@ -792,6 +820,86 @@ img.unit-sprite[src*="10188"] {
     100% { transform: translateY(0) rotate(360deg) scale(1); opacity: 0; }
 }
 @keyframes frostFlash { 0% { filter: brightness(2) saturate(0.3) hue-rotate(180deg); } 100% { filter: brightness(1) saturate(1) hue-rotate(0deg); } }
+
+/* ============================================================
+   PLANTA · CAMPO DE HIERBA (sinergia nivel 6)
+   ------------------------------------------------------------
+   Área de 3×3 casillas centrada en el aliado con más HP (incluida
+   la suya). Cura un 4% de HP máximo por segundo a los aliados que
+   estén dentro del área (lógica en procesarRegeneracion).
+   ============================================================ */
+/* La capa de hierba es un único rectángulo sobre las 9 casillas,
+   detrás de las cartas. Marca las celdas completas (sin círculos) y
+   lleva hojas animadas tipo Látigo Cepa. */
+.arena-row {
+    position: relative;
+    isolation: isolate;
+}
+.campo-hierba-capa {
+    --campo-hierba-svg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='32' viewBox='0 0 48 32'><g fill='none' stroke-linecap='round'><path d='M7 31 q0 -8 -3 -13' stroke='%23b9f6ca' stroke-width='1.8'/><path d='M8 31 q2 -9 4 -14' stroke='%2386efac' stroke-width='1.5'/><path d='M9 31 q5 -7 8 -10' stroke='%234ade80' stroke-width='1.4'/><path d='M25 32 q-1 -9 -4 -14' stroke='%2386efac' stroke-width='1.7'/><path d='M26 32 q2 -8 5 -12' stroke='%23b9f6ca' stroke-width='1.3'/><path d='M40 31 q0 -7 -3 -11' stroke='%234ade80' stroke-width='1.5'/><path d='M41 31 q3 -6 6 -9' stroke='%2386efac' stroke-width='1.2'/></g></svg>");
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 0;
+    overflow: hidden;
+    background-color: rgba(34, 160, 70, 0.28);
+    background-image: linear-gradient(180deg, rgba(74, 222, 128, 0.22), rgba(22, 163, 74, 0.30));
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.55), inset 0 0 24px rgba(22, 163, 74, 0.35);
+    filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.40));
+    animation: campoHierbaPulso 2.6s ease-in-out infinite;
+}
+/* Hojas cayendo/moviéndose dentro del área (mismo estilo que Látigo Cepa). */
+.campo-hierba-hoja {
+    position: absolute;
+    top: -10%;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    animation-name: campoHojaCaer;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.50)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.campo-hierba-hoja svg { width: 100%; height: 100%; display: block; }
+@keyframes campoHojaCaer {
+    0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+    8%   { opacity: 0.95; }
+    100% { transform: translate(var(--sway, 18px), var(--alto, 200px)) rotate(520deg); opacity: 0; }
+}
+
+/* ============================================================
+   VOLADOR · REMOLINO (nivel 4)
+   ============================================================ */
+.vfx-remolino {
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    z-index: 6;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg,
+        transparent 0 18%,
+        rgba(191, 232, 255, 0.80) 28%,
+        transparent 42%,
+        rgba(125, 211, 252, 0.70) 58%,
+        transparent 72%,
+        rgba(224, 242, 254, 0.75) 84%,
+        transparent 100%);
+    mix-blend-mode: screen;
+    filter: blur(0.4px) drop-shadow(0 0 7px rgba(125, 211, 252, 0.9));
+    animation: remolinoGirar 0.9s linear forwards;
+}
+@keyframes remolinoGirar {
+    0%   { transform: rotate(0deg) scale(0.5); opacity: 0; }
+    25%  { opacity: 1; }
+    100% { transform: rotate(720deg) scale(1.18); opacity: 0; }
+}
+@keyframes campoHierbaPulso {
+    0%, 100% { opacity: 0.80; }
+    50%      { opacity: 1; }
+}
 
 /* ============================================================
    SHOCK
@@ -909,6 +1017,19 @@ img.unit-sprite[src*="10188"] {
 .board-cell .ulti-bar .ulti-fill { height: 100% !important; min-height: 100% !important; border-radius: 4px !important; transition: width 0.3s ease !important; }
 @keyframes pulseUlti { 0%, 100% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); } 50% { box-shadow: 0 0 16px rgba(251, 191, 36, 1); } }
 
+/* 🎒 Objetos equipados: un pelín más abajo para no montarse sobre la
+   barra de la definitiva. El `bottom:3px` de arena.css se aplicaba a un
+   elemento con position:relative y lo subía ENCIMA de la barra. */
+@media (min-width: 1101px) {
+    #playerBoard .board-cell:has(.ulti-bar) .objetos-equipados,
+    #enemigoBoard .board-cell:has(.ulti-bar) .objetos-equipados,
+    #banquilloGrid .bank-cell:has(.ulti-bar) .objetos-equipados,
+    #enemyBanquilloGrid .bank-cell:has(.ulti-bar) .objetos-equipados {
+        bottom: auto !important;
+        margin-top: 4px !important;
+    }
+}
+
 /* ============================================================
    ACTION BAR - FIJA ABAJO, UNA SOLA FILA (sin wrap)
    ============================================================ */
@@ -940,6 +1061,17 @@ img.unit-sprite[src*="10188"] {
 }
 
 .action-bar-left { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0; }
+/* Hueco del banco (solo escritorio): en móvil no existe */
+.action-bar-spacer { display: none; }
+
+/* 🚫 RONDA 1: ni tienda ni +4 XP todavía (la ronda 1 es de arranque y no
+   hay oro para gastar). Se ocultan hasta la ronda 2 sin quitarles el hueco
+   (opacity, no display) para que el banco y el tablero no se muevan. */
+body.ronda-sin-tienda .action-bar #btnAdelantarNivel,
+body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
 
 /* ============================================================
    🆕 NIVEL + BARRA EXP (rediseño)
@@ -1051,84 +1183,346 @@ img.unit-sprite[src*="10188"] {
 }
 .btn-action:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
 .btn-action:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(1); }
-/* 🔵 Botón +4 EXP en AZUL - sin brillo */
-.btn-exp {
-    background: #2563eb;
-    border-color: #3b82f6;
-    box-shadow: none;
-    height: 40px;
-    gap: 5px;
-    transition: background 0.2s ease, border-color 0.2s ease;
+/* 🚫 Botón intermedio (vista previa de subida de nivel): oculto.
+   Se deja en el DOM para no romper su inicialización, pero no ocupa sitio. */
+.action-bar #btnPreviewSubirNivel,
+#juegoContainer .action-bar #btnPreviewSubirNivel {
+    display: none !important;
 }
-.btn-exp:hover:not(:disabled) {
-    background: #3b82f6;
-    border-color: #60a5fa;
-    transform: none;
-    filter: none;
-}
-.btn-exp:active:not(:disabled) {
-    background: #1d4ed8;
-    border-color: #2563eb;
-}
-.btn-exp .icon { font-size: 0.95rem; font-weight: 900; line-height: 1; margin-right: 1px; }
-.btn-exp .value { font-size: 0.95rem; font-weight: 900; line-height: 1; letter-spacing: 0.3px; }
-.btn-exp .label { font-size: 0.95rem; font-weight: 900; line-height: 1; letter-spacing: 0.5px; }
 
 /* ============================================================
-   🆕 BOTÓN TIENDA - Moneda + Cantidad + Carrito (compacto)
+   🆙 BOTÓN NIVEL + EXPERIENCIA (estilo TFT)
+   Círculo morado con Pokéball arriba, +4 EXP, etiqueta y píldora
+   "NIVEL · XP" abajo. El anillo se rellena con la experiencia.
+   ============================================================ */
+@property --xp-pct {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+}
+
+.btn-exp {
+    --xp-pct: 0%;
+    position: relative;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    gap: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: visible;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.btn-exp:hover:not(:disabled) {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    transform: translateY(-1px);
+    filter: none;
+}
+.btn-exp:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+
+/* --- cuerpo circular --- */
+.btn-exp .exp-badge {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    margin-top: 5px;
+    border-radius: 50%;
+    /* Sin brillo en la parte vacía: fondo liso (el relleno se ve solo abajo) */
+    background:
+        radial-gradient(circle at 50% 45%, #5b21b6 0%, #3f1580 55%, #240e4a 100%);
+    border: 2px solid rgba(167, 139, 250, 0.85);
+    box-shadow:
+        0 0 10px rgba(139, 92, 246, 0.55),
+        0 0 22px rgba(124, 58, 237, 0.30),
+        inset 0 0 14px rgba(26, 5, 60, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+/* --- relleno del círculo según la experiencia (suben "de abajo a arriba") --- */
+.btn-exp .exp-fill-circulo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.btn-exp .exp-fill-circulo::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--xp-pct, 0%);
+    background: linear-gradient(180deg,
+        rgba(196, 181, 253, 0.50) 0%,
+        rgba(139, 92, 246, 0.62) 45%,
+        rgba(109, 40, 217, 0.72) 100%);
+    transition: height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Línea brillante en la superficie del relleno (como el nivel de líquido) */
+.btn-exp .exp-fill-circulo::after {
+    content: '';
+    position: absolute;
+    left: -12%;
+    right: -12%;
+    bottom: var(--xp-pct, 0%);
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg,
+        rgba(233, 213, 255, 0) 0%,
+        #e9d5ff 50%,
+        rgba(233, 213, 255, 0) 100%);
+    box-shadow: 0 0 6px rgba(233, 213, 255, 0.85);
+    opacity: 0;
+    transition: bottom 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.3s ease;
+}
+
+/* La línea solo se ve cuando hay algo de experiencia acumulada */
+.btn-exp.exp-con-progreso .exp-fill-circulo::after { opacity: 1; }
+
+/* (El anillo que giraba alrededor del círculo ya no se usa: el progreso
+   se ve solo con el relleno interior.) */
+
+/* --- pokéball superior (un poco más pequeña y más arriba) --- */
+.btn-exp .exp-ball {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #7dd3fc 0 47%, #0b1220 47% 56%, #38bdf8 56% 100%);
+    border: 1.5px solid #0b1220;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    z-index: 3;
+    pointer-events: none;
+}
+.btn-exp .exp-ball::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: #0b1220;
+    box-shadow: inset 0 0 0 1.5px #bae6fd;
+}
+
+/* 💿 El siguiente nivel entrega el Disco Definitivo (5 y 8):
+   en vez de la pokéball se muestra el propio Disco Definitivo. */
+.btn-exp .exp-disco-aviso {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    display: none;
+    z-index: 4;
+    pointer-events: none;
+    /* El PNG del disco trae fondo blanco: se recorta al círculo del disco */
+    clip-path: circle(41% at 50% 50%);
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85));
+    /* Sin animación: el aviso del disco debe quedarse quieto */
+    animation: none;
+}
+
+.btn-exp.exp-disco-siguiente .exp-ball { display: none; }
+.btn-exp.exp-disco-siguiente .exp-disco-aviso { display: block; }
+
+/* Aunque no se pueda comprar ahora (sin oro / ronda 1), el aviso del Disco
+   se mantiene a pleno color: es información del próximo nivel. */
+.action-bar #btnAdelantarNivel.btn-exp.exp-disco-siguiente .exp-disco-aviso {
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85));
+    opacity: 1;
+}
+
+/* --- contenido del círculo --- */
+.btn-exp .exp-core {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    z-index: 2;
+    pointer-events: none;
+}
+.btn-exp .exp-buy { display: flex; align-items: center; gap: 3px; }
+.btn-exp .exp-gem {
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+    background: linear-gradient(135deg, #fef08a, #f9a8d4 60%, #f472b6);
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.8), inset 0 0 2px rgba(255, 255, 255, 0.9);
+}
+.btn-exp .exp-gain {
+    font-size: 1.08rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    font-variant-numeric: tabular-nums;
+}
+.btn-exp .exp-name {
+    font-size: 0.43rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    line-height: 1;
+    color: #ddd6fe;
+    text-transform: uppercase;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    white-space: nowrap;
+}
+
+/* --- píldora NIVEL · XP --- */
+.btn-exp .nivel-exp-wrapper {
+    position: relative;
+    z-index: 4;
+    margin-top: -9px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 17px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #150a2b;
+    border: 1px solid rgba(139, 92, 246, 0.55);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.btn-exp .nivel-pill { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; line-height: 1; }
+.btn-exp .nivel-label { font-size: 0.4rem; font-weight: 800; letter-spacing: 0.4px; color: #c4b5fd; }
+.btn-exp .nivel-numero { font-size: 0.78rem; font-weight: 900; color: #fbbf24; line-height: 1; font-variant-numeric: tabular-nums; }
+.btn-exp .nivel-dot { font-size: 0.55rem; color: #8b5cf6; }
+.btn-exp .exp-text { display: flex; align-items: baseline; line-height: 1; }
+.btn-exp .exp-text .actual,
+.btn-exp .exp-text .max { font-size: 0.55rem; font-weight: 800; color: #93c5fd; line-height: 1; }
+.btn-exp .exp-text .sep { font-size: 0.5rem; color: #93c5fd; opacity: 0.7; margin: 0 1px; line-height: 1; }
+
+/* --- tecla E --- */
+.btn-exp .key-hint {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    z-index: 5;
+    font-size: 0.34rem;
+    font-weight: 800;
+    line-height: 1;
+    padding: 1px 2px;
+    opacity: 0.85;
+    border-radius: 4px;
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* --- estados --- */
+.btn-exp.exp-bloqueado .exp-buy,
+.btn-exp.exp-bloqueado .exp-name { opacity: 0.45; filter: grayscale(1); }
+.btn-exp.exp-bloqueado { cursor: not-allowed; }
+.btn-exp.exp-bloqueado .exp-fill-circulo { opacity: 0.85; }
+
+/* ============================================================
+   🛒 BOTÓN TIENDA - estilo TFT: gema + oro grande + "TIENDA"
    ============================================================ */
 .btn-tienda {
-    padding: 0 10px;
-    height: 44px;
-    gap: 4px;
-    background: linear-gradient(145deg, #f79817, #d97d0d);
-    border-color: #fbbf24;
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(247, 152, 23, 0.4);
+    position: relative;
+    padding: 0 16px 0 14px;
+    height: 64px;
+    gap: 9px;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(180deg, #ffd257 0%, #f7a91b 52%, #df8a0b 100%);
+    border: 2px solid #ffe9a8;
+    border-radius: 16px;
+    box-shadow:
+        0 6px 18px rgba(247, 152, 23, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -6px 14px rgba(160, 90, 0, 0.35);
     flex-direction: row;
-    min-width: 0;
+    min-width: 132px;
     width: auto;
+    overflow: hidden;
 }
 
 .btn-tienda:hover:not(:disabled) {
-    background: linear-gradient(145deg, #ffa830, #e88a1a);
-    border-color: #fcd34d;
-    box-shadow: 0 6px 20px rgba(247, 152, 23, 0.55);
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(180deg, #ffdd7a 0%, #ffb62e 52%, #e8940f 100%);
+    border-color: #fff3c4;
+    box-shadow:
+        0 8px 24px rgba(247, 152, 23, 0.6),
+        inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 
-.btn-tienda-coin-img {
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
-    display: block;
-    filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));
+/* Gema dorada a la izquierda */
+.btn-tienda-gem {
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
+    transform: rotate(45deg);
+    border-radius: 3px;
+    background: linear-gradient(135deg, #fff6c9, #f9a8d4 60%, #f472b6);
+    box-shadow: 0 0 8px rgba(255, 236, 150, 0.9), inset 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.btn-tienda-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1;
 }
 
 .btn-tienda-gold {
     font-weight: 900;
-    font-size: 1.15rem;
+    font-size: 1.45rem;
     color: #ffffff;
     line-height: 1;
     letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
     text-shadow:
-        -1.5px -1.5px 0 #2a1500,
-        1.5px -1.5px 0 #2a1500,
-        -1.5px 1.5px 0 #2a1500,
-        1.5px 1.5px 0 #2a1500;
+        -1.5px -1.5px 0 #6b3300,
+        1.5px -1.5px 0 #6b3300,
+        -1.5px 1.5px 0 #6b3300,
+        1.5px 1.5px 0 #6b3300,
+        0 3px 6px rgba(60, 30, 0, 0.5);
 }
 
-.btn-tienda-cart {
-    font-size: 1.15rem;
-    line-height: 1;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-    margin-left: 1px;
-    transition: transform 0.2s ease;
+.btn-tienda-label {
+    font-size: 0.44rem;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: #6b3a00;
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
-.btn-tienda:hover:not(:disabled) .btn-tienda-cart {
-    transform: translateX(-2px);
-}
+
 
 .btn-combatir { background: linear-gradient(145deg, #c43055, #a0204a); border-color: #e03a6a; box-shadow: 0 4px 15px rgba(196, 48, 85, 0.4); height: 34px; }
 .btn-pasar-turno, #btnPasarTurno { background: linear-gradient(145deg, #c43055, #a0204a); border-color: #e03a6a; box-shadow: 0 4px 15px rgba(196, 48, 85, 0.4); height: 34px; color: #ffffff; }
@@ -1214,11 +1608,11 @@ html body #enemigoBoard .energy-bar {
 html body .board-cell .energy-bar .energy-fill,
 html body #playerBoard .energy-bar .energy-fill,
 html body #enemigoBoard .energy-bar .energy-fill { height: 100% !important; min-height: 100% !important; border-radius: 4px !important; transition: width 0.3s ease !important; }
-html body .board-cell.cost-1.has-unit { background: linear-gradient(145deg, #3d5560, #2a3d47) !important; border-color: #5a7a82 !important; }
-html body .board-cell.cost-2.has-unit { background: linear-gradient(145deg, #2a5588, #1d3d66) !important; border-color: #4a7aaa !important; }
-html body .board-cell.cost-3.has-unit { background: linear-gradient(145deg, #6a3a85, #4f2a68) !important; border-color: #9a5ab5 !important; }
-html body .board-cell.cost-4.has-unit { background: linear-gradient(145deg, #b86338, #8f4a28) !important; border-color: #da8a5a !important; }
-html body .board-cell.cost-5.has-unit { background: linear-gradient(145deg, #c49338, #a0761f) !important; border-color: #e8b85a !important; border-width: 2px !important; }
+html body .board-cell.cost-1.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 46%), linear-gradient(145deg, #3d5560, #2a3d47) !important; border-color: #5a7a82 !important; }
+html body .board-cell.cost-2.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 46%), linear-gradient(145deg, #2a5588, #1d3d66) !important; border-color: #4a7aaa !important; }
+html body .board-cell.cost-3.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 46%), linear-gradient(145deg, #6a3a85, #4f2a68) !important; border-color: #9a5ab5 !important; }
+html body .board-cell.cost-4.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 46%), linear-gradient(145deg, #b86338, #8f4a28) !important; border-color: #da8a5a !important; }
+html body .board-cell.cost-5.has-unit { background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 46%), linear-gradient(145deg, #c49338, #a0761f) !important; border-color: #e8b85a !important; border-width: 2px !important; }
 html body .bank-cell.cost-1 { background: linear-gradient(145deg, #49636a, #3a5258) !important; border-color: #5a7a82 !important; }
 html body .bank-cell.cost-2 { background: linear-gradient(145deg, #336192, #264a75) !important; border-color: #4a7aaa !important; }
 html body .bank-cell.cost-3 { background: linear-gradient(145deg, #7d4695, #66357a) !important; border-color: #9a5ab5 !important; }
@@ -1704,16 +2098,37 @@ html body .bank-cell.cost-5 { background: linear-gradient(145deg, #cea343, #b88a
     vertical-align: middle;
 }
 
-/* Anchos mínimos coherentes para que se vean equilibrados */
+/* Botón de nivel + XP: manda su propio tamaño (círculo + píldora) */
 .action-bar #btnAdelantarNivel.btn-exp {
-    min-width: 70px;
-    padding: 0 14px;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    gap: 0;
+    border-radius: 0;
+    background: transparent;
+    box-sizing: content-box;
+    overflow: visible;
 }
 
 .action-bar #btnAbrirTiendaAccion.btn-tienda {
-    height: 44px;
-    min-width: 0;
-    padding: 0 12px;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+    min-width: 132px;
+    padding: 0 14px;
+    border-radius: 16px;
+}
+
+/* Escritorio: la tienda un pelín más arriba (centrada con el banco). Así,
+   cuando el botón de vender ocupa su sitio y se agranda al pasar por encima,
+   no toca el borde inferior de la pantalla. */
+@media (min-width: 1101px) {
+    .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        margin-bottom: 8px !important;
+    }
 }
 
 .action-bar #btnPostCombate.btn-datos {
@@ -1742,15 +2157,6 @@ html body .bank-cell.cost-5 { background: linear-gradient(145deg, #cea343, #b88a
     max-height: 44px;
     padding: 0 14px;
     box-sizing: border-box;
-}
-
-/* Ajuste interno del texto en EXP para que quede centrado */
-.action-bar #btnAdelantarNivel.btn-exp .icon,
-.action-bar #btnAdelantarNivel.btn-exp .value,
-.action-bar #btnAdelantarNivel.btn-exp .label {
-    font-size: 0.95rem;
-    font-weight: 900;
-    line-height: 1;
 }
 
 /* Ajuste del texto de combatir para que quede centrado */
@@ -2266,7 +2672,7 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 }
 
 /* ============================================================
-   🆕 NIVEL MÁXIMO: barra visible + textos ocultos sin colapsar
+   🆕 NIVEL MÁXIMO: anillo dorado y XP oculta sin colapsar
    ============================================================ */
 .nivel-exp-wrapper.nivel-maximo .exp-text {
     visibility: hidden;
@@ -2274,21 +2680,9 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
     line-height: 1;
 }
 
-.nivel-exp-wrapper.nivel-maximo .exp-bar {
-    background: rgba(20, 16, 8, 0.9);
-    border-color: rgba(251, 191, 36, 0.55);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-.nivel-exp-wrapper.nivel-maximo .exp-fill {
-    width: 100% !important;
-    background: linear-gradient(90deg, #fbbf24, #fde68a, #fbbf24);
-    box-shadow: none;
-}
-
-.nivel-exp-wrapper.nivel-maximo .exp-label {
+.nivel-exp-wrapper.nivel-maximo .nivel-label {
     color: #fbbf24;
-    letter-spacing: 2px;
+    letter-spacing: 1px;
 }
 
 .nivel-exp-wrapper.nivel-maximo .nivel-numero {
@@ -2296,33 +2690,47 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
     text-shadow: none;
 }
 
-.nivel-exp-wrapper.nivel-maximo .nivel-numero-col {
-    border-color: rgba(251, 191, 36, 0.55);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+.btn-exp.btn-exp-max .exp-badge {
+    border-color: rgba(251, 191, 36, 0.9);
+    box-shadow:
+        0 0 12px rgba(251, 191, 36, 0.55),
+        0 0 24px rgba(251, 191, 36, 0.28),
+        inset 0 0 14px rgba(26, 5, 60, 0.9);
+}
+.btn-exp.btn-exp-max .exp-fill-circulo::before {
+    background: linear-gradient(180deg,
+        rgba(253, 230, 138, 0.55) 0%,
+        rgba(251, 191, 36, 0.55) 55%,
+        rgba(217, 119, 6, 0.6) 100%);
 }
 
 /* ============================================================
-   🆕 +4 XP DESHABILITADO AL NIVEL MÁXIMO
+   🆕 +4 XP DESHABILITADO: se atenúa solo la parte de compra,
+   el nivel y el anillo de XP se siguen viendo bien.
    ============================================================ */
 .action-bar #btnAdelantarNivel.btn-exp:disabled,
 .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max {
-    opacity: 0.4;
+    opacity: 1;
     cursor: not-allowed;
-    filter: grayscale(1);
-    background: #1e293b !important;
-    border-color: #334155 !important;
+    filter: none;
+    background: transparent !important;
+    border-color: transparent !important;
     box-shadow: none !important;
     pointer-events: none;
 }
 
-.action-bar #btnAdelantarNivel.btn-exp:disabled .icon,
-.action-bar #btnAdelantarNivel.btn-exp:disabled .value,
-.action-bar #btnAdelantarNivel.btn-exp:disabled .label,
-.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .icon,
-.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .value,
-.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .label {
-    color: #64748b;
-    text-shadow: none;
+.action-bar #btnAdelantarNivel.btn-exp:disabled .exp-buy,
+.action-bar #btnAdelantarNivel.btn-exp:disabled .exp-name,
+.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-buy,
+.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-name {
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.action-bar #btnAdelantarNivel.btn-exp:disabled .exp-ball,
+.action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-ball {
+    filter: grayscale(0.6);
+    opacity: 0.7;
 }
 
 /* ============================================================
@@ -2640,4 +3048,475 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 @media (max-width: 900px), (max-height: 560px) {
     .llama-quemadura-unidad { width: 48px; height: 58px; margin-left: -24px; margin-top: -34px; }
     .llama-quemadura-unidad::before { width: 18px; height: 38px; }
+}
+
+/* ============================================================
+   🎒 BANCO DEL JUGADOR EN HORIZONTAL (escritorio) + ACCIONES A LA DERECHA
+   ------------------------------------------------------------
+   El banco baja a la franja inferior —donde estaban los botones—
+   en una sola fila de 8 casillas y el bloque de acciones
+   (nivel + XP, vista previa y tienda) se pega a la derecha.
+   En móvil todo sigue igual (esta sección solo aplica a ≥1101px).
+   ============================================================ */
+@media (min-width: 1101px) {
+    /* --- Banco: una fila abajo --- */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 4px !important;
+        left: 50% !important;
+        right: auto !important;
+        /* Centrado en pantalla (debajo de los dos tableros) */
+        transform: translateX(-50%) !important;
+        margin: 0 !important;
+        z-index: 100000;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        width: auto !important;
+        max-width: none !important;
+        height: 76px !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 3px 7px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* El contador del banco: chapa ENCIMA de la última casilla, flotando
+       sobre su borde superior con una pequeña separación (no toca el banco
+       y no tapa estrellas ni iconos) */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header {
+        position: absolute !important;
+        top: -27px !important;
+        left: auto !important;
+        right: 21px !important;
+        width: auto !important;
+        height: 22px !important;
+        min-height: 0 !important;
+        max-height: 22px !important;
+        margin: 0 !important;
+        padding: 0 8px !important;
+        gap: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 1px solid rgba(120, 200, 255, 0.28) !important;
+        background: rgba(6, 12, 24, 0.82) !important;
+        border-radius: 7px !important;
+        box-sizing: border-box !important;
+        z-index: 7 !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter {
+        line-height: 1 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter {
+        font-size: 0.94rem !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max {
+        font-size: 0.76rem !important;
+    }
+
+    /* Las 8 casillas en una sola fila */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-grid,
+    html body.tft-layout #juegoContainer #banquilloGrid {
+        display: flex !important;
+        flex-direction: row !important;
+        grid-template-columns: none !important;
+        grid-auto-rows: auto !important;
+        gap: 4px !important;
+        height: 100% !important;
+        width: auto !important;
+        flex: 0 0 auto !important;
+        align-items: center !important;
+        justify-items: stretch !important;
+        overflow: visible !important;
+    }
+
+    /* Casillas de los dos bancos (jugador y rival) */
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell {
+        flex: 0 0 70px !important;
+        width: 70px !important;
+        max-width: 70px !important;
+        height: 70px !important;
+        min-height: 0 !important;
+        max-height: 70px !important;
+        aspect-ratio: auto !important;
+        padding: 2px !important;
+        border-radius: 13px !important;
+        background:
+            radial-gradient(circle at 50% 118%, rgba(77, 212, 247, 0.16), transparent 62%),
+            linear-gradient(180deg, rgba(18, 33, 63, 0.72), rgba(8, 16, 34, 0.84)) !important;
+        box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45) !important;
+    }
+    /* Coste: se nota en el borde (fondo oscuro, como en la referencia) */
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-1.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-1.has-unit { border-color: #5a7a82 !important; }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-2.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-2.has-unit { border-color: #4a7aaa !important; }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-3.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-3.has-unit { border-color: #9a5ab5 !important; }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-4.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-4.has-unit { border-color: #da8a5a !important; }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-5.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-5.has-unit { border-color: #e8b85a !important; }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-sprite,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-sprite {
+        width: 50px !important;
+        height: 50px !important;
+        margin-top: 0 !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-name,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-name {
+        font-size: 0.42rem !important;
+        margin-top: 0 !important;
+        max-width: 100% !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell:not(.has-unit)::after,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell:not(.has-unit)::after {
+        width: 34px !important;
+        height: 34px !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left {
+        top: 2px !important;
+        left: 2px !important;
+        gap: 1px !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left .clase-icon,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .tipo-icon,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left .clase-icon {
+        width: 11px !important;
+        height: 11px !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-stars-right,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-stars-right {
+        top: 2px !important;
+        right: 2px !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-stars-right img.estrellas-img,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-stars-right img.estrellas-img {
+        width: 10px !important;
+        height: 10px !important;
+    }
+    /* ============================================================
+       🗡️ BANCO DEL RIVAL ARRIBA (espejo del mío)
+       ============================================================ */
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy {
+        position: fixed !important;
+        top: 72px !important;
+        bottom: auto !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        margin: 0 !important;
+        z-index: 100000;
+        display: flex !important;
+        flex-direction: row-reverse !important;
+        align-items: center !important;
+        gap: 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 76px !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 3px 7px !important;
+        box-sizing: border-box !important;
+    }
+    /* Contador del rival: chapa DEBAJO del banco, al final de la última
+       casilla de la derecha, con una pequeña separación */
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
+        position: absolute !important;
+        top: calc(100% + 5px) !important;
+        right: 10px !important;
+        left: auto !important;
+        width: auto !important;
+        height: 22px !important;
+        min-height: 0 !important;
+        max-height: 22px !important;
+        margin: 0 !important;
+        padding: 0 8px !important;
+        gap: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 1px solid rgba(255, 140, 170, 0.30) !important;
+        background: rgba(24, 6, 14, 0.82) !important;
+        border-radius: 7px !important;
+        box-sizing: border-box !important;
+        z-index: 7 !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
+        line-height: 1 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
+        font-size: 0.94rem !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
+        font-size: 0.76rem !important;
+    }
+    /* Casillas del rival en una fila, en el mismo orden que las del jugador
+       (de izquierda a derecha). El contador sigue a la derecha del banco. */
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid {
+        display: flex !important;
+        flex-direction: row !important;
+        grid-template-columns: none !important;
+        grid-auto-rows: auto !important;
+        gap: 4px !important;
+        height: 100% !important;
+        width: auto !important;
+        flex: 0 0 auto !important;
+        align-items: center !important;
+        justify-items: stretch !important;
+        overflow: visible !important;
+    }
+
+    /* El contador grande del centro del tablero ya vive en el banco */
+    #cuentaUnidades {
+        display: none !important;
+    }
+
+    /* --- Acciones: XP a la IZQUIERDA del banco y tienda a su DERECHA ---
+       La barra se estira a todo el ancho y en el centro lleva un hueco del
+       tamaño del banco, así los dos botones quedan pegados a sus lados. */
+    .action-bar {
+        left: 0 !important;
+        right: 0 !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        bottom: 4px !important;
+        /* Alto fijo = alto del banco: aunque el botón de XP crezca, la
+           barra no sube y el tablero queda siempre por encima. */
+        height: 76px !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 10px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        justify-content: center !important;
+        align-items: flex-end !important;
+        pointer-events: none;
+    }
+    .action-bar-left,
+    .action-bar-right {
+        pointer-events: auto;
+        align-items: flex-end !important;
+    }
+    .action-bar-left {
+        flex: 1 1 0 !important;
+        justify-content: flex-end !important;
+        min-width: 0;
+    }
+    .action-bar-right {
+        flex: 1 1 0 !important;
+        justify-content: flex-start !important;
+        min-width: 0;
+    }
+    /* Hueco central = ancho del banco + separación a cada lado */
+    .action-bar-spacer {
+        display: block;
+        flex: 0 0 auto;
+        width: var(--bank-flank-gap, 658px);
+        height: 1px;
+        pointer-events: none;
+    }
+
+    /* --- Botón de XP grande (casi el doble) ---
+       La escala y el desplazamiento los calcula js/ui/botonXP.js para que
+       crezca sin tapar el tablero a ninguna resolución. */
+    .action-bar #btnAdelantarNivel.btn-exp {
+        --xp-escala: 1;
+        --xp-shift: 0px;
+        transform-origin: bottom right;
+        transform: translateX(calc(-1 * var(--xp-shift))) scale(var(--xp-escala));
+        transition: transform 0.18s ease;
+        will-change: transform;
+    }
+    .action-bar #btnAdelantarNivel.btn-exp:hover:not(:disabled) {
+        transform: translateX(calc(-1 * var(--xp-shift))) translateY(-1px) scale(var(--xp-escala));
+    }
+    .action-bar #btnAdelantarNivel.btn-exp:active:not(:disabled) {
+        transform: translateX(calc(-1 * var(--xp-shift))) scale(calc(var(--xp-escala) * 0.97));
+    }
+
+    /* El ranking no debe quedar debajo de la barra: en pantallas bajas
+       se limita su alto (con scroll) para terminar siempre por encima. */
+    html body #rankingTorneo.ranking-torneo {
+        max-height: calc(100dvh - var(--spl-top, 262px) - 92px);
+        overflow-x: clip !important;
+        overflow-y: auto !important;
+        /* Aire arriba para que el badge -X de la primera fila no se corte */
+        padding-top: 10px !important;
+        scrollbar-width: thin;
+    }
+}
+
+/* Modo creativo: la barra de acciones es EXACTAMENTE igual que en una
+   partida normal. El laboratorio se abre con F1 y el combate con C, así
+   que los botones extra (RESET, LAB y COMBATIR) no pintan nada en el HUD. */
+@media (min-width: 1101px) {
+    body.modo-creativo #btnResetSandbox,
+    body.modo-creativo #btnPanelCreative,
+    body.modo-creativo #btnCombatirFijo,
+    body.modo-creativo .btn-reset-sandbox,
+    body.modo-creativo .btn-panel-creative {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   PANELES DE USUARIO / RIVAL: OCULTOS
+   La información (nombre, vida, nivel, oro) ya vive en el HUD:
+   oro en la tienda, nivel en el botón de XP y vida en el ranking.
+   Se ocultan con visibility (no display) para que las burbujas de
+   diálogo y los avisos sigan teniendo su posición.
+   ============================================================ */
+#playerInfoPanel,
+#enemyInfoPanel {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* ============================================================
+   CHIPS DEL BANCO
+   - Izquierda: racha + nombre (estilo de la chapa del contador).
+   - Derecha: pokéballs + contador (como antes).
+   ============================================================ */
+.bank-racha {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 9px;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    background: rgba(6, 12, 24, 0.82);
+    border-radius: 11px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 7;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    white-space: nowrap;
+    max-width: 210px;
+}
+.bank-racha .br-ico { font-size: 0.9rem; line-height: 1; }
+.bank-racha .br-num {
+    font-size: 0.8rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #fbbf24;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.bank-racha .br-nombre {
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #dbe7ff;
+    max-width: 132px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+@media (min-width: 1101px) {
+    /* Racha + nombre encima de la primera casilla (jugador) */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-racha {
+        position: absolute !important;
+        top: -27px !important;
+        left: 21px !important;
+        right: auto !important;
+        margin: 0 !important;
+    }
+    /* Racha + nombre debajo de la primera casilla (rival, banco espejado) */
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-racha {
+        position: absolute !important;
+        top: calc(100% + 5px) !important;
+        left: 21px !important;
+        right: auto !important;
+        margin: 0 !important;
+    }
+
+    /* Pokéballs de vuelta dentro de la chapa del contador
+       (hay que vencer el display:none de sinergias-panel.css) */
+    html body.tft-layout #juegoContainer #bankCapsulePlayer,
+    html body.tft-layout #juegoContainer #bankCapsuleEnemy {
+        display: flex !important;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .bank-capsule,
+    html body.tft-layout #juegoContainer .bank-container-enemy .bank-header .bank-capsule {
+        display: flex !important;
+        gap: 2px !important;
+        padding: 1px 4px !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 9px !important;
+        background: rgba(0, 0, 0, 0.45) !important;
+        box-shadow: none !important;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .p-ball,
+    html body.tft-layout #juegoContainer .bank-container-enemy .bank-header .p-ball {
+        /* Mismo tamaño para las encendidas (llenas) y las apagadas */
+        width: 13px !important;
+        height: 13px !important;
+        border-width: 1px !important;
+        box-shadow: none !important;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .p-ball.filled::after,
+    html body.tft-layout #juegoContainer .bank-container-enemy .bank-header .p-ball.filled::after {
+        width: 5px !important;
+        height: 5px !important;
+        border-width: 1px !important;
+    }
+    /* Un pelín de aire entre pokéballs y contador */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header,
+    html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
+        gap: 5px !important;
+    }
+}
+
+@media (max-width: 1100px) {
+    /* El banco recorta con overflow:hidden: se deja ver la chapa de arriba */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player {
+        overflow: visible !important;
+    }
+    /* Móvil: chapa compacta (racha + nombre) encima del banco vertical.
+       Se ancla a la izquierda del banco y el nombre se recorta con puntos
+       suspensivos si es largo, para no invadir el tablero. */
+    body.tft-layout #juegoContainer .bank-racha {
+        position: absolute !important;
+        bottom: calc(100% + 4px) !important;
+        left: 0 !important;
+        transform: none !important;
+        height: 17px !important;
+        gap: 2px !important;
+        padding: 0 5px !important;
+        margin: 0 !important;
+        border-radius: 9px !important;
+        max-width: 86px !important;
+    }
+    body.tft-layout #juegoContainer .bank-racha .br-ico { font-size: 0.62rem; }
+    body.tft-layout #juegoContainer .bank-racha .br-num { font-size: 0.58rem; }
+    body.tft-layout #juegoContainer .bank-racha .br-nombre {
+        display: inline-block !important;
+        font-size: 0.5rem !important;
+        max-width: 44px !important;
+    }
+}
+
+/* El rival no lleva chapa de racha/nombre: su nombre y vida ya están en el
+   ranking y, debajo de su banco, quedaría encima del tablero. */
+#bankRachaEnemy {
+    display: none !important;
 }

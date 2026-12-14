@@ -332,9 +332,12 @@ window.precargarSprites = precargarSprites;
 // ============================================================
 
 function getEstrellasUrl(nivel) {
-    if (nivel <= 1) return `${CONFIG.ICON_BASE_URL}estrellas/rank1.webp`;
-    if (nivel === 2) return `${CONFIG.ICON_BASE_URL}estrellas/rank2.webp`;
-    return `${CONFIG.ICON_BASE_URL}estrellas/rank3.webp`;
+    // ?v=3 fuerza a recargar los iconos si el navegador tenía cacheados
+    // los antiguos (rank3 llegó a verse con 2 estrellas por caché).
+    const n = Math.max(1, Math.min(3, Math.round(Number(nivel) || 1)));
+    if (n <= 1) return `${CONFIG.ICON_BASE_URL}estrellas/rank1.webp?v=3`;
+    if (n === 2) return `${CONFIG.ICON_BASE_URL}estrellas/rank2.webp?v=3`;
+    return `${CONFIG.ICON_BASE_URL}estrellas/rank3.webp?v=3`;
 }
 
 // getPokemonPorNombre / getPokemonPorCoste viven en js/data/pokemon.js
@@ -419,7 +422,9 @@ const TABLA_MAX_UNIDADES = {
 };
 
 function maxUnidadesTablero() {
-    let maximo = TABLA_MAX_UNIDADES[nivelJugador] || 1;
+    // Niveles por encima de la tabla (creativo) mantienen el máximo conocido
+    let maximo = TABLA_MAX_UNIDADES[nivelJugador];
+    if (typeof maximo !== 'number') maximo = TABLA_MAX_UNIDADES[CONFIG.NIVEL_MAXIMO] || 1;
     let tieneZacian = false;
     for (let u of tablero) {
         if (u && u.esZacian) { tieneZacian = true; break; }

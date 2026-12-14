@@ -470,6 +470,21 @@ function checkSubirNivel() {
 function adelantarNivel() {
     // Se permite comprar experiencia tambien durante el combate.
     if (!combatiendo && !puedeInteractuar()) return;
+
+    // 🧪 MODO CREATIVO: el botón no compra XP, sube un nivel por click,
+    //    gratis y sin tope de nivel (para poder probar niveles altos).
+    if (window.modoCreativo === true) {
+        nivelJugador = Number(nivelJugador) + 1;
+        experiencia = 0;
+        try { if (typeof playSonidoSubirNivel === 'function') playSonidoSubirNivel(); } catch (e) { }
+        addConsoleMessage(`⬆️ NIVEL ${nivelJugador} (creativo)`, 'level');
+        actualizarInfoJugador();
+        try { if (typeof actualizarExpBar === 'function') actualizarExpBar(); } catch (e) { }
+        if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
+        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+        return;
+    }
+
     // 🆕 Desde la ronda 2 ya se puede comprar experiencia (la ronda 1 sigue
     //    siendo solo de arranque).
     if (fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }

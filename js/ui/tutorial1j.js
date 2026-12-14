@@ -463,8 +463,8 @@
         try {
             const relojPrep = document.getElementById('combateTimerHeader');
             if (relojPrep) relojPrep.style.display = 'none';
-            const relojPartida = document.getElementById('partidaTimerValue');
-            if (relojPartida && relojPartida.parentElement) relojPartida.parentElement.style.display = 'none';
+            const hudReloj = document.getElementById('hudReloj');
+            if (hudReloj) hudReloj.style.display = 'none';
             if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
         } catch (e) { }
         moverInicialAlBanco();

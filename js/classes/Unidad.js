@@ -65,6 +65,8 @@ class Unidad {
         // multiplicador de daño que solo afecta a ataques básicos.
         this.attackSpeedPerBasic = 0;
         this.basicAttackDamageMultiplier = 1;
+        // 🌿 Planta nivel 6: curación del Campo de Hierba (% HP máx por segundo).
+        this.grassyFieldHeal = 0;
         this.giantWave = false;
         this.giantWaveBoosted = false;
         this.cleanse = false;
@@ -489,8 +491,10 @@ class Unidad {
 
         // ❄️ Nevada: reduce Atk/AtqEsp del objetivo mientras está activo
         const frostAtkMul = Math.max(0, 1 - (this.frostAttackReduction || 0));
+        // 🌑 Aura de Miedo: la carta dice que aumenta el ATAQUE (físico),
+        // no el Atq. Esp. El Aura rival sí reduce ambos (auraAtkMul/auraSpAtkMul).
         const ataqueCalculado = Math.floor(ataqueStat * bonusAttackValido * bonusDamageValido * telAtk * (1 + fearAttackBonus) * auraAtkMul * frostAtkMul);
-        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * (1 + fearAttackBonus) * auraSpAtkMul * frostAtkMul);
+        const spAtkCalculado = Math.floor(spAtkStat * bonusSpAttackValido * bonusDamageValido * telSpAtk * auraSpAtkMul * frostAtkMul);
 
         this.ataque = (!isNaN(ataqueCalculado) && isFinite(ataqueCalculado)) ? ataqueCalculado : 1;
         this.ataqueEspecial = (!isNaN(spAtkCalculado) && isFinite(spAtkCalculado)) ? spAtkCalculado : 1;

@@ -808,10 +808,7 @@
             aviso.className = 'aviso-espia';
             document.body.appendChild(aviso);
         }
-        aviso.innerHTML = `
-            <span>👀 Espiando a <strong>${_esc(nombre)}</strong>${window._modoSpectador ? ' · espectador' : ''}</span>
-            <button type="button" onclick="cerrarEspiaOnline()">✕ Salir</button>
-        `;
+        aviso.innerHTML = '<span>👀 <strong>' + _esc(nombre) + '</strong></span>';
         document.body.classList.add('modo-espia');
     }
 
@@ -859,7 +856,12 @@
 
     // 👁️ Espiar cualquier participante desde el ranking (incluido espectador)
     function espiarParticipanteOnline(p) {
-        if (!p || p.id === pid) return;
+        if (!p) return;
+        // 👤 Pulsar sobre tu propia fila vuelve a tu equipo (sale del espía).
+        if (p.id === pid) {
+            if (window._onlineEspiando) cerrarEspiaOnline();
+            return;
+        }
         // No cambiar el tablero en mitad de un combate en vivo.
         if (estadoOnline === 'combat' && !window._modoSpectador) return;
         if (p.tipo === 'humano') {
@@ -900,7 +902,15 @@
             const row = e.target && e.target.closest ? e.target.closest('.ranking-item[data-online-pid]') : null;
             if (!row) return;
             const id = row.getAttribute('data-online-pid');
-            if (!id || id === pid) return;
+            if (!id) return;
+            if (id === pid) {
+                if (window._onlineEspiando) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    cerrarEspiaOnline();
+                }
+                return;
+            }
             const p = _participanteTorneo(id);
             if (!p) return;
             e.preventDefault();
