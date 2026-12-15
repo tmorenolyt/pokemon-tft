@@ -38,6 +38,32 @@
             .replace(/"/g, '&quot;');
     }
 
+    // ============================================================
+    // 🌱 SEMILLA MILAGRO (solo en la fila de Planta)
+    // Tramos acumulativos: 0/10 · 10/40 · 40/80 · 80/120 · 120/180
+    // El icono cambia de aspecto en cada tramo.
+    // ============================================================
+    const TRAMOS_SEMILLA = [10, 40, 80, 120, 180];
+
+    function tramoSemillaMilagro(total) {
+        const n = Math.max(0, Math.floor(Number(total) || 0));
+        // El contador muestra las semillas ACTUALES / el siguiente umbral
+        // (6 → 6/10, 10 → 10/40, 45 → 45/80…). El color, el tramo.
+        for (let i = 0; i < TRAMOS_SEMILLA.length; i++) {
+            if (n < TRAMOS_SEMILLA[i]) {
+                return { nivel: i + 1, texto: n + '/' + TRAMOS_SEMILLA[i] };
+            }
+        }
+        return { nivel: 5, texto: '180/180' };
+    }
+
+    function semillasDelLado() {
+        if (ESTADO.lado === 'enemy') {
+            return (typeof window.semillasEnemigoNuevaVerde === 'number') ? window.semillasEnemigoNuevaVerde : 0;
+        }
+        return (typeof window.semillasNuevaVerde === 'number') ? window.semillasNuevaVerde : 0;
+    }
+
     // s.icono / data.icono es un string con <img src="..."> o un emoji
     function iconoHTML(icono) {
         if (!icono) return '';
@@ -220,7 +246,7 @@
     function firmaLista() {
         return sinergiasDelLado().map(function (s) {
             return s.nombre + ':' + s.nivelActual + ':' + s.nivelMaximo + ':' + (s.activa ? 1 : 0);
-        }).join('|');
+        }).join('|') + '#sem:' + semillasDelLado();
     }
 
     function esClaseDe(s) {
@@ -246,7 +272,7 @@
             <div class="spl-shell" role="dialog" aria-modal="true" aria-label="Sinergias">
                 <div class="spl-list">
                     <div class="spl-head">
-                        <div class="spl-head-ico">⚔️</div>
+                        <div class="spl-head-ico">📊</div>
                         <div class="spl-title">
                             <b>SINERGIAS</b>
                             <span class="spl-sub">0 sinergias</span>
@@ -340,20 +366,34 @@
             const max = Math.min(Math.max(s.nivelMaximo || 0, 1), 6);
             const n = Math.min(Math.max(s.nivelActual || 0, 0), max);
             let dots = '';
+            // 🆕 El nivel se pinta de DERECHA a IZQUIERDA
             for (let i = 0; i < max; i++) {
-                dots += '<s class="' + (i < n ? 'f' : '') + '"></s>';
+                dots += '<s class="' + (i >= max - n ? 'f' : '') + '"></s>';
+            }
+
+            // 🌱 Semilla Milagro: solo en la fila del tipo Planta, a la izquierda
+            const esPlanta = !esClaseDe(s) && s.nombre === 'Planta';
+            let semillaHtml = '';
+            if (esPlanta) {
+                const totalSem = semillasDelLado();
+                const tramo = tramoSemillaMilagro(totalSem);
+                // El icono es el mismo que usa el juego para las semillas (🌱)
+                semillaHtml = `<span class="spl-seed spl-seed-t${tramo.nivel}" title="Semilla Milagro \u00b7 ${totalSem} semillas">
+                        <span class="spl-seed-ico"><span class="spl-seed-emoji">🌱</span></span>
+                        <span class="spl-seed-num">${tramo.texto}</span>
+                    </span>`;
             }
 
             html += `
-                <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
-                    <span class="spl-row-ico">${iconoHTML(s.icono)}</span>
+                <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}${esPlanta ? ' con-semilla' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
+                    ${semillaHtml}
                     <span class="spl-row-txt">
                         <span class="spl-row-name">${esc((typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre)}</span>
                         <span class="spl-row-meta">
                             <span class="spl-row-dots">${dots}</span>
-                            <span class="spl-row-count">${s.nivelActual || 0}<i>/${s.nivelMaximo || 0}</i></span>
                         </span>
                     </span>
+                    <span class="spl-row-logo">${iconoHTML(s.icono)}</span>
                 </button>`;
         });
 

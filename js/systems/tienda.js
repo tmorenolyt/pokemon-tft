@@ -128,7 +128,8 @@ function getRandomPokemonPorNivelEnemigo() {
 }
 
 function generarTienda() {
-    if (fase <= 1) {
+    // 🧪 En modo creativo la tienda está disponible desde el principio.
+    if (fase <= 1 && window.modoCreativo !== true) {
         tienda = [];
         console.log(`🛒 generarTienda: fase=${fase} → SIN tienda (ronda 1)`);
         return tienda;
@@ -472,7 +473,8 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
 function toggleLockTienda() {
     // 🔒 El candado está disponible desde la ronda 2 (la primera con tienda).
     // En ronda 1 no hay tienda, así que no tiene sentido bloquear nada.
-    if (fase <= 1) {
+    // 🧪 En creativo la tienda siempre existe, así que el candado sí funciona.
+    if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
         return;
     }

@@ -9,6 +9,17 @@
     width: 100vw !important;
     height: 100vh !important;
     background: transparent !important;
+    /* Sin borde ni barra de scroll: la clase .carta-panel de tienda.css
+       (diseño antiguo de panel lateral) dejaba una línea vertical
+       semitransparente en el lateral derecho al abrir la carta. */
+    border: none !important;
+    box-shadow: none !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    /* El fondo del panel no captura el ratón: así se puede arrastrar un
+       Pokémon del tablero/banco con la carta abierta (la carta se cierra
+       al empezar el arrastre). Solo la tarjeta es interactiva. */
+    pointer-events: none !important;
     z-index: 99998 !important;
     /* 📌 La carta se abre en la ZONA IZQUIERDA (donde está el panel de
        sinergias) en vez de centrada, tanto en PC como en móvil. */
@@ -27,21 +38,60 @@
 }
 
 /* ===== CONTENEDOR INTERNO ===== */
+/* Contenedor: ficha (izquierda) + detalle (derecha, oculto al abrir) */
 #cartaPanel .carta-contenido {
-    background: linear-gradient(145deg, #1a2236, #0f172a);
-    border-radius: 20px;
-    border: 2px solid #2a3a5a;
-    max-width: 380px;
-    width: 100%;
+    pointer-events: auto;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+    width: auto;
     max-height: calc(100vh - 92px);
-    padding: 16px;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+    overflow: visible;
+    box-sizing: border-box;
+}
+
+/* La ficha en sí (todo lo de siempre: cabecera, tipos, stats...) */
+#cartaPanel .carta-ficha {
+    width: 320px;
+    max-width: 320px;
+    background: linear-gradient(145deg, #1a2236, #0f172a);
+    border-radius: 18px;
+    border: 2px solid #2a3a5a;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(59, 130, 246, 0.1);
+    gap: 12px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
     box-sizing: border-box;
-    transform: translateX(0); /* En el juego original estaba a 80px, aquí lo centramos o lo dejamos a 0 para que el jugador lo vea bien. Si prefieres el offset original, pon 80px */
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(59, 130, 246, 0.1);
+    /* Sin barra de scroll visible (dejaba una línea vertical translúcida
+       en el lateral derecho de la carta aunque el contenido quepa). */
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+#cartaPanel::-webkit-scrollbar,
+#cartaPanel .carta-ficha::-webkit-scrollbar,
+#cartaPanel .carta-detalle::-webkit-scrollbar,
+#cartaPanel .carta-movs-ventana::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+#cartaPanel .carta-detalle,
+#cartaPanel .carta-movs-ventana {
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 /* ===== HEADER ===== */
@@ -49,10 +99,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 10px;
     border-bottom: 1px solid rgba(255,255,255,0.1);
-    margin: -16px -16px 0 -16px;
-    padding: 12px 16px;
+    margin: -14px -14px 0 -14px;
+    padding: 12px 14px;
     flex-shrink: 0;
 }
 
@@ -417,8 +466,743 @@
 /* Responsive */
 @media (max-width: 480px) {
     #cartaPanel .carta-contenido {
-        transform: translateX(0);
-        padding: 12px;
-        max-height: 95vh;
+        transform: none;
+        padding: 0;
+        max-height: none;
     }
+}
+
+/* ============================================================
+   🆕 REDISEÑO: OBJETOS + DOS HABILIDADES + PANEL DE DETALLE
+   La información de cada habilidad sólo aparece al pulsar su botón.
+   ============================================================ */
+
+/* --- Fila de objetos, como en las referencias --- */
+#cartaPanel .carta-equipo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 6px 8px;
+}
+
+#cartaPanel .carta-equipo-label {
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: #8b9bb4;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#cartaPanel .carta-equipo .carta-objetos {
+    margin: 0;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* Hueco de la definitiva, debajo de su botón (mismo estilo que un objeto) */
+#cartaPanel .carta-def-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    min-height: 51px;
+}
+
+#cartaPanel .carta-equipo .carta-objeto-item,
+#cartaPanel .carta-def-slot .carta-objeto-item {
+    /* ⚠️ tienda.css fija .carta-objeto-item a 56px !important:
+       hay que sobrescribir también min/max con !important. */
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+    border-radius: 9px;
+}
+
+#cartaPanel .carta-equipo .carta-objeto-item .objeto-icon,
+#cartaPanel .carta-def-slot .carta-objeto-item .objeto-icon {
+    width: 22px;
+    height: 22px;
+}
+
+#cartaPanel .carta-equipo .carta-objeto-item.disco,
+#cartaPanel .carta-def-slot .carta-objeto-item.disco {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.06);
+}
+
+/* --- Dos columnas: movimiento (izquierda) y definitiva (derecha) --- */
+#cartaPanel .carta-acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+}
+
+#cartaPanel .carta-accion-col {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+#cartaPanel .carta-hab {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px 9px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+    font-family: inherit;
+    color: #e5e7eb;
+    transition: all 0.18s ease;
+}
+
+#cartaPanel .carta-hab:hover {
+    background: rgba(96, 165, 250, 0.10);
+    border-color: rgba(96, 165, 250, 0.45);
+    transform: translateY(-1px);
+}
+
+/* El botón del movimiento activo es solo informativo: no abre nada */
+#cartaPanel .carta-hab-estatica {
+    cursor: default;
+}
+
+#cartaPanel .carta-hab-estatica:hover {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.07);
+    transform: none;
+}
+
+#cartaPanel .carta-hab.activa {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.08);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.30), 0 0 16px rgba(251, 191, 36, 0.16);
+}
+
+#cartaPanel .carta-hab-circulo {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.55));
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    overflow: visible;
+}
+
+#cartaPanel .carta-hab-circulo > img {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 50% !important;
+}
+
+#cartaPanel .carta-hab-ulti .carta-hab-circulo {
+    border-color: rgba(168, 85, 247, 0.55);
+    box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.25);
+}
+
+#cartaPanel .carta-hab.lista .carta-hab-circulo {
+    border-color: #fbbf24;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+}
+
+#cartaPanel .carta-hab.bloqueada { opacity: 0.62; }
+
+#cartaPanel .carta-hab-candado {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(10, 14, 24, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    z-index: 2;
+}
+
+#cartaPanel .carta-hab-nombre {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#cartaPanel .carta-hab-pie {
+    font-size: 0.46rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #8b9bb4;
+}
+
+#cartaPanel .carta-hab.activa .carta-hab-pie { color: #fbbf24; }
+
+/* --- Panel de detalle (aparece al pulsar una habilidad) --- */
+#cartaPanel .carta-detalle {
+    width: 300px;
+    max-width: 300px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(12, 20, 36, 0.98), rgba(6, 10, 20, 0.99));
+    border: 1px solid rgba(251, 191, 36, 0.22);
+    border-radius: 16px;
+    padding: 12px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    animation: detalleCartaIn 0.16s ease;
+}
+
+@keyframes detalleCartaIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+#cartaPanel .detalle-cab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#cartaPanel .detalle-ico {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.6));
+    border: 2px solid rgba(251, 191, 36, 0.45);
+    overflow: hidden;
+}
+
+#cartaPanel .detalle-ico.atenuado {
+    filter: grayscale(1);
+    opacity: 0.6;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+#cartaPanel .detalle-ico img {
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 50% !important;
+}
+
+#cartaPanel .detalle-titulos {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#cartaPanel .detalle-nombre {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.1;
+}
+
+#cartaPanel .detalle-sub {
+    font-size: 0.6rem;
+    color: #8b9bb4;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+}
+
+#cartaPanel .detalle-sub img {
+    width: 13px;
+    height: 13px;
+}
+
+#cartaPanel .detalle-sep { opacity: 0.5; }
+
+#cartaPanel .detalle-estado {
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.52rem;
+    background: rgba(168, 85, 247, 0.18);
+    color: #d8b4fe;
+    border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+#cartaPanel .detalle-estado.listo {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.45);
+}
+
+#cartaPanel .detalle-estado.bloq {
+    background: rgba(255, 255, 255, 0.06);
+    color: #9ca3af;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+#cartaPanel .detalle-cerrar {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #e5e7eb;
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+#cartaPanel .detalle-cerrar:hover {
+    background: rgba(239, 68, 68, 0.35);
+    border-color: rgba(239, 68, 68, 0.7);
+    color: #fff;
+}
+
+#cartaPanel .detalle-tabs {
+    display: flex;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 4px;
+    border-radius: 9px;
+}
+
+#cartaPanel .detalle-tab {
+    flex: 1;
+    padding: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 6px;
+    color: #8b9bb4;
+    font-weight: 800;
+    font-size: 0.6rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+
+#cartaPanel .detalle-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+
+#cartaPanel .detalle-tab.activa {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #93c5fd;
+}
+
+#cartaPanel .detalle-desc {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: #dbe2ee;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 10px;
+}
+
+#cartaPanel .detalle-pie { margin-top: auto; }
+
+#cartaPanel .detalle-nota {
+    font-size: 0.58rem;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+/* --- Pantallas estrechas: ficha arriba, detalle debajo --- */
+@media (max-width: 720px) {
+    #cartaPanel {
+        padding: 58px 8px 8px 8px !important;
+        align-items: flex-start;
+    }
+    #cartaPanel .carta-contenido {
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+    }
+    #cartaPanel .carta-ficha {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+    }
+    #cartaPanel .carta-detalle {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+    }
+}
+
+/* ============================================================
+   📱 Móvil horizontal (poca altura): ficha compacta y el detalle
+   se abre ENCIMA de la ficha (que se ve entera sin scroll).
+   ============================================================ */
+@media (max-height: 700px) {
+    #cartaPanel {
+        padding: 48px 10px 6px 10px !important;
+    }
+    #cartaPanel .carta-contenido { position: relative; }
+    #cartaPanel .carta-ficha {
+        width: 300px;
+        max-width: 300px;
+        padding: 9px;
+        gap: 6px;
+        max-height: calc(100vh - 56px);
+    }
+    #cartaPanel .carta-header {
+        margin: -9px -9px 0 -9px;
+        padding: 7px 9px;
+    }
+    #cartaPanel .carta-nombre { font-size: 1rem; }
+    #cartaPanel .carta-coste { font-size: .8rem; padding: 2px 7px; }
+    #cartaPanel .carta-tipos-clase { gap: 4px; }
+    #cartaPanel .carta-tipo,
+    #cartaPanel .carta-clase-integrada { padding: 2px 6px; font-size: 0.52rem; }
+    #cartaPanel .carta-tipo img,
+    #cartaPanel .carta-clase-integrada img { width: 11px; height: 11px; }
+    #cartaPanel .carta-stats { gap: 3px; }
+    #cartaPanel .carta-stat { padding: 3px 2px; border-radius: 6px; }
+    #cartaPanel .carta-stat .stat-value { font-size: 0.72rem; }
+    #cartaPanel .carta-stat .stat-label { font-size: 0.36rem; margin-top: 1px; }
+    #cartaPanel .carta-stat .stat-icon { font-size: 0.64rem; margin-bottom: 0; }
+    #cartaPanel .carta-acciones { gap: 6px; }
+    #cartaPanel .carta-accion-col { gap: 5px; }
+    #cartaPanel .carta-equipo { padding: 4px 6px; gap: 5px; }
+    #cartaPanel .carta-def-slot { padding: 4px 6px; gap: 5px; min-height: 33px; }
+    #cartaPanel .carta-equipo .carta-objeto-item,
+    #cartaPanel .carta-def-slot .carta-objeto-item { width: 26px !important; height: 26px !important; min-width: 26px !important; min-height: 26px !important; max-width: 26px !important; max-height: 26px !important; border-radius: 7px; }
+    #cartaPanel .carta-equipo .carta-objeto-item .objeto-icon,
+    #cartaPanel .carta-def-slot .carta-objeto-item .objeto-icon { width: 17px; height: 17px; }
+    #cartaPanel .carta-hab { padding: 6px 5px 5px; gap: 3px; border-radius: 10px; }
+    #cartaPanel .carta-hab-circulo { width: 44px; height: 44px; }
+    #cartaPanel .carta-hab-circulo > img { width: 36px !important; height: 36px !important; }
+    #cartaPanel .carta-hab-nombre { font-size: 0.56rem; }
+    #cartaPanel .carta-hab-pie { font-size: 0.4rem; }
+    #cartaPanel .carta-hab-candado { width: 17px; height: 17px; font-size: .48rem; }
+
+    /* El detalle SUSTITUYE a la ficha (mismo hueco, sin solaparse) */
+    #cartaPanel .carta-contenido.abierto-detalle .carta-ficha {
+        display: none;
+    }
+    #cartaPanel .carta-detalle {
+        width: 300px;
+        max-width: 300px;
+        max-height: calc(100vh - 56px);
+        padding: 10px;
+        gap: 8px;
+    }
+    #cartaPanel .detalle-ico { width: 50px; height: 50px; flex: 0 0 50px; }
+    #cartaPanel .detalle-ico img { width: 42px !important; height: 42px !important; }
+    #cartaPanel .detalle-nombre { font-size: 0.86rem; overflow-wrap: break-word; }
+    #cartaPanel .detalle-sub { font-size: 0.54rem; }
+    #cartaPanel .detalle-desc { font-size: 0.64rem; padding: 8px; }
+    #cartaPanel .detalle-tab { font-size: 0.54rem; padding: 5px; }
+    #cartaPanel .detalle-nota { font-size: 0.52rem; }
+}
+
+/* ===== BOTÓN DE MOVIMIENTOS JUNTO A LOS OBJETOS ===== */
+#cartaPanel .carta-equipo-btn {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.08);
+    color: #fbbf24;
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+#cartaPanel .carta-equipo-btn:hover {
+    background: rgba(251, 191, 36, 0.18);
+    border-color: #fbbf24;
+}
+#cartaPanel .carta-equipo-btn.activa {
+    background: rgba(251, 191, 36, 0.22);
+    border-color: #fbbf24;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+/* ===== SELECTOR PEQUEÑO DE LOS DOS MOVIMIENTOS ===== */
+#cartaPanel .carta-movs-mini {
+    display: flex;
+    gap: 6px;
+}
+#cartaPanel .carta-mov-mini {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+    color: #cbd5e1;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+#cartaPanel .carta-mov-mini:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.2); }
+#cartaPanel .carta-mov-mini-ico {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#cartaPanel .carta-mov-mini-ico img {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 6px !important;
+}
+#cartaPanel .carta-mov-mini-nombre {
+    font-size: 0.52rem;
+    font-weight: 800;
+    text-align: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#cartaPanel .carta-mov-mini.activo {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+}
+#cartaPanel .carta-mov-mini.activo .carta-mov-mini-nombre { color: #fbbf24; }
+#cartaPanel .carta-mov-mini.bloqueado { opacity: 0.55; }
+#cartaPanel .carta-mov-mini-lock {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    font-size: 0.5rem;
+    line-height: 1;
+}
+
+/* Móvil compacto */
+@media (max-height: 700px) {
+    #cartaPanel .carta-equipo-btn,
+    #cartaPanel .carta-accion-col .carta-equipo .carta-equipo-btn { width: 24px; height: 24px; flex: 0 0 24px; font-size: 0.72rem; }
+    #cartaPanel .carta-movs-mini { gap: 4px; }
+    #cartaPanel .carta-mov-mini { padding: 3px 3px; gap: 2px; border-radius: 8px; }
+    #cartaPanel .carta-mov-mini-ico { width: 20px; height: 20px; flex: 0 0 20px; }
+    #cartaPanel .carta-mov-mini-ico img { width: 18px !important; height: 18px !important; }
+    #cartaPanel .carta-mov-mini-nombre { font-size: 0.44rem; }
+}
+
+/* ============================================================
+   🆕 VENTANITA CON LOS DOS MOVIMIENTOS
+   Se despliega al pulsar el botón que hay junto a los objetos
+   y muestra los dos movimientos (el activo marcado en amarillo).
+   ============================================================ */
+#cartaPanel .carta-movs-ventana {
+    width: 440px;
+    max-width: 440px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(12, 20, 36, 0.98), rgba(6, 10, 20, 0.99));
+    border: 1px solid rgba(251, 191, 36, 0.22);
+    border-radius: 16px;
+    padding: 12px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    animation: detalleCartaIn 0.16s ease;
+}
+
+#cartaPanel .cmv-cab-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#cartaPanel .cmv-titulo {
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #fbbf24;
+    text-transform: uppercase;
+}
+
+#cartaPanel .cmv-lista {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+#cartaPanel .cmv-card {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(28, 34, 52, 0.96), rgba(14, 18, 30, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+#cartaPanel .cmv-card.activa {
+    border-color: #fbbf24;
+    background: linear-gradient(180deg, rgba(46, 38, 16, 0.92), rgba(18, 16, 10, 0.98));
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 0 18px rgba(251, 191, 36, 0.16);
+}
+
+#cartaPanel .cmv-card.bloqueada { opacity: 0.72; }
+
+#cartaPanel .cmv-tag {
+    align-self: flex-start;
+    font-size: 0.5rem;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    background: #fbbf24;
+    color: #1a1200;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+#cartaPanel .cmv-tag.bloqueada {
+    background: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+
+#cartaPanel .cmv-cab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+#cartaPanel .cmv-ico {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+#cartaPanel .cmv-ico img {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 6px !important;
+}
+
+#cartaPanel .cmv-tits {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+#cartaPanel .cmv-nombre {
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+}
+
+#cartaPanel .cmv-sub {
+    font-size: 0.52rem;
+    color: #8b9bb4;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+}
+
+#cartaPanel .cmv-sub img { width: 12px; height: 12px; }
+
+#cartaPanel .cmv-desc {
+    font-size: 0.66rem;
+    line-height: 1.45;
+    color: #dbe2ee;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 9px;
+    padding: 8px;
+}
+
+@media (max-width: 720px) {
+    #cartaPanel .carta-movs-ventana {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+    }
+}
+
+@media (max-height: 700px) {
+    #cartaPanel .carta-movs-ventana {
+        width: 300px;
+        max-width: 300px;
+        max-height: calc(100vh - 56px);
+        padding: 9px;
+        gap: 7px;
+    }
+    #cartaPanel .cmv-lista { gap: 6px; }
+    #cartaPanel .cmv-card { padding: 7px; gap: 5px; border-radius: 10px; }
+    #cartaPanel .cmv-tag { font-size: 0.42rem; padding: 1px 6px; }
+    #cartaPanel .cmv-ico { flex: 0 0 30px; width: 30px; height: 30px; }
+    #cartaPanel .cmv-ico img { width: 26px !important; height: 26px !important; }
+    #cartaPanel .cmv-nombre { font-size: 0.6rem; }
+    #cartaPanel .cmv-sub { font-size: 0.46rem; }
+    #cartaPanel .cmv-desc { font-size: 0.54rem; line-height: 1.35; padding: 6px; }
 }

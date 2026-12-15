@@ -13,6 +13,16 @@ function asignarRivalAleatorio() {
 
 function asignarRivalAleatorioInmediato() {
     if (window._modoOnline) return; // online 1v1: sin rival IA
+
+    // 🔒 Nunca cambiar de rival mientras se está espiando: al salir del
+    // espía se restauraba el equipo del rival espiado y se pisaba el del
+    // rival nuevo (se veían Pokémon de otro rival al empezar la ronda).
+    try {
+        if (document.body.classList.contains('modo-espia') && typeof cerrarEspia === 'function') {
+            cerrarEspia();
+        }
+    } catch (eEspiaRival) { }
+
     const rivalAnterior = window.rivalActual ? { ...window.rivalActual } : null;
 
     // 🆕 Desactivar parejas de la ronda anterior ANTES de recalcular.

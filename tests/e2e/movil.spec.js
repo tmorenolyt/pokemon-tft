@@ -212,3 +212,56 @@ test('móvil · partida: 8 casillas de banco visibles y barra de oro', async ({ 
     });
     expect(noTapaBanco).toBe(true);
 });
+
+test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimientos dentro de pantalla', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+    await page.waitForFunction(() => !document.getElementById('pantallaCarga'), null, { timeout: 15000 });
+
+    const datos = await page.evaluate(() => {
+        const p = POKEMONS.find(x => getMovimientosPokemon(x.nombre).length > 1) || POKEMONS[0];
+        const u = new Unidad(p, 2, p.id, p.coste);
+        u.objetos = []; u.actualizarStats(); u.hp = u.maxHp;
+        aplicarObjeto(u, 'Disco Definitivo');
+        aplicarObjeto(u, 'Restos');
+        aplicarObjeto(u, 'Capa Furtiva');
+        u.movSecundarioDesbloqueado = true;
+        tablero[0] = u;
+        abrirCarta('tablero', 0);
+        const ficha = document.querySelector('#cartaPanel .carta-ficha');
+        return {
+            scroll: ficha.scrollHeight - ficha.clientHeight,
+            huecos: document.querySelectorAll('#cartaPanel .carta-objetos .carta-objeto-item').length,
+            boton: !!document.querySelector('#cartaPanel .carta-equipo-btn')
+        };
+    });
+
+    // La ficha entra entera (sin scroll) y solo hay 2 huecos de objeto
+    expect(datos.scroll).toBeLessThanOrEqual(2);
+    expect(datos.huecos).toBe(2);
+    expect(datos.boton).toBe(true);
+
+    await page.click('#cartaPanel .carta-equipo-btn');
+
+    const ventana = await page.evaluate(() => {
+        const v = document.querySelector('#cartaPanel .carta-movs-ventana');
+        if (!v || getComputedStyle(v).display === 'none') return null;
+        const r = v.getBoundingClientRect();
+        const tarjetas = [...document.querySelectorAll('#cartaPanel .cmv-card')].map(c => {
+            const b = c.getBoundingClientRect();
+            return { l: b.left, r: b.right, t: b.top, b: b.bottom };
+        });
+        return {
+            dentroX: r.left >= -1 && r.right <= window.innerWidth + 1,
+            dentroY: r.top >= -1 && r.bottom <= window.innerHeight + 1,
+            nTarjetas: tarjetas.length,
+            tarjetasDentro: tarjetas.every(t => t.l >= -1 && t.r <= window.innerWidth + 1 && t.t >= -1 && t.b <= window.innerHeight + 1)
+        };
+    });
+
+    expect(ventana).not.toBeNull();
+    expect(ventana.nTarjetas).toBe(2);
+    expect(ventana.dentroX).toBe(true);
+    expect(ventana.dentroY).toBe(true);
+    expect(ventana.tarjetasDentro).toBe(true);
+});

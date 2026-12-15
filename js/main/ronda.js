@@ -52,6 +52,15 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         return;
     }
 
+    // 🔒 Si el jugador estaba espiando a otro rival al terminar la ronda, se
+    // sale del espía ANTES de nada. Si no, el rival de la ronda y su equipo
+    // se mezclaban con los del rival espiado (salían Pokémon que no eran).
+    try {
+        if (document.body.classList.contains('modo-espia') && typeof cerrarEspia === 'function') {
+            cerrarEspia();
+        }
+    } catch (eEspiaFinRonda) { }
+
     // 🆕 FIX TORNEO: capturar la ronda que acaba de terminar ANTES de
     // asignar el rival de la siguiente. Si no, la simulación excluye al
     // rival nuevo y hace pelear dos veces al que acaba de combatir.
@@ -471,23 +480,15 @@ function adelantarNivel() {
     // Se permite comprar experiencia tambien durante el combate.
     if (!combatiendo && !puedeInteractuar()) return;
 
-    // 🧪 MODO CREATIVO: el botón no compra XP, sube un nivel por click,
-    //    gratis y sin tope de nivel (para poder probar niveles altos).
-    if (window.modoCreativo === true) {
-        nivelJugador = Number(nivelJugador) + 1;
-        experiencia = 0;
-        try { if (typeof playSonidoSubirNivel === 'function') playSonidoSubirNivel(); } catch (e) { }
-        addConsoleMessage(`⬆️ NIVEL ${nivelJugador} (creativo)`, 'level');
-        actualizarInfoJugador();
-        try { if (typeof actualizarExpBar === 'function') actualizarExpBar(); } catch (e) { }
-        if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
-        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
-        return;
-    }
+    // 🧪 El botón de XP es IDÉNTICO al de una partida normal (+4 EXP por
+    //    4 de oro). En creativo sólo cambia que está disponible desde el
+    //    principio y que, en el nivel máximo, sigue subiendo 1 nivel para
+    //    poder probar niveles altos.
+    const creativo = window.modoCreativo === true;
 
     // 🆕 Desde la ronda 2 ya se puede comprar experiencia (la ronda 1 sigue
-    //    siendo solo de arranque).
-    if (fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }
+    //    siendo solo de arranque). En creativo está siempre disponible.
+    if (!creativo && fase <= 1) { addConsoleMessage(`🔒 +4 EXP no disponible en ronda 1`, 'info'); return; }
 
     if (Number(nivelJugador) < CONFIG.NIVEL_MAXIMO && oro >= 4) {
         oro -= 4;
@@ -499,6 +500,18 @@ function adelantarNivel() {
         playButtonSound();
         addConsoleMessage(`⬆️ +4 EXP (${experiencia}/${getExpNecesaria()})`, 'level');
     } else if (Number(nivelJugador) >= CONFIG.NIVEL_MAXIMO) {
+        if (creativo) {
+            // 🧪 Creativo: al llegar al máximo sigue subiendo 1 nivel.
+            nivelJugador = Number(nivelJugador) + 1;
+            experiencia = 0;
+            try { if (typeof playSonidoSubirNivel === 'function') playSonidoSubirNivel(); } catch (e) { }
+            addConsoleMessage(`⬆️ NIVEL ${nivelJugador} (creativo)`, 'level');
+            actualizarInfoJugador();
+            try { if (typeof actualizarExpBar === 'function') actualizarExpBar(); } catch (e) { }
+            if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
+            try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+            return;
+        }
         addConsoleMessage(`⭐ ¡Ya estás en nivel máximo!`, 'info');
     } else {
         addConsoleMessage(`💰 Oro insuficiente! Necesitas 4💰`, 'error');

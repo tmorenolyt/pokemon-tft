@@ -18,6 +18,9 @@ let primerTurnoJugador = 1;
 
 function iniciarModoDosJugadores() {
     window.modoDosJugadores = true;
+    // 🏷️ Clase de layout: en 2P los dos bancos se usan (cada jugador
+    //    gestiona el suyo), así que el banco enemigo sigue visible.
+    document.body.classList.add('modo-dos-jugadores');
     turnoJugador = 1;
     primerTurnoJugador = 1;
     window.turnoJugador = 1;

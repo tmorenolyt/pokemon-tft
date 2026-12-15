@@ -172,12 +172,13 @@
 
 #panelSinergiasOverlay .spl-row {
     display: grid;
-    grid-template-columns: 42px 1fr;
+    /* Nombre + cuadraditos y el logo a la derecha (sin contador numérico) */
+    grid-template-columns: 1fr 44px;
     align-items: center;
-    gap: 9px;
+    gap: 6px;
     /* Puntos y contador viven bajo el nombre (como antes “Clase/Tipo”),
        así todo queda más comprimido. */
-    padding: 5px 12px 5px 7px;
+    padding: 5px 6px 5px 7px;
     border-radius: 10px;
     border: 1px solid transparent;
     background: rgba(255, 255, 255, 0.015);
@@ -206,6 +207,107 @@
 
 #panelSinergiasOverlay .spl-row.off:hover {
     opacity: 0.7;
+}
+
+/* ============================================================
+   🌱 SEMILLA MILAGRO (fila de Planta)
+   Va a la izquierda y cambia de aspecto en cada tramo:
+   0/10 · 10/40 · 40/80 · 80/120 · 120/180
+   ============================================================ */
+#panelSinergiasOverlay .spl-row.con-semilla {
+    grid-template-columns: 30px 1fr 44px;
+}
+
+#panelSinergiasOverlay .spl-seed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+#panelSinergiasOverlay .spl-seed-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 32%, rgba(74, 222, 128, 0.30), rgba(6, 20, 12, 0.92));
+    border: 2px solid #4a6a8a;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+}
+
+#panelSinergiasOverlay .spl-seed-emoji {
+    font-size: 0.92rem;
+    line-height: 1;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+
+#panelSinergiasOverlay .spl-seed-ico img {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+
+#panelSinergiasOverlay .spl-seed-num {
+    font-size: 0.52rem;
+    font-weight: 900;
+    color: #d1fae5;
+    line-height: 1;
+    letter-spacing: 0.2px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+/* Tramos: del más apagado al dorado */
+#panelSinergiasOverlay .spl-seed-t1 .spl-seed-ico {
+    border-color: #4a6a8a;
+    filter: saturate(0.5) brightness(0.85);
+}
+#panelSinergiasOverlay .spl-seed-t2 .spl-seed-ico {
+    border-color: #4ade80;
+}
+#panelSinergiasOverlay .spl-seed-t3 .spl-seed-ico {
+    border-color: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+}
+#panelSinergiasOverlay .spl-seed-t4 .spl-seed-ico {
+    border-color: #86efac;
+    box-shadow: 0 0 10px rgba(134, 239, 172, 0.65);
+}
+#panelSinergiasOverlay .spl-seed-t5 .spl-seed-ico {
+    border-color: #fbbf24;
+    background: radial-gradient(circle at 50% 32%, rgba(251, 191, 36, 0.38), rgba(20, 14, 4, 0.92));
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.75);
+}
+#panelSinergiasOverlay .spl-seed-t5 .spl-seed-num {
+    color: #fde68a;
+}
+
+/* 🆕 El logo pasa a la derecha y un pelín más grande */
+#panelSinergiasOverlay .spl-row-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(120, 150, 220, 0.22);
+    overflow: hidden;
+}
+
+#panelSinergiasOverlay .spl-row-logo img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+}
+
+#panelSinergiasOverlay .spl-row-logo .spl-emoji {
+    font-size: 1.35rem;
 }
 
 #panelSinergiasOverlay .spl-row-ico {
@@ -237,6 +339,9 @@
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+    /* Nombre y cuadraditos pegados al logo (alineados a la derecha) */
+    align-items: flex-end;
+    text-align: right;
 }
 
 #panelSinergiasOverlay .spl-row-name {
@@ -245,6 +350,10 @@
     color: #eaf2ff;
     letter-spacing: 0.2px;
     line-height: 1.1;
+    /* Con el logo a la derecha el nombre no debe invadir su hueco */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     /* Sin panel de fondo, el texto necesita su propia sombra para leerse */
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
 }
@@ -253,6 +362,7 @@
 #panelSinergiasOverlay .spl-row-meta {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 6px;
     min-width: 0;
 }
@@ -275,13 +385,13 @@
 
 #panelSinergiasOverlay .spl-row-dots {
     display: flex;
-    gap: 3px;
+    gap: 2px;
 }
 
 /* Casillas cuadradas (antes círculos) y un poco más grandes */
 #panelSinergiasOverlay .spl-row-dots s {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 2px;
     background: rgba(42, 58, 90, 0.9);
     border: 1px solid rgba(120, 150, 220, 0.22);
@@ -1462,4 +1572,36 @@ body.tft-layout #juegoContainer .coin-panel {
     #panelSinergiasOverlay .spl-nv .nv-tramo-semillas { font-size: 0.38rem; }
     #panelSinergiasOverlay .spl-nv .nv-tramo-texto { font-size: 0.36rem; }
     #panelSinergiasOverlay .spl-nv .nv-btn-canjear-tramo { width: 14px; height: 14px; font-size: 0.45rem; }
+}
+
+/* ============================================================
+   🖥️ ESCRITORIO: DOCK centrado a la derecha
+   ------------------------------------------------------------
+   Los 3 botones (📊 · 📦 · ⚔️) van en vertical en la mitad del borde
+   derecho. Los paneles (sinergias / baúl / datos) se quedan en su
+   altura de siempre (la del ranking), sólo desplazados a la izquierda
+   lo justo para no tapar los iconos.
+   ============================================================ */
+@media (min-width: 1101px) {
+    html body.tft-layout #juegoContainer .dock-lateral {
+        right: 6px;
+        /* Parte intermedia del lateral derecho */
+        top: 50%;
+        transform: translateY(-50%);
+        gap: 10px;
+    }
+
+    /* Sinergias: misma altura que antes, sin tapar el dock */
+    body.tft-layout #panelSinergiasOverlay .spl-shell {
+        right: 56px !important;
+    }
+
+    /* Baúl: mismo hueco y altura de siempre (en creativo sigue a la
+       izquierda), con un alto mínimo parecido al de un panel con 6
+       sinergias para que no quede como una tira casi vacío. */
+    body.baul-flotante-open:not(.modo-creativo) #juegoContainer #objetosVerticalContainer {
+        right: 56px !important;
+        /* 🎚 Alto de referencia: el panel de sinergias con 6 filas (~330 px) */
+        min-height: 330px !important;
+    }
 }

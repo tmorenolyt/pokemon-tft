@@ -1691,10 +1691,11 @@ function actualizarExpBar() {
     const btnExp = document.getElementById("btnAdelantarNivel");
     if (btnExp) {
         const creativo = (window.modoCreativo === true);
-        // 🧪 En creativo no hay XP: el botón sube 1 nivel por click
-        const pct = creativo ? 0 : porcentajeLimitado;
+        // 🧪 En creativo el botón es igual que en una partida normal: enseña
+        //    el progreso de XP real (+4 EXP por 4 de oro).
+        const pct = porcentajeLimitado;
         btnExp.style.setProperty("--xp-pct", `${pct}%`);
-        btnExp.classList.toggle('exp-con-progreso', !creativo && experiencia > 0 && porcentajeLimitado > 0);
+        btnExp.classList.toggle('exp-con-progreso', experiencia > 0 && porcentajeLimitado > 0);
 
         const nivelActual = Number(nivelJugador) || 1;
         const siguiente = nivelActual + 1;
@@ -1709,26 +1710,21 @@ function actualizarExpBar() {
             btnExp.removeAttribute('data-disco-siguiente');
         }
 
-        // Texto del botón: +4 XP / SUBIR NIVEL (creativo)
+        // Texto del botón: idéntico en partida normal y en creativo.
         const gainEl = btnExp.querySelector('.exp-gain');
-        if (gainEl) gainEl.textContent = creativo ? '1' : '4';
+        if (gainEl) gainEl.textContent = '4';
         const nameEl = btnExp.querySelector('.exp-name');
         if (nameEl) {
-            nameEl.textContent = creativo ? 'SUBIR NIVEL' : (nameEl.dataset.es || 'COMPRAR XP');
+            nameEl.textContent = (nameEl.dataset.es || 'COMPRAR XP');
         }
 
         // Aviso también en el tooltip del botón
         if (!btnExp.dataset.titleBase) btnExp.dataset.titleBase = btnExp.title || '';
         const _tituloBase = btnExp.dataset.titleBase;
-        if (creativo) {
-            btnExp.title = discoAlSubir
-                ? `Subir a nivel ${siguiente}: consigues un Disco Definitivo (creativo)`
-                : `Subir 1 nivel (creativo) · nivel ${siguiente}`;
-        } else {
-            btnExp.title = discoAlSubir
-                ? `Al subir a nivel ${siguiente} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
-                : _tituloBase;
-        }
+        // 🧪 Mismo tooltip que en partida normal (también en creativo).
+        btnExp.title = discoAlSubir
+            ? `Al subir a nivel ${siguiente} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+            : _tituloBase;
     }
 }
 

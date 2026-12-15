@@ -66,7 +66,7 @@ test('el banco va abajo en una fila y los botones a la derecha', async ({ page }
     expect(tienda.width).toBeGreaterThanOrEqual(120);
 });
 
-test('el banco del rival va arriba, en el mismo orden, con el contador junto a la última casilla', async ({ page }) => {
+test('el banco del rival sólo se ve al espiar y ocupa el sitio del mío', async ({ page }) => {
     test.setTimeout(60000);
     await page.addInitScript(() => {
         localStorage.setItem('tutorial1jVisto', '1');
@@ -83,69 +83,57 @@ test('el banco del rival va arriba, en el mismo orden, con el contador junto a l
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(900);
 
-    const r = await page.evaluate(() => {
-        const rect = el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+    const medir = () => page.evaluate(() => {
+        const rect = el => { const b = el.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
         const q = s => document.querySelector(s);
-        const celdasEnemigas = [...document.querySelectorAll('#enemyBanquilloGrid .bank-cell')].map(rect);
-        const celdasJugador = [...document.querySelectorAll('#banquilloGrid .bank-cell')].map(rect);
-        const bancoEnemigo = rect(q('.bank-container-enemy'));
-        const bancoJugador = rect(q('.bank-container-player'));
-        const chapaEnemiga = rect(q('#bankHeaderEnemy'));
-        const chapaJugador = rect(q('#bankHeaderPlayer'));
-        const solapa = (a, c) => a.l < c.r - 0.5 && a.r > c.l + 0.5 && a.t < c.b - 0.5 && a.b > c.t + 0.5;
+        const rival = q('.bank-container-enemy');
+        const mio = q('.bank-container-player');
+        const visible = el => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
         return {
-            bancoEnemigo, bancoJugador, chapaEnemiga, chapaJugador,
-            celdasEnemigas, celdasJugador,
-            direccion: getComputedStyle(q('#enemyBanquilloGrid')).flexDirection,
-            tablero: rect(q('#playerBoard')),
-            hud: (() => { const h = q('#juegoContainer .header-left'); return h ? rect(h.parentElement) : null; })(),
-            vh: window.innerHeight,
-            chapaPisaEnemigo: celdasEnemigas.some(c => solapa(chapaEnemiga, c)),
-            chapaPisaJugador: celdasJugador.some(c => solapa(chapaJugador, c))
+            rivalVisible: visible(rival),
+            mioVisible: visible(mio),
+            rival: rect(rival),
+            mio: rect(mio),
+            chapaRival: rect(q('#bankHeaderEnemy')),
+            espia: document.body.classList.contains('modo-espia'),
+            celdasRival: [...document.querySelectorAll('#enemyBanquilloGrid .bank-cell')].length
         };
     });
 
-    // 1) Arriba, con una pequeña separación de la barra superior y sin
-    //    meterse de lleno en el tablero (puede rozar su borde unos px).
-    expect(r.bancoEnemigo.t).toBeLessThan(150);
-    expect(r.bancoEnemigo.t).toBeGreaterThanOrEqual(r.hud.b + 1);
-    expect(r.bancoEnemigo.b).toBeLessThanOrEqual(r.tablero.t + 6);
-    expect(r.bancoEnemigo.t).toBeGreaterThanOrEqual(0);
+    // 1) En partida normal el banco del rival NO se ve; el mío sí (abajo).
+    const normal = await medir();
+    expect(normal.rivalVisible).toBe(false);
+    expect(normal.mioVisible).toBe(true);
+    expect(normal.mio.h).toBeGreaterThan(40);
 
-    // 2) Misma fila de 8 que el jugador y en el MISMO orden (izquierda → derecha).
-    expect(r.celdasEnemigas.length).toBe(8);
-    expect(r.direccion).toBe('row');
-    expect(Math.round(r.bancoEnemigo.w)).toBe(Math.round(r.bancoJugador.w));
-    expect(Math.abs(r.bancoEnemigo.l - r.bancoJugador.l)).toBeLessThanOrEqual(1);
-    const fila = r.celdasEnemigas[0].t;
-    expect(r.celdasEnemigas.every(c => Math.abs(c.t - fila) <= 1)).toBe(true);
-    expect(r.celdasEnemigas[0].l).toBeLessThan(r.celdasEnemigas[7].l);
+    // 2) Al espiar, el banco del rival ocupa EXACTAMENTE el sitio del mío
+    //    y el mío se oculta mientras dura el espía.
+    await page.evaluate(() => {
+        window.enRondaPvE = false;
+        const rival = window.torneoRivales.find(rv => !rv.eliminado && (!window.rivalActual || rv.nombre !== window.rivalActual.nombre));
+        abrirInspeccionRival(rival.nombre);
+    });
+    await page.waitForTimeout(1200);
+    const espia = await medir();
+    expect(espia.espia).toBe(true);
+    expect(espia.rivalVisible).toBe(true);
+    expect(espia.celdasRival).toBe(8);
+    expect(espia.mioVisible).toBe(false);
+    expect(Math.abs(espia.rival.l - normal.mio.l)).toBeLessThanOrEqual(2);
+    expect(Math.abs(espia.rival.t - normal.mio.t)).toBeLessThanOrEqual(2);
+    expect(Math.abs(espia.rival.w - normal.mio.w)).toBeLessThanOrEqual(2);
+    expect(Math.abs(espia.rival.h - normal.mio.h)).toBeLessThanOrEqual(2);
+    // Su contador va ENCIMA del banco (abajo se saldría de la pantalla)
+    expect(espia.chapaRival.b).toBeLessThanOrEqual(espia.rival.t + 1);
 
-    // 3) Jugador: chapa ENCIMA del extremo derecho del banco (pokéballs +
-    //    contador), con una pequeña separación.
-    const margenDerechaJugador = r.bancoJugador.r - r.chapaJugador.r;
-    expect(margenDerechaJugador).toBeGreaterThanOrEqual(8);
-    expect(margenDerechaJugador).toBeLessThanOrEqual(32);
-    expect(r.chapaJugador.l).toBeGreaterThan(r.celdasJugador[3].l);
-    const separacionJugador = r.celdasJugador[7].t - r.chapaJugador.b;
-    expect(separacionJugador).toBeGreaterThanOrEqual(1);
-    expect(separacionJugador).toBeLessThanOrEqual(8);
-
-    // 4) Rival: chapa DEBAJO del banco, al final de la última casilla de la
-    //    derecha (alineada con el borde derecho del banco).
-    const margenDerecha = r.bancoEnemigo.r - r.chapaEnemiga.r;
-    expect(margenDerecha).toBeGreaterThanOrEqual(6);
-    expect(margenDerecha).toBeLessThanOrEqual(16);
-    const separacionEnemigo = r.chapaEnemiga.t - r.bancoEnemigo.b;
-    expect(separacionEnemigo).toBeGreaterThanOrEqual(1);
-    expect(separacionEnemigo).toBeLessThanOrEqual(8);
-
-    // Más grandes que antes (15px de alto)
-    expect(r.chapaJugador.h).toBeGreaterThanOrEqual(20);
-    expect(r.chapaEnemiga.h).toBeGreaterThanOrEqual(20);
-    // Ninguna de las dos pisa las casillas de su banco
-    expect(r.chapaPisaEnemigo).toBe(false);
-    expect(r.chapaPisaJugador).toBe(false);
+    // 3) Al volver de espiar, todo regresa a su sitio.
+    await page.evaluate(() => { if (typeof cerrarEspia === 'function') cerrarEspia(); });
+    await page.waitForTimeout(900);
+    const vuelta = await medir();
+    expect(vuelta.espia).toBe(false);
+    expect(vuelta.rivalVisible).toBe(false);
+    expect(vuelta.mioVisible).toBe(true);
+    expect(Math.abs(vuelta.mio.t - normal.mio.t)).toBeLessThanOrEqual(2);
 });
 
 test('paneles de usuario/rival ocultos y racha en la primera casilla del banco', async ({ page }) => {

@@ -314,7 +314,7 @@
         b.className = 'btn-volver-menu';
         b.type = 'button';
         b.title = 'Sinergias';
-        b.textContent = '⚔️';
+        b.textContent = '📊';
         b.addEventListener('click', (e) => {
             e.preventDefault();
 

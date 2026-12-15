@@ -77,7 +77,7 @@
         },
         {
             titulo: 'Activa tus sinergias',
-            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Aquí tienes tu panel de sinergias: muestra las activas y cuánto te falta para la siguiente (también puedes abrirlo con el botón ⚔️ del dock).',
+            texto: 'Cada Pokémon tiene un TIPO (Fuego, Agua, Psíquico...) y una CLASE (Atacante, Defensa...). Con 2, 3 o 4 unidades del mismo tipo o clase se activa una sinergia que da bonus al equipo. Aquí tienes tu panel de sinergias: muestra las activas y cuánto te falta para la siguiente (también puedes abrirlo con el botón 📊 del dock).',
             // Se marca el panel de sinergias del jugador y también su botón
             target: '#playerTraitsPanel',
             alternativo: '#playerSinergiasTitulo',

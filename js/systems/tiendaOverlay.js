@@ -48,7 +48,8 @@ async function abrirTienda(mostrarObjetos = false) {
     // Se permite abrir la tienda durante el combate (comprar y preparar la
     // ronda siguiente mientras se pelea).
 
-    if (fase <= 1) {
+    // 🧪 En modo creativo la tienda está disponible desde el principio.
+    if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
         return;
     }
@@ -376,7 +377,8 @@ function cerrarTienda() {
 }
 
 function toggleTienda() {
-    if (fase <= 1) {
+    // 🧪 En modo creativo la tienda está disponible desde el principio.
+    if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
         return;
     }
@@ -546,7 +548,8 @@ function actualizarBotonReroll() {
     const btn = document.getElementById('btnRefrescarTienda');
     if (!btn) return;
 
-    const rerollBloqueado = (fase <= 1) || (fase === 2 && !tiendaRonda2Comprada) || modoTiendaObjetos;
+    const rerollBloqueado = (fase <= 1 && window.modoCreativo !== true) ||
+        (fase === 2 && !tiendaRonda2Comprada) || modoTiendaObjetos;
     if (rerollBloqueado) {
         btn.disabled = true;
         btn.style.opacity = '0.4';
@@ -565,7 +568,8 @@ function actualizarBotonCandado() {
     if (!btn) return;
 
     // 🔒 Disponible desde la ronda 2 (la primera con tienda).
-    if (fase <= 1) {
+    // 🧪 En creativo la tienda existe desde el principio.
+    if (fase <= 1 && window.modoCreativo !== true) {
         btn.disabled = true;
         btn.style.opacity = '0.4';
         btn.style.cursor = 'not-allowed';
@@ -963,7 +967,7 @@ function refrescarTiendaIndependiente() {
         addConsoleMessage(`❌ Primero compra un objeto`, 'error');
         return;
     }
-    if (fase <= 1) {
+    if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage(`🔒 Reroll disponible desde la ronda 2`, 'info');
         return;
     }
@@ -1200,7 +1204,12 @@ function actualizarVisibilidadBotonTienda() {
     if (btnAdelantar) btnAdelantar.setAttribute('aria-hidden', enArranque ? 'true' : 'false');
 
     if (fase <= 1) {
-        if (btnAbrirAccion) { btnAbrirAccion.disabled = true; btnAbrirAccion.style.opacity = '0.4'; }
+        // 🧪 Creativo: la tienda se puede abrir y usar aunque sea la ronda 1.
+        const creativo = window.modoCreativo === true;
+        if (btnAbrirAccion) {
+            btnAbrirAccion.disabled = !creativo;
+            btnAbrirAccion.style.opacity = creativo ? '1' : '0.4';
+        }
         marcarExp(true);
         return;
     }

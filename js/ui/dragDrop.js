@@ -774,6 +774,12 @@
         if (!dragState.umbralSuperado) {
             dragState.umbralSuperado = true;
             e.preventDefault();
+            // 🆕 Si la carta de datos está abierta, se cierra al empezar a
+            // arrastrar para poder mover el Pokémon sin estorbar.
+            if (typeof cartaAbierta !== 'undefined' && cartaAbierta &&
+                typeof cerrarCarta === 'function') {
+                cerrarCarta();
+            }
         } else if (e.cancelable) {
             e.preventDefault();
         }

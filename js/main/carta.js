@@ -23,45 +23,246 @@ function limpiarNombreMovimiento(nombre) {
 
 function seleccionarMovimientoCarta(index) {
     movimientoSeleccionadoIndex = index;
-    const movimientoItems = document.querySelectorAll('.carta-movimiento-item');
-    movimientoItems.forEach((item, idx) => {
-        if (idx === index) item.classList.add('seleccionado');
-        else item.classList.remove('seleccionado');
-    });
-    actualizarDescripcionMovimiento();
+    renderDetalleHabilidadCarta();
     playButtonSound();
 }
 
+// Compatibilidad con llamadas antiguas
 function actualizarDescripcionMovimiento() {
+    renderDetalleHabilidadCarta();
+}
+
+// ============================================================
+// 🆕 PANEL DE DETALLE DE LA CARTA
+// Se abre al pulsar el botón de MOVIMIENTO o DEFINITIVA.
+// ============================================================
+function verHabilidadCarta(cual) {
+    cartaHabilidadVista = cual;
+    ventanaMovsAbierta = false; // la ventanita de movimientos se cierra
+    if (cual === 'movimiento' && cartaUnidadActual) {
+        // Al abrir, se muestra el movimiento que tiene activo
+        movimientoSeleccionadoIndex = (cartaUnidadActual.movimientoActivo === 'secundario' && getMovimientosPokemon(cartaUnidadActual.pokemon.nombre)[1]) ? 1 : 0;
+    }
+    renderDetalleHabilidadCarta();
+    renderVentanaMovimientos();
+    playButtonSound();
+}
+window.verHabilidadCarta = verHabilidadCarta;
+
+// ============================================================
+// 🆕 SELECTOR PEQUEÑO CON LOS DOS MOVIMIENTOS
+
+// ============================================================
+function elegirMovimientoMini(tipo) {
     if (!cartaUnidadActual) return;
-    const pokemon = cartaUnidadActual.pokemon;
-    const movimientos = getMovimientosPokemon(pokemon.nombre);
-    if (movimientoSeleccionadoIndex >= movimientos.length) movimientoSeleccionadoIndex = 0;
-    const movimiento = movimientos[movimientoSeleccionadoIndex];
-    if (!movimiento) return;
-    const nombreLimpio = limpiarNombreMovimiento(movimiento.nombre);
-    const descData = getDescripcionMovimiento(nombreLimpio, movimiento.iconoKey);
-    const descripcionContainer = document.getElementById('cartaDescripcionContainer');
-    if (descripcionContainer && descData) {
-        const claveIcono = movimiento.iconoKey || nombreLimpio;
-        const iconoHtml = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(claveIcono, 24) : getIconoTipo(descData.tipo);
-        descripcionContainer.innerHTML = `
-            <div class="carta-descripcion-nombre">
-                <span class="mov-icono">${iconoHtml}</span>
-                ${nombreLimpio}
-                <span class="tipo-label">${getIconoTipo(descData.tipo)} ${(typeof tTipo === 'function') ? tTipo(descData.tipo) : descData.tipo}</span>
-            </div>
-            <div class="carta-descripcion-texto">${descData.descripcion}</div>
-            <div class="carta-descripcion-range">
-                <span class="range-label">📏 ALCANCE</span>
-                <span class="range-icon">➜</span>
-                <span class="range-text">${descData.alcance}</span>
-            </div>
-        `;
-    } else if (descripcionContainer) {
-        descripcionContainer.innerHTML = `<div class="carta-descripcion-vacio"><span class="icono">❓</span>Sin descripción disponible</div>`;
+    const unidad = cartaUnidadActual;
+    if ((unidad.movimientoActivo || 'principal') === tipo) return;
+    if (tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || unidad.nivel >= 2)) {
+        addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ para cambiar de movimiento`, 'error');
+        return;
+    }
+    const detalleAbierto = cartaHabilidadVista;
+    const ventanaAbierta = ventanaMovsAbierta;
+    if (typeof cambiarMovimientoActivo === 'function' && cambiarMovimientoActivo(unidad, tipo)) {
+        abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
+        if (detalleAbierto === 'movimiento') {
+            movimientoSeleccionadoIndex = (tipo === 'secundario') ? 1 : 0;
+            verHabilidadCarta('movimiento');
+        } else if (ventanaAbierta) {
+            verMovimientosCarta();
+        }
+        if (typeof renderizar === 'function') renderizar();
+        playButtonSound();
     }
 }
+window.elegirMovimientoMini = elegirMovimientoMini;
+
+function cerrarDetalleHabilidadCarta() {
+    cartaHabilidadVista = null;
+    renderDetalleHabilidadCarta();
+    playButtonSound();
+}
+window.cerrarDetalleHabilidadCarta = cerrarDetalleHabilidadCarta;
+
+function renderDetalleHabilidadCarta() {
+    const cont = document.getElementById('cartaDetalleHabilidad');
+    if (!cont) return;
+
+    // En móvil el detalle sustituye a la ficha (clase en el contenedor)
+    const caja = cont.closest('.carta-contenido');
+    if (caja) caja.classList.toggle('abierto-detalle', !!cartaHabilidadVista || ventanaMovsAbierta);
+
+    // Marcar el botón activo (si hay detalle abierto)
+    document.querySelectorAll('#cartaPanel .carta-hab').forEach(function (t) {
+        t.classList.toggle('activa', !!cartaHabilidadVista && t.dataset.hab === cartaHabilidadVista);
+    });
+
+    if (!cartaHabilidadVista || !cartaUnidadActual) {
+        cont.style.display = 'none';
+        cont.innerHTML = '';
+        return;
+    }
+
+    const unidad = cartaUnidadActual;
+    const pokemon = unidad.pokemon;
+
+    // ---------- MOVIMIENTO ----------
+    if (cartaHabilidadVista === 'movimiento') {
+        const movimientos = getMovimientosPokemon(pokemon.nombre);
+        const esSec = movimientoSeleccionadoIndex === 1 && !!movimientos[1];
+        const movData = movimientos[esSec ? 1 : 0] || movimientos[0];
+        const nombre = limpiarNombreMovimiento(movData ? movData.nombre : '');
+        const desc = movData ? getDescripcionMovimiento(nombre, movData.iconoKey) : null;
+        const clave = movData && movData.iconoKey ? movData.iconoKey : nombre;
+        const ico = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(clave, 64) : '⚔️';
+        const activo = (esSec ? 'secundario' : 'principal') === (unidad.movimientoActivo || 'principal');
+        const bloqueado = esSec && !(unidad.movSecundarioDesbloqueado || (unidad.nivel >= 2));
+        const tipoTxt = desc ? ((typeof tTipo === 'function') ? tTipo(desc.tipo) : desc.tipo) : '';
+
+        cont.style.display = 'flex';
+        cont.innerHTML = `
+            <div class="detalle-cab">
+                <div class="detalle-ico">${ico}</div>
+                <div class="detalle-titulos">
+                    <div class="detalle-nombre">${nombre}</div>
+                    <div class="detalle-sub">
+                        ${desc ? getIconoTipo(desc.tipo) + ' ' + tipoTxt : ''}
+                        ${desc ? '<span class="detalle-sep">·</span> 🎯 ' + desc.alcance : ''}
+                    </div>
+                </div>
+                <button type="button" class="detalle-cerrar" onclick="cerrarDetalleHabilidadCarta()" title="Cerrar">✕</button>
+            </div>
+
+            <div class="detalle-desc">${desc ? desc.descripcion : 'Sin descripción disponible.'}</div>
+
+            <div class="detalle-pie">
+                <button class="btn-activar-move" ${activo || bloqueado ? 'disabled' : ''}
+                    onclick="activarMovimientoDesdeCarta('${esSec ? 'secundario' : 'principal'}')">
+                    ${activo ? '✓ Movimiento activo' : (bloqueado ? '🔒 Requiere 2★' : '⭐ Usar este movimiento')}
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    // ---------- DEFINITIVA ----------
+    const ultiData = window.ULTIS_POKEMON && window.ULTIS_POKEMON[pokemon.nombre];
+    const tieneDisco = unidad.tieneDiscoUlti || false;
+    const lista = unidad.ultiLista || false;
+    const bloqueada = !tieneDisco || !ultiData;
+    const carga = ultiData ? Math.min(unidad.ultiCarga || 0, ultiData.carga) : 0;
+    const icoU = ultiData && typeof getIconoMovimientoHtml === 'function'
+        ? getIconoMovimientoHtml(ultiData.iconoKey || ultiData.nombre, 64)
+        : '⚡';
+
+    cont.style.display = 'flex';
+    cont.innerHTML = `
+        <div class="detalle-cab">
+            <div class="detalle-ico ${bloqueada ? 'atenuado' : ''}">${icoU}</div>
+            <div class="detalle-titulos">
+                <div class="detalle-nombre">${ultiData ? ultiData.nombre : 'Sin definitiva'}</div>
+                <div class="detalle-sub">DEFINITIVA
+                    <span class="detalle-estado ${bloqueada ? 'bloq' : (lista ? 'listo' : 'cargando')}">${bloqueada ? '🔒 BLOQUEADA' : (lista ? '¡LISTA!' : 'CARGANDO…')}</span>
+                </div>
+            </div>
+            <button type="button" class="detalle-cerrar" onclick="cerrarDetalleHabilidadCarta()" title="Cerrar">✕</button>
+        </div>
+
+        <div class="detalle-desc">${ultiData ? ultiData.descripcion : 'Necesita un Disco Definitivo para desbloquearse.'}</div>
+
+        ${ultiData ? `
+        <div class="ulti-bar-wrapper">
+            <div class="ulti-bar-container"><div class="ulti-bar-fill" style="width: ${lista ? '100%' : (bloqueada ? '0%' : (carga / ultiData.carga * 100))}%"></div></div>
+            <span class="ulti-bar-text">${carga}/${ultiData.carga}</span>
+        </div>` : ''}
+
+        ${bloqueada ? '<div class="detalle-nota">💿 Equipa un Disco Definitivo para desbloquearla.</div>' : ''}
+    `;
+}
+window.renderDetalleHabilidadCarta = renderDetalleHabilidadCarta;
+
+// ============================================================
+// 🆕 VENTANITA CON LOS DOS MOVIMIENTOS
+// Se despliega al pulsar el botón que hay junto a los objetos y
+// muestra los dos movimientos (el activo marcado en amarillo).
+// ============================================================
+function verMovimientosCarta() {
+    if (!cartaUnidadActual) return;
+    // El mismo botón abre y cierra la ventanita (toggle)
+    if (ventanaMovsAbierta) {
+        cerrarVentanaMovimientos();
+        return;
+    }
+    ventanaMovsAbierta = true;
+    cartaHabilidadVista = null; // el detalle de una sola habilidad se cierra
+    renderDetalleHabilidadCarta();
+    renderVentanaMovimientos();
+    playButtonSound();
+}
+window.verMovimientosCarta = verMovimientosCarta;
+
+function cerrarVentanaMovimientos() {
+    ventanaMovsAbierta = false;
+    renderDetalleHabilidadCarta();
+    renderVentanaMovimientos();
+    playButtonSound();
+}
+window.cerrarVentanaMovimientos = cerrarVentanaMovimientos;
+
+function renderVentanaMovimientos() {
+    const cont = document.getElementById('cartaMovsVentana');
+    if (!cont) return;
+
+    // El botón de al lado de los objetos se marca mientras está abierta
+    const btn = document.querySelector('#cartaPanel .carta-equipo-btn');
+    if (btn) btn.classList.toggle('activa', !!ventanaMovsAbierta);
+
+    if (!ventanaMovsAbierta || !cartaUnidadActual) {
+        cont.style.display = 'none';
+        cont.innerHTML = '';
+        return;
+    }
+
+    const unidad = cartaUnidadActual;
+    const movimientos = getMovimientosPokemon(unidad.pokemon.nombre);
+    const activo = unidad.movimientoActivo || 'principal';
+    const nivel = unidad.nivel || 1;
+
+    const tarjeta = (md, idx) => {
+        if (!md) return '';
+        const tipo = idx === 0 ? 'principal' : 'secundario';
+        const n = limpiarNombreMovimiento(md.nombre);
+        const desc = getDescripcionMovimiento(n, md.iconoKey);
+        const ico = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(md.iconoKey || n, 44) : '⚔️';
+        const esActivo = activo === tipo;
+        const bloq = tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivel >= 2);
+        const tipoTxt = desc ? ((typeof tTipo === 'function') ? tTipo(desc.tipo) : desc.tipo) : '';
+        return `<div class="cmv-card${esActivo ? ' activa' : ''}${bloq ? ' bloqueada' : ''}">
+            ${esActivo ? '<span class="cmv-tag">EN USO</span>' : (bloq ? '<span class="cmv-tag bloqueada">2\u2605</span>' : '')}
+            <div class="cmv-cab">
+                <span class="cmv-ico">${ico}</span>
+                <div class="cmv-tits">
+                    <span class="cmv-nombre">${n}</span>
+                    <span class="cmv-sub">${desc ? getIconoTipo(desc.tipo) + ' ' + tipoTxt + ' · 🎯 ' + desc.alcance : ''}</span>
+                </div>
+            </div>
+            <div class="cmv-desc">${desc ? desc.descripcion : 'Sin descripción disponible.'}</div>
+        </div>`;
+    };
+
+    let lista = '';
+    movimientos.forEach((md, i) => { lista += tarjeta(md, i); });
+
+    cont.style.display = 'flex';
+    cont.innerHTML = `
+        <div class="cmv-cab-panel">
+            <span class="cmv-titulo">MOVIMIENTOS</span>
+            <button type="button" class="detalle-cerrar" onclick="cerrarVentanaMovimientos()" title="Cerrar">✕</button>
+        </div>
+        <div class="cmv-lista">${lista}</div>
+    `;
+}
+window.renderVentanaMovimientos = renderVentanaMovimientos;
 
 function abrirCarta(tipo, indice) {
     if (typeof cartaSinergiaAbierta !== 'undefined' && cartaSinergiaAbierta) {
@@ -83,6 +284,8 @@ function abrirCarta(tipo, indice) {
     cartaIndiceUbicacion = indice;
     cartaAbierta = true;
     movimientoSeleccionadoIndex = 0;
+    cartaHabilidadVista = null; // el detalle siempre empieza cerrado
+    ventanaMovsAbierta = false;  // la ventanita de movimientos también
 
     const panel = document.getElementById('cartaPanel');
     if (!panel) return;
@@ -105,7 +308,7 @@ function abrirCarta(tipo, indice) {
     const multiplicadorValor = nivelUnidad >= 3 ? 9 : (nivelUnidad === 2 ? 3 : 1);
     const costeNum = costeBaseCarta * multiplicadorValor;
 
-    let html = `
+    let html = `<div class="carta-ficha">
         <div class="carta-header">
             <div style="display:flex; align-items:center; gap:8px;">
                 <h2 class="carta-nombre">${nombreMostrar}</h2>
@@ -161,134 +364,109 @@ function abrirCarta(tipo, indice) {
         </div>
     `;
 
-    // 4. Movimientos
+    // ==========================================================
+    // 4. ACCIONES: dos columnas, como en las referencias de TFT
+    //    · Izquierda: botón MOVIMIENTO + los dos movimientos pequeños
+    //    · Derecha: botón DEFINITIVA + los 2 objetos equipados y el
+    //      botón que despliega la ventanita de los dos movimientos.
+    // ==========================================================
     const movimientos = getMovimientosPokemon(pokemon.nombre);
-    const principalData = movimientos[0];
-    const secundarioData = window.MOVIMIENTOS_SECUNDARIOS && window.MOVIMIENTOS_SECUNDARIOS[pokemon.nombre];
-    
-    // Función auxiliar para pintar un movimiento
-    const pintarMovimiento = (movData, esSecundario) => {
-        if (!movData) return '';
-        const nombreLimpio = limpiarNombreMovimiento(movData.nombre);
-        const descData = getDescripcionMovimiento(nombreLimpio, movData.iconoKey);
-        const claveIcono = movData.iconoKey || nombreLimpio;
-        const iconoHtml = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(claveIcono, 28) : getIconoTipo(descData ? descData.tipo : 'Normal');
-        
-        const esActivo = (esSecundario ? unidad.movimientoActivo === 'secundario' : unidad.movimientoActivo === 'principal');
-        const tags = descData ? `<span class="move-tag energy">⚡ Energía</span><span class="move-tag">🎯 ${descData.alcance}</span>` : '';
-        
-        const estaBloqueado = esSecundario && !secundarioDesbloqueado;
-        
-        const botonHtml = estaBloqueado 
-            ? `<button class="btn-activar-move" disabled>🔒 Requiere 2★ para usar</button>`
-            : `<button class="btn-activar-move" 
-                        onclick="activarMovimientoDesdeCarta('${esSecundario ? 'secundario' : 'principal'}')"
-                        ${esActivo ? 'disabled' : ''}>
-                    ${esActivo ? '✓ Movimiento Activo' : '⭐ Usar este movimiento'}
-                </button>`;
+    const idxMovActivo = (unidad.movimientoActivo === 'secundario' && movimientos[1]) ? 1 : 0;
+    const movActivoData = movimientos[idxMovActivo] || movimientos[0];
+    const movActivoNombre = limpiarNombreMovimiento(movActivoData ? movActivoData.nombre : '');
+    const movActivoIcono = movActivoData && typeof getIconoMovimientoHtml === 'function'
+        ? getIconoMovimientoHtml(movActivoData.iconoKey || movActivoNombre, 52)
+        : '⚔️';
 
-        return `
-            <div class="move-content ${movimientoSeleccionadoIndex === (esSecundario ? 1 : 0) ? 'viewing' : ''}" id="content-mov-${esSecundario ? 'sec' : 'princ'}">
-                <div class="move-header">
-                    <div class="move-title">
-                        <div class="move-icon">${iconoHtml}</div>
-                        <div class="move-name">${nombreLimpio}</div>
-                    </div>
-                    <div class="move-tags">${tags}</div>
-                </div>
-                <div class="move-desc">${descData ? descData.descripcion : 'Sin descripción disponible.'}</div>
-                ${botonHtml}
-            </div>
-        `;
+    const ultiData = window.ULTIS_POKEMON && window.ULTIS_POKEMON[pokemon.nombre];
+    const ultiTieneDisco = unidad.tieneDiscoUlti || false;
+    const ultiLista = unidad.ultiLista || false;
+    const ultiBloqueada = !ultiTieneDisco || !ultiData;
+    const ultiNombre = ultiData ? ultiData.nombre : 'Sin definitiva';
+    const ultiIcono = ultiData && typeof getIconoMovimientoHtml === 'function'
+        ? getIconoMovimientoHtml(ultiData.iconoKey || ultiData.nombre, 52)
+        : '⚡';
+
+    // --- Mini selector de los dos movimientos (el activo en amarillo) ---
+    const miniMovHtml = (md, tipo) => {
+        if (!md) return '';
+        const n = limpiarNombreMovimiento(md.nombre);
+        const ico2 = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(md.iconoKey || n, 26) : '⚔️';
+        const activo = (unidad.movimientoActivo || 'principal') === tipo;
+        const bloq = tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivelUnidad >= 2);
+        return `<button type="button" class="carta-mov-mini${activo ? ' activo' : ''}${bloq ? ' bloqueado' : ''}" data-mov="${tipo}" onclick="elegirMovimientoMini('${tipo}')" title="${n}">
+            <span class="carta-mov-mini-ico">${ico2}${bloq ? '<span class="carta-mov-mini-lock">🔒</span>' : ''}</span>
+            <span class="carta-mov-mini-nombre">${n}</span>
+        </button>`;
     };
 
-    html += `
-        <div class="moves-section">
-                        <div class="move-tabs">
-                                <div class="move-tab ${movimientoSeleccionadoIndex === 0 ? 'viewing' : ''} ${unidad.movimientoActivo === 'principal' ? 'is-active-move' : ''}" 
-                     onclick="viewMove('principal')">
-                    <span>⚔️ Principal</span>
-                </div>
-                <div class="move-tab ${movimientoSeleccionadoIndex === 1 ? 'viewing' : ''} ${unidad.movimientoActivo === 'secundario' ? 'is-active-move' : ''}" 
-                     onclick="viewMove('secundario')">
-                    <span>🔥 Secundario</span>
-                </div>
-            </div>
-                        ${pintarMovimiento(principalData, false)}
-            ${pintarMovimiento(secundarioData, true)}
-        </div>
-    `;
-
-    // 5. Ulti (Definitiva)
-    const ultiData = window.ULTIS_POKEMON && window.ULTIS_POKEMON[pokemon.nombre];
-    const tieneDisco = unidad.tieneDiscoUlti || false;
-    const ultiLista = unidad.ultiLista || false;
-    const estaBloqueada = !tieneDisco || !ultiData;
-    const estaCargando = !estaBloqueada && !ultiLista;
-    
-    let ultiClase = estaBloqueada ? 'locked' : (ultiLista ? 'ready' : '');
-    let ultiStatusText = estaBloqueada ? '🔒 BLOQUEADA' : (ultiLista ? '¡LISTA!' : 'CARGANDO...');
-    let discoClase = estaBloqueada ? 'locked-disk' : '';
-    let iconoUlti = ultiData && typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(ultiData.iconoKey || ultiData.nombre, 28) : '⚡';
-
-    if (ultiData) {
-        html += `
-            <div class="ulti-wrapper">
-                <div class="ulti-header-title">⚡ DEFINITIVA</div>
-                <div class="ulti-box ${ultiClase}" id="ulti-box">
-                    <div class="ulti-content">
-                        <div class="ulti-name-row">
-                            <span class="ulti-name">${ultiData.nombre}</span>
-                            <span class="ulti-status-text">${ultiStatusText}</span>
-                        </div>
-                        <div class="ulti-desc">${ultiData.descripcion}</div>
-                        <div class="ulti-bar-wrapper">
-                            <div class="ulti-bar-container"><div class="ulti-bar-fill" style="width: ${ultiLista ? '100%' : (estaBloqueada ? '0%' : ((unidad.ultiCarga || 0) / ultiData.carga * 100) + '%')}"></div></div>
-                            <span class="ulti-bar-text">${unidad.ultiCarga || 0}/${ultiData.carga}</span>
-                        </div>
-                    </div>
-                    <div class="ulti-icon-container">
-                        <div class="disco-badge ${discoClase}" title="${estaBloqueada ? 'Requiere Disco Definitivo' : 'Disco Definitivo equipado'}">💿</div>
-                        <div class="ulti-icon">${iconoUlti}</div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
-
-    // 6. Objetos Equipados
+    // --- Dos huecos de objeto (la definitiva ya tiene su propio hueco) ---
     const objetosNormales = [];
-    let discoIdx = -1;
+    let discoEquipado = null;
     if (unidad.objetos) {
-        unidad.objetos.forEach((obj, idx) => {
+        unidad.objetos.forEach(obj => {
             const data = OBJETOS[obj];
             if (!data) return;
-            if (data.efecto && data.efecto.esDiscoUlti) discoIdx = idx;
-            else objetosNormales.push({ obj, data });
+            if (data.efecto && data.efecto.esDiscoUlti) { discoEquipado = { obj, data }; return; }
+            objetosNormales.push({ obj, data });
         });
     }
-
-    html += `<div class="carta-objetos">`;
-    // 2 slots normales
+    let objetosHtml = '';
     for (let i = 0; i < 2; i++) {
         if (i < objetosNormales.length) {
             const { obj, data } = objetosNormales[i];
             const iconoHtml = (data.emoji && data.emoji.includes('.webp')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '📦';
-            html += `<div class="carta-objeto-item ocupado" title="${obj}: ${data.descripcion}">${iconoHtml}</div>`;
+            objetosHtml += `<div class="carta-objeto-item ocupado" title="${obj}: ${data.descripcion}">${iconoHtml}</div>`;
         } else {
-            html += `<div class="carta-objeto-item vacio">▢</div>`;
+            objetosHtml += `<div class="carta-objeto-item vacio" title="Objeto vacío">▢</div>`;
         }
     }
-    // Slot Disco
-    if (discoIdx !== -1) {
-        const data = OBJETOS[unidad.objetos[discoIdx]];
-        const iconoHtml = (data.emoji && data.emoji.includes('.webp')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '💿';
-        html += `<div class="carta-objeto-item ocupado" style="border-color:#fbbf24;" title="${data.descripcion}">${iconoHtml}</div>`;
+    // Hueco de la definitiva: mismo estilo de hueco de objeto, debajo del
+    // botón de la definitiva (con el disco si lo lleva equipado).
+    let discoHtml = '';
+    if (discoEquipado) {
+        const d = discoEquipado.data;
+        const iconoDisco = (d.emoji && d.emoji.includes('.webp')) ? `<img src="${d.emoji}" class="objeto-icon">` : d.emoji || '💿';
+        discoHtml = `<div class="carta-objeto-item ocupado disco" title="${discoEquipado.obj}: ${d.descripcion}">${iconoDisco}</div>`;
     } else {
-        html += `<div class="carta-objeto-item vacio" title="Slot de ULTI">💿</div>`;
+        discoHtml = `<div class="carta-objeto-item vacio disco" title="Disco Definitivo (definitiva)">💿</div>`;
     }
-    html += `</div>`;
 
+    // 4a. Objetos equipados justo debajo de las estadísticas, con el botón
+    //     que despliega la ventanita de los dos movimientos a su derecha.
+    html += `
+        <div class="carta-equipo">
+            <div class="carta-objetos">${objetosHtml}</div>
+            <button type="button" class="carta-equipo-btn" onclick="verMovimientosCarta()" title="Ver los dos movimientos">☰</button>
+        </div>
+    `;
+
+    // 4b. Dos columnas: movimiento + sus dos movimientos pequeños | definitiva
+    //     + su hueco (el disco).
+    html += `
+        <div class="carta-acciones">
+            <div class="carta-accion-col">
+                <!-- El movimiento activo se muestra, pero no abre nada: la info
+                     de los movimientos vive en la ventanita del botón ☰. -->
+                <div class="carta-hab carta-hab-estatica" title="${movActivoNombre}">
+                    <span class="carta-hab-circulo">${movActivoIcono}</span>
+                    <span class="carta-hab-nombre">${movActivoNombre}</span>
+                    <span class="carta-hab-pie">MOVIMIENTO</span>
+                </div>
+                <div class="carta-movs-mini" id="cartaMovsMini">
+                    ${miniMovHtml(movimientos[0], 'principal')}${miniMovHtml(movimientos[1], 'secundario')}
+                </div>
+            </div>
+            <div class="carta-accion-col">
+                <button type="button" class="carta-hab carta-hab-ulti${ultiBloqueada ? ' bloqueada' : (ultiLista ? ' lista' : '')}" data-hab="ulti" onclick="verHabilidadCarta('ulti')">
+                    <span class="carta-hab-circulo">${ultiIcono}${ultiBloqueada ? '<span class="carta-hab-candado">🔒</span>' : ''}</span>
+                    <span class="carta-hab-nombre">${ultiNombre}</span>
+                    <span class="carta-hab-pie">DEFINITIVA</span>
+                </button>
+                <div class="carta-def-slot" id="cartaDefSlot">${discoHtml}</div>
+            </div>
+        </div>
+    `;
     // ⚡ Stacks de Shock, justo debajo de los objetos equipados
     if (unidad.shockStacks > 0 && typeof shockStacksHtml === 'function') {
         const nShock = Math.min(unidad.shockStacks, 6);
@@ -298,6 +476,11 @@ function abrirCarta(tipo, indice) {
         </div>`;
     }
 
+    // Cerrar la ficha y dejar los huecos del detalle y de la ventanita
+    // de movimientos (ambos ocultos hasta pulsar)
+    html += `</div><div class="carta-detalle" id="cartaDetalleHabilidad" style="display:none"></div>`;
+    html += `<div class="carta-movs-ventana" id="cartaMovsVentana" style="display:none"></div>`;
+
     // Inyectar HTML
     const contenido = panel.querySelector('.carta-contenido');
     if (contenido) {
@@ -306,8 +489,16 @@ function abrirCarta(tipo, indice) {
         panel.innerHTML = `<div class="carta-contenido">${html}</div>`;
     }
 
+    // Panel de detalle: cerrado hasta que se pulse una habilidad (o se
+    // vuelve a pintar tras cambiar de movimiento).
+    try { renderDetalleHabilidadCarta(); } catch (e) { }
+    try { renderVentanaMovimientos(); } catch (e) { }
+
     panel.style.display = 'flex';
     panel.classList.add('visible');
+    // Marca de tiempo: el "clic" que acompaña al doble toque que abre la
+    // carta no debe cerrarla en el acto.
+    window.cartaAbiertaTs = Date.now();
 
     // Click fuera para cerrar y reenviar click
     panel.onclick = function(e) {
@@ -344,6 +535,8 @@ function cerrarCarta() {
     cartaUnidadActual = null;
     cartaTipoUbicacion = null;
     cartaIndiceUbicacion = null;
+    cartaHabilidadVista = null;
+    ventanaMovsAbierta = false;
     panel.style.display = 'none';
     panel.classList.remove('visible');
     panel.onclick = null;
@@ -443,23 +636,8 @@ function getColorTipo(tipo) {
 }
 
 function viewMove(tipo) {
-    const tabPrinc = document.querySelector('.move-tab:nth-child(1)');
-    const tabSec = document.querySelector('.move-tab:nth-child(2)');
-    const contentPrinc = document.getElementById('content-mov-princ');
-    const contentSec = document.getElementById('content-mov-sec');
-
-    if (tipo === 'principal') {
-        if (tabPrinc) tabPrinc.classList.add('viewing');
-        if (tabSec) tabSec.classList.remove('viewing');
-        if (contentPrinc) contentPrinc.classList.add('viewing');
-        if (contentSec) contentSec.classList.remove('viewing');
-    } else {
-        if (tabSec) tabSec.classList.add('viewing');
-        if (tabPrinc) tabPrinc.classList.remove('viewing');
-        if (contentSec) contentSec.classList.add('viewing');
-        if (contentPrinc) contentPrinc.classList.remove('viewing');
-    }
     movimientoSeleccionadoIndex = (tipo === 'principal') ? 0 : 1;
+    if (cartaHabilidadVista === 'movimiento') renderDetalleHabilidadCarta();
 }
 
 function activarMovimientoDesdeCarta(nuevoActivo) {
@@ -476,6 +654,8 @@ function activarMovimientoDesdeCarta(nuevoActivo) {
         const exito = cambiarMovimientoActivo(unidad, nuevoActivo);
         if (exito) {
             abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
+            // Mantener el detalle abierto con el movimiento recién activado
+            if (typeof verHabilidadCarta === 'function') verHabilidadCarta('movimiento');
             if (typeof renderizar === 'function') renderizar();
         }
     }

@@ -1531,32 +1531,58 @@
     #cartaPanel {
         /* 📌 Se abre en la ZONA IZQUIERDA (donde aparece el panel de
            sinergias) en vez de centrada, para no tapar el tablero. */
-        padding: 58px 8px 8px 8px !important;
+        padding: 50px 8px 8px 8px !important;
         align-items: flex-start !important;
         justify-content: flex-start !important;
         -webkit-overflow-scrolling: touch;
     }
 
-    /* Tarjeta pegada a la izquierda, compacta para que quepa en el hueco */
+    /* Contenedor: ficha + detalle (el detalle sustituye a la ficha) */
     #cartaPanel .carta-contenido {
-        width: min(336px, calc(100vw - 16px)) !important;
-        max-width: 336px !important;
-        max-height: calc(100dvh - 66px) !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: none !important;
         margin: 0 !important;
-        padding: 8px 11px !important;
-        gap: 6px !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        position: relative !important;
+    }
+
+    /* Ficha: todo lo de siempre, compacto para que quepa en el hueco */
+    #cartaPanel .carta-ficha {
+        width: min(314px, calc(100vw - 16px)) !important;
+        max-width: 314px !important;
+        max-height: calc(100dvh - 60px) !important;
+        padding: 8px !important;
+        gap: 5px !important;
         border-radius: 14px !important;
         border-width: 1px !important;
         box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 22px rgba(59, 130, 246, 0.18) !important;
         -webkit-overflow-scrolling: touch;
     }
 
+    /* Detalle de la habilidad: ocupa el sitio de la ficha */
+    #cartaPanel .carta-contenido.abierto-detalle .carta-ficha {
+        display: none !important;
+    }
+    #cartaPanel .carta-detalle {
+        width: min(314px, calc(100vw - 16px)) !important;
+        max-width: 314px !important;
+        max-height: calc(100dvh - 60px) !important;
+        padding: 10px !important;
+        gap: 8px !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
     /* Cabecera fija: la X de cerrar siempre visible al hacer scroll */
     #cartaPanel .carta-header {
-        margin: -10px -14px 0 -14px !important;
-        padding: 7px 12px !important;
+        margin: -9px -9px 0 -9px !important;
+        padding: 7px 9px !important;
         position: sticky !important;
-        top: -10px !important;
+        top: -9px !important;
         z-index: 6 !important;
         background: linear-gradient(180deg, #16203a 0%, #131a2b 100%) !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -1601,6 +1627,64 @@
     #cartaPanel .carta-stat .stat-icon { font-size: 0.6rem !important; margin-bottom: 0 !important; }
     #cartaPanel .carta-stat .stat-value { font-size: 0.7rem !important; }
     #cartaPanel .carta-stat .stat-label { font-size: 0.37rem !important; margin-top: 1px !important; letter-spacing: 0 !important; }
+
+    /* 🆕 Fila de objetos y los dos botones de habilidad */
+    #cartaPanel .carta-acciones { gap: 5px !important; }
+    #cartaPanel .carta-accion-col { gap: 4px !important; }
+    #cartaPanel .carta-equipo { padding: 3px 5px !important; gap: 4px !important; }
+    #cartaPanel .carta-def-slot { padding: 3px 5px !important; gap: 4px !important; min-height: 32px !important; }
+    #cartaPanel .carta-equipo-label { font-size: 0.46rem !important; }
+    #cartaPanel .carta-equipo .carta-objeto-item,
+    #cartaPanel .carta-def-slot .carta-objeto-item { width: 24px !important; height: 24px !important; min-width: 24px !important; min-height: 24px !important; max-width: 24px !important; max-height: 24px !important; border-radius: 6px !important; }
+    #cartaPanel .carta-equipo .carta-objeto-item .objeto-icon,
+    #cartaPanel .carta-def-slot .carta-objeto-item .objeto-icon { width: 16px !important; height: 16px !important; }
+    #cartaPanel .carta-hab { padding: 6px 5px 5px !important; gap: 3px !important; border-radius: 10px !important; }
+    #cartaPanel .carta-hab-circulo { width: 44px !important; height: 44px !important; }
+    #cartaPanel .carta-hab-circulo > img { width: 36px !important; height: 36px !important; }
+    #cartaPanel .carta-hab-nombre { font-size: 0.56rem !important; }
+    #cartaPanel .carta-hab-pie { font-size: 0.4rem !important; }
+    #cartaPanel .carta-hab-candado { width: 17px !important; height: 17px !important; font-size: 0.48rem !important; }
+    #cartaPanel .detalle-ico { width: 50px !important; height: 50px !important; flex: 0 0 50px !important; }
+    #cartaPanel .detalle-ico img { width: 42px !important; height: 42px !important; }
+    #cartaPanel .detalle-nombre { font-size: 0.86rem !important; overflow-wrap: break-word !important; }
+    #cartaPanel .detalle-desc { font-size: 0.64rem !important; padding: 8px !important; }
+    #cartaPanel .detalle-tab { font-size: 0.54rem !important; padding: 5px !important; }
+
+    /* 🆕 Ajustes finos para que el selector de movimientos quepa entero */
+    #cartaPanel .carta-header { padding: 5px 9px !important; }
+    #cartaPanel .carta-nombre { font-size: 0.92rem !important; }
+    #cartaPanel .carta-tipo,
+    #cartaPanel .carta-clase-integrada { padding: 1px 5px !important; }
+    #cartaPanel .carta-stat { padding: 3px 2px !important; }
+    #cartaPanel .carta-stat .stat-value { font-size: 0.66rem !important; }
+    #cartaPanel .carta-stat .stat-label { font-size: 0.34rem !important; }
+    #cartaPanel .carta-hab { padding: 5px 4px 4px !important; }
+    #cartaPanel .carta-hab-circulo { width: 40px !important; height: 40px !important; }
+    #cartaPanel .carta-hab-circulo > img { width: 33px !important; height: 33px !important; }
+    #cartaPanel .carta-mov-mini { padding: 2px 2px !important; flex-direction: column !important; gap: 1px !important; }
+    #cartaPanel .carta-mov-mini-ico { width: 18px !important; height: 18px !important; flex: 0 0 18px !important; }
+    #cartaPanel .carta-mov-mini-ico img { width: 16px !important; height: 16px !important; }
+    #cartaPanel .carta-mov-mini-nombre { font-size: 0.4rem !important; }
+    #cartaPanel .carta-equipo-btn { width: 22px !important; height: 22px !important; flex: 0 0 22px !important; font-size: 0.62rem !important; }
+
+    /* 🆕 Ventanita con los dos movimientos (ocupa el sitio de la ficha) */
+    #cartaPanel .carta-movs-ventana {
+        width: min(314px, calc(100vw - 16px)) !important;
+        max-width: 314px !important;
+        max-height: calc(100dvh - 60px) !important;
+        padding: 8px !important;
+        gap: 6px !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #cartaPanel .cmv-titulo { font-size: 0.56rem !important; }
+    #cartaPanel .cmv-lista { gap: 6px !important; }
+    #cartaPanel .cmv-card { padding: 6px !important; gap: 4px !important; border-radius: 9px !important; }
+    #cartaPanel .cmv-tag { font-size: 0.4rem !important; padding: 1px 6px !important; }
+    #cartaPanel .cmv-ico { flex: 0 0 26px !important; width: 26px !important; height: 26px !important; }
+    #cartaPanel .cmv-ico img { width: 22px !important; height: 22px !important; }
+    #cartaPanel .cmv-nombre { font-size: 0.52rem !important; }
+    #cartaPanel .cmv-sub { font-size: 0.4rem !important; }
+    #cartaPanel .cmv-desc { font-size: 0.46rem !important; line-height: 1.3 !important; padding: 5px !important; }
 
     /* Movimientos */
     #cartaPanel .moves-section {
@@ -2441,12 +2525,22 @@ body.graficos-ligeros .character-image {
     body.tft-layout #panelSinergiasOverlay .spl-head-ico { width: 18px !important; height: 18px !important; font-size: .62rem !important; border-radius: 5px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-close { width: 17px !important; height: 17px !important; font-size: .5rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-rows { padding: 2px !important; gap: 0 !important; }
-    body.tft-layout #panelSinergiasOverlay .spl-row { padding: 1px 4px 1px 2px !important; gap: 3px !important; grid-template-columns: 18px 1fr !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row { padding: 1px 4px 1px 2px !important; gap: 3px !important; grid-template-columns: 1fr 20px !important; border-radius: 5px !important; }
+    /* 🌱 Semilla Milagro compacta */
+    body.tft-layout #panelSinergiasOverlay .spl-row.con-semilla { grid-template-columns: 18px 1fr 20px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-seed-ico { width: 16px !important; height: 16px !important; border-width: 1px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-seed-ico img { width: 11px !important; height: 11px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-seed-emoji { font-size: .58rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-seed-num { font-size: .32rem !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-logo { width: 20px !important; height: 20px !important; border-radius: 5px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-logo img { width: 17px !important; height: 17px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-logo .spl-emoji { font-size: .8rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-ico { width: 18px !important; height: 18px !important; border-radius: 5px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-ico img { width: 14px !important; height: 14px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-name { font-size: .47rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-row-count { font-size: .49rem !important; }
-body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 4px !important; height: 4px !important; border-radius: 1px !important; }
+body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
+    body.tft-layout #panelSinergiasOverlay .spl-row-dots s { width: 5px !important; height: 5px !important; border-radius: 1px !important; }
     body.tft-layout #panelSinergiasOverlay .spl-sep { padding: 3px 3px 1px !important; font-size: .38rem !important; }
     body.tft-layout #panelSinergiasOverlay .spl-foot { padding: 2px 5px 3px !important; font-size: .4rem !important; }
 

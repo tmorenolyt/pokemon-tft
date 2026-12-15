@@ -220,3 +220,145 @@
     min-width: 55px;
     text-align: right;
 }
+/* ============================================================
+   REDISEÑO: un solo botón "Obtener" (canjea el tramo alcanzado)
+   ============================================================ */
+
+.nv-cuerpo {
+    display: grid;
+    grid-template-columns: 1fr 190px;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.nv-accion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(74, 222, 128, 0.06);
+    border: 1px solid rgba(74, 222, 128, 0.22);
+}
+
+.nv-accion-tit {
+    font-size: 0.48rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #86efac;
+}
+
+.nv-accion-txt {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #eafff0;
+    text-align: center;
+    line-height: 1.2;
+    min-height: 1.2em;
+}
+
+.nv-btn-obtener {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 2px solid #4ade80;
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(74, 222, 128, 0.35);
+    transition: all 0.2s ease;
+}
+
+.nv-btn-obtener:hover:not(:disabled) {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(74, 222, 128, 0.5);
+}
+
+.nv-btn-obtener:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.nv-btn-obtener:disabled {
+    background: rgba(74, 106, 138, 0.22);
+    border-color: rgba(74, 106, 138, 0.35);
+    color: #7b8fa8;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.nv-accion-aviso {
+    font-size: 0.46rem;
+    font-weight: 700;
+    color: #fbbf24;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.nv-nota {
+    font-size: 0.46rem;
+    color: #7fa892;
+    text-align: center;
+}
+
+/* Estado a la derecha de cada tramo */
+.nv-tramo-estado {
+    margin-left: auto;
+    font-size: 0.62rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+/* El tramo que se canjearía ahora */
+.nv-tramo-actual {
+    border-left-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.10);
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.25);
+}
+
+@media (max-width: 640px) {
+    .nv-cuerpo {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   Ajuste: un solo bloque en columna, botón justo debajo de los tramos
+   ============================================================ */
+
+.nv-panel .nv-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.nv-panel .nv-accion {
+    width: 100%;
+    border: none;
+    border-top: 1px solid rgba(74, 222, 128, 0.2);
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 0 0 0;
+    gap: 5px;
+}
+
+.nv-panel .nv-btn-obtener {
+    width: 100%;
+    max-width: 260px;
+    margin: 2px auto 0 auto;
+}
+
+.nv-panel .nv-accion-txt {
+    font-size: 0.62rem;
+}
+
+.nv-panel .nv-accion-aviso {
+    margin-top: 1px;
+}

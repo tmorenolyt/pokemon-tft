@@ -141,6 +141,12 @@ function sumarSemillasPorCaido(unidadCaida, lado = 'player') {
         setTimeout(refrescarPanelNuevaVerde, 50);
     }
 
+    // 🌱 Refrescar también el panel de sinergias: la Semilla Milagro que se
+    // muestra en la fila de Planta cambia de tramo al acumular semillas.
+    if (typeof window.actualizarPanelSinergias === 'function') {
+        setTimeout(function () { window.actualizarPanelSinergias(); }, 60);
+    }
+
     return totalPuntos;
 }
 
@@ -429,41 +435,84 @@ function resetNuevaVerde() {
 // UI - PANEL HTML (compacto)
 // ============================================================
 
+// 🆕 Devuelve el tramo MÁS ALTO alcanzado con las semillas actuales.
+//    Si `exigirEspacio` es true, solo cuenta tramos cuya recompensa quepa.
+function tramoNuevaVerdeAlcanzado(semillas, exigirEspacio) {
+    let mejor = null;
+    for (let t of TRAMOS_NUEVA_VERDE) {
+        if (semillas < t.semillas) continue;
+        if (exigirEspacio && !hayEspacioParaRecompensas(t)) continue;
+        mejor = t;
+    }
+    return mejor;
+}
+
+// 🆕 Un solo botón: canjea el tramo más alto que alcances y descuenta sus semillas.
+function canjearMejorTramoNuevaVerde(lado) {
+    const ladoFinal = lado || 'player';
+    if (ladoFinal === 'enemy') return false;
+
+    const semillas = window.semillasNuevaVerde || 0;
+    const tramo = tramoNuevaVerdeAlcanzado(semillas, true);
+
+    if (!tramo) {
+        if (typeof addConsoleMessage === 'function') {
+            const alto = tramoNuevaVerdeAlcanzado(semillas, false);
+            addConsoleMessage(alto
+                ? '🌱 No hay hueco en el tablero, banquillo o baúl para la recompensa'
+                : `🌱 Necesitas al menos ${TRAMOS_NUEVA_VERDE[0].semillas} semillas (tienes ${semillas})`,
+                'error');
+        }
+        return false;
+    }
+
+    return canjearTramoNuevaVerde(tramo.semillas);
+}
+window.canjearMejorTramoNuevaVerde = canjearMejorTramoNuevaVerde;
+window.tramoNuevaVerdeAlcanzado = tramoNuevaVerdeAlcanzado;
+
 function construirPanelNuevaVerdeHTML(lado = 'player') {
     // 🆕 Elegir el contador correcto según el lado
     const semillas = (lado === 'enemy')
         ? (window.semillasEnemigoNuevaVerde || 0)
         : (window.semillasNuevaVerde || 0);
+    const esEnemigo = (lado === 'enemy');
+
+    // Tramo más alto por semillas y el que realmente se puede canjear (con hueco)
+    const tramoMax = tramoNuevaVerdeAlcanzado(semillas, false);
+    const tramoOk = esEnemigo ? tramoMax : tramoNuevaVerdeAlcanzado(semillas, true);
+    const siguiente = TRAMOS_NUEVA_VERDE.find(t => semillas < t.semillas);
 
     let tramosHtml = '';
     for (let tramo of TRAMOS_NUEVA_VERDE) {
-        const puedeCanjear = semillas >= tramo.semillas;
-        const puedeCanjearPorEspacio = puedeCanjear && hayEspacioParaRecompensas(tramo);
+        const alcanzado = semillas >= tramo.semillas;
+        const esActual = !!(tramoMax && tramoMax.semillas === tramo.semillas);
 
         let clase = '';
-        if (puedeCanjearPorEspacio) clase = 'nv-tramo-alcanzado';
-        else if (puedeCanjear) clase = 'nv-tramo-sin-espacio';
+        if (esActual) clase = 'nv-tramo-alcanzado nv-tramo-actual';
+        else if (alcanzado) clase = 'nv-tramo-alcanzado';
 
-        const iconoEstado = puedeCanjearPorEspacio ? '🎁' : (puedeCanjear ? '⚠️' : '🔒');
+        // Sin candado: solo se marca el tramo actual (⭐) y los ya superados (✅)
+        const estado = esActual ? '⭐' : (alcanzado ? '✅' : '');
 
         tramosHtml += `
             <div class="nv-tramo ${clase}">
-                <span class="nv-tramo-icono">${iconoEstado}</span>
                 <span class="nv-tramo-semillas">[${tramo.semillas}]</span>
                 <span class="nv-tramo-texto">${tramo.etiqueta}</span>
-                <button class="nv-btn-canjear-tramo"
-                        onclick="canjearTramoNuevaVerde(${tramo.semillas})"
-                        ${puedeCanjearPorEspacio ? '' : 'disabled'}
-                        title="${puedeCanjearPorEspacio ? 'Canjear este tramo' : (puedeCanjear ? 'No hay espacio en tablero, banquillo o baúl' : 'Semillas insuficientes')}">
-                    🎁
-                </button>
+                <span class="nv-tramo-estado">${estado}</span>
             </div>
         `;
     }
 
+    const puede = !!tramoOk && !esEnemigo;
+    let aviso = '';
+    if (esEnemigo) aviso = 'Panel del rival (solo informativo)';
+    else if (!tramoMax) aviso = siguiente ? `Te faltan ${siguiente.semillas - semillas} semillas` : '';
+    else if (!tramoOk) aviso = 'Sin hueco para la recompensa';
+
     return `
         <div class="nv-panel">
-            <div class="nv-header" title="Las Semillas Revivir se acumulan sin límite. Canjea cualquier tramo tantas veces como quieras, siempre que tengas semillas suficientes.">
+            <div class="nv-header" title="Las semillas se acumulan sin límite. El botón canjea siempre el tramo más alto que alcances.">
                 <div class="nv-titulo">
                     <span class="nv-icono">🌱</span>
                     <span class="nv-nombre">SEMILLAS REVIVIR</span>
@@ -474,9 +523,23 @@ function construirPanelNuevaVerdeHTML(lado = 'player') {
                     <span class="nv-contador-max">180</span>
                 </div>
             </div>
-            <div class="nv-tramos">
-                ${tramosHtml}
+            <div class="nv-descripcion">Se acumulan al caer tus Pokémon. Con un solo botón canjeas el tramo más alto que alcances.</div>
+            <div class="nv-cuerpo">
+                <div class="nv-tramos">
+                    ${tramosHtml}
+                </div>
+                <div class="nv-accion">
+                    <div class="nv-accion-tit">VAS A CONSEGUIR</div>
+                    <div class="nv-accion-txt">${tramoOk ? tramoOk.etiqueta : '—'}</div>
+                    <button type="button" class="nv-btn-obtener" ${puede ? '' : 'disabled'}
+                            onclick="canjearMejorTramoNuevaVerde('${lado}')"
+                            title="${puede ? 'Canjear el tramo alcanzado' : (aviso || 'Semillas insuficientes')}">
+                        Obtener
+                    </button>
+                    ${aviso ? `<div class="nv-accion-aviso">${aviso}</div>` : ''}
+                </div>
             </div>
+            <div class="nv-nota">Al obtener se descuentan las semillas del tramo más alto alcanzado.</div>
         </div>
     `;
 }

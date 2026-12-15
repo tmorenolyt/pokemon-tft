@@ -3520,3 +3520,32 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
 #bankRachaEnemy {
     display: none !important;
 }
+
+/* ============================================================
+   🗡️ BANCO DEL RIVAL: oculto durante la partida
+   ------------------------------------------------------------
+   Antes el banco enemigo (arriba) enseñaba el equipo completo del
+   rival durante toda la partida. Ahora sólo se ve:
+     · al ESPIAR a un rival (y entonces ocupa el sitio del banco
+       propio, como si fuera tu equipo), y
+     · en creativo / 2 jugadores, donde se usa para montar el equipo
+       enemigo.
+   ============================================================ */
+html body.tft-layout:not(.modo-espia):not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-enemy .bank-container-enemy {
+    display: none !important;
+}
+
+/* 📖 Espía: el banco del rival baja al hueco del banco propio */
+html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-enemy .bank-container-enemy {
+    top: auto !important;
+    bottom: 4px !important;
+}
+/* ...y su contador pasa a ir ENCIMA (abajo se saldría de la pantalla) */
+html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
+    top: auto !important;
+    bottom: calc(100% + 5px) !important;
+}
+/* Mientras espías, tu banco deja su sitio al del rival */
+html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-player .bank-container-player {
+    display: none !important;
+}

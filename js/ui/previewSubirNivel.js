@@ -146,14 +146,14 @@
         const nivelActual = (typeof nivelJugador !== 'undefined') ? Number(nivelJugador) : 1;
         const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? CONFIG.NIVEL_MAXIMO : 8;
 
-        // 🧪 Creativo: nunca se bloquea por nivel máximo; sube 1 nivel por click
+        // 🧪 Creativo: el botón es idéntico al de partida normal (mismo texto
+        //    y mismo tooltip), sólo que nunca se bloquea por nivel máximo.
         if (enCreativo()) {
             btn.disabled = false;
             btn.classList.remove('btn-exp-max');
-            const sig = nivelActual + 1;
-            btn.title = (sig === 5 || sig === 8)
-                ? `Subir a nivel ${sig}: consigues un Disco Definitivo (creativo)`
-                : `Subir 1 nivel (creativo) · nivel ${sig}`;
+            btn.title = btn.classList.contains('exp-disco-siguiente')
+                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+                : '+4 EXP';
             return;
         }
 

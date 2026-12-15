@@ -137,12 +137,23 @@ function _golpeRemolinoVolador(objetivo, ladoAtacante) {
 }
 
 async function combatir() {
+    // 🔒 Si estabas espiando a otro rival, se sale del espía ANTES de
+    // empezar: el combate (y el tablero enemigo) deben ser los del rival
+    // que te toca de verdad, no los del rival que estabas espiando.
+    // (Va el primero: aunque el combate se cancele, dejas de ver al espiado.)
+    try {
+        if (document.body.classList.contains('modo-espia') && typeof window.cerrarEspia === 'function') {
+            window.cerrarEspia();
+        }
+    } catch (eEspiaCombate) { }
+
     // 🛒 Primera tienda de Pokémon (ronda 2): si el jugador no ha comprado
     // ninguno de los 3 ofrecidos, se compra uno al azar antes de combatir.
     if (typeof _autoComprarPokemonRonda2SiToca === 'function') {
         try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
     }
     if (!puedeCombatir()) return;
+
     // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
     //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
     window._yaJugueEnCasa = true;

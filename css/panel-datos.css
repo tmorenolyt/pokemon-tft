@@ -335,6 +335,15 @@ body.pd-abierto #panelSinergiasOverlay .spl-shell {
 }
 
 /* ===== RESPONSIVE ===== */
+
+/* 🖥️ Escritorio: la tarjeta de datos se queda en su altura de siempre
+   (la del ranking), sólo apartada del dock centrado de la derecha. */
+@media (min-width: 1101px) {
+    .panel-datos-contenido {
+        margin: 262px 56px 0 0;
+    }
+}
+
 @media (max-width: 1100px) {
     .panel-datos-contenido {
         width: 178px;

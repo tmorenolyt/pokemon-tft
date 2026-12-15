@@ -123,6 +123,11 @@ let cartaUnidadActual = null;
 let cartaTipoUbicacion = null;
 let cartaIndiceUbicacion = null;
 let movimientoSeleccionadoIndex = 0;
+// 🆕 Qué habilidad está abierta en el panel de detalle de la carta
+//    (null = ninguna; 'movimiento' | 'ulti').
+let cartaHabilidadVista = null;
+// 🆕 Ventanita con los dos movimientos abierta (botón junto a los objetos)
+let ventanaMovsAbierta = false;
 
 // 🎯 FASE 2: flag global de cambio de movimiento por ronda
 window.cambioMovimientoUsadoEstaRonda = false;
@@ -526,7 +531,7 @@ function reiniciarJuego(opts) {
     try { if (typeof window.cerrarBaulPanel === 'function') window.cerrarBaulPanel(); } catch (e) { }
     try {
         document.body.classList.remove('spl-abierto', 'mob-baul-open', 'baul-flotante-open',
-            'mob-ranking-open', 'mob-traits-open', 'modo-espia');
+            'mob-ranking-open', 'mob-traits-open', 'modo-espia', 'modo-dos-jugadores');
     } catch (e) { }
     const _resFin = document.getElementById('pantallaResultadosFinales');
     if (_resFin) _resFin.style.display = 'none';
@@ -1012,12 +1017,25 @@ function init() {
         }
     });
 
+    // Cerrar la carta al pulsar fuera de ella. Va en fase de captura porque
+    // el fondo del panel ya no recibe eventos (pointer-events: none) y porque
+    // algunas casillas hacen stopPropagation en el clic.
     document.addEventListener('click', function(e) {
         const panel = document.getElementById('cartaPanel');
-        if (typeof cartaAbierta !== 'undefined' && cartaAbierta && panel && !panel.contains(e.target) && !e.target.closest('.board-cell') && !e.target.closest('.bank-cell')) {
+        if (!panel) return;
+        // Si el clic venía de un botón que se ha vuelto a pintar (la carta se
+        // re-renderiza al cambiar de movimiento) el target ya no está en el
+        // DOM: no hay que cerrar la carta en ese caso.
+        if (e.target && e.target.isConnected === false) return;
+        if (typeof cartaAbierta === 'undefined' || !cartaAbierta) return;
+        // Justo después de abrirla (doble toque en móvil) el clic asociado
+        // no debe cerrarla.
+        if (Date.now() - (window.cartaAbiertaTs || 0) < 500) return;
+        const contenido = panel.querySelector('.carta-contenido');
+        if (!contenido || !contenido.contains(e.target)) {
             if (typeof cerrarCarta === 'function') cerrarCarta();
         }
-    });
+    }, true);
 
     setTimeout(() => {
         const primerPokemon = tablero.find(u => u !== null);

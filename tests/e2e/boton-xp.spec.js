@@ -165,7 +165,7 @@ test('el botón muestra el Disco Definitivo cuando el siguiente nivel lo da', as
     expect(n8.ballVisible).toBe(true);
 });
 
-test('creativo: el botón sube 1 nivel por click y no se bloquea al máximo', async ({ page }) => {
+test('creativo: mismo botón que en partida normal, sin bloqueo al máximo', async ({ page }) => {
     test.setTimeout(90000);
     await iniciarPartida(page);
 
@@ -200,8 +200,9 @@ test('creativo: el botón sube 1 nivel por click y no se bloquea al máximo', as
     // En creativo no existe el bloqueo por nivel máximo
     expect(res.antes.deshabilitado).toBe(false);
     expect(res.antes.claseMax).toBe(false);
-    expect(res.antes.texto).toBe('SUBIR NIVEL');
-    expect(res.antes.gain).toBe('1');
+    // El botón es IDÉNTICO al de partida normal: +4 y "COMPRAR XP"
+    expect(res.antes.texto).toBe('COMPRAR XP');
+    expect(res.antes.gain).toBe('4');
 
     // Cada click sube exactamente un nivel, incluso por encima del máximo
     expect(res.nivelDespues).toBe(res.antes.nivel + 2);
