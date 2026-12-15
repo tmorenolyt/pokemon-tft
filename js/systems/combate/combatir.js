@@ -1384,6 +1384,12 @@ async function combatir() {
                             }
                         }
 
+                        // 🌑 Refrescar el panel de sinergias: el contador del
+                        //    Aura de Miedo (fila de Siniestro) cambia de tramo.
+                        if (typeof window.actualizarPanelSinergias === 'function') {
+                            setTimeout(function () { window.actualizarPanelSinergias(); }, 60);
+                        }
+
                         if (window.DEBUG_COMBATE) {
                             console.log(`😨 Aura de Miedo (${at.lado}) → jugador=${fearAuraStacks}, rival=${window.enemyFearAuraStacks} (${at.unidad.pokemon.nombre} mató a ${target.pokemon.nombre})`);
                         }

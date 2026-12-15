@@ -44,17 +44,20 @@
     // El icono cambia de aspecto en cada tramo.
     // ============================================================
     const TRAMOS_SEMILLA = [10, 40, 80, 120, 180];
+    const TRAMOS_AURA = [5, 15, 25, 40, 60];
+
+    // Contador "actual / siguiente umbral" (6 → 6/10, 10 → 10/40, 45 → 45/80…)
+    function tramoDe(valores, total) {
+        const n = Math.max(0, Math.floor(Number(total) || 0));
+        for (let i = 0; i < valores.length; i++) {
+            if (n < valores[i]) return { nivel: i + 1, texto: n + '/' + valores[i] };
+        }
+        const max = valores[valores.length - 1];
+        return { nivel: valores.length, texto: max + '/' + max };
+    }
 
     function tramoSemillaMilagro(total) {
-        const n = Math.max(0, Math.floor(Number(total) || 0));
-        // El contador muestra las semillas ACTUALES / el siguiente umbral
-        // (6 → 6/10, 10 → 10/40, 45 → 45/80…). El color, el tramo.
-        for (let i = 0; i < TRAMOS_SEMILLA.length; i++) {
-            if (n < TRAMOS_SEMILLA[i]) {
-                return { nivel: i + 1, texto: n + '/' + TRAMOS_SEMILLA[i] };
-            }
-        }
-        return { nivel: 5, texto: '180/180' };
+        return tramoDe(TRAMOS_SEMILLA, total);
     }
 
     function semillasDelLado() {
@@ -62,6 +65,14 @@
             return (typeof window.semillasEnemigoNuevaVerde === 'number') ? window.semillasEnemigoNuevaVerde : 0;
         }
         return (typeof window.semillasNuevaVerde === 'number') ? window.semillasNuevaVerde : 0;
+    }
+
+    // 🌑 Stacks del Aura de Miedo del lado que se está viendo
+    function stacksAuraDelLado() {
+        if (ESTADO.lado === 'enemy') {
+            return (typeof window.enemyFearAuraStacks === 'number') ? window.enemyFearAuraStacks : 0;
+        }
+        return (typeof window.fearAuraStacks === 'number') ? window.fearAuraStacks : 0;
     }
 
     // s.icono / data.icono es un string con <img src="..."> o un emoji
@@ -246,7 +257,7 @@
     function firmaLista() {
         return sinergiasDelLado().map(function (s) {
             return s.nombre + ':' + s.nivelActual + ':' + s.nivelMaximo + ':' + (s.activa ? 1 : 0);
-        }).join('|') + '#sem:' + semillasDelLado();
+        }).join('|') + '#sem:' + semillasDelLado() + '#aura:' + stacksAuraDelLado();
     }
 
     function esClaseDe(s) {
@@ -371,8 +382,10 @@
                 dots += '<s class="' + (i >= max - n ? 'f' : '') + '"></s>';
             }
 
-            // 🌱 Semilla Milagro: solo en la fila del tipo Planta, a la izquierda
+            // 🌱 Semilla Milagro (Planta) y 🌑 Aura de Miedo (Siniestro):
+            //    contador a la izquierda de la fila, por tramos.
             const esPlanta = !esClaseDe(s) && s.nombre === 'Planta';
+            const esSiniestro = !esClaseDe(s) && s.nombre === 'Siniestro';
             let semillaHtml = '';
             if (esPlanta) {
                 const totalSem = semillasDelLado();
@@ -382,10 +395,18 @@
                         <span class="spl-seed-ico"><span class="spl-seed-emoji">🌱</span></span>
                         <span class="spl-seed-num">${tramo.texto}</span>
                     </span>`;
+            } else if (esSiniestro) {
+                const stacks = stacksAuraDelLado();
+                const tramo = tramoDe(TRAMOS_AURA, stacks);
+                semillaHtml = `<span class="spl-seed spl-seed-aura spl-seed-t${tramo.nivel}" title="Aura de Miedo \u00b7 ${stacks} stacks">
+                        <span class="spl-seed-ico"><img src="assets/icons/tipos/siniestro.webp" alt=""></span>
+                        <span class="spl-seed-num">${tramo.texto}</span>
+                    </span>`;
             }
+            const llevaBadge = esPlanta || esSiniestro;
 
             html += `
-                <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}${esPlanta ? ' con-semilla' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
+                <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}${llevaBadge ? ' con-semilla' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
                     ${semillaHtml}
                     <span class="spl-row-txt">
                         <span class="spl-row-name">${esc((typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre)}</span>

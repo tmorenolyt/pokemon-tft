@@ -1605,3 +1605,38 @@ body.tft-layout #juegoContainer .coin-panel {
         min-height: 330px !important;
     }
 }
+
+/* ============================================================
+   🌑 AURA DE MIEDO (fila de Siniestro) - mismo estilo que la semilla
+   ============================================================ */
+#panelSinergiasOverlay .spl-seed-aura .spl-seed-ico {
+    background: radial-gradient(circle at 50% 32%, rgba(148, 163, 184, 0.28), rgba(8, 10, 20, 0.94));
+    border-color: #64748b;
+}
+#panelSinergiasOverlay .spl-seed-aura .spl-seed-num {
+    color: #e2e8f0;
+}
+
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t1 .spl-seed-ico {
+    border-color: #64748b;
+    filter: saturate(0.5) brightness(0.9);
+}
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t2 .spl-seed-ico {
+    border-color: #8b5cf6;
+}
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t3 .spl-seed-ico {
+    border-color: #a78bfa;
+    box-shadow: 0 0 8px rgba(167, 139, 250, 0.55);
+}
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t4 .spl-seed-ico {
+    border-color: #c4b5fd;
+    box-shadow: 0 0 10px rgba(196, 181, 253, 0.65);
+}
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t5 .spl-seed-ico {
+    border-color: #fbbf24;
+    background: radial-gradient(circle at 50% 32%, rgba(251, 191, 36, 0.35), rgba(20, 14, 4, 0.94));
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+}
+#panelSinergiasOverlay .spl-seed-aura.spl-seed-t5 .spl-seed-num {
+    color: #fde68a;
+}

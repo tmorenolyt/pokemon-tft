@@ -362,3 +362,18 @@
 .nv-panel .nv-accion-aviso {
     margin-top: 1px;
 }
+
+/* Icono del tipo Siniestro en el panel de Aura de Miedo */
+.nv-icono-img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 6px rgba(148, 163, 184, 0.45));
+}
+
+/* Aura de Miedo: los tramos alcanzados se marcan en MORADO (no verde) */
+#auraMiedoContainer .nv-tramo-alcanzado .nv-tramo-semillas,
+#splAuraMiedo .nv-tramo-alcanzado .nv-tramo-semillas {
+    color: #a78bfa;
+    text-shadow: 0 0 6px rgba(167, 139, 250, 0.35);
+}

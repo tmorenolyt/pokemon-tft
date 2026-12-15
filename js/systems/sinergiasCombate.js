@@ -2248,7 +2248,8 @@ function construirPanelAuraMiedoHTML(lado = 'player') {
         if (alcanzado) clase = 'nv-tramo-alcanzado';
         else if (esSiguiente) clase = 'nv-tramo-sin-espacio';
 
-        const iconoEstado = alcanzado ? '✅' : (esSiguiente ? '⏳' : '🔒');
+        // Igual que el panel de semillas: sin candados (solo ✅ y ⭐)
+        const iconoEstado = alcanzado ? '✅' : (esSiguiente ? '⭐' : '');
 
         tramosHtml += `
             <div class="nv-tramo ${clase}">
@@ -2259,38 +2260,11 @@ function construirPanelAuraMiedoHTML(lado = 'player') {
         `;
     }
 
-    let progresoHtml = '';
-    if (siguienteUmbral) {
-        const previo = umbrales.filter(u => u.stacks <= stacksActuales).pop();
-        const base = previo ? previo.stacks : 0;
-        const rango = siguienteUmbral.stacks - base;
-        const avance = stacksActuales - base;
-        const porcentaje = Math.min(100, Math.floor((avance / rango) * 100));
-
-        progresoHtml = `
-            <div class="nv-progreso-container">
-                <div class="nv-progreso-barra">
-                    <div class="nv-progreso-fill" style="width: ${porcentaje}%;"></div>
-                </div>
-                <span class="nv-progreso-texto">${avance}/${rango}</span>
-            </div>
-        `;
-    } else {
-        progresoHtml = `
-            <div class="nv-progreso-container">
-                <div class="nv-progreso-barra">
-                    <div class="nv-progreso-fill" style="width: 100%; background: linear-gradient(90deg, #fbbf24, #fde68a);"></div>
-                </div>
-                <span class="nv-progreso-texto" style="color: #fbbf24;">¡MÁXIMO!</span>
-            </div>
-        `;
-    }
-
     return `
         <div class="nv-panel" style="border-color: rgba(148, 163, 184, 0.4); background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.9));">
             <div class="nv-header" title="El Aura de Miedo reduce el Ataque/AtkEsp del enemigo y aumenta el Ataque/AtkEsp de tus Pokémon Siniestro según los stacks.">
                 <div class="nv-titulo">
-                    <span class="nv-icono">😨</span>
+                    <img class="nv-icono-img" src="assets/icons/tipos/siniestro.webp" alt="" draggable="false">
                     <span class="nv-nombre" style="color: #94a3b8;">AURA DE MIEDO</span>
                 </div>
                 <div class="nv-contador" style="border-color: rgba(148, 163, 184, 0.25);">
@@ -2303,8 +2277,6 @@ function construirPanelAuraMiedoHTML(lado = 'player') {
             <div class="nv-descripcion">
                 A medida que acumulas bajas enemigas, tus Pokémon de Tipo Siniestro ganan un aumento pasivo en su estadística de Ataque.
             </div>
-
-            ${progresoHtml}
 
             <div class="nv-tramos">
                 ${tramosHtml}
