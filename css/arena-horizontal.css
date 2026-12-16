@@ -1369,15 +1369,21 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
     gap: 1px;
     z-index: 2;
     pointer-events: none;
+    /* ⬆️ Todo el contenido (moneda + número y COMPRAR XP) un pelín más
+       arriba, para dejar libre el hueco del atajo E bajo el texto. */
+    position: relative;
+    top: -3px;
 }
 .btn-exp .exp-buy { display: flex; align-items: center; gap: 3px; }
+/* 🪙 El símbolo del coste de XP también es la moneda del juego */
 .btn-exp .exp-gem {
-    width: 11px;
-    height: 11px;
-    transform: rotate(45deg);
-    border-radius: 2px;
-    background: linear-gradient(135deg, #fef08a, #f9a8d4 60%, #f472b6);
-    box-shadow: 0 0 6px rgba(251, 191, 36, 0.8), inset 0 0 2px rgba(255, 255, 255, 0.9);
+    width: 13px;
+    height: 13px;
+    transform: none;
+    border-radius: 0;
+    background: url("../assets/icons/moneda.webp") center / contain no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.65));
 }
 .btn-exp .exp-gain {
     font-size: 1.08rem;
@@ -1422,17 +1428,30 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
 .btn-exp .exp-text .max { font-size: 0.55rem; font-weight: 800; color: #93c5fd; line-height: 1; }
 .btn-exp .exp-text .sep { font-size: 0.5rem; color: #93c5fd; opacity: 0.7; margin: 0 1px; line-height: 1; }
 
-/* --- tecla E --- */
-.btn-exp .key-hint {
+/* --- tecla E: dentro del círculo, justo debajo de COMPRAR XP --- */
+.btn-exp .exp-badge .key-hint {
     position: absolute;
-    top: 0;
-    right: -3px;
+    /* Dentro del círculo (.exp-badge), en el hueco libre que queda bajo el
+       texto COMPRAR XP: centrada y pegada al borde inferior. */
+    top: auto;
+    bottom: 8px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
     z-index: 5;
+    width: 12px;
+    min-width: 0;
+    height: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Anula el margen/relleno del atajo genérico de los botones */
+    margin: 0;
     font-size: 0.34rem;
     font-weight: 800;
     line-height: 1;
-    padding: 1px 2px;
-    opacity: 0.85;
+    padding: 0;
+    opacity: 0.9;
     border-radius: 4px;
     color: #cbd5e1;
     background: rgba(15, 23, 42, 0.9);
@@ -1487,6 +1506,20 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
     border-radius: 3px;
     background: linear-gradient(135deg, #fff6c9, #f9a8d4 60%, #f472b6);
     box-shadow: 0 0 8px rgba(255, 236, 150, 0.9), inset 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+/* 🪙 En escritorio el símbolo del oro es la moneda del juego (un pelín
+   más grande que la antigua gema) y ahí cae la moneda de la animación. */
+@media (min-width: 1101px) {
+    .btn-tienda-gem {
+        width: 24px;
+        height: 24px;
+        transform: none;
+        border-radius: 0;
+        background: url("../assets/icons/moneda.webp") center / contain no-repeat;
+        box-shadow: none;
+        filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));
+    }
 }
 
 .btn-tienda-info {
@@ -2128,6 +2161,12 @@ html body .bank-cell.cost-5 { background: linear-gradient(145deg, #cea343, #b88a
 @media (min-width: 1101px) {
     .action-bar #btnAbrirTiendaAccion.btn-tienda {
         margin-bottom: 8px !important;
+        /* 📐 Misma forma que el botón de vender (rectángulo redondeado 16 px),
+           así al arrastrar uno sustituye al otro sin cambiar de silueta. */
+        border-radius: 16px !important;
+        min-width: 146px;
+        padding-left: 18px !important;
+        padding-right: 22px !important;
     }
 }
 
@@ -3548,4 +3587,41 @@ html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #ju
 /* Mientras espías, tu banco deja su sitio al del rival */
 html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-player .bank-container-player {
     display: none !important;
+}
+
+/* ============================================================
+   🪙 MONEDA CAYENDO AL CONTADOR DE ORO DEL BOTÓN DE LA TIENDA
+   ------------------------------------------------------------
+   Al acabar la ronda y ganar oro (PC), caen monedas del juego sobre
+   el número de oro de TIENDA y el número hace un pulso.
+   ============================================================ */
+.moneda-cae-tienda {
+    position: fixed;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    pointer-events: none;
+    z-index: 100060;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+    animation: monedaCaeTienda 0.9s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+    will-change: transform, opacity;
+}
+
+@keyframes monedaCaeTienda {
+    0%   { transform: translateY(-64px) scale(0.55) rotate(-24deg); opacity: 0; }
+    18%  { opacity: 1; }
+    62%  { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    72%  { transform: translateY(-7px) scale(1.05) rotate(0deg); }
+    84%  { transform: translateY(1px) scale(0.97) rotate(0deg); }
+    100% { transform: translateY(0) scale(0.85) rotate(0deg); opacity: 0; }
+}
+
+#tiendaOroBtn.oro-tienda-pulso {
+    animation: oroPulsoTienda 0.55s ease-out;
+}
+
+@keyframes oroPulsoTienda {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.32); color: #fde68a; }
+    100% { transform: scale(1); color: #ffffff; }
 }

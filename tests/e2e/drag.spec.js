@@ -161,3 +161,94 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     await expect(page.locator('.drag-ghost')).toBeVisible({ timeout: 2000 });
     await page.mouse.up();
 });
+
+// 🛒 Al arrastrar sale el botón de vender en el sitio de la tienda, rojo y
+// con el carrito, y el botón de COMPRAR XP se queda visible.
+test('vender: botón rojo con carrito al arrastrar y el XP sigue visible', async ({ page }) => {
+    test.setTimeout(90000);
+
+    await page.addInitScript((perfil) => {
+        try {
+            localStorage.setItem('tutorial1jVisto', '1');
+            localStorage.setItem('pktft_perfil_v1', JSON.stringify(perfil));
+        } catch (e) { }
+    }, PERFIL);
+
+    await page.goto('/');
+    await page.click('#miBtnJugar');
+    await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
+    await page.click('#jmRapida');
+    await page.click('#btnJugar');
+    await expect(page.locator('#juegoContainer')).toBeVisible({ timeout: 15000 });
+
+    const origen = page.locator('#banquilloGrid .bank-cell.has-unit').first();
+    await expect(origen).toBeVisible({ timeout: 15000 });
+    const r = await origen.boundingBox();
+
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width / 2, r.y - 60, { steps: 8 });
+
+    const datos = await page.evaluate(() => {
+        const el = document.getElementById('btnVenderDrag');
+        const rc = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        const xp = document.getElementById('btnAdelantarNivel');
+        const rXp = xp.getBoundingClientRect();
+        const tienda = document.getElementById('btnAbrirTiendaAccion');
+        const rTienda = tienda.getBoundingClientRect();
+        const izq = document.getElementById('btnVenderDragIzq');
+        const rIzq = izq.getBoundingClientRect();
+        const banco = document.querySelector('.side-column-player .bank-container-player').getBoundingClientRect();
+        // Separación real del vender de la derecha con el banco (la de la tienda)
+        const sepDerecha = Math.round(rTienda.left - banco.right);
+        const sepIzquierda = Math.round(banco.left - rIzq.right);
+        const naturalLeft = banco.left - sepDerecha - rc.width;
+        return {
+            sepDerecha, sepIzquierda,
+            empujado: Math.abs(rIzq.left - naturalLeft) > 1,
+            izqDerecha: Math.round(rIzq.right),
+            xpIzquierda: Math.round(rXp.left),
+            izqVisible: izq.style.display !== 'none',
+            visible: el.style.display !== 'none',
+            caja: [Math.round(rc.x), Math.round(rc.width), Math.round(rc.height)],
+            fondo: cs.backgroundImage,
+            radio: cs.borderTopLeftRadius,
+            iconoHijo: getComputedStyle(el.querySelector('.vender-drag-icono')).display,
+            moneda: getComputedStyle(el.querySelector('.vender-drag-moneda')).display,
+            etiqueta: getComputedStyle(el.querySelector('.vender-drag-label')).display,
+            // El XP no se oculta ni se mueve al arrastrar
+            xpVisible: getComputedStyle(xp).visibility !== 'hidden' && rXp.width > 0,
+            xpOculto: xp.classList.contains('xp-oculta-vender'),
+            // Misma forma que la tienda
+            radioTienda: getComputedStyle(tienda).borderTopLeftRadius,
+            gemelo: !!document.getElementById('btnVenderDragIzq')
+        };
+    });
+
+    expect(datos.visible).toBe(true);
+    // Rojo de siempre y con el carrito visible
+    expect(datos.fondo).toContain('196, 48, 85');
+    expect(datos.iconoHijo).not.toBe('none');
+    // Sin moneda ni etiqueta dorada
+    expect(datos.moneda).toBe('none');
+    expect(datos.etiqueta).toBe('none');
+    expect(datos.caja[2]).toBeGreaterThan(50);
+    // El botón de comprar experiencia sigue a la vista
+    expect(datos.xpOculto).toBe(false);
+    expect(datos.xpVisible).toBe(true);
+    // Tienda y vender comparten forma (mismo radio de esquina)
+    expect(datos.radio).toBe(datos.radioTienda);
+    // Hay un segundo botón de vender a la izquierda del banco
+    expect(datos.gemelo).toBe(true);
+    expect(datos.izqVisible).toBe(true);
+    // A la misma separación del banco que el de la derecha; si no cabe
+    // porque está el botón de XP, se coloca justo a su izquierda.
+    if (datos.empujado) {
+        expect(datos.izqDerecha).toBeLessThanOrEqual(datos.xpIzquierda);
+    } else {
+        expect(Math.abs(datos.sepIzquierda - datos.sepDerecha)).toBeLessThanOrEqual(1);
+    }
+
+    await page.mouse.up();
+});

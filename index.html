@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=7abc305957" />
+    <link rel="stylesheet" href="css/bundle.css?v=cae2c6ad95" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -1077,7 +1077,22 @@
             <!-- BOTÓN VENDER FLOTANTE (ocupa el sitio del botón de tienda) -->
             <div id="btnVenderDrag" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
                 <span class="vender-drag-icono">🛒</span>
-                <span class="vender-drag-precio" id="venderDragPrecio">0</span>
+                <img class="vender-drag-moneda" src="assets/icons/moneda.webp" alt="" draggable="false">
+                <span class="vender-drag-info">
+                    <span class="vender-drag-precio" data-vender-precio>0</span>
+                    <span class="vender-drag-label" data-es="VENDER" data-en="SELL">VENDER</span>
+                </span>
+            </div>
+
+            <!-- 🛒 Gemelo a la IZQUIERDA del banco: misma separación con el
+                 banco que el de la derecha (lo coloca dragDrop.js). -->
+            <div id="btnVenderDragIzq" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
+                <span class="vender-drag-icono">🛒</span>
+                <img class="vender-drag-moneda" src="assets/icons/moneda.webp" alt="" draggable="false">
+                <span class="vender-drag-info">
+                    <span class="vender-drag-precio" data-vender-precio>0</span>
+                    <span class="vender-drag-label" data-es="VENDER" data-en="SELL">VENDER</span>
+                </span>
             </div>
 
             <div class="action-bar">
@@ -1101,6 +1116,9 @@
                                 </span>
                                 <span class="exp-name" data-es="COMPRAR XP" data-en="BUY XP">COMPRAR XP</span>
                             </span>
+                            <!-- ⌨️ Atajo E: en el hueco libre bajo COMPRAR XP,
+                                 dentro del propio círculo. -->
+                            <span class="key-hint" title="Atajo: E">E</span>
                         </span>
                         <span class="nivel-exp-wrapper">
                             <span class="nivel-pill">
@@ -1114,7 +1132,6 @@
                                 </span>
                             </span>
                         </span>
-                        <span class="key-hint" title="Atajo: E">E</span>
                     </button>
                 </div>
 
@@ -1514,7 +1531,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=7abc305957"></script>
+    <script defer src="js/bundle.js?v=cae2c6ad95"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

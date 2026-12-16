@@ -39,11 +39,10 @@ test('al volver al menú no suena el grito del Pokémon inicial', async ({ page 
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 20000 });
 
     // El grito del Pokémon inicial sí suena al empezar la partida
-    await page.waitForTimeout(2000);
-    const gritosAlEmpezar = await page.evaluate(() =>
+    // (se espera con margen: bajo carga el arranque puede tardar algo más)
+    await expect.poll(async () => page.evaluate(() =>
         (window.__audiosCreados || []).filter(s => s.indexOf('sounds/cries/') !== -1).length
-    );
-    expect(gritosAlEmpezar).toBeGreaterThan(0);
+    ), { timeout: 10000 }).toBeGreaterThan(0);
 
     // Se limpia el registro y se sale por la pantalla de resultados
     await page.evaluate(() => { window.__audiosCreados.length = 0; });

@@ -2193,3 +2193,52 @@ window.animarKnockbackGolpe = animarKnockbackGolpe;
 window.screenShake = screenShake;
 window.efectoFaintDesaparicion = efectoFaintDesaparicion;
 window.efectoRecogidaPokeball = efectoRecogidaPokeball;
+
+// ============================================================
+// 🪙 MONEDA CAYENDO AL CONTADOR DE ORO DEL BOTÓN DE LA TIENDA
+// ------------------------------------------------------------
+// Al terminar la ronda y ganar oro, una o varias monedas del juego
+// caen desde arriba sobre el número de oro del botón TIENDA y el
+// número da un pequeño pulso. Solo en PC (>= 1101 px de ancho).
+// ============================================================
+function animarMonedaTienda(cantidad) {
+    try {
+        // Solo escritorio: en móvil el botón es un círculo en la esquina.
+        if (!(window.innerWidth >= 1101)) return;
+        const btn = document.getElementById('btnAbrirTiendaAccion');
+        const oroEl = document.getElementById('tiendaOroBtn');
+        if (!btn || !oroEl) return;
+        if (getComputedStyle(btn).display === 'none') return;
+        // 🎯 La moneda cae sobre el SÍMBOLO del oro (la moneda del botón),
+        //    no sobre el número.
+        const objetivo = btn.querySelector('.btn-tienda-gem') || oroEl;
+        const r = objetivo.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) return;
+
+        // 🪙 Siempre caen varias monedas (mínimo 2), hasta 5 si el oro es alto
+        const n = Number(cantidad) || 1;
+        const cuantas = Math.max(2, Math.min(5, Math.round(n / 3) || 2));
+        for (let i = 0; i < cuantas; i++) {
+            const moneda = document.createElement('img');
+            moneda.src = 'assets/icons/moneda.webp';
+            moneda.alt = '';
+            moneda.draggable = false;
+            moneda.className = 'moneda-cae-tienda';
+            // Un pelín de abanico para que se vean las monedas al caer
+            const desvio = (i - (cuantas - 1) / 2) * 3;
+            moneda.style.left = (r.left + r.width / 2 + desvio).toFixed(1) + 'px';
+            moneda.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
+            moneda.style.animationDelay = (i * 0.11).toFixed(2) + 's';
+            document.body.appendChild(moneda);
+            const vida = 1000 + i * 140;
+            setTimeout(() => { if (moneda.parentNode) moneda.remove(); }, vida);
+        }
+
+        // El número del oro da un pulso al recibir la moneda
+        oroEl.classList.remove('oro-tienda-pulso');
+        void oroEl.offsetWidth;
+        oroEl.classList.add('oro-tienda-pulso');
+        setTimeout(() => oroEl.classList.remove('oro-tienda-pulso'), 850);
+    } catch (e) { }
+}
+window.animarMonedaTienda = animarMonedaTienda;

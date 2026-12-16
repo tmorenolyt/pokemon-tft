@@ -2474,15 +2474,20 @@ body.graficos-ligeros .character-image {
         padding-bottom: 0 !important;
         margin-bottom: 0 !important;
     }
-    /* 🆕 Sinergias del banco en vertical, a la izquierda y pequeñas: así
-       caben los 3 iconos (2 tipos + clase) dentro de la casilla. */
+    /* 🆕 Sinergias del banco en HORIZONTAL y centradas en la parte de abajo
+       de la carta (2 tipos + clase caben en una fila de 7 px). */
     body.tft-layout #juegoContainer #banquilloGrid .bank-cell .unit-traits-left,
     body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell .unit-traits-left {
-        top: 1px !important;
-        left: 1px !important;
-        flex-direction: column !important;
+        top: auto !important;
+        bottom: 1px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        flex-direction: row !important;
         flex-wrap: nowrap !important;
-        gap: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 1px !important;
         line-height: 1 !important;
         z-index: 5 !important;
     }
@@ -3746,9 +3751,11 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     }
 
     /* En partida normal la barra de acciones no ocupa sitio, así que el
-       banco del jugador baja del todo y el tablero gana ese alto. */
+       banco del jugador baja del todo y el tablero gana ese alto.
+       Ajuste: menos aire arriba (las casillas suben y crecen) y 14 px
+       abajo para que la chapa de racha del banco no pise el tablero. */
     body.tft-layout.bancos-horizontal-movil:not(.modo-creativo) #juegoContainer .arena-row {
-        padding-bottom: 6px !important;
+        padding: 30px 26px 14px 0 !important;
     }
     body.tft-layout.bancos-horizontal-movil:not(.modo-creativo) #juegoContainer .side-column-player .bank-container-player {
         bottom: 4px !important;
@@ -4082,5 +4089,132 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         box-shadow: none !important;
         pointer-events: none !important;
         overflow: visible !important;
+    }
+}
+
+/* ============================================================
+   📱 CONTADOR DE UNIDADES: fuera de arriba, encima del banco con
+   las pokéballs (igual que en PC).
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    /* El "0/1" flotante de arriba desaparece: ya está en el banco */
+    body.tft-layout #cuentaUnidades { display: none !important; }
+
+    /* Contador + pokéballs encima del banco del jugador */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container .bank-header {
+        position: absolute !important;
+        bottom: calc(100% + 3px) !important;
+        top: auto !important;
+        right: 2px !important;
+        left: auto !important;
+        width: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 5px !important;
+        background: transparent !important;
+        border: none !important;
+        overflow: visible !important;
+        z-index: 8 !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #bankCapsulePlayer,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .bank-capsule {
+        display: flex !important;
+        gap: 2px !important;
+        padding: 1px 5px !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 9px !important;
+        background: rgba(6, 12, 24, 0.82) !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .bank-capsule .p-ball {
+        width: 11px !important;
+        height: 11px !important;
+        min-width: 11px !important;
+        border-width: 1px !important;
+        box-shadow: none !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .bank-capsule .p-ball.filled {
+        box-shadow: 0 0 4px rgba(77, 212, 247, 0.7) !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .bank-capsule .p-ball.filled::after {
+        width: 4px !important;
+        height: 4px !important;
+        border-width: 1px !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .big-counter {
+        font-size: 0.62rem !important;
+        line-height: 1 !important;
+        padding: 2px 6px !important;
+        border-radius: 9px !important;
+        background: rgba(6, 12, 24, 0.82) !important;
+        border: 1px solid rgba(120, 150, 220, 0.25) !important;
+    }
+
+    body.tft-layout.bancos-horizontal-movil #juegoContainer .bank-container-player .big-counter .max {
+        font-size: 0.54rem !important;
+    }
+}
+
+/* ============================================================
+   📱 MÓVIL · CASILLAS CON FORMA DE CARTA + XP/TIENDA JUNTO AL BANCO
+   ------------------------------------------------------------
+   · El tablero aprovecha el hueco libre de arriba y las casillas son
+     más altas que anchas (como cartas), sin mover la fila A5.
+   · Comprar XP y Tienda se pegan al banco (ya no van a las esquinas).
+   · El disco del próximo nivel cabe dentro del círculo.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    /* Arriba no hay banco rival en partida normal: el tablero sube hasta
+       quedar casi pegado a la barra superior y, con el borde de abajo justo
+       encima de la chapa del banco, gana todo el alto posible. */
+    body.tft-layout.bancos-horizontal-movil:not(.modo-creativo):not(.modo-espia) #juegoContainer .arena-row {
+        padding: 2px 26px 14px 0 !important;
+    }
+
+    /* 🏷️ Sinergias (tipo/clase) y objetos de la carta un pelín más pequeños:
+       así los objetos equipados caben abajo sin pisar las barras. */
+    #juegoContainer .board-cell .unit-traits-left .tipo-icon,
+    #juegoContainer .board-cell .unit-traits-left .clase-icon {
+        width: 8px !important;
+        height: 8px !important;
+    }
+    #juegoContainer .board-cell .objetos-equipados > span,
+    #juegoContainer .board-cell .objetos-equipados img {
+        width: 8px !important;
+        height: 8px !important;
+    }
+
+    /* 🃏 Casillas más altas que anchas (el alto lo manda el tablero) */
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #playerBoard,
+    body.tft-layout.bancos-horizontal-movil #juegoContainer #enemigoBoard {
+        aspect-ratio: 3 / 4 !important;
+    }
+
+    /* 🆙 Comprar XP a la izquierda del banco (el banco mide 312 px) */
+    #juegoContainer .action-bar #btnAdelantarNivel.btn-exp {
+        left: auto !important;
+        right: calc(50% + 162px) !important;
+    }
+
+    /* 🛒 Tienda a la derecha del banco */
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        right: auto !important;
+        left: calc(50% + 162px) !important;
+    }
+
+    /* 💿 Disco del próximo nivel: más pequeño y pegado al círculo */
+    #juegoContainer .btn-exp .exp-disco-aviso {
+        width: calc(var(--xp-badge) * 0.38) !important;
+        height: calc(var(--xp-badge) * 0.38) !important;
+        top: -5px !important;
     }
 }

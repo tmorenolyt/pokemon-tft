@@ -211,6 +211,51 @@ test('móvil · partida: 8 casillas de banco visibles y barra de oro', async ({ 
         return a.right <= b.left + 2 || a.left >= b.right - 2 || a.bottom <= b.top + 2;
     });
     expect(noTapaBanco).toBe(true);
+
+    // El tablero no queda debajo de la chapa de racha/nombre del banco
+    const tablero = await page.evaluate(() => {
+        const board = document.getElementById('playerBoard');
+        const racha = document.querySelector('.bank-container-player .bank-racha');
+        if (!board || !racha) return null;
+        const a = board.getBoundingClientRect();
+        const b = racha.getBoundingClientRect();
+        return { boardBottom: a.bottom, rachaTop: b.top, altoCelda: Math.round(document.querySelector('#playerBoard .board-cell').getBoundingClientRect().height) };
+    });
+    expect(tablero).not.toBeNull();
+    expect(tablero.rachaTop).toBeGreaterThanOrEqual(tablero.boardBottom);
+    expect(tablero.altoCelda).toBeGreaterThanOrEqual(47);
+
+    // El contador de arriba sobra en móvil: va encima del banco con las pokéballs
+    const contadorArriba = await page.evaluate(() => {
+        const el = document.getElementById('cuentaUnidades');
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+    });
+    expect(contadorArriba === null || contadorArriba).toBe(false);
+
+    // Encima del banco se ven pokéballs + contador, sin pisar la chapa de racha
+    const cabeceraBanco = await page.evaluate(() => {
+        const h = document.querySelector('.bank-container-player .bank-header');
+        const bank = document.querySelector('.bank-container-player');
+        const racha = document.querySelector('.bank-container-player .bank-racha');
+        if (!h || !bank) return null;
+        const a = h.getBoundingClientRect();
+        const b = bank.getBoundingClientRect();
+        const r = racha ? racha.getBoundingClientRect() : null;
+        return {
+            visible: a.width > 0 && a.height > 0 && getComputedStyle(h).display !== 'none',
+            encapsulado: !r || r.right <= a.left + 1 || r.left >= a.right - 1 || r.bottom <= a.top + 1,
+            encima: a.bottom <= b.top + 2,
+            pokeballs: document.querySelectorAll('.bank-container-player #bankCapsulePlayer .p-ball').length
+        };
+    });
+    expect(cabeceraBanco).not.toBeNull();
+    expect(cabeceraBanco.visible).toBe(true);
+    expect(cabeceraBanco.encapsulado).toBe(true);
+    expect(cabeceraBanco.encima).toBe(true);
+    expect(cabeceraBanco.pokeballs).toBeGreaterThanOrEqual(1);
 });
 
 test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimientos dentro de pantalla', async ({ page }) => {

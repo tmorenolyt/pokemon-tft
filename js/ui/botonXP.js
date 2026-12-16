@@ -63,7 +63,13 @@
             const altoMaximo = abajo - t.bottom - HUECO;
             if (alto * ESCALA_MAX > altoMaximo) {
                 const necesario = derecha - (t.left - HUECO);
-                const tope = window.innerWidth * TOPE_DESPLAZ;
+                // 🖥️ Tope de desplazamiento: el 11% de la pantalla o, si el
+                // botón está más a la izquierda, el hueco real hasta el borde
+                // (dejando 8 px). Así en pantalla completa, donde el tablero
+                // es más ancho, el botón se aparta en vez de encogerse y se
+                // ve igual de grande que en ventana.
+                const topePantalla = Math.max(0, derecha - ancho * ESCALA_MAX - 8);
+                const tope = Math.max(window.innerWidth * TOPE_DESPLAZ, topePantalla);
                 if (necesario <= tope) {
                     // Se aparta a la izquierda para no tapar el tablero
                     desplazamiento = necesario;

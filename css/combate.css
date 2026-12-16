@@ -17,8 +17,9 @@
     justify-content: center;
     align-items: center;
     padding-top: 0;
-    /* 🩸 Subir un poco el cartel/ficha de resultado del combate */
-    padding-bottom: 80px;
+    /* 🩸 Subir el cartel/ficha de resultado del combate (VICTORIA y las
+       fichas con la vida de jugador y rival) por encima del banco */
+    padding-bottom: 150px;
     pointer-events: none;
     transition: all 0.3s ease;
 }

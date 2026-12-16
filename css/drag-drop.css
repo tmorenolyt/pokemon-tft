@@ -477,6 +477,9 @@ body.dragging-active * {
     transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
+/* 🍬 La forma de escritorio (píldora, igual que la tienda) se define en el
+   bloque final del archivo, después de .drag-hover / .drag-invalido. */
+
 .btn-vender-drag-banco .vender-drag-icono {
     font-size: 1.8rem;
     line-height: 1;
@@ -496,6 +499,19 @@ body.dragging-active * {
         0 0 12px rgba(255, 255, 255, 0.15);
     letter-spacing: 0.5px;
 }
+
+/* 🪙 Contenido "estilo tienda": moneda + precio + etiqueta VENDER.
+   En móvil se quedan ocultos (ahí sigue el carrito + precio). */
+.btn-vender-drag-banco .vender-drag-moneda { display: none; }
+.btn-vender-drag-banco .vender-drag-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    line-height: 1;
+}
+.btn-vender-drag-banco .vender-drag-label { display: none; }
 
 .btn-vender-drag-banco.drag-hover {
     transform: scale(1.08);
@@ -771,3 +787,4 @@ body.dragging-active #enemyBanquilloGrid .bank-cell:hover .unit-sprite {
 .drag-ghost.cost-3 { background: linear-gradient(145deg, #6a3a85, #4f2a68); border-color: #9a5ab5 !important; }
 .drag-ghost.cost-4 { background: linear-gradient(145deg, #b86338, #8f4a28); border-color: #da8a5a !important; }
 .drag-ghost.cost-5 { background: linear-gradient(145deg, #c49338, #a0761f); border-color: #e8b85a !important; }
+

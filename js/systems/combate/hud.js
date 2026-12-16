@@ -551,28 +551,13 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     const _gana = (typeof tJuego === 'function') ? tJuego('Gana', 'Wins') : 'Gana';
     const textoVictoria = ganadorNombre2P ? `${_vt.replace('!', '')} ${(typeof tJuego === 'function') ? tJuego('de', 'by') : 'de'} ${ganadorNombre2P}!` : _vt;
     const textoDerrota = ganadorNombre2P ? `${_dt} ${_gana} ${ganadorNombre2P}` : _dt;
-    let textoMonedasRacha = '', textoMonedasRachaDerrota = '';
-    const rachaMostrar = victoria ? (racha > 0 ? racha + 1 : 1) : (racha < 0 ? racha - 1 : -1);
-    // 🪙 La moneda del juego en vez del emoji de bolsa de dinero
-    const monedaHtml = '<img class="coin-inline" src="assets/icons/moneda.webp" alt="oro" draggable="false">';
-    if (victoria) {
-        const rachaTexto = `Racha +${rachaMostrar}`;
-        textoMonedasRacha = ganancia > 0 ? `+${ganancia} ${monedaHtml} · ${rachaTexto}` : `Sin oro · ${rachaTexto}`;
-    } else {
-        // 🪙 En derrota también se gana oro (5 + interés + racha), así que se
-        //    muestra igual que en victoria: daño recibido + monedas ganadas.
-        // 🩸 El daño del perdedor se muestra aparte, en rojo y grande
-        textoMonedasRachaDerrota = ganancia > 0
-            ? `+${ganancia} ${monedaHtml} · Racha ${rachaMostrar}`
-            : `Sin oro · Racha ${rachaMostrar}`;
-    }
+    // 🧹 En el cartel de resultado NO se muestra oro, ni racha, ni copa:
+    //    solo el VICTORIA/DERROTA y la ficha del duelo.
     // 👥 En 2P SIEMPRE se muestra al GANADOR (nunca "DERROTA").
     const es2P = window.modoDosJugadores === true;
     const usarVictoria = es2P || victoria;
-    const icono = esSandbox ? '🧪' : (usarVictoria ? '🏆' : '💀');
     const claseVictoria = usarVictoria ? 'victoria' : 'derrota';
     const texto = es2P ? textoVictoria : (victoria ? textoVictoria : textoDerrota);
-    const textoMonedas = victoria ? textoMonedasRacha : textoMonedasRachaDerrota;
 
     if (esSandbox) {
         // 🧪 Cartel de sandbox: sin oro, sin HP, sin racha.
@@ -658,10 +643,8 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             : '';
         ov.innerHTML = `
             <div class="combat-resultado-centrado">
-                <div class="combat-resultado-icono">${icono}</div>
                 <div class="combat-resultado-texto ${claseVictoria}">${texto}</div>
                 ${dueloHtml}${danoHtml}
-                <div class="combat-resultado-monedas">${textoMonedas}</div>
             </div>
         `;
     }

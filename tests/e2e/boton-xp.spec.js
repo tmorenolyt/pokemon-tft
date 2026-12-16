@@ -318,3 +318,37 @@ test('al abrir la tienda no sale la barra oscura y el XP mantiene su tamaño', a
     expect(despues.fondo).toBe('rgba(0, 0, 0, 0)');
     expect(despues.sombra).toBe('none');
 });
+
+// 🖥️ En pantalla completa (o con la ventana maximizada) el tablero es más
+// ancho y antes el botón se encogía y se pegaba al banco. Ahora se aparta a la
+// izquierda y mantiene el mismo tamaño que en ventana.
+test('en pantalla completa el XP mantiene su tamaño y no tapa el tablero', async ({ page }) => {
+    test.setTimeout(90000);
+    await iniciarPartida(page);
+
+    const leer = () => page.evaluate(() => {
+        const btn = document.getElementById('btnAdelantarNivel');
+        const b = btn.getBoundingClientRect();
+        const t = document.getElementById('playerBoard').getBoundingClientRect();
+        return {
+            escala: Number(btn.style.getPropertyValue('--xp-escala') || 0),
+            w: b.width, h: b.height, l: b.left, r: b.right, t: b.top, b: b.bottom,
+            tablero: { l: t.left, t: t.top, b: t.bottom }
+        };
+    });
+
+    const ventana = await leer();
+
+    // Pantalla completa típica de 1080p (misma proporción, más resolución)
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.waitForTimeout(700);
+    const completa = await leer();
+
+    // Mismo tamaño que en ventana (no se encoge)
+    expect(completa.escala).toBeGreaterThanOrEqual(1.85);
+    expect(Math.abs(completa.h - ventana.h)).toBeLessThanOrEqual(2);
+    // Sigue entero dentro de la pantalla y sin pisar el tablero
+    expect(completa.l).toBeGreaterThanOrEqual(0);
+    const solapa = completa.r > completa.tablero.l + 1 && completa.t < completa.tablero.b - 1;
+    expect(solapa).toBe(false);
+});

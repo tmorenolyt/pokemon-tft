@@ -358,7 +358,7 @@
 
     function posicionarBotonVenderDrag() {
         const btn = document.getElementById('btnVenderDrag');
-        if (!btn || btn.style.display === 'none') return;
+        const btnIzq = document.getElementById('btnVenderDragIzq');
 
         // 🛒 El botón de vender OCUPA EL SITIO del botón de la tienda:
         // mismo tamaño y misma posición (la tienda se oculta al arrastrar).
@@ -370,21 +370,73 @@
         const rect = ancla.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
-        btn.style.left = rect.left + 'px';
-        btn.style.top = rect.top + 'px';
-        btn.style.width = rect.width + 'px';
-        btn.style.height = rect.height + 'px';
+        if (btn && btn.style.display !== 'none') {
+            btn.style.left = rect.left + 'px';
+            btn.style.top = rect.top + 'px';
+            btn.style.width = rect.width + 'px';
+            btn.style.height = rect.height + 'px';
+        }
+
+        // 🛒 Gemelo a la IZQUIERDA del banco: se coloca a la MISMA distancia
+        // del banco que el de la derecha (la que hay entre la tienda y el
+        // banco). Si en esa posición pisara el botón de COMPRAR XP, se
+        // coloca a su izquierda para que el de XP siga viéndose entero.
+        if (btnIzq && btnIzq.style.display !== 'none') {
+            const banco = document.querySelector('.side-column-player .bank-container-player');
+            const rBanco = banco ? banco.getBoundingClientRect() : null;
+            let left;
+
+            if (rBanco && rBanco.width > 0) {
+                const separacion = Math.max(0, rect.left - rBanco.right);
+                left = rBanco.left - separacion - rect.width;
+
+                // Solo cuenta el botón de XP si de verdad se ve (en la ronda 1
+                // está oculto y no debe empujar el botón de vender).
+                const xp = document.getElementById('btnAdelantarNivel');
+                const rXp = xp ? xp.getBoundingClientRect() : null;
+                const csXp = xp ? getComputedStyle(xp) : null;
+                const xpVisible = !!(xp && rXp && rXp.width > 0 && csXp &&
+                    csXp.visibility !== 'hidden' &&
+                    csXp.display !== 'none' &&
+                    Number(csXp.opacity || 1) > 0.05);
+                if (xpVisible) {
+                    const choca = left < rXp.right && (left + rect.width) > rXp.left;
+                    if (choca) {
+                        // Si hay hueco entre el botón de XP y el banco, se
+                        // centra ahí; si no, se pone a la izquierda del XP.
+                        const hueco = rBanco.left - rXp.right;
+                        if (hueco >= rect.width + 2) {
+                            left = rXp.right + (hueco - rect.width) / 2;
+                        } else {
+                            left = rXp.left - 10 - rect.width;
+                        }
+                    }
+                }
+            } else {
+                left = rect.left - rect.width - 10;
+            }
+
+            if (left < 8) left = 8;
+            btnIzq.style.left = left + 'px';
+            btnIzq.style.top = rect.top + 'px';
+            btnIzq.style.width = rect.width + 'px';
+            btnIzq.style.height = rect.height + 'px';
+        }
     }
 
     function mostrarBotonVenderDrag(tipoOrigen, unidad) {
         const btn = document.getElementById('btnVenderDrag');
+        const btnIzq = document.getElementById('btnVenderDragIzq');
         if (!btn) return;
 
         const esJugador = tipoOrigen === 'tablero' || tipoOrigen === 'banquillo';
         const esVendible = esJugador && unidad && !unidad.esZacian;
+        // 🆕 El gemelo de la izquierda solo en escritorio
+        const conGemelo = window.innerWidth >= 1101;
 
         if (!esVendible) {
             btn.style.display = 'none';
+            if (btnIzq) btnIzq.style.display = 'none';
             mostrarTiendaVender(false);
             return;
         }
@@ -396,42 +448,66 @@
 
         const precio = costeBase * multiplicador;
 
-        const precioEl = document.getElementById('venderDragPrecio');
-        if (precioEl) precioEl.textContent = precio;
+        document.querySelectorAll('[data-vender-precio]').forEach(el => {
+            el.textContent = precio;
+        });
 
         btn.style.display = 'flex';
         btn.classList.remove('drag-hover');
         btn.classList.remove('drag-invalido');
+        if (btnIzq) {
+            btnIzq.style.display = conGemelo ? 'flex' : 'none';
+            btnIzq.classList.remove('drag-hover');
+            btnIzq.classList.remove('drag-invalido');
+        }
 
-        // 🔁 El botón de tienda desaparece mientras arrastras: en su sitio
-        // queda el de vender (mismo tamaño).
+        // 🔁 Solo la tienda desaparece mientras arrastras: en su sitio queda
+        // el de vender. El botón de XP se queda visible siempre.
         mostrarTiendaVender(true);
         posicionarBotonVenderDrag();
+        cachearRectsVender();
 
-        // 📐 Cachear el rectángulo: durante el arrastre no cambia, así
-        // no se pide layout en cada frame para saber si el cursor está encima.
-        const r = btn.getBoundingClientRect();
-        dragState.btnVenderRects = [
-            { id: 'btnVenderDrag', left: r.left, right: r.right, top: r.top, bottom: r.bottom }
-        ];
+        // 🔁 El botón de XP ajusta su escala/posición en el frame siguiente
+        // (js/ui/botonXP.js). Se vuelve a colocar el gemelo después para
+        // respetar su hueco definitivo.
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function () {
+                if (!dragState.activo) return;
+                posicionarBotonVenderDrag();
+                cachearRectsVender();
+            });
+        }
+    }
+
+    // 📐 Cachear los rectángulos: durante el arrastre no cambian, así no se
+    // pide layout en cada frame para saber si el cursor está encima.
+    function cachearRectsVender() {
+        const rects = [];
+        ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el || el.style.display === 'none') return;
+            const r = el.getBoundingClientRect();
+            rects.push({ id: el.id, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+        });
+        dragState.btnVenderRects = rects;
     }
 
     // 🛒 Oculta (visibility) el botón de la tienda mientras se vende, para
     // que el de vender lo sustituya sin mover nada de la barra.
     function mostrarTiendaVender(ocultar) {
         const tienda = document.getElementById('btnAbrirTiendaAccion');
-        if (!tienda) return;
-        tienda.classList.toggle('tienda-oculta-vender', !!ocultar);
+        if (tienda) tienda.classList.toggle('tienda-oculta-vender', !!ocultar);
     }
 
     function ocultarBotonVenderDrag() {
         dragState.btnVenderRects = null;
-        const btn = document.getElementById('btnVenderDrag');
-        if (btn) {
-            btn.style.display = 'none';
-            btn.classList.remove('drag-hover');
-            btn.classList.remove('drag-invalido');
-        }
+        ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.style.display = 'none';
+            el.classList.remove('drag-hover');
+            el.classList.remove('drag-invalido');
+        });
         mostrarTiendaVender(false);
     }
 
@@ -851,8 +927,10 @@
                 }
             }
         } else {
-            const btnVender = document.getElementById('btnVenderDrag');
-            if (btnVender) btnVender.classList.remove('drag-hover');
+            ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('drag-hover');
+            });
             resaltarCeldaDestino({ clientX: x, clientY: y });
         }
     }
@@ -1054,8 +1132,9 @@
             }
         }, true);
 
-        const btnVender = document.getElementById('btnVenderDrag');
-        if (btnVender) {
+        ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
+            const btnVender = document.getElementById(id);
+            if (!btnVender) return;
             btnVender.addEventListener('pointerdown', function (e) {
                 e.stopPropagation();
             });
@@ -1063,7 +1142,7 @@
                 e.stopPropagation();
                 e.preventDefault();
             });
-        }
+        });
 
         window.addEventListener('resize', function () {
             posicionarBotonVenderDrag();

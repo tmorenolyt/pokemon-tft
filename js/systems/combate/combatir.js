@@ -1844,6 +1844,14 @@ async function combatir() {
         // ---------------------------------------
 
         oro += gananciaReal;
+
+        // 🪙 Moneda cayendo al botón de la tienda: en las rondas sin cartel
+        // de resultado (PvE) se lanza al momento; en las demás, cuando se
+        // cierra el cartel (ver el callback de mostrarResultadoCombate).
+        if (!_esSandbox && gananciaReal > 0 && _pveSinFanfarria && typeof animarMonedaTienda === 'function') {
+            setTimeout(function () { animarMonedaTienda(gananciaReal); }, 1000);
+        }
+
         if (window.modoDosJugadores && fase > 1) {
             const interesEnemigo = Math.min(3, Math.floor(enemyGold / 10));
             const rachaEnemigoNum = -racha;
@@ -1944,6 +1952,11 @@ async function combatir() {
         if (!_pveSinFanfarria) {
         mostrarResultadoCombate(victoria, gananciaReal, daño, racha, function() {
             debugLogCombate("Overlay de combate cerrado");
+            // 🪙 Ya se ve el botón de la tienda: la moneda cae sobre el oro
+            //    (un pelín después, cuando la transición ya ha terminado)
+            if (!_esSandbox && gananciaReal > 0 && typeof animarMonedaTienda === 'function') {
+                setTimeout(function () { animarMonedaTienda(gananciaReal); }, 300);
+            }
         }, _esSandbox);
         }
 
