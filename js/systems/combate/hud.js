@@ -659,12 +659,148 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
         ov._timeout = setTimeout(() => {
         ov.classList.remove("active");
         setTimeout(() => {
-            ov.className = "combat-overlay";
-            ov.style.display = 'none';
-            ov.style.opacity = '0';
+            // Si otro cartel (p. ej. el de ENFRENTAMIENTO) ha reutilizado el
+            // overlay mientras tanto, no pisarlo ni ocultarlo.
+            if (String(ov.className).indexOf('victoria') !== -1 || String(ov.className).indexOf('derrota') !== -1) {
+                ov.className = "combat-overlay";
+                ov.style.display = 'none';
+                ov.style.opacity = '0';
+            }
             if (callback) callback();
         }, 350);
         // 🕒 El panel de resultado se queda 1 s más en pantalla (4,8 s).
         //    En sandbox se mantiene en 3,8 s para no alargar la prueba.
     }, esSandbox ? 3800 : 4800);
 }
+
+// ============================================================
+// ⚔️ PANEL DE ENFRENTAMIENTO (nuevo rival al cambiar de ronda)
+// ------------------------------------------------------------
+// Muestra el mismo cartel que el resultado de combate (ficha del
+// duelo con avatar, nombre y barra de vida de jugador y rival),
+// pero como anuncio del RIVAL de la nueva ronda.
+// · Espera a que el cartel de VICTORIA/DERROTA termine de cerrarse
+//   para no pisarlo (comparten #combatOverlay).
+// · Devuelve una Promesa que se resuelve cuando el cartel se oculta.
+// ============================================================
+function mostrarPanelEnfrentamiento(callback, msDuracion) {
+    return new Promise(function (resolve) {
+        let terminado = false;
+        function finalizar() {
+            if (terminado) return;
+            terminado = true;
+            if (typeof callback === 'function') { try { callback(); } catch (e) { } }
+            resolve();
+        }
+
+        const ov = document.getElementById('combatOverlay');
+        const rival = window.rivalActual;
+        // Solo en duelos reales de torneo: ni PvE/monstruo, ni tutorial, ni 2P.
+        if (!ov || !rival || rival.esMonstruo
+            || window.modoDosJugadores === true
+            || window.modoTutorial === true
+            || window._modoOnline === true) {
+            finalizar();
+            return;
+        }
+
+        const escHud = function (t) {
+            return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+            });
+        };
+
+        const pintar = function () {
+            try {
+                const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
+                const hpJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
+                const hpRiv = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
+                const pctJug = Math.round((hpJug / hpMax) * 100);
+                const pctRiv = Math.round((hpRiv / hpMax) * 100);
+
+                const nombreJug = window.nombreJugador && String(window.nombreJugador).trim() ? window.nombreJugador : 'Entrenador';
+                const nombreRiv = rival.nombre || 'Rival';
+
+                // Avatar del jugador (id o archivo)
+                let idJug = window.avatarJugador;
+                if (idJug && typeof idJug === 'object') idJug = idJug.id;
+                idJug = idJug || 'rojo';
+                let archJug = idJug + '.webp';
+                try {
+                    if (typeof AVATARES_JUGADOR !== 'undefined') {
+                        const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
+                        if (av && av.archivo) archJug = av.archivo;
+                    }
+                } catch (e) { }
+                const urlJug = 'assets/avatars/jugador/' + archJug;
+                const urlRiv = rival.avatar
+                    ? 'assets/avatars/rivales/' + rival.avatar + '.webp'
+                    : 'assets/avatars/rivales/rojo.webp';
+
+                const titulo = (typeof tJuego === 'function') ? tJuego('¡ENFRENTAMIENTO!', 'MATCHUP!') : '¡ENFRENTAMIENTO!';
+                const rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
+                const rondaNum = (typeof fase === 'number' && fase > 0) ? fase : null;
+
+                const ladoJug = `<div class="crd-lado crd-jugador">
+                        <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreJug)}</div>
+                            <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpJug}</div>
+                    </div>`;
+                const ladoRiv = `<div class="crd-lado crd-rival">
+                        <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                        <div class="crd-centro">
+                            <div class="crd-nombre">${escHud(nombreRiv)}</div>
+                            <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
+                        </div>
+                        <div class="crd-hp">${hpRiv}</div>
+                    </div>`;
+
+                ov.innerHTML = `
+                    <div class="combat-resultado-centrado combat-enfrentamiento-centrado">
+                        <div class="combat-resultado-texto victoria combat-enfrentamiento-titulo">${escHud(titulo)}</div>
+                        ${rondaNum != null ? `<div class="combat-enfrentamiento-ronda">${escHud(rondaTxt)} ${escHud(rondaNum)}</div>` : ''}
+                        <div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>
+                    </div>`;
+
+                clearTimeout(ov._timeout);
+                ov.style.display = 'flex';
+                ov.style.opacity = '1';
+                ov.style.pointerEvents = 'none';
+                ov.className = 'combat-overlay enfrentamiento active';
+
+                const duracion = (typeof msDuracion === 'number' && msDuracion > 0) ? msDuracion : 2500;
+                ov._timeout = setTimeout(function () {
+                    ov.classList.remove('active');
+                    setTimeout(function () {
+                        if (String(ov.className).indexOf('enfrentamiento') !== -1) {
+                            ov.className = 'combat-overlay';
+                            ov.style.display = 'none';
+                            ov.style.opacity = '0';
+                        }
+                        finalizar();
+                    }, 350);
+                }, duracion);
+            } catch (e) {
+                console.error('❌ mostrarPanelEnfrentamiento:', e);
+                finalizar();
+            }
+        };
+
+        // Esperar a que el cartel de VICTORIA/DERROTA (si sigue visible)
+        // termine de cerrarse antes de pintar el de enfrentamiento.
+        let intentos = 0;
+        const esperarLibre = function () {
+            if (ov.classList.contains('active') && intentos < 90) {
+                intentos++;
+                setTimeout(esperarLibre, 100);
+                return;
+            }
+            pintar();
+        };
+        esperarLibre();
+    });
+}
+window.mostrarPanelEnfrentamiento = mostrarPanelEnfrentamiento;

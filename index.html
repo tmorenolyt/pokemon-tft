@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=abf95b297b" />
+    <link rel="stylesheet" href="css/bundle.css?v=45b50a990b" />
     <link rel="icon" href="assets/icons/favicon.ico" />
 
     <style>
@@ -1161,6 +1161,15 @@
                             <span class="btn-tienda-label" data-es="TIENDA" data-en="SHOP">TIENDA</span>
                         </span>
                         <span class="key-hint" title="Atajo: B">B</span>
+                        <!-- 👀 MODO ESPÍA: este mismo botón pasa a ser "MI EQUIPO"
+                             (volver a tu equipo). Se ve solo con body.modo-espia. -->
+                        <span class="btn-mi-equipo-cont" aria-hidden="true">
+                            <svg class="me-arrow" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                                <path class="me-arrow-line" d="M7.4 6.4 H14.4 A5.6 5.6 0 0 1 14.4 17.6 H10.6"/>
+                                <path class="me-arrow-head" d="M2.7 15.3 L10.9 10.2 L10.9 20.4 Z"/>
+                            </svg>
+                            <span class="me-text" data-es="MI EQUIPO" data-en="MY TEAM">MI EQUIPO</span>
+                        </span>
                     </button>
 
                     <!-- 🧪 SANDBOX: solo visible en modo creativo -->
@@ -1531,7 +1540,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=abf95b297b"></script>
+    <script defer src="js/bundle.js?v=45b50a990b"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

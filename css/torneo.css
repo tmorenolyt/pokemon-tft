@@ -10,7 +10,9 @@
     /* 🆕 Ranking a la IZQUIERDA (las sinergias pasaron a la derecha) */
     /* Misma altura que el panel de sinergias (--spl-top lo fija el JS) */
     top: var(--spl-top, 210px);
-    left: 4px;
+    /* 🆕 Misma separación del borde que el panel de sinergias a la
+       derecha (allí queda a 56px por el dock de iconos). */
+    left: 56px;
     right: auto;
     width: 208px;
     /* Degradado sutil: el ranking va sobre el tablero, así se lee
@@ -391,10 +393,114 @@
 /* ============================================================
    MODO ESPÍA (ver equipo de otro rival)
    ============================================================ */
+/* 👀 Mientras espías: la barra de acciones queda desactivada (salvo el
+   botón de volver), el botón de COMPRAR XP no aparece y el botón de la
+   TIENDA se convierte en "MI EQUIPO" (píldora turquesa para volver). */
 body.modo-espia .action-bar {
-    opacity: 0.3;
     pointer-events: none;
+}
+body.modo-espia .action-bar .btn-action {
+    opacity: 0.3;
     filter: grayscale(1);
+}
+body.modo-espia #juegoContainer .action-bar #btnAdelantarNivel,
+body.modo-espia #juegoContainer .action-bar #btnPreviewSubirNivel {
+    display: none !important;
+}
+
+/* Contenido alternativo "MI EQUIPO" (oculto por defecto) */
+.btn-mi-equipo-cont { display: none; }
+
+/* 🤝 Botón MI EQUIPO = el botón de la tienda re-estilizado (mismo hueco,
+   misma posición y MISMA FORMA que la tienda en PC y móvil), en turquesa. */
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+    opacity: 1 !important;
+    filter: none !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+    padding: 0 16px !important;
+    gap: 0 !important;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(180deg, #4ae3db 0%, #25d3ca 52%, #14bdb6 100%);
+    border: 2px solid #0d9c96;
+    /* (Sin override de border-radius: se queda el mismo redondeo que tiene
+       el botón de tienda: 16px en PC, 14px en móvil) */
+    box-shadow:
+        0 6px 18px rgba(17, 189, 181, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -6px 14px rgba(5, 105, 100, 0.35);
+    overflow: hidden;
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:hover:not(:disabled) {
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(180deg, #66ece5 0%, #33ddd4 52%, #1cc8c1 100%);
+    border-color: #1ab5ae;
+    box-shadow:
+        0 8px 24px rgba(17, 189, 181, 0.6),
+        inset 0 2px 0 rgba(255, 255, 255, 0.6);
+    filter: none;
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .btn-tienda-gem,
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .btn-tienda-info,
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .key-hint {
+    display: none !important;
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .btn-mi-equipo-cont {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-arrow {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.22));
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-arrow-line {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-arrow-head { fill: #ffffff; }
+/* Mismo estilo de letra que la etiqueta "TIENDA" del botón de tienda
+   (.btn-tienda-label: misma fuente, peso, tamaño, mayúsculas y sombra). */
+body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-text {
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-style: normal;
+    letter-spacing: 0.4px;
+    line-height: 1;
+    color: #ede9fe;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(60, 30, 0, 0.9), 0 0 3px rgba(60, 30, 0, 0.55);
+}
+
+/* Móvil / pantallas estrechas: el hueco del botón es más pequeño (96 px),
+   así que se reducen texto y flecha para que quepa igual de centrado. */
+@media (max-width: 1100px) {
+    body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        padding: 0 8px !important;
+    }
+    body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .btn-mi-equipo-cont { gap: 4px; }
+    body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-arrow { width: 18px; height: 18px; }
+    body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-text {
+        font-size: 0.6rem;
+        letter-spacing: 0.3px;
+    }
 }
 
 /* Tu tablero debe seguir viéndose (y pudiéndose tocar) mientras espías:

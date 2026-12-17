@@ -67,8 +67,17 @@
     }
 
     // ---------- online (ntfy.sh) ----------
+    // ⚠️ Abriendo el juego como archivo local (file://) el navegador envía
+    // `Origin: null` y ntfy.sh rechaza el POST con 403 + error de CORS. Ese
+    // registro en línea solo funciona sirviendo la web por http(s) (por ej.
+    // con `node servidor-online.js`), así que en file:// ni siquiera se
+    // intenta publicar.
+    function puedePublicar() {
+        try { return ACTIVADO && location.protocol !== 'file:'; } catch (e) { return false; }
+    }
+
     function publicar(evento) {
-        if (!ACTIVADO) return;
+        if (!puedePublicar()) return;
         try {
             fetch(BASE + '/' + encodeURIComponent(TOPIC), {
                 method: 'POST',

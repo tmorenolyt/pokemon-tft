@@ -493,7 +493,7 @@
         }
 
         if (typeof playUISound === 'function') {
-            playUISound('click.mp3', 0.2);
+            playUISound('click-v2.mp3', 0.2);
         }
 
         if (typeof aplicarSinergias === 'function') aplicarSinergias();
@@ -535,7 +535,7 @@
         }
 
         if (typeof playUISound === 'function') {
-            playUISound('click.mp3', 0.2);
+            playUISound('click-v2.mp3', 0.2);
         }
 
         if (typeof aplicarSinergias === 'function') aplicarSinergias();
@@ -730,6 +730,11 @@
     window.engancharDragObjeto = engancharDragObjeto;
     window.engancharDragObjetoEquipado = engancharDragObjetoEquipado;
     window.refrescarDragObjetosEquipados = refrescarDragObjetosEquipados;
+    // 📦 También se usan desde la ficha de la carta (mover objeto a otro
+    // Pokémon / devolverlo al baúl sin necesidad de arrastrar).
+    window.puedeEquiparObjeto = puedeEquiparObjeto;
+    window.transferirObjetoEntreUnidades = transferirObjetoEntreUnidades;
+    window.devolverObjetoAlBaul = devolverObjetoAlBaul;
 
     console.log('✅ dragObjetos.js cargado (v3 - FIX índice real de objetos)');
 })();

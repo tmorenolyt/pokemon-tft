@@ -377,6 +377,17 @@ function cerrarTienda() {
 }
 
 function toggleTienda() {
+    // 👀 En modo espía el botón de la tienda se convierte en "MI EQUIPO":
+    //    al pulsarlo se vuelve a tu equipo (sale del espía).
+    if (document.body.classList.contains('modo-espia')) {
+        if (typeof window.volverAMiEquipoDesdeEspia === 'function') {
+            window.volverAMiEquipoDesdeEspia();
+        } else if (typeof cerrarEspia === 'function') {
+            cerrarEspia();
+        }
+        return;
+    }
+
     // 🧪 En modo creativo la tienda está disponible desde el principio.
     if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
@@ -449,7 +460,13 @@ function crearCartaTienda(p, idx) {
         if (p.shiny) card.classList.add('shiny-card');
 
         const esShiny = p.shiny === true;
-        const spriteUrl = getSpriteUrl(p.spriteId, p.nombre, esShiny);
+        // 🖼️ Tienda: sprites ESTÁTICOS (.webp, los mismos que Colección),
+        // no el GIF animado. Si algún Pokémon no tuviera WebP, se cae al
+        // sprite normal (gif) sin dejar el hueco roto.
+        const spriteUrl = (typeof getSpriteUrlWebp === 'function')
+            ? getSpriteUrlWebp(p.spriteId, p.nombre, esShiny)
+            : getSpriteUrl(p.spriteId, p.nombre, esShiny);
+        const spriteUrlFallback = getSpriteUrl(p.spriteId, p.nombre, esShiny);
         const escalaSprite = typeof getSpriteScale === 'function' ? getSpriteScale(p.spriteId) : 1;
         const offsetXSprite = typeof getSpriteOffsetX === 'function' ? getSpriteOffsetX(p.spriteId) : '0px';
 
@@ -509,7 +526,7 @@ function crearCartaTienda(p, idx) {
             <div class="shop-card-key" title="Atajo: ${idx + 1}">${idx + 1}</div>
             <div class="unit-traits-left">${traitsHtml}</div>
             ${starsHtml}
-            <img decoding="async" class="unit-sprite ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="this.style.display='none'">
+            <img decoding="async" class="unit-sprite ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="if(this.dataset.fb){this.onerror=null;this.style.display='none';}else{this.dataset.fb='1';this.src='${spriteUrlFallback}';}">
             <div class="unit-cost">
                 ${monedaImg}
                 <span class="cost-value">${p.coste}</span>
@@ -1192,6 +1209,29 @@ function actualizarVisibilidadBotonTienda() {
         btnAdelantar.style.opacity = '';
         btnAdelantar.classList.toggle('exp-bloqueado', bloqueado);
     };
+
+    // ✍️ Título del botón de tienda (en espía pasa a ser "MI EQUIPO")
+    if (btnAbrirAccion && !btnAbrirAccion.dataset.titleBase) {
+        btnAbrirAccion.dataset.titleBase = btnAbrirAccion.title || 'Abrir/cerrar tienda (B)';
+    }
+
+    // 👀 MODO ESPÍA: el botón de la tienda es ahora "MI EQUIPO" (volver a
+    //    tu equipo). Tiene que verse y poder pulsarse aunque sea ronda 1.
+    if (document.body.classList.contains('modo-espia')) {
+        document.body.classList.remove('ronda-sin-tienda');
+        if (btnAbrirAccion) {
+            btnAbrirAccion.disabled = false;
+            btnAbrirAccion.style.opacity = '1';
+            btnAbrirAccion.setAttribute('aria-hidden', 'false');
+            btnAbrirAccion.title = 'Volver a mi equipo (Esc)';
+        }
+        // El botón de COMPRAR XP no se ve mientras se espía (lo oculta el CSS)
+        marcarExp(true);
+        return;
+    }
+    if (btnAbrirAccion && btnAbrirAccion.dataset.titleBase) {
+        btnAbrirAccion.title = btnAbrirAccion.dataset.titleBase;
+    }
 
     // 🚫 RONDA 1: todavía no hay tienda ni +4 EXP, así que sus botones
     //    no deben verse hasta la ronda 2. Se ocultan con la clase del body

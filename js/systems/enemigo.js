@@ -231,9 +231,12 @@ function _huecoEnemigoPorRol(unidad) {
         }
     }
 
-    // Fallback: filas centrales primero para no acabar en E1/H1
-    for (const fila of [2, 3, 1, 4, 5]) {
-        for (const col of columnas) {
+    // Fallback: primero se agota la columna preferida (E en melee, H en
+    // backline) empezando por las filas centrales; solo si está llena se pasa
+    // a la siguiente columna. Antes recorría fila a fila y un melee podía
+    // acabar en F2 "detrás" de otro en vez de en E5.
+    for (const col of columnas) {
+        for (const fila of [2, 3, 1, 4, 5]) {
             const idx = (fila - 1) * 4 + (col - 4);
             if (enemyBoard[idx] === null) return idx;
         }

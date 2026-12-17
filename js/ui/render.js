@@ -1673,6 +1673,29 @@ function actualizarInfoEnemigo() {
     }
 }
 
+// 🆙 Animación de subida de nivel del botón de XP: cuando el jugador sube
+//    de nivel, el relleno del círculo se completa hasta arriba del todo
+//    (100%), hace una pequeña pausa y después baja hasta el nuevo valor
+//    de experiencia (en vez de caer de golpe desde donde estaba).
+let _xpBotNivelPrev = null;
+let _xpBotPctObjetivo = 0;
+let _xpBotAnimTimer = null;
+let _xpBotAnimandoSubida = false;
+// ¿El botón estaba oculto (ronda 1: body.ronda-sin-tienda → opacity 0) la
+// última vez que se pintó? Si la subida de nivel ocurre con el botón oculto
+// (el +4 EXP del fin de la ronda 1 sube a nivel 2), al aparecer ya en la
+// ronda 2 debe salir con su nivel y SIN la animación de llenado.
+let _xpBotOcultoPrev = false;
+const _XP_BOT_MS_LLENADO = 470; // un poco más que la transición CSS del relleno (0.45s)
+const _XP_BOT_MS_PAUSA = 220;   // pausa con el círculo lleno antes de bajar
+
+function _xpBotCancelarAnimacion() {
+    if (_xpBotAnimTimer) { clearTimeout(_xpBotAnimTimer); _xpBotAnimTimer = null; }
+    _xpBotAnimandoSubida = false;
+    const btn = document.getElementById("btnAdelantarNivel");
+    if (btn) btn.classList.remove('exp-subiendo-nivel');
+}
+
 function actualizarExpBar() {
     let coste = getExpNecesaria();
     let porcentaje = coste > 0 ? (experiencia / coste) * 100 : 100;
@@ -1694,10 +1717,42 @@ function actualizarExpBar() {
         // 🧪 En creativo el botón es igual que en una partida normal: enseña
         //    el progreso de XP real (+4 EXP por 4 de oro).
         const pct = porcentajeLimitado;
-        btnExp.style.setProperty("--xp-pct", `${pct}%`);
-        btnExp.classList.toggle('exp-con-progreso', experiencia > 0 && porcentajeLimitado > 0);
-
         const nivelActual = Number(nivelJugador) || 1;
+
+        // 🆙 La subida de nivel se anima SOLO si el botón no estaba oculto
+        //    cuando ocurrió (ronda 1 → el botón está con opacity 0).
+        const subidaMientrasOculto = (_xpBotNivelPrev !== null && nivelActual > _xpBotNivelPrev && _xpBotOcultoPrev === true);
+
+        if (_xpBotNivelPrev !== null && nivelActual > _xpBotNivelPrev && !subidaMientrasOculto) {
+            // 🆙 Subida de nivel: llenar hasta arriba, pausar y luego bajar
+            if (_xpBotAnimTimer) { clearTimeout(_xpBotAnimTimer); _xpBotAnimTimer = null; }
+            _xpBotAnimandoSubida = true;
+            btnExp.classList.add('exp-subiendo-nivel');
+            btnExp.classList.add('exp-con-progreso');
+            btnExp.style.setProperty("--xp-pct", "100%");
+            _xpBotAnimTimer = setTimeout(function () {
+                _xpBotAnimTimer = null;
+                _xpBotAnimandoSubida = false;
+                const btnAhora = document.getElementById("btnAdelantarNivel");
+                if (btnAhora) {
+                    btnAhora.classList.remove('exp-subiendo-nivel');
+                    btnAhora.style.setProperty("--xp-pct", `${_xpBotPctObjetivo}%`);
+                    btnAhora.classList.toggle('exp-con-progreso', _xpBotPctObjetivo > 0);
+                }
+            }, _XP_BOT_MS_LLENADO + _XP_BOT_MS_PAUSA);
+        } else if (subidaMientrasOculto || (_xpBotNivelPrev !== null && nivelActual < _xpBotNivelPrev)) {
+            // Subida con el botón oculto (ronda 1 → nivel 2) o nivel hacia
+            // abajo (reinicio): se aplica el valor directamente, sin animación.
+            _xpBotCancelarAnimacion();
+            btnExp.style.setProperty("--xp-pct", `${pct}%`);
+            btnExp.classList.toggle('exp-con-progreso', experiencia > 0 && porcentajeLimitado > 0);
+        } else if (!_xpBotAnimandoSubida) {
+            btnExp.style.setProperty("--xp-pct", `${pct}%`);
+            btnExp.classList.toggle('exp-con-progreso', experiencia > 0 && porcentajeLimitado > 0);
+        }
+        _xpBotNivelPrev = nivelActual;
+        _xpBotPctObjetivo = pct;
+        _xpBotOcultoPrev = document.body.classList.contains('ronda-sin-tienda');
         const siguiente = nivelActual + 1;
         const nivelMax = (typeof CONFIG !== 'undefined' && CONFIG.NIVEL_MAXIMO) ? Number(CONFIG.NIVEL_MAXIMO) : 8;
         // 💿 Si el SIGUIENTE nivel entrega el Disco Definitivo (5 y 8),

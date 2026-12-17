@@ -89,7 +89,8 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     expect(bordes.marcada).toBe(bordes.normal);
     expect(bordes.outline).toBe('3px');
 
-    // 🛬 Al soltar, la carta vuela a la casilla (transición de 150 ms)
+    // 🛬 Al soltar, la ficha ya queda colocada y el fantasma solo hace un
+    // encaje corto sobre la casilla (transición de 90 ms)
     await page.evaluate(() => {
         window.__vuelo = { visto: false, transicion: null };
         const g = document.querySelector('.drag-ghost');
@@ -106,8 +107,8 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     await page.mouse.up();
     await expect.poll(async () => page.evaluate(() => window.__vuelo.visto), { timeout: 2000 }).toBe(true);
     const transicionVuelo = await page.evaluate(() => window.__vuelo.transicion);
-    expect(String(transicionVuelo)).toContain('150ms');
-    await expect(page.locator('.drag-ghost')).toHaveCount(0);
+    expect(String(transicionVuelo)).toContain('90ms');
+    await expect(page.locator('.drag-ghost')).toHaveCount(0, { timeout: 2000 });
 
     // La unidad acabó en el tablero y ya no está en el banco
     await expect(page.locator('#playerBoard .board-cell.has-unit')).toHaveCount(1, { timeout: 5000 });
@@ -185,6 +186,30 @@ test('vender: botón rojo con carrito al arrastrar y el XP sigue visible', async
     await expect(origen).toBeVisible({ timeout: 15000 });
     const r = await origen.boundingBox();
 
+    // 🚫 Ronda 1: al arrastrar NO deben salir los botones de vender
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width / 2, r.y - 60, { steps: 8 });
+    const ronda1 = await page.evaluate(() => ({
+        der: getComputedStyle(document.getElementById('btnVenderDrag')).display,
+        izq: getComputedStyle(document.getElementById('btnVenderDragIzq')).display,
+        tiendaOcultada: document.getElementById('btnAbrirTiendaAccion').classList.contains('tienda-oculta-vender')
+    }));
+    expect(ronda1).toEqual({ der: 'none', izq: 'none', tiendaOcultada: false });
+    // Soltar de vuelta en su propia casilla (no mueve nada)
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+
+    // Ronda 2 (con tienda): ahora sí salen los botones de vender
+    await page.evaluate(() => {
+        fase = 2; oro = 30;
+        document.body.classList.remove('ronda-sin-tienda');
+        try { actualizarVisibilidadBotonTienda(); } catch (e) { }
+        try { actualizarInfoJugador(); } catch (e) { }
+    });
+    await page.waitForTimeout(200);
+
     await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await page.mouse.down();
     await page.mouse.move(r.x + r.width / 2, r.y - 60, { steps: 8 });
@@ -239,15 +264,18 @@ test('vender: botón rojo con carrito al arrastrar y el XP sigue visible', async
     expect(datos.xpVisible).toBe(true);
     // Tienda y vender comparten forma (mismo radio de esquina)
     expect(datos.radio).toBe(datos.radioTienda);
-    // Hay un segundo botón de vender a la izquierda del banco
+    // Hay un segundo botón de vender a la izquierda del banco. En 1280 el
+    // botón de XP (agrandado ×1.9) ocupa ese hueco, así que el gemelo solo
+    // se muestra si cabe; cuando sale, se comprueba su geometría.
     expect(datos.gemelo).toBe(true);
-    expect(datos.izqVisible).toBe(true);
-    // A la misma separación del banco que el de la derecha; si no cabe
-    // porque está el botón de XP, se coloca justo a su izquierda.
-    if (datos.empujado) {
-        expect(datos.izqDerecha).toBeLessThanOrEqual(datos.xpIzquierda);
-    } else {
-        expect(Math.abs(datos.sepIzquierda - datos.sepDerecha)).toBeLessThanOrEqual(1);
+    if (datos.izqVisible) {
+        // A la misma separación del banco que el de la derecha; si no cabe
+        // porque está el botón de XP, se coloca justo a su izquierda.
+        if (datos.empujado) {
+            expect(datos.izqDerecha).toBeLessThanOrEqual(datos.xpIzquierda);
+        } else {
+            expect(Math.abs(datos.sepIzquierda - datos.sepDerecha)).toBeLessThanOrEqual(1);
+        }
     }
 
     await page.mouse.up();

@@ -187,9 +187,10 @@ function cerrarAjustes() {
 
 function aplicarVolumenMusica(porcentaje) {
     // Factor de escala: el slider marca más de lo que suena.
-    //   Slider 50% → volumen real 0.10 (el slider sigue en 50)
-    //   Slider 100% → volumen real 0.20
-    const FACTOR_MUSICA = 0.20;
+    //   Slider 50% → volumen real 0.05 (el slider sigue en 50)
+    //   Slider 100% → volumen real 0.10
+    // 🎚️ Bajado a la mitad (antes 0.20): la música sonaba demasiado alta.
+    const FACTOR_MUSICA = 0.10;
     const volSlider = Math.max(0, Math.min(1, porcentaje / 100));
     const vol = volSlider * FACTOR_MUSICA;
 

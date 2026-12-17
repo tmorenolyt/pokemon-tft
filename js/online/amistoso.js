@@ -810,6 +810,8 @@
         }
         aviso.innerHTML = '<span>👀 <strong>' + _esc(nombre) + '</strong></span>';
         document.body.classList.add('modo-espia');
+        // 👀 La TIENDA pasa a ser "MI EQUIPO" y COMPRAR XP se oculta
+        try { if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda(); } catch (e) { }
     }
 
     // Salir del espía: quita el aviso y vuelve al rival real de la ronda.
@@ -821,6 +823,7 @@
         const aviso = document.getElementById('avisoEspia');
         if (aviso) aviso.remove();
         document.body.classList.remove('modo-espia');
+        try { if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda(); } catch (e) { }
         if (!estaba || silencioso) {
             window._espiaNombre = null;
             window._espiaRivalAnterior = null;
@@ -862,6 +865,8 @@
             if (window._onlineEspiando) cerrarEspiaOnline();
             return;
         }
+        // 🔊 Sonido al pulsar un rival en el ranking
+        if (typeof playSonidoRankingRival === 'function') playSonidoRankingRival();
         // No cambiar el tablero en mitad de un combate en vivo.
         if (estadoOnline === 'combat' && !window._modoSpectador) return;
         if (p.tipo === 'humano') {

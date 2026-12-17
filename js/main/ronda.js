@@ -215,6 +215,15 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             enemyComprarObjetoGarantizado();
         }
 
+        // ⚔️ Cartel de ENFRENTAMIENTO: al entrar al nuevo rival de una ronda
+        //    PvP se anuncia con la misma ficha que el cartel de victoria
+        //    (jugador vs rival con avatar, nombre y barra de vida).
+        //    Espera a que el cartel de resultado termine de cerrarse y
+        //    mantiene la tienda cerrada hasta que desaparece.
+        if (!nuevaRondaEsPvE && !esTutorialRonda && typeof mostrarPanelEnfrentamiento === 'function') {
+            try { await mostrarPanelEnfrentamiento(); } catch (e) { }
+        }
+
         // 🆕 FIX ECONOMÍA: En rondas PvE los rivales NO combaten entre sí
         // y NO ganan oro (igual que el jugador en la ronda 1).
                 if (rondaRecienTerminadaEsPvE) {
@@ -497,7 +506,8 @@ function adelantarNivel() {
         actualizarInfoJugador();
         if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') renderizarTiendaIndependiente(false);
         else renderizar();
-        playButtonSound();
+        // 🎵 Sonido propio del botón COMPRAR XP (clip recortado y nivelado al volumen del clic de tienda)
+        try { playUISound('comprar-xp-v3.mp3', 0.5); } catch (e) { playButtonSound(); }
         addConsoleMessage(`⬆️ +4 EXP (${experiencia}/${getExpNecesaria()})`, 'level');
     } else if (Number(nivelJugador) >= CONFIG.NIVEL_MAXIMO) {
         if (creativo) {

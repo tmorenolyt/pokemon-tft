@@ -18,7 +18,7 @@
     // Se prueba primero el MP3 (el archivo actual) para no generar un 404
     // intentando menu.ogg; luego quedan los otros formatos como respaldo.
     const ARCHIVOS = ['menu.mp3', 'menu.ogg', 'menu.m4a'];
-    const FACTOR_VOLUMEN = 0.18;   // igual que el resto de músicas del juego
+    const FACTOR_VOLUMEN = 0.10;   // igual que el resto de músicas del juego (bajado a la mitad)
     const FADE_MS = 1200;
 
     let audio = null;

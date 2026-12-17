@@ -62,7 +62,7 @@ function playSound(frecuencia, duracion, volumen = 0.08) {
 
 function usarFallbackSonido(nombreArchivo) {
     const fallbacks = {
-        'click.mp3': { freq: 880, dur: 0.08 },
+        'click-v2.mp3': { freq: 880, dur: 0.08 },
         'sell.mp3': { freq: 659.25, dur: 0.08 },
         'levelup.mp3': { freq: 523, dur: 0.1 },
         'victoria-ronda.mp3': { freq: 1046, dur: 0.25 },
@@ -99,9 +99,9 @@ function playUISound(nombreArchivo, volumen = 0.3) {
     } catch (e) {}
 }
 
-function playButtonSound() { playUISound('click.mp3', 0.5); }
+function playButtonSound() { playUISound('click-v2.mp3', 0.5); }
 
-function playBuySound() { playUISound('click.mp3', 0.3); }
+function playBuySound() { playUISound('click-v2.mp3', 0.3); }
 
 function playSellSound() { playUISound('sell.mp3', 0.3); }
 
@@ -109,7 +109,10 @@ function playSonidoEvolucion() { playUISound('levelup.mp3', 0.4); }
 
 function playSonidoSubirNivel() { playUISound('levelup.mp3', 0.35); }
 
-function playSonidoObjetos() { playUISound('click.mp3', 0.3); }
+function playSonidoObjetos() { playUISound('click-v2.mp3', 0.3); }
+
+// 🔊 Click en un rival del ranking (clip propio, nivelado al del resto de clics)
+function playSonidoRankingRival() { playUISound('ranking-rival-v3.mp3', 0.5); }
 
 function playFusionSound() { playUISound('levelup.mp3', 0.35); }
 
@@ -184,7 +187,7 @@ function pararEvolveCompleted() {
 // Volumen de las músicas de resultado (victoria/derrota).
 // Se basa en el slider de MÚSICA y se actualiza en tiempo real.
 function _volumenResultadoActual() {
-    const base = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
+    const base = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.05;
     return Math.max(0, Math.min(1, base * 1.5));
 }
 
@@ -451,7 +454,7 @@ function _crearAudioFondoPreparacion(url) {
     try {
         const audio = new Audio(url);
         audio.loop = true;
-        const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.15;
+        const volGuardado = (typeof window._volumenMusicaActual === 'number') ? window._volumenMusicaActual : 0.05;
         audio.volume = volGuardado;
         audio.addEventListener('error', function () {
             if (fondoPreparacionAudio === audio) {
@@ -591,7 +594,7 @@ function reproducirMusicaCombate() {
 
         combateAudioActual.volume = (typeof window._volumenMusicaActual === 'number')
             ? window._volumenMusicaActual * 0.9
-            : 0.15;
+            : 0.045;
 
         combateAudioActual.currentTime = 0;
         combateAudioActual.play().catch(() => {});

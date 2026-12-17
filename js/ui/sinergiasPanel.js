@@ -597,7 +597,10 @@
         if (!det) return;
         det.style.marginTop = '0px';
 
-        if (window.matchMedia('(max-width: 760px)').matches) return;
+        // En móvil (vertical u horizontal) el detalle arranca arriba, a la
+        // misma altura que la lista: así aprovecha todo el alto disponible
+        // y no se queda cortado contra el banco.
+        if (window.matchMedia('(max-width: 760px), (max-height: 700px) and (max-width: 1100px)').matches) return;
 
         // Alineación SÍNCRONA (forzando reflow). Con rAF/setTimeout la
         // tarjeta podía quedarse arriba si la pestaña estaba en segundo

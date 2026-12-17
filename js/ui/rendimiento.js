@@ -79,7 +79,7 @@
                 guardar(nuevo);
                 aplicar(nuevo);
                 refrescarSprites();
-                if (typeof playUISound === 'function') playUISound('click.mp3', 0.08);
+                if (typeof playUISound === 'function') playUISound('click-v2.mp3', 0.08);
             });
         }
     }

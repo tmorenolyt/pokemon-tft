@@ -1033,6 +1033,24 @@ function init() {
         if (Date.now() - (window.cartaAbiertaTs || 0) < 500) return;
         const contenido = panel.querySelector('.carta-contenido');
         if (!contenido || !contenido.contains(e.target)) {
+            // 🖱️ Ficha abierta + clic en OTRO Pokémon: la ficha cambia a ese
+            // Pokémon en vez de cerrarse (antes había que hacer doble clic).
+            const celdaUnidad = (e.target && typeof e.target.closest === 'function')
+                ? e.target.closest('.board-cell.has-unit, .bank-cell.has-unit')
+                : null;
+            if (celdaUnidad && !(e.target.closest && e.target.closest('.objetos-equipados'))) {
+                const tipoCelda = celdaUnidad.dataset.tipo;
+                const indiceCelda = parseInt(celdaUnidad.dataset.indice, 10);
+                if (!isNaN(indiceCelda) && typeof abrirCarta === 'function') {
+                    abrirCarta(tipoCelda, indiceCelda);
+                    // El cambio por clic no debe dejar el "periodo de gracia" de
+                    // 500 ms que se usa al abrir con doble toque: así se puede
+                    // seguir cambiando de Pokémon con clics seguidos.
+                    window.cartaAbiertaTs = 0;
+                    if (typeof playButtonSound === 'function') { try { playButtonSound(); } catch (err) { } }
+                    return;
+                }
+            }
             if (typeof cerrarCarta === 'function') cerrarCarta();
         }
     }, true);

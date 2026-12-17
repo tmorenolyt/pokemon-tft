@@ -331,7 +331,7 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
     _comicBubbleElementPadre = document.body;
 
     if (typeof playUISound === 'function') {
-        playUISound('click.mp3', 0.08);
+        playUISound('click-v2.mp3', 0.08);
     }
 
     // ============================================================
@@ -355,7 +355,7 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
             // Ya está todo el texto: el bocadillo es más ancho, reajustamos.
             recolocarBocadillo();
             if (typeof playUISound === 'function') {
-                playUISound('click.mp3', 0.05);
+                playUISound('click-v2.mp3', 0.05);
             }
         }
     }, velocidad);

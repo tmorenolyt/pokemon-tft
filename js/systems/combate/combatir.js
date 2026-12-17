@@ -1187,10 +1187,30 @@ async function combatir() {
                         const x2 = rD.left + rD.width / 2, y2 = rD.top + rD.height / 2;
                         const dx = x2 - x1, dy = y2 - y1;
                         const dist = Math.sqrt(dx * dx + dy * dy);
-                        const dur = Math.max(200, Math.min(500, dist * 0.6));
+                        const dur = Math.max(200, Math.min(430, dist * 0.62));
+                        const angT = Math.atan2(dy, dx) * 180 / Math.PI;
                         const proy = document.createElement('div');
-                        proy.style.cssText = `position:fixed;left:${x1}px;top:${y1}px;width:32px;height:32px;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);filter:drop-shadow(0 0 10px rgba(34,211,238,0.95)) drop-shadow(0 0 20px rgba(34,211,238,0.6));`;
-                        proy.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2 C 6 8, 8 14, 12 20 C 16 14, 18 8, 12 2 Z" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1"/><circle cx="12" cy="11" r="3" fill="#cffafe" opacity="0.7"/></svg>`;
+                        proy.className = 'proy-basico';
+                        proy.style.left = x1 + 'px';
+                        proy.style.top = y1 + 'px';
+                        proy.style.setProperty('--pb-size', '24px');
+                        proy.style.setProperty('--pb-c1', '#e0f2fe');
+                        proy.style.setProperty('--pb-c2', '#67e8f9');
+                        proy.style.setProperty('--pb-c3', '#0e7490');
+                        proy.style.setProperty('--pb-glow', 'rgba(34,211,238,0.95)');
+                        const estelaT = document.createElement('div');
+                        estelaT.className = 'proy-basico-estela';
+                        estelaT.style.width = Math.min(120, Math.max(28, dist * 0.26)) + 'px';
+                        estelaT.style.transform = `rotate(${angT}deg)`;
+                        proy.appendChild(estelaT);
+                        const haloT = document.createElement('div');
+                        haloT.className = 'proy-basico-halo';
+                        proy.appendChild(haloT);
+                        const nucleoT = document.createElement('div');
+                        nucleoT.className = 'proy-basico-nucleo';
+                        nucleoT.style.transform = `rotate(${angT + 90}deg)`;
+                        nucleoT.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2 C 6 8, 8 14, 12 20 C 16 14, 18 8, 12 2 Z" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1"/><circle cx="12" cy="11" r="3" fill="#cffafe" opacity="0.7"/></svg>`;
+                        proy.appendChild(nucleoT);
                         document.body.appendChild(proy);
                         const anim = proy.animate([
                             { transform: 'translate(-50%,-50%) scale(0.3)', opacity: 0 },

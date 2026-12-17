@@ -656,29 +656,73 @@ function mostrarProyectilBasico(atacante, objetivo, elementoOrigen, elementoDest
         let tipoP = 'Normal';
         if (atacante.pokemon && atacante.pokemon.tipos && atacante.pokemon.tipos.length > 0) tipoP = atacante.pokemon.tipos[0];
         const cfg = CONFIGURACION_PROYECTILES[tipoP] || CONFIGURACION_PROYECTILES['Normal'];
-        const proy = document.createElement('div');
-        proy.style.cssText = `position:fixed;left:${x1}px;top:${y1}px;width:22px;height:22px;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);filter:drop-shadow(0 0 8px ${cfg.glow}) drop-shadow(0 0 16px ${cfg.glow});`;
-        const svgFn = SVG_PROYECTILES[tipoP] || SVG_PROYECTILES['Normal'];
-        proy.innerHTML = svgFn(cfg);
-        document.body.appendChild(proy);
-        playSonidoProyectilBasico(tipoP);
         const dx = x2 - x1, dy = y2 - y1;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const dur = Math.max(180, Math.min(450, dist * 0.6));
+        const dur = Math.max(200, Math.min(430, dist * 0.62));
         const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
-        const gira = ['Planta','Volador','Fuego','Hada','Fantasma','Dragón'].includes(tipoP);
-        const kf = gira
-            ? [{ transform: `translate(-50%,-50%) scale(0.4) rotate(0deg)`, opacity: 0 }, { transform: `translate(-50%,-50%) scale(1.15) rotate(${angulo + 90}deg)`, opacity: 1, offset: 0.15 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${angulo + 720}deg)`, opacity: 1, offset: 1 }]
-            : [{ transform: 'translate(-50%,-50%) scale(0.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1, offset: 0.12 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 1, offset: 1 }];
-        const anim = proy.animate(kf, { duration: dur, easing: 'cubic-bezier(0.3, 0, 0.7, 1)', fill: 'forwards' });
+        const gira = ['Planta', 'Volador', 'Fuego', 'Hada', 'Fantasma', 'Dragón'].includes(tipoP);
+        const tam = dist > 430 ? 24 : 22;
+
+        // 🎯 Proyectil visible: núcleo SVG + halo pulsante + estela trasera
+        const proy = document.createElement('div');
+        proy.className = 'proy-basico';
+        proy.style.left = x1 + 'px';
+        proy.style.top = y1 + 'px';
+        proy.style.setProperty('--pb-size', tam + 'px');
+        proy.style.setProperty('--pb-c1', cfg.color1);
+        proy.style.setProperty('--pb-c2', cfg.color2);
+        proy.style.setProperty('--pb-c3', cfg.color3);
+        proy.style.setProperty('--pb-glow', cfg.glow);
+
+        const estela = document.createElement('div');
+        estela.className = 'proy-basico-estela';
+        estela.style.width = Math.min(120, Math.max(28, dist * 0.26)) + 'px';
+        estela.style.transform = `rotate(${angulo}deg)`;
+        proy.appendChild(estela);
+
+        const halo = document.createElement('div');
+        halo.className = 'proy-basico-halo';
+        proy.appendChild(halo);
+
+        const nucleo = document.createElement('div');
+        nucleo.className = 'proy-basico-nucleo';
+        const svgFn = SVG_PROYECTILES[tipoP] || SVG_PROYECTILES['Normal'];
+        nucleo.innerHTML = svgFn(cfg);
+        proy.appendChild(nucleo);
+
+        document.body.appendChild(proy);
+        playSonidoProyectilBasico(tipoP);
+
+        // El SVG apunta en la dirección del disparo; los tipos 'gira' rotan
+        // mientras vuelan (la estela NO rota con él, va en el wrapper).
+        const rotBase = angulo + 90;
+        if (gira) {
+            nucleo.animate(
+                [{ transform: `rotate(${rotBase}deg)` }, { transform: `rotate(${rotBase + 720}deg)` }],
+                { duration: dur, easing: 'linear', fill: 'forwards' }
+            );
+        } else {
+            nucleo.style.transform = `rotate(${rotBase}deg)`;
+        }
+
+        const anim = proy.animate([
+            { transform: 'translate(-50%,-50%) scale(0.35)', opacity: 0 },
+            { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1, offset: 0.14 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 1, offset: 1 }
+        ], { duration: dur, easing: 'cubic-bezier(0.3, 0, 0.7, 1)', fill: 'forwards' });
         anim.onfinish = () => {
             if (proy.parentNode) proy.remove();
-            // 🆕 Flash de impacto con el color del tipo
+            // 🆕 Flash de impacto con el color del tipo (más grande y visible)
             try {
                 const impact = document.createElement('div');
-                impact.style.cssText = `position:fixed;left:${x2}px;top:${y2}px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,${cfg.color1} 0%,${cfg.color2} 45%,transparent 75%);pointer-events:none;z-index:9998;animation:typeImpactFlash 0.32s ease-out forwards;`;
+                impact.className = 'proy-basico-impacto';
+                impact.style.left = x2 + 'px';
+                impact.style.top = y2 + 'px';
+                impact.style.setProperty('--pb-c1', cfg.color1);
+                impact.style.setProperty('--pb-c2', cfg.color2);
+                impact.style.setProperty('--pb-glow', cfg.glow);
                 document.body.appendChild(impact);
-                setTimeout(() => { if (impact.parentNode) impact.remove(); }, 320);
+                setTimeout(() => { if (impact.parentNode) impact.remove(); }, 420);
             } catch (e2) {}
         };
     } catch (e) {}

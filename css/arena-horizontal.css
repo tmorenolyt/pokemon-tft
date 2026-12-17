@@ -1299,6 +1299,17 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
 /* La línea solo se ve cuando hay algo de experiencia acumulada */
 .btn-exp.exp-con-progreso .exp-fill-circulo::after { opacity: 1; }
 
+/* ⬆️ Subida de nivel: mientras el círculo se llena hasta arriba del todo
+   el relleno se ilumina (luego hace una pausa y baja al nuevo valor). */
+.btn-exp.exp-subiendo-nivel .exp-fill-circulo::before {
+    background: linear-gradient(180deg,
+        rgba(233, 213, 255, 0.85) 0%,
+        rgba(167, 139, 250, 0.85) 45%,
+        rgba(124, 58, 237, 0.92) 100%);
+    box-shadow: 0 0 16px rgba(196, 181, 253, 0.80);
+}
+.btn-exp.exp-subiendo-nivel .exp-fill-circulo::after { opacity: 1; }
+
 /* (El anillo que giraba alrededor del círculo ya no se usa: el progreso
    se ve solo con el relleno interior.) */
 
@@ -1394,7 +1405,7 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
     font-variant-numeric: tabular-nums;
 }
 .btn-exp .exp-name {
-    font-size: 0.43rem;
+    font-size: 0.39rem;
     font-weight: 800;
     letter-spacing: 0.3px;
     line-height: 1;
@@ -1497,43 +1508,33 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
         inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 
-/* Gema dorada a la izquierda */
+/* 🪙 La moneda del juego a la izquierda, el DOBLE de grande que la del
+   botón de COMPRAR XP (.exp-gem = 13 px → aquí 26 px). Ahí cae además la
+   moneda de la animación de oro. */
 .btn-tienda-gem {
-    width: 16px;
-    height: 16px;
+    width: 26px;
+    height: 26px;
     flex-shrink: 0;
-    transform: rotate(45deg);
-    border-radius: 3px;
-    background: linear-gradient(135deg, #fff6c9, #f9a8d4 60%, #f472b6);
-    box-shadow: 0 0 8px rgba(255, 236, 150, 0.9), inset 0 0 2px rgba(255, 255, 255, 0.9);
-}
-
-/* 🪙 En escritorio el símbolo del oro es la moneda del juego (un pelín
-   más grande que la antigua gema) y ahí cae la moneda de la animación. */
-@media (min-width: 1101px) {
-    .btn-tienda-gem {
-        width: 24px;
-        height: 24px;
-        transform: none;
-        border-radius: 0;
-        background: url("../assets/icons/moneda.webp") center / contain no-repeat;
-        box-shadow: none;
-        filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));
-    }
+    transform: none;
+    border-radius: 0;
+    background: url("../assets/icons/moneda.webp") center / contain no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));
 }
 
 .btn-tienda-info {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     gap: 1px;
     line-height: 1;
+    min-width: 0;
 }
 
 .btn-tienda-gold {
     font-weight: 900;
-    font-size: 1.45rem;
+    font-size: 1.8rem;
     color: #ffffff;
     line-height: 1;
     letter-spacing: -0.5px;
@@ -1546,13 +1547,17 @@ body.ronda-sin-tienda .action-bar #btnAbrirTiendaAccion {
         0 3px 6px rgba(60, 30, 0, 0.5);
 }
 
+/* Mismo estilo que el texto "COMPRAR XP" del botón de XP:
+   letra pequeña en mayúsculas, clara y con sombra oscura. */
 .btn-tienda-label {
-    font-size: 0.44rem;
-    font-weight: 900;
-    letter-spacing: 1.4px;
-    color: #6b3a00;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1;
+    color: #ede9fe;
     text-transform: uppercase;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(60, 30, 0, 0.9), 0 0 3px rgba(60, 30, 0, 0.55);
 }
 
 
@@ -2164,9 +2169,35 @@ html body .bank-cell.cost-5 { background: linear-gradient(145deg, #cea343, #b88a
         /* 📐 Misma forma que el botón de vender (rectángulo redondeado 16 px),
            así al arrastrar uno sustituye al otro sin cambiar de silueta. */
         border-radius: 16px !important;
-        min-width: 146px;
-        padding-left: 18px !important;
-        padding-right: 22px !important;
+        /* Ancho FIJO: el botón no cambia de tamaño con 1, 2 o 3 cifras
+           (158 px = justo para 3 cifras + moneda + atajo B). */
+        width: 158px;
+        min-width: 158px;
+        max-width: 158px;
+        padding-left: 8px !important;
+        padding-right: 10px !important;
+        gap: 5px;
+    }
+
+    /* El atajo B pegado al contenido (sin el margen extra de .key-hint) */
+    .action-bar #btnAbrirTiendaAccion.btn-tienda .key-hint {
+        margin-left: 0;
+    }
+
+    /* 📐 Número + TIENDA ocupan el hueco entre la moneda y la B y quedan
+       centrados en él (con un pelín menos a la izquierda para compensar
+       el margen transparente de la imagen de la moneda). */
+    .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-info {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-right: 9px;
+    }
+
+    /* 🪙 En escritorio el botón de COMPRAR XP se escala ×1.9 (botonXP.js),
+       así que su moneda se ve a ~24.7 px. La de la tienda va al DOBLE: 50 px. */
+    .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gem {
+        width: 50px;
+        height: 50px;
     }
 }
 
@@ -3123,6 +3154,17 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
         box-sizing: border-box !important;
     }
 
+    /* 🛒 La tienda con la MISMA altura que las casillas del banco (70 px),
+       alineada con ellas (antes 64 px + margen inferior). */
+    .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        height: 70px !important;
+        min-height: 70px !important;
+        max-height: 70px !important;
+        margin-top: 0 !important;
+        /* 3 px para quedar exactamente a la altura de las casillas del banco */
+        margin-bottom: 3px !important;
+    }
+
     /* El contador del banco: chapa ENCIMA de la última casilla, flotando
        sobre su borde superior con una pequeña separación (no toca el banco
        y no tapa estrellas ni iconos) */
@@ -3153,10 +3195,10 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
         height: auto !important;
     }
     html body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter {
-        font-size: 0.94rem !important;
+        font-size: 1.12rem !important;
     }
     html body.tft-layout #juegoContainer .side-column-player .bank-container-player .big-counter .max {
-        font-size: 0.76rem !important;
+        font-size: 0.9rem !important;
     }
 
     /* Las 8 casillas en una sola fila */
@@ -3297,10 +3339,10 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
         height: auto !important;
     }
     html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter {
-        font-size: 0.94rem !important;
+        font-size: 1.12rem !important;
     }
     html body.tft-layout #juegoContainer .side-column-enemy .bank-container-enemy .big-counter .max {
-        font-size: 0.76rem !important;
+        font-size: 0.9rem !important;
     }
     /* Casillas del rival en una fila, en el mismo orden que las del jugador
        (de izquierda a derecha). El contador sigue a la derecha del banco. */
@@ -3579,10 +3621,13 @@ html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #ju
     top: auto !important;
     bottom: 4px !important;
 }
-/* ...y su contador pasa a ir ENCIMA (abajo se saldría de la pantalla) */
+/* ...y su contador pasa a ir ENCIMA (abajo se saldría de la pantalla),
+   en la MISMA posición que la chapa del banco propio (right: 21px)
+   para que las pokéballs no se desplacen al entrar/salir del espía. */
 html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-enemy .bank-container-enemy .bank-header {
     top: auto !important;
     bottom: calc(100% + 5px) !important;
+    right: 21px !important;
 }
 /* Mientras espías, tu banco deja su sitio al del rival */
 html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #juegoContainer .side-column-player .bank-container-player {
@@ -3597,9 +3642,9 @@ html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #ju
    ============================================================ */
 .moneda-cae-tienda {
     position: fixed;
-    width: 20px;
-    height: 20px;
-    margin: -10px 0 0 -10px;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
     pointer-events: none;
     z-index: 100060;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));

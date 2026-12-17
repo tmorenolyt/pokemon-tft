@@ -42,6 +42,9 @@
         coloresAplicados: false,
         indiceHover: null,
         celdaMarcada: null,
+        // 🚀 Casilla marcada como destino inválido (para no recorrer todas
+        // las casillas del tablero en cada cambio de hover)
+        celdaInvalida: null,
         // 🚀 Rendimiento del drag: hit-test una vez por celda, no por frame
         hoverClave: null,
         rafPendiente: null,
@@ -52,8 +55,6 @@
         rot: 0,
         ultimoX: 0,
         ultimoT: 0,
-        // 🛬 La carta está volando hacia la casilla: no aceptar otro drag
-        vuelo: false,
         btnVenderRects: null,
         grabX: null,
         grabY: null,
@@ -436,7 +437,12 @@
         if (!btn) return;
 
         const esJugador = tipoOrigen === 'tablero' || tipoOrigen === 'banquillo';
-        const esVendible = esJugador && unidad && !unidad.esZacian;
+        // 🚫 Ronda 1 (sin tienda): todavía no se puede vender, así que al
+        // arrastrar no deben salir los botones de vender.
+        const enRonda1 = document.body.classList.contains('ronda-sin-tienda') ||
+            (typeof fase !== 'undefined' && fase <= 1 &&
+                window.modoCreativo !== true && window.modoTutorial !== true);
+        const esVendible = esJugador && unidad && !unidad.esZacian && !enRonda1;
         // 🆕 El gemelo de la izquierda en escritorio y en móvil con el banco
         // horizontal (mismo diseño que en PC).
         const conGemelo = window.innerWidth >= 1101 ||
@@ -547,24 +553,38 @@
             (dragState.escalaFantasma || 1) + ')';
     }
 
-    // 🛬 Vuela la carta hasta el centro de la casilla y aplica el movimiento
-    // al llegar (como en Solitario). Sin zoom: solo posición + rotación.
-    function _volarACasilla(cell, ghost, alLlegar) {
-        if (!cell || !ghost) { try { alLlegar && alLlegar(); } catch (e) { } return; }
-        const r = cell.getBoundingClientRect();
+    // 🛬 Encaje rápido del fantasma sobre la casilla destino. La ficha ya
+    // está colocada en el tablero: esto es solo un golpe visual corto (90 ms)
+    // para que se sienta el "clic" de encajar sin retrasar nada.
+    // Acepta una casilla (viva) o un DOMRect ya medido: tras moverUnidad()
+    // el tablero se vuelve a pintar y la casilla antigua queda desconectada.
+    function _encajarFantasma(celOrRect, ghost) {
+        if (!celOrRect || !ghost) return;
+        let r = null;
+        if (typeof celOrRect.getBoundingClientRect === 'function') {
+            r = celOrRect.getBoundingClientRect();
+        } else if (typeof celOrRect.left === 'number') {
+            r = celOrRect;
+        }
+        if (!r || !(r.width > 0) || !(r.height > 0)) {
+            try { ghost.remove(); } catch (e) { }
+            return;
+        }
         const ancho = ghost.offsetWidth || 0;
         const alto = ghost.offsetHeight || 0;
         const x = r.left + (r.width - ancho) / 2;
         const y = r.top + (r.height - alto) / 2;
-        ghost.style.transition = 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)';
-        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(0deg)';
+        ghost.style.transition =
+            'transform 90ms cubic-bezier(0.22, 1, 0.36, 1), opacity 60ms ease-out 30ms';
+        ghost.style.transform =
+            'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(0deg) scale(1.04)';
+        ghost.style.opacity = '0';
         setTimeout(function () {
             try { ghost.remove(); } catch (e) { }
-            try { alLlegar && alLlegar(); } catch (e) { }
-        }, 158);
+        }, 95);
     }
 
-    function crearFantasma(unidad, e) {
+    function crearFantasma(unidad, e, soloConstruir) {
         const celdaOrigen = dragState.celdaOrigen;
 
         let anchoFantasma = 90;
@@ -639,6 +659,22 @@
         dragState.fantasma = ghost;
         _moverFantasma(e.clientX - dragState.offsetX, e.clientY - dragState.offsetY);
 
+        // 🚀 Se construye en el pointerdown (invisible) para que al mover el
+        // ratón 3 px la carta aparezca al instante, sin hitch de por medio.
+        if (soloConstruir) {
+            ghost.classList.add('ghost-pendiente');
+            return;
+        }
+
+        activarFantasma(unidad);
+    }
+
+    // Muestra el fantasma ya construido y arranca todo lo del arrastre
+    // (colores de alcance, botones de vender, celda de origen atenuada).
+    function activarFantasma(unidad) {
+        const ghost = dragState.fantasma;
+        if (ghost) ghost.classList.remove('ghost-pendiente');
+
         document.body.classList.add('dragging-active');
 
         if (dragState.celdaOrigen) {
@@ -706,6 +742,16 @@
         dragState.escalaFantasma = 1;
     }
 
+    // 🚀 Solo toca las casillas marcadas (antes se recorría el tablero entero
+    // con querySelectorAll en cada cambio de casilla, y eso daba tirones).
+    function _limpiarMarcasDestino() {
+        if (dragState.celdaMarcada) _desmarcarCasillaDestino(dragState.celdaMarcada);
+        if (dragState.celdaInvalida) {
+            try { dragState.celdaInvalida.classList.remove('drag-over-invalida'); } catch (e) { }
+            dragState.celdaInvalida = null;
+        }
+    }
+
     function resaltarCeldaDestino(punto) {
         // El fantasma tiene pointer-events:none, así que elementFromPoint ya
         // lo ignora. (Antes se ocultaba y mostraba en cada frame: eso forzaba
@@ -720,11 +766,7 @@
         if (clave === dragState.hoverClave) return;
         dragState.hoverClave = clave;
 
-        if (dragState.celdaMarcada) _desmarcarCasillaDestino(dragState.celdaMarcada);
-        document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
-            c.classList.remove('drag-over-valida');
-            c.classList.remove('drag-over-invalida');
-        });
+        _limpiarMarcasDestino();
 
         if (!cell) {
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
@@ -773,6 +815,7 @@
             if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
             dragState.escalaFantasma = 1;
             cell.classList.add('drag-over-invalida');
+            dragState.celdaInvalida = cell;
         }
 
         // Aplicar la nueva escala en el mismo frame (snap inmediato).
@@ -781,8 +824,6 @@
 
     function onPointerDown(e, tipo, indice, cell) {
         if (e.button !== undefined && e.button !== 0) return;
-        // Mientras la carta anterior está volando a su casilla, no empezar otra.
-        if (dragState.vuelo) return;
 
         // ============================================================
         // 🆕 FIX v19: ignorar pointerdown sobre CUALQUIER cosa dentro
@@ -839,6 +880,10 @@
             dragState.rafPendiente = null;
         }
 
+        // 🚀 El fantasma se construye YA (oculto) para que al mover 3 px salga
+        // sin esperar a crear el DOM en mitad del movimiento.
+        try { crearFantasma(unidad, { clientX: e.clientX, clientY: e.clientY }, true); } catch (err) { }
+
         window.addEventListener('pointermove', onPointerMove);
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerUp);
@@ -889,9 +934,14 @@
 
         if (!dragState.fantasma) {
             crearFantasma(dragState.unidad, { clientX: x, clientY: y });
-            if (dragState.celdaOrigen) {
-                dragState.celdaOrigen.classList.add('drag-origen');
-            }
+        } else if (dragState.fantasma.classList.contains('ghost-pendiente')) {
+            // Ya se construyó en el pointerdown: solo hay que enseñarlo
+            activarFantasma(dragState.unidad);
+        }
+
+        if (dragState.celdaOrigen && !dragState.coloresAplicados) {
+            dragState.celdaOrigen.classList.add('drag-origen');
+            dragState.coloresAplicados = true;
             aplicarColoresDeSeleccion(
                 dragState.tipoOrigen,
                 dragState.indiceOrigen,
@@ -919,10 +969,7 @@
 
         if (btnVenderSobre) {
             btnVenderSobre.classList.add('drag-hover');
-            document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
-                c.classList.remove('drag-over-valida');
-                c.classList.remove('drag-over-invalida');
-            });
+            _limpiarMarcasDestino();
             dragState.hoverClave = null;
             if (dragState.coloresAplicados && dragState.tipoOrigen === 'tablero') {
                 if (dragState.indiceHover !== null) {
@@ -965,11 +1012,7 @@
 
         // Limpieza común: resaltados, colores de alcance y modo arrastre.
         const limpiarResaltados = function () {
-            document.querySelectorAll('.drag-over-valida, .drag-over-invalida').forEach(c => {
-                c.classList.remove('drag-over-valida');
-                c.classList.remove('drag-over-invalida');
-            });
-            if (dragState.celdaMarcada) { _desmarcarCasillaDestino(dragState.celdaMarcada); }
+            _limpiarMarcasDestino();
             if (dragState.coloresAplicados) { limpiarColoresDeSeleccion(); }
             document.body.classList.remove('dragging-active');
         };
@@ -986,8 +1029,9 @@
             return;
         }
 
-        // El bloqueo cubre también el vuelo de la carta (150 ms).
-        bloquearClicksGlobales(200);
+        // 🚀 Solo se traga el clic residual del mismo gesto (antes 200 ms y se
+        // notaba como que no podías coger otra carta enseguida).
+        bloquearClicksGlobales(50);
 
         // ---------- Vender ----------
         if (getBotonVenderSobre(e)) {
@@ -1024,26 +1068,39 @@
                 !(tipoDestino === tipoOrigen && indiceDestino === indiceOrigen)) {
 
                 const ghost = dragState.fantasma;
-                dragState.vuelo = true;
+                // 📐 Medir la casilla ANTES de repintar: renderizar() recrea
+                // las casillas y esta quedaría desconectada (rect = 0).
+                let rectDestino = null;
+                try { rectDestino = cellDestino.getBoundingClientRect(); } catch (e) { }
                 limpiarResaltados();
-                // La casilla de origen se queda vacía (con su borde) hasta que
-                // la carta llega; el re-render de moverUnidad la reconstruye.
                 resetEstado();
 
-                _volarACasilla(cellDestino, ghost, function () {
-                    try {
-                        if (typeof moverUnidad === 'function') {
-                            moverUnidad(tipoOrigen, indiceOrigen, tipoDestino, indiceDestino);
-                            // 🔉 Confirmación suave al colocar (respeta Efectos)
-                            try { if (typeof playUISound === 'function') playUISound('click.mp3', 0.28); } catch (e) { }
-                        }
-                    } catch (err) {
-                        console.error('❌ Error al soltar en drag:', err);
+                // 🚀 Se coloca AL INSTANTE (antes la carta volaba 158 ms y la
+                // ficha no aparecía hasta el final: eso era lo que se notaba
+                // lento). El fantasma solo hace un encaje corto encima.
+                try {
+                    if (typeof moverUnidad === 'function') {
+                        moverUnidad(tipoOrigen, indiceOrigen, tipoDestino, indiceDestino);
+                        // 🔉 Confirmación suave al colocar (respeta Efectos)
+                        try { if (typeof playUISound === 'function') playUISound('click-v2.mp3', 0.28); } catch (e) { }
                     }
-                    const resto = document.querySelector('.drag-origen');
-                    if (resto) resto.classList.remove('drag-origen');
-                    dragState.vuelo = false;
-                });
+                } catch (err) {
+                    console.error('❌ Error al soltar en drag:', err);
+                }
+
+                // 🎯 Buscar la casilla recién pintada para encajar sobre su
+                // posición real (si ya no existe, se usa la medida previa).
+                let celdaFinal = null;
+                try {
+                    celdaFinal = document.querySelector(
+                        '.board-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"], ' +
+                        '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]'
+                    );
+                } catch (e) { }
+                _encajarFantasma(celdaFinal || rectDestino, ghost);
+
+                const resto = document.querySelector('.drag-origen');
+                if (resto) resto.classList.remove('drag-origen');
                 return;
             }
         }
@@ -1079,6 +1136,7 @@
         dragState.umbralSuperado = false;
         dragState.pointerId = null;
         dragState.coloresAplicados = false;
+        dragState.celdaInvalida = null;
         dragState.indiceHover = null;
         dragState.hoverClave = null;
         dragState.escalaFantasma = 1;
@@ -1106,10 +1164,10 @@
     }
 
     function initDragDrop() {
-        // 🔎 Marca de versión: si en consola ves v20, el navegador ya cargó
-        //    las mejoras de fluidez (transform + rAF). Si ves v19, es caché.
-        window.__dragPerfV = 21;
-        console.log('🎴 DragDrop estilo Solitario inicializado (v21 - vuelo de carta)');
+        // 🔎 Marca de versión: si en consola ves v22, el navegador ya cargó
+        //    las mejoras de fluidez (transform + rAF + encaje instantáneo).
+        window.__dragPerfV = 22;
+        console.log('🎴 DragDrop estilo Solitario inicializado (v22 - encaje instantáneo)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');

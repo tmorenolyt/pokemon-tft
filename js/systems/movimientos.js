@@ -1209,8 +1209,9 @@ function movMostrarLineaProyectil(origenUnidad, destinoUnidad, color = 'rgba(74,
         left: ${x1}px;
         top: ${y1}px;
         width: ${distancia}px;
-        background: linear-gradient(90deg, ${color}, rgba(74, 222, 128, 0.1));
-        box-shadow: 0 0 15px ${color};
+        color: ${color};
+        background: linear-gradient(90deg, #ffffff 0%, ${color} 22%, transparent 100%);
+        box-shadow: 0 0 12px ${color}, 0 0 26px ${color};
         transform: rotate(${angulo}deg);
         animation-duration: ${duracionMs}ms;
     `;

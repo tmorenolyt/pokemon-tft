@@ -46,18 +46,32 @@ test('el botón de XP integra el nivel y sube con cada compra', async ({ page })
     expect(antes.nivel).toBe('1');
 
     await page.locator('#btnAdelantarNivel').click();
-    await page.waitForTimeout(500);
 
-    const despues = await page.evaluate(() => ({
+    // 🆙 Subida de nivel: primero el relleno se completa hasta arriba (100%)...
+    await page.waitForTimeout(250);
+    const llenando = await page.evaluate(() => ({
         oro,
         nivel: document.getElementById('levelNumber').textContent,
         max: document.getElementById('expMax').textContent,
-        pct: document.getElementById('btnAdelantarNivel').style.getPropertyValue('--xp-pct')
+        pct: document.getElementById('btnAdelantarNivel').style.getPropertyValue('--xp-pct'),
+        subiendo: document.getElementById('btnAdelantarNivel').classList.contains('exp-subiendo-nivel')
     }));
-    expect(despues.oro).toBe(6);
-    expect(despues.nivel).toBe('2');
-    expect(despues.max).toBe('8');
+    expect(llenando.oro).toBe(6);
+    expect(llenando.nivel).toBe('2');
+    expect(llenando.max).toBe('8');
+    expect(llenando.pct).toBe('100%');
+    expect(llenando.subiendo).toBe(true);
+
+    // ...y después baja hasta el nuevo valor de experiencia (0%)
+    await page.waitForTimeout(1000);
+    const despues = await page.evaluate(() => ({
+        pct: document.getElementById('btnAdelantarNivel').style.getPropertyValue('--xp-pct'),
+        subiendo: document.getElementById('btnAdelantarNivel').classList.contains('exp-subiendo-nivel'),
+        progreso: document.getElementById('btnAdelantarNivel').classList.contains('exp-con-progreso')
+    }));
     expect(despues.pct).toBe('0%');
+    expect(despues.subiendo).toBe(false);
+    expect(despues.progreso).toBe(false);
 });
 
 test('el círculo del botón se va rellenando con la experiencia', async ({ page }) => {
@@ -106,6 +120,8 @@ test('el círculo del botón se va rellenando con la experiencia', async ({ page
 
     // Comprando de verdad: el relleno sube (nivel 2: 2/8 → 6/8 = 75%)
     await page.evaluate(() => { fase = 2; oro = 30; nivelJugador = 2; experiencia = 2; actualizarExpBar(); });
+    // (el cambio de nivel del test dispara la animación de subida: se espera a que baje)
+    await page.waitForTimeout(900);
     await page.locator('#btnAdelantarNivel').click();
     await page.waitForTimeout(600);
     const tras = await page.evaluate(() => ({

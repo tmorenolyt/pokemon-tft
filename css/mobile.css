@@ -3933,10 +3933,10 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     /* 🪙 Igual que en PC: la moneda del juego en vez de la gema rosa */
     #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gem {
         position: static !important;
-        width: 19px !important;
-        height: 19px !important;
+        width: 21px !important;
+        height: 21px !important;
         margin: 0 !important;
-        flex: 0 0 19px !important;
+        flex: 0 0 21px !important;
         transform: none !important;
         border-radius: 0 !important;
         background: url("../assets/icons/moneda.webp") center / contain no-repeat !important;
@@ -3947,12 +3947,13 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         position: static !important;
         display: flex !important;
         flex-direction: column !important;
-        align-items: flex-start !important;
+        align-items: center !important;
         justify-content: center !important;
         gap: 1px !important;
+        min-width: 0 !important;
     }
     #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gold {
-        font-size: 0.95rem !important;
+        font-size: 1.15rem !important;
         line-height: 1 !important;
     }
     #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-label {
@@ -3963,11 +3964,12 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         border: none !important;
         background: transparent !important;
         box-shadow: none !important;
-        font-size: 0.36rem !important;
-        letter-spacing: 1px !important;
+        font-size: 0.5rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.3px !important;
         line-height: 1 !important;
-        color: #6b3a00 !important;
-        text-shadow: none !important;
+        color: #ede9fe !important;
+        text-shadow: 0 1px 2px rgba(60, 30, 0, 0.9), 0 0 3px rgba(60, 30, 0, 0.55) !important;
         white-space: nowrap !important;
     }
 
@@ -4032,7 +4034,7 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
        círculo para que no se desajuste ni se salga del badge. */
     #juegoContainer .btn-exp .exp-name {
         display: block !important;
-        font-size: calc(var(--xp-badge) * 0.112) !important;
+        font-size: calc(var(--xp-badge) * 0.1) !important;
         letter-spacing: 0.1px !important;
         line-height: 1.15 !important;
         white-space: nowrap !important;

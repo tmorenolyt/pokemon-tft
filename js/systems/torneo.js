@@ -1896,6 +1896,9 @@ function actualizarRankingTorneo() {
                 return;
             }
 
+            // 🔊 Sonido al pulsar un rival en el ranking
+            if (typeof playSonidoRankingRival === 'function') playSonidoRankingRival();
+
             if (typeof abrirInspeccionRival === 'function') {
                 abrirInspeccionRival(nombreRival);
             }
@@ -2080,6 +2083,8 @@ function abrirInspeccionRival(nombreRival) {
     if (typeof renderizar === 'function') renderizar();
 
     document.body.classList.add('modo-espia');
+    // 👀 Actualizar botones: la TIENDA pasa a ser "MI EQUIPO" y COMPRAR XP se oculta
+    if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
 
     // ??? El panel de sinergias, si esta abierto, muestra al rival espiado.
     try {
@@ -2104,7 +2109,7 @@ function abrirInspeccionRival(nombreRival) {
     if (typeof addConsoleMessage === 'function') {
         addConsoleMessage('Espiando el equipo de ' + rivalData.nombre, 'info');
     }
-    if (typeof playButtonSound === 'function') playButtonSound();
+    // (El sonido del click en el ranking se lanza en el propio handler de la fila)
 
     if (typeof actualizarRankingTorneo === 'function') {
         actualizarRankingTorneo();
@@ -2181,6 +2186,7 @@ function cerrarEspia() {
         arenaEl.style.backgroundImage = _espiaEstadoAnterior.fondoArena;
     }
     document.body.classList.remove('modo-espia');
+    if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
     try {
         const aviso = document.getElementById('avisoEspia');
         if (aviso) aviso.remove();
@@ -2214,9 +2220,26 @@ function cerrarEspia() {
     }
 }
 
+// 🤝 Volver a mi equipo desde el modo espía (botón "MI EQUIPO", que
+//    sustituye al de la tienda mientras se espía). En online sale del
+//    espía online; en local, cerrarEspia().
+function volverAMiEquipoDesdeEspia() {
+    if (typeof window.cerrarEspiaOnline === 'function' &&
+        (window._modoOnline === true || window._onlineEspiando === true)) {
+        window.cerrarEspiaOnline();
+        return;
+    }
+    if (typeof cerrarEspia === 'function') cerrarEspia();
+}
+window.volverAMiEquipoDesdeEspia = volverAMiEquipoDesdeEspia;
+
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && document.body.classList.contains('modo-espia')) {
-        cerrarEspia();
+        if (window._modoOnline === true && typeof window.cerrarEspiaOnline === 'function') {
+            window.cerrarEspiaOnline();
+        } else {
+            cerrarEspia();
+        }
     }
 });
 

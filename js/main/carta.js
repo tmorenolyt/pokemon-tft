@@ -264,7 +264,12 @@ function renderVentanaMovimientos() {
 }
 window.renderVentanaMovimientos = renderVentanaMovimientos;
 
+// 📦 Objeto equipado seleccionado en la ficha para moverlo a otro Pokémon.
+// null = no hay ninguno elegido (la ventana de "mover a…" está cerrada).
+let objetoMovibleIndex = null;
+
 function abrirCarta(tipo, indice) {
+    objetoMovibleIndex = null;
     if (typeof cartaSinergiaAbierta !== 'undefined' && cartaSinergiaAbierta) {
         if (typeof cerrarCartaSinergia === 'function') cerrarCartaSinergia();
     }
@@ -404,19 +409,20 @@ function abrirCarta(tipo, indice) {
     const objetosNormales = [];
     let discoEquipado = null;
     if (unidad.objetos) {
-        unidad.objetos.forEach(obj => {
+        unidad.objetos.forEach((obj, idx) => {
             const data = OBJETOS[obj];
             if (!data) return;
-            if (data.efecto && data.efecto.esDiscoUlti) { discoEquipado = { obj, data }; return; }
-            objetosNormales.push({ obj, data });
+            if (data.efecto && data.efecto.esDiscoUlti) { discoEquipado = { obj, data, idx }; return; }
+            objetosNormales.push({ obj, data, idx });
         });
     }
     let objetosHtml = '';
     for (let i = 0; i < 2; i++) {
         if (i < objetosNormales.length) {
-            const { obj, data } = objetosNormales[i];
+            const { obj, data, idx } = objetosNormales[i];
             const iconoHtml = (data.emoji && data.emoji.includes('.webp')) ? `<img src="${data.emoji}" class="objeto-icon">` : data.emoji || '📦';
-            objetosHtml += `<div class="carta-objeto-item ocupado" title="${obj}: ${data.descripcion}">${iconoHtml}</div>`;
+            // 🖱️ Clic en un objeto equipado: elegir otro Pokémon al que moverlo.
+            objetosHtml += `<div class="carta-objeto-item ocupado movible" data-obj-index="${idx}" title="${obj}: ${data.descripcion} — Clic para moverlo a otro Pokémon" onclick="abrirMoverObjeto(${idx})">${iconoHtml}<span class="carta-obj-mover" aria-hidden="true">⇄</span></div>`;
         } else {
             objetosHtml += `<div class="carta-objeto-item vacio" title="Objeto vacío">▢</div>`;
         }
@@ -427,7 +433,7 @@ function abrirCarta(tipo, indice) {
     if (discoEquipado) {
         const d = discoEquipado.data;
         const iconoDisco = (d.emoji && d.emoji.includes('.webp')) ? `<img src="${d.emoji}" class="objeto-icon">` : d.emoji || '💿';
-        discoHtml = `<div class="carta-objeto-item ocupado disco" title="${discoEquipado.obj}: ${d.descripcion}">${iconoDisco}</div>`;
+        discoHtml = `<div class="carta-objeto-item ocupado disco movible" data-obj-index="${discoEquipado.idx}" title="${discoEquipado.obj}: ${d.descripcion} — Clic para moverlo a otro Pokémon" onclick="abrirMoverObjeto(${discoEquipado.idx})">${iconoDisco}<span class="carta-obj-mover" aria-hidden="true">⇄</span></div>`;
     } else {
         discoHtml = `<div class="carta-objeto-item vacio disco" title="Disco Definitivo (definitiva)">💿</div>`;
     }
@@ -480,6 +486,8 @@ function abrirCarta(tipo, indice) {
     // de movimientos (ambos ocultos hasta pulsar)
     html += `</div><div class="carta-detalle" id="cartaDetalleHabilidad" style="display:none"></div>`;
     html += `<div class="carta-movs-ventana" id="cartaMovsVentana" style="display:none"></div>`;
+    // 📦 Ventana "mover objeto a…" (oculta hasta pulsar un objeto equipado)
+    html += `<div class="carta-mover-obj" id="cartaMoverObjeto" style="display:none"></div>`;
 
     // Inyectar HTML
     const contenido = panel.querySelector('.carta-contenido');
@@ -531,6 +539,7 @@ function abrirCarta(tipo, indice) {
 function cerrarCarta() {
     const panel = document.getElementById('cartaPanel');
     if (!panel) return;
+    objetoMovibleIndex = null;
     cartaAbierta = false;
     cartaUnidadActual = null;
     cartaTipoUbicacion = null;
@@ -541,6 +550,144 @@ function cerrarCarta() {
     panel.classList.remove('visible');
     panel.onclick = null;
 }
+
+// ============================================================
+// 📦 MOVER UN OBJETO EQUIPADO A OTRO POKÉMON (desde la ficha)
+// ------------------------------------------------------------
+// Al pulsar un objeto equipado en la carta se abre una ventana
+// con los Pokémon de tu equipo (tablero + banco) que pueden
+// llevarlo. Al elegir uno se transfiere el objeto ahí mismo, sin
+// tener que arrastrar nada desde la casilla del tablero.
+// ============================================================
+function _ladoDeCarta(tipo) {
+    return (tipo === 'enemigo' || tipo === 'enemigoBanquillo') ? 'enemigo' : 'jugador';
+}
+
+function _candidatosMoverObjeto(nombreObjeto, lado, tipoOrigen, indiceOrigen) {
+    const lista = [];
+    const esEnemigo = (lado === 'enemigo');
+    const tab = esEnemigo ? (typeof enemyBoard !== 'undefined' ? enemyBoard : []) : (typeof tablero !== 'undefined' ? tablero : []);
+    const ban = esEnemigo ? (typeof enemyBanquillo !== 'undefined' ? enemyBanquillo : []) : (typeof banquillo !== 'undefined' ? banquillo : []);
+    const tipoTab = esEnemigo ? 'enemigo' : 'tablero';
+    const tipoBan = esEnemigo ? 'enemigoBanquillo' : 'banquillo';
+    const anadir = (u, tipo, indice) => {
+        if (!u || !u.pokemon) return;
+        if (tipo === tipoOrigen && indice === indiceOrigen) return;
+        if (typeof window.puedeEquiparObjeto === 'function' && !window.puedeEquiparObjeto(u, nombreObjeto)) return;
+        lista.push({ u, tipo, indice });
+    };
+    (tab || []).forEach((u, i) => anadir(u, tipoTab, i));
+    (ban || []).forEach((u, i) => anadir(u, tipoBan, i));
+    return lista;
+}
+
+function renderMoverObjeto() {
+    const cont = document.getElementById('cartaMoverObjeto');
+    if (!cont) return;
+    const u = cartaUnidadActual;
+    if (objetoMovibleIndex === null || !u || !u.objetos || !u.objetos[objetoMovibleIndex]) {
+        cont.style.display = 'none';
+        cont.innerHTML = '';
+        return;
+    }
+    const nombreObjeto = u.objetos[objetoMovibleIndex];
+    const objData = (typeof OBJETOS !== 'undefined' && OBJETOS[nombreObjeto]) ? OBJETOS[nombreObjeto] : {};
+    const lado = _ladoDeCarta(cartaTipoUbicacion);
+    const candidatos = _candidatosMoverObjeto(nombreObjeto, lado, cartaTipoUbicacion, cartaIndiceUbicacion);
+
+    const iconoObj = (objData.emoji && objData.emoji.includes('.webp'))
+        ? `<img class="cmo-icono" src="${objData.emoji}" alt="" draggable="false">`
+        : `<span class="cmo-icono-emoji">${objData.emoji || '📦'}</span>`;
+
+    const itemsHtml = candidatos.map(c => {
+        const cu = c.u;
+        const sid = cu.pokemon.spriteId || cu.pokemon.id;
+        const spr = (typeof getSpriteUrlWebp === 'function')
+            ? getSpriteUrlWebp(sid, cu.pokemon.nombre, false)
+            : getSpriteUrl(sid, cu.pokemon.nombre, false);
+        const sprFallback = getSpriteUrl(sid, cu.pokemon.nombre, false);
+        const estrellas = '★'.repeat(Math.max(1, Math.min(3, cu.nivel || 1)));
+        const zona = (c.tipo === 'tablero' || c.tipo === 'enemigo') ? 'Tablero' : 'Banco';
+        return `<button type="button" class="cmo-item" onclick="moverObjetoAUnidad('${c.tipo}', ${c.indice})" title="${cu.pokemon.nombre} (${zona})">
+            <img class="cmo-sprite" src="${spr}" alt="" draggable="false" onerror="this.onerror=null;this.src='${sprFallback}'">
+            <span class="cmo-nombre">${cu.pokemon.nombre}</span>
+            <span class="cmo-est">${estrellas}</span>
+            <span class="cmo-zona">${zona}</span>
+        </button>`;
+    }).join('');
+
+    cont.innerHTML = `
+        <div class="cmo-cab">
+            ${iconoObj}
+            <span class="cmo-titulo">Mover objeto</span>
+            <button type="button" class="detalle-cerrar" onclick="cerrarMoverObjeto()" title="Cerrar">✕</button>
+        </div>
+        ${candidatos.length
+            ? `<div class="cmo-lista">${itemsHtml}</div>`
+            : `<div class="cmo-vacio">Ningún otro Pokémon puede llevar este objeto.</div>`}
+        <button type="button" class="cmo-baul" onclick="devolverObjetoSegunFicha()">↩ Devolver al baúl</button>
+    `;
+    cont.style.display = 'flex';
+}
+
+function abrirMoverObjeto(indexObjeto) {
+    if (!cartaUnidadActual) return;
+    if (typeof combatiendo !== 'undefined' && combatiendo) return;
+    if (!cartaUnidadActual.objetos || !cartaUnidadActual.objetos[indexObjeto]) return;
+    // Si se pulsa el mismo objeto que ya estaba abierto, se cierra.
+    if (objetoMovibleIndex === indexObjeto) {
+        cerrarMoverObjeto();
+        return;
+    }
+    objetoMovibleIndex = indexObjeto;
+    renderMoverObjeto();
+    if (typeof playButtonSound === 'function') playButtonSound();
+}
+window.abrirMoverObjeto = abrirMoverObjeto;
+
+function cerrarMoverObjeto() {
+    objetoMovibleIndex = null;
+    const cont = document.getElementById('cartaMoverObjeto');
+    if (cont) { cont.style.display = 'none'; cont.innerHTML = ''; }
+}
+window.cerrarMoverObjeto = cerrarMoverObjeto;
+
+function moverObjetoAUnidad(tipoDestino, indiceDestino) {
+    if (!cartaUnidadActual || objetoMovibleIndex === null) return;
+    if (typeof combatiendo !== 'undefined' && combatiendo) return;
+    const lado = _ladoDeCarta(cartaTipoUbicacion);
+    const tipoOrigen = cartaTipoUbicacion;
+    const indiceOrigen = cartaIndiceUbicacion;
+    const idxObj = objetoMovibleIndex;
+    objetoMovibleIndex = null;
+    if (typeof window.transferirObjetoEntreUnidades === 'function') {
+        try {
+            window.transferirObjetoEntreUnidades(lado, tipoOrigen, indiceOrigen, idxObj, tipoDestino, indiceDestino);
+        } catch (e) { }
+    }
+    // Reabrir la ficha con los datos actualizados (el objeto ya no está aquí)
+    abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
+    if (typeof playButtonSound === 'function') playButtonSound();
+}
+window.moverObjetoAUnidad = moverObjetoAUnidad;
+
+function devolverObjetoSegunFicha() {
+    if (!cartaUnidadActual || objetoMovibleIndex === null) return;
+    if (typeof combatiendo !== 'undefined' && combatiendo) return;
+    const lado = _ladoDeCarta(cartaTipoUbicacion);
+    const tipoOrigen = cartaTipoUbicacion;
+    const indiceOrigen = cartaIndiceUbicacion;
+    const idxObj = objetoMovibleIndex;
+    objetoMovibleIndex = null;
+    if (typeof window.devolverObjetoAlBaul === 'function') {
+        try {
+            window.devolverObjetoAlBaul(lado, tipoOrigen, indiceOrigen, idxObj);
+        } catch (e) { }
+    }
+    abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
+    if (typeof playButtonSound === 'function') playButtonSound();
+}
+window.devolverObjetoSegunFicha = devolverObjetoSegunFicha;
 
 function actualizarBotonVenderCarta() {
     const btnVender = document.getElementById('cartaBtnVender');

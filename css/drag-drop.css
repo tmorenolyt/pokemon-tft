@@ -90,6 +90,10 @@ body.dragging-objeto-active * {
    FANTASMA DE UNIDAD - Con tamaño dinámico
    ============================================================ */
 
+/* 🚀 Fantasma recién construido en el pointerdown: aún no se ha movido el
+   ratón, así que se queda invisible hasta pasar el umbral de 3 px. */
+.drag-ghost.ghost-pendiente { visibility: hidden; }
+
 .drag-ghost {
     position: fixed;
     /* La posición se mueve con transform (compositor), no con left/top. */

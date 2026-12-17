@@ -18,8 +18,9 @@
     align-items: center;
     padding-top: 0;
     /* 🩸 Subir el cartel/ficha de resultado del combate (VICTORIA y las
-       fichas con la vida de jugador y rival) por encima del banco */
-    padding-bottom: 150px;
+       fichas con la vida de jugador y rival) por encima del banco.
+       🆕 Un poco más arriba que antes (150 → 240 → 280 px). */
+    padding-bottom: 280px;
     pointer-events: none;
     transition: all 0.3s ease;
 }
@@ -881,8 +882,41 @@
          0 0 20px rgba(255, 107, 107, 0.7);
 }
 
+/* ⚔️ CARTEL DE ENFRENTAMIENTO (nuevo rival al cambiar de ronda)
+   Reutiliza la ficha del resultado (jugador vs rival) sin ganador
+   ni perdedor: solo anuncia contra quién se juega la ronda. */
+.combat-overlay.enfrentamiento .combat-resultado-texto {
+    font-size: 2.4rem;
+}
+
+.combat-enfrentamiento-centrado {
+    gap: 8px;
+}
+
+.combat-enfrentamiento-ronda {
+    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 0.95rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #93c5fd;
+    line-height: 1;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 14px rgba(77, 212, 247, 0.45);
+}
+
+.combat-overlay.enfrentamiento .crd-lado.crd-rival {
+    border-color: rgba(255, 90, 90, 0.62);
+    box-shadow: 0 0 20px rgba(255, 60, 60, 0.24), 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.combat-overlay.enfrentamiento .crd-lado.crd-rival .crd-avatar {
+    border-color: rgba(255, 99, 99, 0.9);
+}
+
 @media (max-width: 768px) {
     .combat-resultado-texto { font-size: 2rem; }
+    .combat-overlay.enfrentamiento .combat-resultado-texto { font-size: 1.7rem; }
+    .combat-enfrentamiento-ronda { font-size: 0.72rem; letter-spacing: 2px; }
     .combat-resultado-dano { font-size: 2rem; }
     .combat-resultado-duelo { width: 96vw; gap: 6px; }
     .crd-lado { padding: 6px 8px; gap: 6px; border-radius: 11px; }
@@ -906,6 +940,8 @@
 
 @media (max-width: 480px) {
     .combat-resultado-texto { font-size: 1.5rem; }
+    .combat-overlay.enfrentamiento .combat-resultado-texto { font-size: 1.25rem; }
+    .combat-enfrentamiento-ronda { font-size: 0.62rem; letter-spacing: 1.5px; }
     .combat-resultado-monedas { font-size: 0.9rem; }
     .combat-resultado-icono { font-size: 2rem; }
     .combat-resultado-centrado { padding: 12px 18px; }
