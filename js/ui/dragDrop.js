@@ -379,48 +379,54 @@
 
         // 🛒 Gemelo a la IZQUIERDA del banco: se coloca a la MISMA distancia
         // del banco que el de la derecha (la que hay entre la tienda y el
-        // banco). Si en esa posición pisara el botón de COMPRAR XP, se
-        // coloca a su izquierda para que el de XP siga viéndose entero.
-        if (btnIzq && btnIzq.style.display !== 'none') {
+        // banco). Si ahí pisara el botón de COMPRAR XP, se centra en el hueco
+        // libre o se pone a la izquierda del XP; si no cupiera de ninguna
+        // forma (pantallas muy estrechas) se queda solo el de la derecha.
+        if (btnIzq && btnIzq.dataset.puede === '1') {
             const banco = document.querySelector('.side-column-player .bank-container-player');
             const rBanco = banco ? banco.getBoundingClientRect() : null;
-            let left;
+            const xp = document.getElementById('btnAdelantarNivel');
+            const rXp = xp ? xp.getBoundingClientRect() : null;
+            const csXp = xp ? getComputedStyle(xp) : null;
+            // Solo cuenta el botón de XP si de verdad se ve (en la ronda 1
+            // está oculto y no debe empujar el botón de vender).
+            const xpVisible = !!(xp && rXp && rXp.width > 0 && csXp &&
+                csXp.visibility !== 'hidden' &&
+                csXp.display !== 'none' &&
+                Number(csXp.opacity || 1) > 0.05);
+
+            let left = null;
 
             if (rBanco && rBanco.width > 0) {
                 const separacion = Math.max(0, rect.left - rBanco.right);
-                left = rBanco.left - separacion - rect.width;
+                const simetrica = rBanco.left - separacion - rect.width;
+                const chocaXp = xpVisible && simetrica < rXp.right && (simetrica + rect.width) > rXp.left;
 
-                // Solo cuenta el botón de XP si de verdad se ve (en la ronda 1
-                // está oculto y no debe empujar el botón de vender).
-                const xp = document.getElementById('btnAdelantarNivel');
-                const rXp = xp ? xp.getBoundingClientRect() : null;
-                const csXp = xp ? getComputedStyle(xp) : null;
-                const xpVisible = !!(xp && rXp && rXp.width > 0 && csXp &&
-                    csXp.visibility !== 'hidden' &&
-                    csXp.display !== 'none' &&
-                    Number(csXp.opacity || 1) > 0.05);
-                if (xpVisible) {
-                    const choca = left < rXp.right && (left + rect.width) > rXp.left;
-                    if (choca) {
-                        // Si hay hueco entre el botón de XP y el banco, se
-                        // centra ahí; si no, se pone a la izquierda del XP.
-                        const hueco = rBanco.left - rXp.right;
-                        if (hueco >= rect.width + 2) {
-                            left = rXp.right + (hueco - rect.width) / 2;
-                        } else {
-                            left = rXp.left - 10 - rect.width;
-                        }
+                if (!chocaXp && simetrica >= 8) {
+                    left = simetrica;
+                } else if (xpVisible) {
+                    const hueco = rBanco.left - rXp.right;
+                    if (hueco >= rect.width + 2) {
+                        left = rXp.right + (hueco - rect.width) / 2;
+                    } else if (rXp.left - 10 - rect.width >= 8) {
+                        left = rXp.left - 10 - rect.width;
                     }
+                } else {
+                    left = Math.max(8, simetrica);
                 }
             } else {
-                left = rect.left - rect.width - 10;
+                left = Math.max(8, rect.left - rect.width - 10);
             }
 
-            if (left < 8) left = 8;
-            btnIzq.style.left = left + 'px';
-            btnIzq.style.top = rect.top + 'px';
-            btnIzq.style.width = rect.width + 'px';
-            btnIzq.style.height = rect.height + 'px';
+            if (left === null) {
+                btnIzq.style.display = 'none';
+            } else {
+                btnIzq.style.display = 'flex';
+                btnIzq.style.left = left + 'px';
+                btnIzq.style.top = rect.top + 'px';
+                btnIzq.style.width = rect.width + 'px';
+                btnIzq.style.height = rect.height + 'px';
+            }
         }
     }
 
@@ -431,8 +437,10 @@
 
         const esJugador = tipoOrigen === 'tablero' || tipoOrigen === 'banquillo';
         const esVendible = esJugador && unidad && !unidad.esZacian;
-        // 🆕 El gemelo de la izquierda solo en escritorio
-        const conGemelo = window.innerWidth >= 1101;
+        // 🆕 El gemelo de la izquierda en escritorio y en móvil con el banco
+        // horizontal (mismo diseño que en PC).
+        const conGemelo = window.innerWidth >= 1101 ||
+            document.body.classList.contains('bancos-horizontal-movil');
 
         if (!esVendible) {
             btn.style.display = 'none';
@@ -456,6 +464,7 @@
         btn.classList.remove('drag-hover');
         btn.classList.remove('drag-invalido');
         if (btnIzq) {
+            btnIzq.dataset.puede = conGemelo ? '1' : '0';
             btnIzq.style.display = conGemelo ? 'flex' : 'none';
             btnIzq.classList.remove('drag-hover');
             btnIzq.classList.remove('drag-invalido');

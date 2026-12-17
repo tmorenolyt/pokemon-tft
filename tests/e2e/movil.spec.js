@@ -310,3 +310,149 @@ test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimiento
     expect(ventana.dentroY).toBe(true);
     expect(ventana.tarjetasDentro).toBe(true);
 });
+
+// 🛒 Mismos botones que en PC: XP a la izquierda del banco, TIENDA a la
+// derecha (píldora dorada con moneda y etiqueta) y, al arrastrar, VENDER en
+// el sitio de la tienda y otro igual a la izquierda del banco.
+test('móvil · botones de XP, tienda y vender como en PC', async ({ page }) => {
+    test.setTimeout(90000);
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+    await page.click('#miBtnJugar');
+    await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
+    await page.click('#jmRapida');
+    await page.click('#btnJugar');
+    await expect(page.locator('#juegoContainer')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.bank-container-player .bank-cell').first()).toBeVisible({ timeout: 15000 });
+
+    // Ronda 2 para que XP y tienda estén visibles
+    await page.evaluate(() => {
+        fase = 2; oro = 30;
+        document.body.classList.remove('ronda-sin-tienda');
+        try { actualizarVisibilidadBotonTienda(); } catch (e) { }
+        try { actualizarInfoJugador(); } catch (e) { }
+    });
+    await page.waitForTimeout(600);
+
+    const colocacion = await page.evaluate(() => {
+        const rect = (sel) => {
+            const el = document.querySelector(sel);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return {
+                l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom),
+                radio: cs.borderTopLeftRadius, fila: cs.flexDirection
+            };
+        };
+        return {
+            vw: innerWidth, vh: innerHeight,
+            xp: rect('#btnAdelantarNivel'),
+            banco: rect('.side-column-player .bank-container-player'),
+            tienda: rect('#btnAbrirTiendaAccion')
+        };
+    });
+
+    expect(colocacion.xp).not.toBeNull();
+    expect(colocacion.tienda).not.toBeNull();
+    // XP pegado a la izquierda del banco y tienda a su derecha
+    expect(colocacion.xp.r).toBeLessThanOrEqual(colocacion.banco.l + 1);
+    expect(colocacion.tienda.l).toBeGreaterThanOrEqual(colocacion.banco.r - 1);
+    // TIENDA con forma de píldora (no un círculo) y contenido en fila
+    expect(colocacion.tienda.radio).toBe('14px');
+    expect(colocacion.tienda.fila).toBe('row');
+    // Todo dentro de la pantalla
+    expect(colocacion.xp.l).toBeGreaterThanOrEqual(0);
+    expect(colocacion.tienda.r).toBeLessThanOrEqual(colocacion.vw + 1);
+    expect(colocacion.xp.t).toBeGreaterThanOrEqual(0);
+    expect(colocacion.tienda.b).toBeLessThanOrEqual(colocacion.vh + 1);
+
+    // Arrastrar el Pokémon del banco: salen los dos botones de vender
+    const celda = page.locator('#banquilloGrid .bank-cell.has-unit').first();
+    const caja = await celda.boundingBox();
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(caja.x + caja.width / 2, caja.y - 60, { steps: 6 });
+    await page.waitForTimeout(400);
+
+    const venta = await page.evaluate(() => {
+        const leer = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return {
+                visible: el.style.display !== 'none',
+                l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width),
+                radio: cs.borderTopLeftRadius,
+                fondo: cs.backgroundImage,
+                carrito: getComputedStyle(el.querySelector('.vender-drag-icono')).display,
+                precio: (el.querySelector('[data-vender-precio]') || {}).textContent
+            };
+        };
+        const banco = document.querySelector('.side-column-player .bank-container-player').getBoundingClientRect();
+        const tienda = document.getElementById('btnAbrirTiendaAccion');
+        return {
+            der: leer('btnVenderDrag'),
+            izq: leer('btnVenderDragIzq'),
+            banco: [Math.round(banco.left), Math.round(banco.right)],
+            tiendaOculta: tienda.classList.contains('tienda-oculta-vender')
+        };
+    });
+
+    expect(venta.der.visible).toBe(true);
+    expect(venta.izq.visible).toBe(true);
+    // Mismo estilo que en PC: rojo, carrito y precio, con la misma forma
+    for (const b of [venta.der, venta.izq]) {
+        expect(b.fondo).toContain('196, 48, 85');
+        expect(b.carrito).not.toBe('none');
+        expect(b.radio).toBe(venta.der.radio);
+        expect(String(b.precio).length).toBeGreaterThan(0);
+        expect(b.w).toBeGreaterThan(50);
+    }
+    // El de la derecha ocupa el sitio de la tienda y el otro queda a la izquierda
+    expect(venta.der.l).toBeGreaterThanOrEqual(venta.banco[1] - 1);
+    expect(venta.izq.r).toBeLessThanOrEqual(venta.banco[0] + 1);
+    expect(venta.tiendaOculta).toBe(true);
+
+    await page.mouse.up();
+});
+
+// 🏷️ Antes la chapa de encima del banco recortaba el nombre a 44 px y un
+// nick como "TmorenoL10" salía como "TmorenoL..". Ahora se ve entero.
+test('móvil · el nick largo se ve entero encima del banco', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => {
+        try { localStorage.setItem('nombreJugador', 'TmorenoL10'); } catch (e) { }
+    });
+
+    await page.goto('/');
+    await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
+    await page.click('#miBtnJugar');
+    await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
+    await page.click('#jmRapida');
+    await page.click('#btnJugar');
+    await expect(page.locator('#playerBoard .board-cell').first()).toBeVisible({ timeout: 15000 });
+
+    const datos = await page.evaluate(() => {
+        const el = document.querySelector('#bankRachaPlayer .br-nombre');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const chip = document.getElementById('bankRachaPlayer').getBoundingClientRect();
+        return {
+            texto: (el.textContent || '').trim(),
+            ancho: Math.round(r.width),
+            scroll: el.scrollWidth,
+            client: el.clientWidth,
+            dentro: chip.left >= -1 && chip.right <= window.innerWidth + 1
+        };
+    });
+
+    expect(datos).not.toBeNull();
+    expect(datos.texto).toBe('TmorenoL10');
+    // Sin puntos suspensivos: el texto cabe entero
+    expect(datos.scroll).toBeLessThanOrEqual(datos.client + 1);
+    expect(datos.ancho).toBeGreaterThan(40);
+    expect(datos.dentro).toBe(true);
+});

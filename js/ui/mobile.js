@@ -76,8 +76,43 @@
         }
     }
 
+    // 📐 Botón de COMPRAR XP en móvil: SIEMPRE en la misma posición, dejando
+    // sitio al botón de vender que aparece a la izquierda del banco mientras
+    // arrastras (así el de XP no se mueve al empezar o terminar de arrastrar).
+    function colocarXpMovil() {
+        const xp = document.getElementById('btnAdelantarNivel');
+        if (!xp) return;
+
+        if (!document.body.classList.contains('bancos-horizontal-movil')) {
+            xp.style.removeProperty('right');
+            return;
+        }
+
+        const banco = document.querySelector('.side-column-player .bank-container-player');
+        if (!banco) return;
+        const rBanco = banco.getBoundingClientRect();
+        const rXp = xp.getBoundingClientRect();
+        if (!rBanco.width || !rXp.width) return;
+
+        const tienda = document.getElementById('btnAbrirTiendaAccion');
+        const rTienda = tienda ? tienda.getBoundingClientRect() : null;
+        // Hueco reservado para el botón de vender (mismo ancho que la tienda)
+        const anchoVender = (rTienda && rTienda.width > 0) ? rTienda.width : 96;
+        const separacion = (rTienda && rTienda.width > 0) ? Math.max(0, rTienda.left - rBanco.right) : 6;
+
+        let derecha = rBanco.left - separacion - anchoVender - 10;
+        // Sin salirse por la izquierda de la pantalla
+        derecha = Math.max(6 + rXp.width, derecha);
+
+        const valor = Math.round(window.innerWidth - derecha) + 'px';
+        if (xp.style.getPropertyValue('right') !== valor) {
+            xp.style.setProperty('right', valor, 'important');
+        }
+    }
+
     function ajustarAltoBancosMovil() {
         alinearPanelesRanking();
+        colocarXpMovil();
         const bajo = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
         const lados = ['player', 'enemy'];
 
@@ -401,5 +436,5 @@
     // Red de seguridad: el HUD puede cambiar de alto tras pintar la partida.
     setInterval(ajustarAltoBancosMovil, 600);
 
-    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul, ajustarAltoBancosMovil, alinearPanelesRanking };
+    window.mobileUI = { actualizarClases, intentarHorizontal, abrirBaul, ajustarAltoBancosMovil, alinearPanelesRanking, colocarXpMovil };
 })();
