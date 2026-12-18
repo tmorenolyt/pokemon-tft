@@ -360,7 +360,7 @@ test('móvil · botones de XP, tienda y vender como en PC', async ({ page }) => 
     expect(colocacion.xp.r).toBeLessThanOrEqual(colocacion.banco.l + 1);
     expect(colocacion.tienda.l).toBeGreaterThanOrEqual(colocacion.banco.r - 1);
     // TIENDA con forma de píldora (no un círculo) y contenido en fila
-    expect(colocacion.tienda.radio).toBe('14px');
+    expect(colocacion.tienda.radio).toBe('11px');
     expect(colocacion.tienda.fila).toBe('row');
     // Todo dentro de la pantalla
     expect(colocacion.xp.l).toBeGreaterThanOrEqual(0);

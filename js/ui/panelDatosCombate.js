@@ -46,6 +46,14 @@ function abrirPanelDatosCombate() {
         }
     } catch (e) {}
 
+    // 🎒 Cerrar el baúl si estaba abierto (al pulsar DATOS DE COMBATE)
+    try {
+        if (document.body.classList.contains('mob-baul-open') ||
+            document.body.classList.contains('baul-flotante-open')) {
+            if (typeof window.cerrarBaulPanel === 'function') window.cerrarBaulPanel();
+        }
+    } catch (e) {}
+
     panelDatosCombateAbierto = true;
     window.panelDatosCombateAbierto = true;
 

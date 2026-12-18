@@ -996,6 +996,16 @@
     // 🆕 Mientras haya un objeto en el baúl se abre solo, en PC y en móvil:
     //    así se ve hasta que se equipa, sin tener que pulsar 📦.
     let _objetosVistos = 0;
+    // 🎒 Apertura automática del baúl (p. ej. al comprar un objeto en la
+    // tienda). Sincroniza el contador para que autoAbrirBaul no lo vuelva a
+    // abrir después de cerrarlo.
+    window.abrirBaulAuto = function () {
+        try {
+            if (typeof baulObjetos === 'undefined' || !Array.isArray(baulObjetos)) return;
+            _objetosVistos = baulObjetos.length;
+            abrirBaul(true);
+        } catch (e) { }
+    };
     function autoAbrirBaul() {
         try {
             if (!enPartida()) { _objetosVistos = 0; return; }

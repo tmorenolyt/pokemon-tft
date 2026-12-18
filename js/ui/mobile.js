@@ -100,7 +100,7 @@
         const anchoVender = (rTienda && rTienda.width > 0) ? rTienda.width : 96;
         const separacion = (rTienda && rTienda.width > 0) ? Math.max(0, rTienda.left - rBanco.right) : 6;
 
-        let derecha = rBanco.left - separacion - anchoVender - 10;
+        let derecha = rBanco.left - separacion - anchoVender - 4;
         // Sin salirse por la izquierda de la pantalla
         derecha = Math.max(6 + rXp.width, derecha);
 
@@ -399,7 +399,13 @@
             const b2 = document.getElementById('objetosVerticalContainerEnemigo');
             const btn = document.getElementById('mobBaulBtn');
             const dock = document.getElementById('btnDockBaul');
-            const dentro = (b1 && b1.contains(e.target)) || (b2 && b2.contains(e.target)) || (btn && btn.contains(e.target)) || (dock && dock.contains(e.target));
+            // 🛒 Mientras la tienda está abierta (o al pulsar su botón), el
+            // baúl se mantiene abierto aunque se toque fuera (como en PC).
+            // Se cerrará al pulsar sinergias/datos o el propio 📦.
+            const enTienda = e.target && e.target.closest
+                ? !!e.target.closest('#tiendaOverlay, #btnAbrirTiendaAccion, #btnAbrirTienda')
+                : false;
+            const dentro = enTienda || (b1 && b1.contains(e.target)) || (b2 && b2.contains(e.target)) || (btn && btn.contains(e.target)) || (dock && dock.contains(e.target));
             if (!dentro) {
                 document.body.classList.remove('mob-baul-open');
                 if (btn) btn.classList.remove('activo');

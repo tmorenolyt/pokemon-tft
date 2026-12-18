@@ -719,6 +719,12 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
+            // 🎒 Abrir el baúl automáticamente con el objeto recién comprado
+            // (como en PC). Se mantiene abierto aunque se cierre la tienda;
+            // sólo se cierra al pulsar sinergias/datos o al pulsar 📦.
+            try {
+                if (typeof window.abrirBaulAuto === 'function') window.abrirBaulAuto();
+            } catch (e) { }
             // 🆕 También en PvE (rondas de monstruo): tras comprar el objeto
             // se abre la tienda de Pokémon automáticamente, igual que en PvP.
             if (typeof abrirTienda === 'function') abrirTienda(false);

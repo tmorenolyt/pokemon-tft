@@ -51,60 +51,9 @@ function _marcarHitoAnimado(nombrePokemon, nivel) {
 // ============================================================
 
 function verificarTodasLasFusiones() {
-    // ===== ELIMINAR COPIAS BASE CUANDO HAY 3 ESTRELLAS =====
-    function eliminarCopiasBaseSiEvolucion3Estrellas() {
-        let cambios = false;
-        for (let i = 0; i < tablero.length; i++) {
-            let u = tablero[i];
-            if (u && u.nivel === 3) {
-                if (u.esZacian) continue;
-
-                let familia3Estrellas = getFamiliaEvolutiva(u.pokemon);
-                if (!familia3Estrellas) continue;
-
-                for (let j = 0; j < banquillo.length; j++) {
-                    let b = banquillo[j];
-                    if (!b || b.esZacian) continue;
-                    if (b === u) continue;
-                    if (b.pokemon.nombre === u.pokemon.nombre && b.nivel === 3) continue;
-
-                    let familiaB = getFamiliaEvolutiva(b.pokemon);
-                    if (familiaB === familia3Estrellas) {
-                        let costeBase = b.costeOriginal || b.pokemon.coste || 1;
-                        let multiplicador = b.nivel === 3 ? 9 : (b.nivel === 2 ? 3 : 1);
-                        let valor = costeBase * multiplicador;
-                        oro += valor;
-                        devolverAlPool(b.baseId, b.nivel === 3 ? 9 : (b.nivel === 2 ? 3 : 1));
-                        addConsoleMessage(`💸 Vendiste ${b.pokemon.nombre} (${b.nivel}★) por ${valor}💰 - Ya tienes ${u.pokemon.nombre} 3★`, 'sell');
-                        banquillo[j] = null;
-                        cambios = true;
-                    }
-                }
-
-                for (let j = 0; j < tablero.length; j++) {
-                    let t = tablero[j];
-                    if (!t || t.esZacian) continue;
-                    if (t === u) continue;
-                    if (t.pokemon.nombre === u.pokemon.nombre && t.nivel === 3) continue;
-
-                    let familiaT = getFamiliaEvolutiva(t.pokemon);
-                    if (familiaT === familia3Estrellas) {
-                        let costeBase = t.costeOriginal || t.pokemon.coste || 1;
-                        let multiplicador = t.nivel === 3 ? 9 : (t.nivel === 2 ? 3 : 1);
-                        let valor = costeBase * multiplicador;
-                        oro += valor;
-                        devolverAlPool(t.baseId, t.nivel === 3 ? 9 : (t.nivel === 2 ? 3 : 1));
-                        addConsoleMessage(`💸 Vendiste ${t.pokemon.nombre} (${t.nivel}★) por ${valor}💰 - Ya tienes ${u.pokemon.nombre} 3★`, 'sell');
-                        tablero[j] = null;
-                        cambios = true;
-                    }
-                }
-            }
-        }
-        return cambios;
-    }
-
-    eliminarCopiasBaseSiEvolucion3Estrellas();
+    // 🌱 Las copias de 1★ de una familia que ya tienes en 3★ (p. ej. las que
+    //    entrega la Semilla Revivir) se quedan en el banco para que el jugador
+    //    decida si las vende o las conserva: antes se vendían solas al instante.
     let fusionRealizada = false;
     let animacionesFusion = [];
     let maxIter = 20;
@@ -583,8 +532,6 @@ function verificarTodasLasFusiones() {
         }
         if (!fusionEncontrada) break;
     }
-
-    eliminarCopiasBaseSiEvolucion3Estrellas();
 
     if (fusionRealizada) {
         // 🆕 Al evolucionar un Pokémon se cierra la tienda: las cartas que
