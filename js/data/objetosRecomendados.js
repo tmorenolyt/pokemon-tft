@@ -140,6 +140,12 @@ const OBJETOS_RECOMENDADOS = {
     // Umbreon (Siniestro/Eevee, Auxiliar, frontline)
     "Umbreon":      ["Restos", "Capucha Rescate", "Incienso Condena", "Casco Dentado"],
 
+    // Flareon (Fuego/Eevee, Atacante, frontline)
+    "Flareon":      ["Restos", "Incienso Condena", "Casco Dentado", "Corona Drenaje"],
+
+    // Vaporeon (Agua/Eevee, Auxiliar, frontline)
+    "Vaporeon":     ["Restos", "Capucha Rescate", "Incienso Condena", "Barrera Auxiliar"],
+
     // ============================================================
     // ===== COSTE 3 =====
     // ============================================================
@@ -156,6 +162,9 @@ const OBJETOS_RECOMENDADOS = {
 
     // Glaceon (Hielo/Eevee, Ágil, backline)
     "Glaceon":      ["Cuchara Peculiar", "Cinta Fuerte", "Colgante Carga", "Pañuelo Elección"],
+
+    // Jolteon (Eléctrico/Eevee, Ágil, backline)
+    "Jolteon":      ["Cuchara Peculiar", "Gafas Especiales", "Gafas de Elección", "Colgante Carga"],
 
     // Haunter → Gengar (Fantasma/Veneno, At. Especial, frontline)
     "Haunter":      ["Gafas de Elección", "Gafas Especiales", "Cuchara Peculiar", "Colgante Carga"],

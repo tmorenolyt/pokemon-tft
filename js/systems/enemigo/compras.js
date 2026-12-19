@@ -169,7 +169,13 @@ function enemyVerificarTodasLasFusiones() {
                 }
 
                 let evolucionData = null;
-                if (evol) evolucionData = getPokemonPorNombre(evol);
+                // 🦊 El rival elige al azar la evolución de Eevee
+                if (nombreOriginal === 'Eevee' && nivelOriginal === 1) {
+                    const opsEevee = ['Flareon', 'Vaporeon', 'Jolteon'];
+                    const elegidaEevee = opsEevee[Math.floor(Math.random() * opsEevee.length)];
+                    evolucionData = getPokemonPorNombre(elegidaEevee);
+                }
+                if (!evolucionData && evol) evolucionData = getPokemonPorNombre(evol);
                 if (!evolucionData) evolucionData = getPokemonPorNombre(nombreOriginal);
                 if (!evolucionData) {
                     for (let item of items) {

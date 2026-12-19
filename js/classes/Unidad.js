@@ -224,6 +224,8 @@ class Unidad {
         this.reduccionMaxima = 0;
         this.reduceDefense = 0;
         this.reduceSpDefense = 0;
+        // ⚡ Rayo Carga (Zapdos): reducción porcentual de Def. Esp. (0.20 por stack, máx. 4)
+        this.reduccionSpDefPct = 0;
         this.duracionReduccion = 3;
         this.reduccionTimer = 0;
         this.expExtraDerrota = 0;
@@ -511,8 +513,10 @@ class Unidad {
         const auraDefFlat = (typeof this.fearReductionDefFlat === 'number' && !isNaN(this.fearReductionDefFlat))
             ? this.fearReductionDefFlat : 0;
 
+        // ⚡ Rayo Carga (Zapdos): -20% Def. Esp. por impacto (hasta 4 acumulaciones = -80%)
+        const rayoSpDefMul = Math.max(0, 1 - Math.min(1, this.reduccionSpDefPct || 0));
         this.defensa = Math.max(0, (defBase + bonusDefValido + telDef) * auraDefMul - auraDefFlat);
-        this.defensaEspecial = Math.max(0, (spDefBase + bonusSpDefValido + telSpDef) * auraDefMul - auraDefFlat);
+        this.defensaEspecial = Math.max(0, (spDefBase + bonusSpDefValido + telSpDef) * auraDefMul * rayoSpDefMul - auraDefFlat);
 
         const attackSpeedBase = (typeof this.pokemon.attackSpeed === 'number' && !isNaN(this.pokemon.attackSpeed)) ? this.pokemon.attackSpeed : 0.8;
         const velCalculada = attackSpeedBase * bonusAttackSpeedValido * telVel;
@@ -629,7 +633,7 @@ class Unidad {
         }
 
         if (this._dañoAmplificadoHasta && performance.now() < this._dañoAmplificadoHasta) {
-            dañoReal = dañoReal * 1.20;
+            dañoReal = dañoReal * (this._dañoAmplificadoFactor || 1.20);
         }
 
         if (this.reduccionDañoPorHP && (this.hp / this.maxHp) < 0.20) {
@@ -722,7 +726,7 @@ class Unidad {
             actualizarCopiaEstadisticas(this, 'damageTaken', dañoReal);
         }
 
-        if (this._golpeBajo && this._golpeBajo.activo && !this._golpeBajo.golpeado && dañoReal > 0) {
+        if (this._golpeBajo && this._golpeBajo.activo && !this._golpeBajo.golpeado && dañoReal > 0 && atacante && atacante !== this) {
             this._golpeBajo.golpeado = true;
         }
 
@@ -801,6 +805,32 @@ class Unidad {
                     const posFrost = obtenerPosicionUnidadActual(this);
                     if (posFrost && posFrost.elemento) actualizarFrostStacksVisual(posFrost.elemento, this);
                 }
+
+                // ❄️ Paisaje Nevado (Cubchoo/Beartic): cuando un enemigo recibe Escarcha,
+                // los aliados escudados ganan un escudo extra del 0.9% del HP máx. del lanzador
+                // (mientras el lanzador siga con vida).
+                try {
+                    const equipoAtk = atacante.equipo;
+                    const listaAliadosFrost = (equipoAtk === 'enemy') ? window.rivales : window.jugadores;
+                    if (Array.isArray(listaAliadosFrost)) {
+                        for (const aliadoFrost of listaAliadosFrost) {
+                            if (!aliadoFrost || aliadoFrost.hp <= 0 || aliadoFrost.muerto) continue;
+                            if (!aliadoFrost._paisajeNevadoActivo) continue;
+                            const fuentePaisaje = aliadoFrost._paisajeNevadoFuente;
+                            if (!fuentePaisaje || fuentePaisaje.hp <= 0 || fuentePaisaje.muerto) continue;
+                            const escudoExtraPaisaje = aliadoFrost._paisajeNevadoEscudoExtra || 0;
+                            if (escudoExtraPaisaje > 0) {
+                                aliadoFrost.escudoActual = (aliadoFrost.escudoActual || 0) + escudoExtraPaisaje;
+                                if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliadoFrost);
+                                if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
+                                    const posAliadoFrost = obtenerPosicionUnidadActual(aliadoFrost);
+                                    if (posAliadoFrost && posAliadoFrost.elemento) actualizarBarraVidaPokemon(posAliadoFrost.elemento, aliadoFrost.hp, aliadoFrost.maxHp);
+                                }
+                            }
+                        }
+                    }
+                } catch (e) { /* noop */ }
+
                 // Al llegar a 6 se dispara Nevada. El copo se queda completo
                 // (visual) hasta el siguiente golpe; el ciclo vuelve a 0 y el
                 // daño adicional sigue acumulando con frostTotalStacks.
@@ -937,6 +967,27 @@ class Unidad {
     if (this.taunt) {
         this.taunt = null;
     }
+
+    // ❄️ Paisaje Nevado: al caer el lanzador, sus aliados pierden el +100 Def/Def. Esp. y el escudo extra
+    if (this._paisajeNevadoFuenteActivo) {
+        this._paisajeNevadoFuenteActivo = false;
+        try {
+            const listaAliadosPaisaje = (this.equipo === 'enemy') ? window.rivales : window.jugadores;
+            if (Array.isArray(listaAliadosPaisaje)) {
+                for (const aliadoPaisaje of listaAliadosPaisaje) {
+                    if (!aliadoPaisaje || aliadoPaisaje === this) continue;
+                    if (!aliadoPaisaje._paisajeNevadoActivo) continue;
+                    if (aliadoPaisaje._paisajeNevadoFuente !== this) continue;
+                    aliadoPaisaje._paisajeNevadoActivo = false;
+                    aliadoPaisaje._paisajeNevadoEscudoExtra = 0;
+                    aliadoPaisaje._paisajeNevadoFuente = null;
+                    aliadoPaisaje.bonusDefense = (aliadoPaisaje.bonusDefense || 0) - 100;
+                    aliadoPaisaje.bonusSpDefense = (aliadoPaisaje.bonusSpDefense || 0) - 100;
+                    if (typeof aliadoPaisaje.actualizarStats === 'function') aliadoPaisaje.actualizarStats();
+                }
+            }
+        } catch (e) { /* noop */ }
+    }
 }
         return this.hp === 0;
     }
@@ -1035,10 +1086,18 @@ function buscarHoOhGiroFuego(unidad) {
     if (!unidad) return null;
     const ahora = performance.now();
     let lista = null;
-    try {
-        if (typeof tablero !== 'undefined' && tablero && tablero.includes(unidad)) lista = tablero;
-        else if (typeof enemyBoard !== 'undefined' && enemyBoard && enemyBoard.includes(unidad)) lista = enemyBoard;
-    } catch (e) { }
+    // En combate las unidades son clones en window.jugadores / window.rivales
+    // (tablero/enemyBoard solo tienen las unidades del tablero previas a combatir)
+    const jugadoresCombate = Array.isArray(window.jugadores) ? window.jugadores : null;
+    const rivalesCombate = Array.isArray(window.rivales) ? window.rivales : null;
+    if (jugadoresCombate && jugadoresCombate.includes(unidad)) lista = jugadoresCombate;
+    else if (rivalesCombate && rivalesCombate.includes(unidad)) lista = rivalesCombate;
+    if (!lista) {
+        try {
+            if (typeof tablero !== 'undefined' && tablero && tablero.includes(unidad)) lista = tablero;
+            else if (typeof enemyBoard !== 'undefined' && enemyBoard && enemyBoard.includes(unidad)) lista = enemyBoard;
+        } catch (e) { }
+    }
     if (!lista) return null;
     for (const u of lista) {
         if (u && u !== unidad && u.hp > 0 && !u.muerto && u._giroFuegoHasta > ahora) return u;

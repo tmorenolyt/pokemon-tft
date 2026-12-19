@@ -583,8 +583,7 @@
         return '<div class="det-hab">' +
             '<span class="det-hab-icon">' + iconoMovimiento(m.nombre, m.iconoKey) + '</span>' +
             '<span class="det-hab-txt"><b>' + esc(m.nombre) + '</b>' +
-            '<small>' + esc(m.tipo || '') + (d.alcance ? ' · ' + esc(d.alcance) : '') +
-            (d.efecto ? ' · ' + esc(d.efecto) : '') + '</small>' +
+            '<small>' + esc(m.tipo || '') + (d.alcance ? ' · ' + esc(d.alcance) : '') + '</small>' +
             (d.descripcion ? '<em>' + esc(d.descripcion) + '</em>' : '') +
             '</span></div>';
     }

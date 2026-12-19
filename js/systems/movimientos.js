@@ -392,8 +392,17 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
         && isFinite(atacante.psychicMoveDamageBonus) && atacante.psychicMoveDamageBonus > 1)
         ? atacante.psychicMoveDamageBonus : 1;
 
+    // 🎯 Aguijón Letal (Sobble / Drizzile / Inteleon): el siguiente
+    // movimiento golpea con un crítico garantizado (x1.5).
+    let critMovPendiente = false;
+    if (atacante._siguienteMovCritico === true) {
+        critMovPendiente = true;
+        atacante._siguienteMovCritico = false;
+    }
+    if (critMovPendiente) esCritico = true;
+
     // Multiplicador total
-    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo * bonusPsiquico;
+    const multiplicadorTotal = bonusMove * factorEstrellas * bonusMetronomo * bonusPsiquico * (critMovPendiente ? 1.5 : 1);
 
     const dañoRaw = Math.floor(cantidad * multiplicadorTotal);
 
@@ -576,10 +585,10 @@ function movAplicarSlow(objetivo, porcentaje, duracionSeg, etiqueta = '') {
     }, duracionSeg * 1000);
 }
 
-function movKnockup(objetivo, duracionSeg) {
+// Animación de sprite "elevado en el aire" (la misma que usa Vendaval).
+// Reutilizable para efectos que deben mostrar la carta levantada un tiempo.
+function movAnimarEnAire(objetivo, duracionSeg) {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
-
-    movAplicarSlow(objetivo, 1.00, duracionSeg, '(lanzado por los aires)');
 
     try {
         const pos = obtenerPosicionUnidadActual(objetivo);
@@ -599,8 +608,15 @@ function movKnockup(objetivo, duracionSeg) {
             }
         }
     } catch (e) {
-        console.warn('⚠️ movKnockup: elemento ya no existe', e);
+        console.warn('⚠️ movAnimarEnAire: elemento ya no existe', e);
     }
+}
+
+function movKnockup(objetivo, duracionSeg) {
+    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+
+    movAplicarSlow(objetivo, 1.00, duracionSeg, '(lanzado por los aires)');
+    movAnimarEnAire(objetivo, duracionSeg);
 }
 
 // ============================================================
@@ -1333,12 +1349,22 @@ function mostrarIconoEscudoRoto(unidad, duracionSeg, tipo = 'fisica') {
     if (!unidad) return;
 
     const duracionMs = (duracionSeg || 3) * 1000;
+    const ahora = performance.now();
+    const finNuevo = ahora + duracionMs;
 
     // 🆕 FIX: esta función YA NO pinta nada en el DOM.
     // Solo marca los flags en la unidad para que renderEscudoRoto()
     // (en render.js) sea el ÚNICO que pinte el icono, al lado de la barra de vida.
-    unidad._iconoEscudoRotoFin = performance.now() + duracionMs;
-    unidad._iconoEscudoRotoTipo = tipo;
+    // Si ya había un icono activo de otro tipo, se combina en 'ambos'.
+    const activoPrevio = unidad._iconoEscudoRotoFin && unidad._iconoEscudoRotoFin > ahora;
+    const tipoPrevio = unidad._iconoEscudoRotoTipo || null;
+    let tipoFinal = tipo;
+    if (tipoPrevio === 'ambos' || (activoPrevio && tipoPrevio && tipoPrevio !== tipo)) {
+        tipoFinal = 'ambos';
+    }
+
+    unidad._iconoEscudoRotoFin = activoPrevio ? Math.max(unidad._iconoEscudoRotoFin, finNuevo) : finNuevo;
+    unidad._iconoEscudoRotoTipo = tipoFinal;
 
     // Repintar el combate para que renderEscudoRoto() pinte el icono YA.
     if (typeof renderizarCombate === 'function') {

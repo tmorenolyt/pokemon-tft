@@ -5,6 +5,7 @@
 window.SONIDOS_MOVIMIENTOS_DISPONIBLES = new Set([
     "a-bocajarro",
     "a-todo-lapras",
+    "acua-aro",
     "acua-cola",
     "aguijon-letal",
     "alarido",
@@ -40,6 +41,7 @@ window.SONIDOS_MOVIMIENTOS_DISPONIBLES = new Set([
     "divide-dolor",
     "donaire-feerico",
     "enfado",
+    "envite-igneo",
     "espacio-raro",
     "finta",
     "fuerza-lunar",
@@ -81,6 +83,7 @@ window.SONIDOS_MOVIMIENTOS_DISPONIBLES = new Set([
     "psiquico",
     "pulso-medianoche",
     "puno-fuego",
+    "rapidez",
     "rayo",
     "rayo-carga",
     "rayo-solar",

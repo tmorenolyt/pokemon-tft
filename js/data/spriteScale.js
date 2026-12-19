@@ -33,6 +33,9 @@ const SPRITE_SCALE = {
     "130": 1.3,    // Gyarados (6.5 m)
     "131": 1.3,    // Lapras (2.5 m)
     "133": 0.8,    // Eevee (0.3 m)
+    "134": 1.0,    // Vaporeon (1.0 m)
+    "135": 0.8,    // Jolteon (0.8 m)
+    "136": 0.9,    // Flareon (0.9 m)
     "143": 1.3,    // Snorlax (2.1 m)
     "144": 1.3,    // Articuno (1.7 m)
     "145": 1.4,    // Zapdos (1.6 m) — sprite con mucho aire lateral, compensado

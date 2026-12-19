@@ -27,29 +27,28 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
 
             // ============================================================
-            // 🆕 ELEGIR DIRECCIÓN HACIA EL ENEMIGO MÁS CERCANO
+            // 🎯 OPONENTE ACTUAL (el objetivo que pasa el combate)
+            // Descripción original: "in the direction of the current opponent"
             // ============================================================
-            const enemigosOrdenados = [...enemigosVivos].sort((a, b) => {
-                const pa = movObtenerPosicionGlobal(a);
-                const pb = movObtenerPosicionGlobal(b);
-                if (!pa || !pb) return 0;
-                const da = Math.abs(pa.fila - origen.fila) + Math.abs(pa.col - origen.col);
-                const db = Math.abs(pb.fila - origen.fila) + Math.abs(pb.col - origen.col);
-                return da - db;
-            });
+            let objetivoPrincipal = (objetivo && objetivo.hp > 0 && !objetivo.muerto && enemigosVivos.includes(objetivo))
+                ? objetivo
+                : null;
 
-            let objetivoPrincipal = null;
-            for (let e of enemigosOrdenados) {
-                const pe = movObtenerPosicionGlobal(e);
-                if (!pe) continue;
-                const dist = Math.max(Math.abs(pe.fila - origen.fila), Math.abs(pe.col - origen.col));
-                if (dist <= 3) {
-                    objetivoPrincipal = e;
-                    break;
-                }
-            }
             if (!objetivoPrincipal) {
-                objetivoPrincipal = enemigosOrdenados[0];
+                // Respaldo: enemigo vivo más cercano (dentro de 3 casillas si es posible)
+                const enemigosOrdenados = [...enemigosVivos].sort((a, b) => {
+                    const pa = movObtenerPosicionGlobal(a);
+                    const pb = movObtenerPosicionGlobal(b);
+                    if (!pa || !pb) return 0;
+                    const da = Math.abs(pa.fila - origen.fila) + Math.abs(pa.col - origen.col);
+                    const db = Math.abs(pb.fila - origen.fila) + Math.abs(pb.col - origen.col);
+                    return da - db;
+                });
+                objetivoPrincipal = enemigosOrdenados.find(e => {
+                    const pe = movObtenerPosicionGlobal(e);
+                    if (!pe) return false;
+                    return Math.max(Math.abs(pe.fila - origen.fila), Math.abs(pe.col - origen.col)) <= 3;
+                }) || enemigosOrdenados[0];
             }
             if (!objetivoPrincipal) return false;
 
@@ -104,18 +103,6 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 playSonidoMovimiento('Látigo Cepa', 0.4);
             }
 
-            // 🌿 Bulbasaur: animación por frames y daño al conectar
-            const esBulbasaurVfx = atacante && atacante.pokemon && atacante.pokemon.nombre === 'Bulbasaur';
-            let vfxLanzado = false;
-            if (esBulbasaurVfx && typeof reproducirVfxLatigoCepa === 'function') {
-                vfxLanzado = reproducirVfxLatigoCepa(atacante, principal, {
-                    onImpact: () => movAplicarDaño(atacante, principal, dañoFinal, false)
-                });
-            }
-            if (!vfxLanzado && typeof movMostrarLineaProyectil === 'function') {
-                movMostrarLineaProyectil(atacante, principal, 'rgba(74, 222, 128, 0.9)', 500);
-            }
-
             // Marcar casillas del camino con color Planta
             for (let c of casillasCamino) {
                 if (typeof movMarcarCasillaConTipo === 'function') {
@@ -123,42 +110,56 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 }
             }
 
-            setTimeout(() => {
-                if (typeof movMostrarEfectoVisual === 'function') {
-                    movMostrarEfectoVisual(principal, {
-                        color: MOV_COLOR.GREEN,
-                        icono: 'mov:Látigo Cepa',
-                        intensidad: 'strong',
-                        sizeIcono: 'large',
-                        duracionMs: 900
-                    });
+            // 🎯 Impacto: 390% Atq. Esp. a TODOS los oponentes del camino
+            const mostrarImpactos = () => {
+                for (const u of enemigosEnLinea) {
+                    if (!u || u.hp <= 0 || u.muerto) continue;
+                    if (typeof movMostrarEfectoVisual === 'function') {
+                        movMostrarEfectoVisual(u, {
+                            color: MOV_COLOR.GREEN,
+                            icono: 'mov:Látigo Cepa',
+                            intensidad: 'strong',
+                            sizeIcono: 'large',
+                            duracionMs: 900
+                        });
+                    }
                 }
-            }, 250);
+            };
 
-            if (!vfxLanzado) movAplicarDaño(atacante, principal, dañoFinal, false);
-
-            // Slow a los enemigos intermedios
-            const enemigosAfectadosPorSlow = [];
-            for (let c of casillasCamino) {
-                if (c.fila === posObjetivo.fila && c.col === posObjetivo.col) break;
-                const u = movUnidadEnPosicion(c, enemigosVivos);
-                if (u && u !== principal) {
-                    enemigosAfectadosPorSlow.push(u);
+            // Golpe: daño + reducción de Velocidad de Ataque 30% durante 3s
+            // a todos los oponentes del camino (incluido el oponente actual)
+            const aplicarGolpe = (u) => {
+                if (!u || u.hp <= 0 || u.muerto) return;
+                movAplicarDaño(atacante, u, dañoFinal, false);
+                if (typeof movAplicarSlow === 'function') {
                     movAplicarSlow(u, 0.30, 3, '(Látigo Cepa)');
                 }
-            }
+            };
 
-            for (let i = 1; i < enemigosEnLinea.length; i++) {
-                const extra = enemigosEnLinea[i];
-                if (extra && extra !== principal && !enemigosAfectadosPorSlow.includes(extra)) {
-                    enemigosAfectadosPorSlow.push(extra);
-                    movAplicarSlow(extra, 0.30, 3, '(Látigo Cepa)');
+            // 🌿 Bulbasaur: animación por frames y daño al conectar
+            const esBulbasaurVfx = atacante && atacante.pokemon && atacante.pokemon.nombre === 'Bulbasaur';
+            let vfxLanzado = false;
+            if (esBulbasaurVfx && typeof reproducirVfxLatigoCepa === 'function') {
+                vfxLanzado = reproducirVfxLatigoCepa(atacante, principal, {
+                    onImpact: () => {
+                        mostrarImpactos();
+                        for (const u of enemigosEnLinea) aplicarGolpe(u);
+                    }
+                });
+            }
+            if (!vfxLanzado) {
+                if (typeof movMostrarLineaProyectil === 'function') {
+                    movMostrarLineaProyectil(atacante, principal, 'rgba(74, 222, 128, 0.9)', 500);
                 }
+                setTimeout(mostrarImpactos, 250);
+                for (const u of enemigosEnLinea) aplicarGolpe(u);
             }
 
+            // 🐌 Icono de reducción de velocidad en todos los afectados
             setTimeout(() => {
                 if (typeof movMostrarEfectoVisual === 'function') {
-                    for (let u of enemigosAfectadosPorSlow) {
+                    for (const u of enemigosEnLinea) {
+                        if (!u || u.hp <= 0 || u.muerto) continue;
                         movMostrarEfectoVisual(u, {
                             color: MOV_COLOR.YELLOW,
                             icono: '🐌',
@@ -193,38 +194,74 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const origen = movObtenerPosicionGlobal(atacante);
             if (!origen) return false;
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            let objetivoPrincipal = null;
-            const casillaArriba = movCasillasEnLinea(origen, 'arriba', 1);
-            if (casillaArriba.length > 0) {
-                const uArriba = movUnidadEnPosicion(casillaArriba[0], enemigosVivos);
-                if (uArriba) objetivoPrincipal = uArriba;
-            }
-            if (!objetivoPrincipal) {
-                const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
-                if (candidatos.length > 0) {
-                    candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-                    objetivoPrincipal = candidatos[0];
-                }
-            }
-            if (!objetivoPrincipal) return false;
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.70));
+            if (enemigosVivos.length === 0) return false;
 
-            // 🆕 Marcar la casilla del enemigo (NARANJA)
+            // 🎯 Opónente actual → dirección "en línea recta delante" (alcance 1 casilla)
+            let objetivoPrincipal = (objetivo && objetivo.hp > 0 && !objetivo.muerto && enemigosVivos.includes(objetivo))
+                ? objetivo
+                : null;
+            if (!objetivoPrincipal) {
+                const adyacentes = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
+                if (adyacentes.length === 0) return false;
+                adyacentes.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = adyacentes[0];
+            }
+
+            const posObjetivo = movObtenerPosicionGlobal(objetivoPrincipal);
+            if (!posObjetivo) return false;
+
+            const dFila = posObjetivo.fila - origen.fila;
+            const dCol  = posObjetivo.col  - origen.col;
+            let direccion = null;
+            if (dFila === 0) {
+                direccion = (dCol >= 0) ? 'derecha' : 'izquierda';
+            } else if (dCol === 0) {
+                direccion = (dFila >= 0) ? 'abajo' : 'arriba';
+            } else if (Math.abs(dFila) >= Math.abs(dCol)) {
+                direccion = (dFila >= 0) ? 'abajo' : 'arriba';
+            } else {
+                direccion = (dCol >= 0) ? 'derecha' : 'izquierda';
+            }
+
+            // 🔥 Enemigos en la línea recta delante (1 casilla)
+            const casillasFrente = movCasillasEnLinea(origen, direccion, 1);
+            const enemigosEnLinea = [];
+            for (const c of casillasFrente) {
+                const u = movUnidadEnPosicion(c, enemigosVivos);
+                if (u && !enemigosEnLinea.includes(u)) enemigosEnLinea.push(u);
+            }
+            if (enemigosEnLinea.length === 0) enemigosEnLinea.push(objetivoPrincipal);
+
+            const principal = enemigosEnLinea[0];
+            if (!principal) return false;
+
+            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.70));
+            const dañoQuemadura = Math.max(1, Math.floor((atacante.ataque || 0) * 0.225));
+
+            // Marcar la casilla del enemigo (NARANJA)
             if (typeof movMarcarCasillaConTipo === 'function') {
-                const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
-                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Fuego', 900);
+                for (const c of casillasFrente) movMarcarCasillaConTipo(c.fila, c.col, 'Fuego', 900);
             }
 
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Lanzallamas', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(251, 146, 60, 0.95)', 450);
-            setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
-                        movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
-            if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
-                // Solo reducción de Def y Def.Esp (sin quemadura)
-                movAplicarReduccionDefensas(objetivoPrincipal, 0.30, 4);
+            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, principal, 'rgba(251, 146, 60, 0.95)', 450);
+
+            // 270% de daño de Ataque + quemadura (22.5% de Ataque/s durante 4s)
+            // + reducción de Defensa y Def. Esp. del 30% durante 4s
+            for (const u of enemigosEnLinea) {
+                if (!u || u.hp <= 0 || u.muerto) continue;
+                setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+                movAplicarDaño(atacante, u, dañoFinal, false);
+                if (u.hp <= 0 || u.muerto) continue;
+                if (!u.inmuneImpedimentos && typeof movAplicarQuemadura === 'function') {
+                    movAplicarQuemadura(u, dañoQuemadura, 4, atacante);
+                }
+                if (typeof movAplicarReduccionDefensas === 'function') {
+                    movAplicarReduccionDefensas(u, 0.30, 4);
+                }
                 setTimeout(() => {
                     if (typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-def-down' });
+                        movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-def-down' });
                     }
                 }, 400);
             }
@@ -282,6 +319,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
             log(`🪨 ${atacante.pokemon.nombre} usa TRAMPA ROCAS!`);
+            // ⏱️ El campo de rocas dura 3 segundos (según descripción original)
             const origen = movObtenerPosicionGlobal(atacante);
             if (!origen) return false;
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
@@ -293,11 +331,11 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             }
                         const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 1.24));
 
-            // 🆕 Marcar el área del atacante (GRIS)
+            // 🆕 Marcar el área del atacante (GRIS) — el campo dura 3 segundos
             if (typeof movMarcarCasillaConTipo === 'function') {
-                movMarcarCasillaConTipo(origen.fila, origen.col, 'Roca', 900);
+                movMarcarCasillaConTipo(origen.fila, origen.col, 'Roca', 3000);
                 for (let c of casillasArea) {
-                    movMarcarCasillaConTipo(c.fila, c.col, 'Roca', 900);
+                    movMarcarCasillaConTipo(c.fila, c.col, 'Roca', 3000);
                 }
             }
 
@@ -309,7 +347,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.GRAY, icono: 'mov:Trampa Rocas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-rock' }); }, 250);
                 }
             }
-            const curacion = Math.floor(atacante.maxHp * 0.15);
+            // El original restaura un 32% de HP
+            const curacion = Math.floor(atacante.maxHp * 0.32);
             if (curacion > 0 && atacante.hp > 0 && !atacante.muerto) {
                 if (typeof movCurar === 'function') movCurar(atacante, curacion);
                 else atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
@@ -335,19 +374,24 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "al oponente actual": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 1.44));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Tajo Cruzado', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(239, 68, 68, 0.95)', 450);
             setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (atacante.hp > 0 && !atacante.muerto) {
-                const bonusVelOriginal = atacante.bonusAttackSpeed || 1;
-                atacante.bonusAttackSpeed = bonusVelOriginal * 1.30;
+                // +30% Vel. Ataque 4s: multiplicar/dividir para no pisar otros cambios de velocidad
+                atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;
                 atacante.actualizarStats();
                 setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-fight' }); }, 400);
-                setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusAttackSpeed = bonusVelOriginal; atacante.actualizarStats(); }, 4000);
+                setTimeout(() => { if (!atacante) return; atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.30; atacante.actualizarStats(); }, 4000);
             }
             return true;
         }
@@ -461,8 +505,13 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "al oponente": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             if (atacante.enlaceDolor && atacante.enlaceDolor.activo && atacante.enlaceDolor.objetivo === objetivoPrincipal) return true;
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Divide Dolor', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(255, 255, 255, 0.95)', 500);
@@ -519,10 +568,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 450);
             setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.YELLOW, icono: 'mov:Bola Voltio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
-            if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
-                movAplicarSlow(objetivoPrincipal, 0.30, 3, '(Parálisis de Bola Voltio)');
-                setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.YELLOW, icono: 'mov:Bola Voltio', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-paralyze' }); }, 400);
-            }
+            // El original solo inflige el 620% de daño: sin parálisis/slow extra
             return true;
         }
     },
@@ -596,14 +642,18 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     }
                 }
 
-                enemigosEnExplosion.forEach((enemigo, idx) => {
-                    setTimeout(() => {
-                        if (enemigo.hp <= 0 || enemigo.muerto) return;
+                if (enemigosEnExplosion.length === 0) return;
 
-                        if (typeof movMostrarLineaProyectil === 'function') {
-                            movMostrarLineaProyectil(atacante, enemigo, 'rgba(250, 204, 21, 0.85)', 350);
-                        }
-                        if (typeof movMostrarEfectoVisual === 'function') {
+                // El total de la explosión (360% / 1080% a 3★) se reparte entre
+                // todos los rivales circundantes en varios golpes.
+                const dañoPorEnemigo = Math.max(1, Math.floor(dañoExplosion / enemigosEnExplosion.length));
+                const GOLPES_EXPLOSION = 3;
+                const dañoPorGolpe = Math.max(1, Math.floor(dañoPorEnemigo / GOLPES_EXPLOSION));
+
+                enemigosEnExplosion.forEach((enemigo, idx) => {
+                    if (typeof movMostrarEfectoVisual === 'function') {
+                        setTimeout(() => {
+                            if (enemigo.hp <= 0 || enemigo.muerto) return;
                             movMostrarEfectoVisual(enemigo, {
                                 color: MOV_COLOR.YELLOW,
                                 icono: 'mov:Bola Voltio',
@@ -611,10 +661,14 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                                 sizeIcono: 'large',
                                 duracionMs: 900
                             });
-                        }
-
-                        movAplicarDaño(atacante, enemigo, dañoExplosion, false);
-                    }, idx * 100);
+                        }, idx * 100);
+                    }
+                    for (let g = 0; g < GOLPES_EXPLOSION; g++) {
+                        setTimeout(() => {
+                            if (enemigo.hp <= 0 || enemigo.muerto) return;
+                            movAplicarDaño(atacante, enemigo, dañoPorGolpe, false);
+                        }, idx * 100 + g * 90);
+                    }
                 });
             }, 500);
 
@@ -655,12 +709,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
+                // Inmoviliza 1 s (el original no menciona ninguna reducción de Atq. Esp.)
                 movAplicarSlow(objetivoPrincipal, 1.00, 1, '(Inmovilizado por Fuerza Lunar)');
-                setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
-                const spAtkOriginal = objetivoPrincipal.bonusSpAttack || 1;
-                objetivoPrincipal.bonusSpAttack = spAtkOriginal * 0.70;
-                objetivoPrincipal.actualizarStats();
-                setTimeout(() => { if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return; objetivoPrincipal.bonusSpAttack = spAtkOriginal; objetivoPrincipal.actualizarStats(); }, 4000);
+                setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
             }
             return true;
         }
@@ -683,16 +734,20 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "the current target": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 1.44));
-            const defOriginal = atacante.bonusDefense || 0;
-            const spDefOriginal = atacante.bonusSpDefense || 0;
-            atacante.bonusDefense = defOriginal + 1500;
-            atacante.bonusSpDefense = spDefOriginal + 1500;
+            // +1500 Def y Def. Esp. 3s: sumar/restar para no pisar otros bonus
+            atacante.bonusDefense = (atacante.bonusDefense || 0) + 1500;
+            atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) + 1500;
             atacante.actualizarStats();
             setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-shield' }); }, 150);
-            setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDefense = defOriginal; atacante.bonusSpDefense = spDefOriginal; atacante.actualizarStats(); }, 3000);
+            setTimeout(() => { if (!atacante) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 3000);
                         // 🆕 Marcar la casilla del enemigo (CIAN)
             if (typeof movMarcarCasillaConTipo === 'function') {
                 const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
@@ -735,21 +790,23 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "the current opponent": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Finta', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(107, 114, 128, 0.95)', 400);
-            const defensaOriginal = objetivoPrincipal.defensa || 0;
-            objetivoPrincipal.defensa = defensaOriginal * 0.50;
             const NUM_GOLPES = 4;
             const PORCENTAJE_GOLPE = 0.80;
             for (let i = 0; i < NUM_GOLPES; i++) {
                 setTimeout(() => {
-                    if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) { if (i === 0) objetivoPrincipal.defensa = defensaOriginal; return; }
+                    if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * PORCENTAJE_GOLPE));
                     if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Finta', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
                     movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
-                    if (i === NUM_GOLPES - 1 || objetivoPrincipal.hp <= 0) objetivoPrincipal.defensa = defensaOriginal;
                 }, i * 250);
             }
             setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Finta', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1200, persistente: true, pulso: true, claseExtra: 'icon-dark' }); }, 400);
@@ -774,8 +831,13 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // Si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.80));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bomba Ácida', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(168, 85, 247, 0.95)', 450);
@@ -882,8 +944,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             for (let u of enemigosEnCono) {
                 const dañoIndividual = dañoFinal;
                 setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Espada Lamento', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
-                movAplicarDaño(atacante, u, dañoIndividual, false);
-                dañoTotalInfligido += dañoIndividual;
+                // Se acumula el daño REAL infligido ("50% del daño infligido")
+                const dañoReal = movAplicarDaño(atacante, u, dañoIndividual, false);
+                dañoTotalInfligido += (typeof dañoReal === 'number' && dañoReal > 0) ? dañoReal : 0;
             }
 
             if (atacante.hp > 0 && !atacante.muerto && dañoTotalInfligido > 0) {
@@ -915,14 +978,22 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (enemigosVivos.length === 0) return false;
             const origen = movObtenerPosicionGlobal(atacante);
             if (!origen) return false;
+            // Cono frontal horizontal (mira hacia el lado rival), igual que Espada Lamento:
+            // columna +1 (frente + diagonales) y columna +2 (misma fila)
             const esJugador = atacante.equipo === 'player';
-            const deltaFila = esJugador ? -1 : +1;
+            const deltaCol = esJugador ? +1 : -1;
             const casillasCono = [
-                { fila: origen.fila + deltaFila, col: origen.col },
-                { fila: origen.fila + deltaFila, col: origen.col - 1 },
-                { fila: origen.fila + deltaFila, col: origen.col + 1 }
+                { fila: origen.fila - 1, col: origen.col + deltaCol },
+                { fila: origen.fila,     col: origen.col + deltaCol },
+                { fila: origen.fila + 1, col: origen.col + deltaCol },
+                { fila: origen.fila,     col: origen.col + deltaCol * 2 }
             ];
-            const casillasValidas = casillasCono.filter(c => c.fila >= 0 && c.fila <= 3 && c.col >= 0 && c.col <= 3);
+            const filasMaxNp = (typeof FILAS_ARENA === 'number') ? FILAS_ARENA : 5;
+            const colsMaxNp = (typeof COLUMNAS_GLOBALES === 'number') ? COLUMNAS_GLOBALES : 8;
+            const casillasValidas = casillasCono.filter(c =>
+                c.fila >= 0 && c.fila < filasMaxNp &&
+                c.col >= 0 && c.col < colsMaxNp
+            );
             const enemigosEnCono = [];
             for (let c of casillasValidas) {
                 const u = movUnidadEnPosicion(c, enemigosVivos);
@@ -943,11 +1014,11 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 movAplicarDaño(atacante, u, dañoFinal, false);
             }
             if (atacante.hp > 0 && !atacante.muerto) {
-                const reduccionOriginal = atacante.bonusDamageReduction || 1;
-                atacante.bonusDamageReduction = reduccionOriginal * 0.40;
+                // 60% de reducción de daño 4s (bonusDamageReduction x0.40 = recibe el 40%)
+                atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) * 0.40;
                 atacante.actualizarStats();
                 setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-shield-frost' }); }, 400);
-                setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDamageReduction = reduccionOriginal; atacante.actualizarStats(); }, 4000);
+                setTimeout(() => { if (!atacante) return; atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.40; atacante.actualizarStats(); }, 4000);
             }
             return true;
         }
@@ -983,6 +1054,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                     if (!objetivoPrincipal.inmuneImpedimentos) {
                         movAplicarSlow(objetivoPrincipal, 1.00, 1.5, '(Inmovilizado por Giro Fuego)');
+                        // Animación en la carta del rival durante la inmovilización (igual que Vendaval)
+                        if (typeof movAnimarEnAire === 'function') movAnimarEnAire(objetivoPrincipal, 1.5);
                         setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Giro Fuego', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-burn' }); }, 300);
                     }
                 }
@@ -1010,10 +1083,16 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             log(`🔥 ${atacante.pokemon.nombre} usa PUÑO FUEGO!`);
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
-            const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
-            if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // 🎯 Opónente actual si está adyacente; si no, el adyacente más cercano
+            let objetivoPrincipal = null;
+            if (objetivo && objetivo.hp > 0 && !objetivo.muerto && enemigosVivos.includes(objetivo) && movDistanciaChebyshev(atacante, objetivo) <= 1) {
+                objetivoPrincipal = objetivo;
+            } else {
+                const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
+                if (candidatos.length === 0) return false;
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const escudo = Math.floor((atacante.ataque || 0) * 4.20);
 if (escudo > 0) {
     aplicarEscudoConFade(atacante, escudo);
@@ -1065,11 +1144,11 @@ if (escudo > 0) {
             setTimeout(() => {
                 const aliadosVivos = (contexto.aliados || []).filter(a => a && a.hp > 0 && !a.muerto);
                 for (let a of aliadosVivos) {
-                    const velOriginal = a.bonusAttackSpeed || 1;
-                    a.bonusAttackSpeed = velOriginal * 1.20;
+                    // +20% Vel. Ataque 3s: multiplicar/dividir para no pisar otros cambios de velocidad
+                    a.bonusAttackSpeed = (a.bonusAttackSpeed || 1) * 1.20;
                     a.actualizarStats();
                     if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(a, { color: MOV_COLOR.YELLOW, icono: '⚡', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-haste' });
-                    setTimeout(() => { if (a.hp <= 0 || a.muerto) return; a.bonusAttackSpeed = velOriginal; a.actualizarStats(); }, 3000);
+                    setTimeout(() => { if (!a) return; a.bonusAttackSpeed = (a.bonusAttackSpeed || 1) / 1.20; a.actualizarStats(); }, 3000);
                 }
             }, tiempoAliados);
             return true;
@@ -1091,13 +1170,12 @@ if (escudo > 0) {
             log(`🪨 ${atacante.pokemon.nombre} usa TIJERA X!`);
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
-            const defOriginal = atacante.bonusDefense || 0;
-            const spDefOriginal = atacante.bonusSpDefense || 0;
-            atacante.bonusDefense = defOriginal + 1500;
-            atacante.bonusSpDefense = spDefOriginal + 1500;
+            // +1500 Def y Def. Esp. durante 5 segundos (sumar/restar para no pisar otros bonus)
+            atacante.bonusDefense = (atacante.bonusDefense || 0) + 1500;
+            atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) + 1500;
             atacante.actualizarStats();
             if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GRAY, icono: '🛡️', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-shield' });
-            setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDefense = defOriginal; atacante.bonusSpDefense = spDefOriginal; atacante.actualizarStats(); }, 5000);
+            setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 5000);
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return true;
             candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
@@ -1133,8 +1211,13 @@ if (escudo > 0) {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "al oponente actual": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoGolpe = Math.max(1, Math.floor((atacante.ataque || 0) * 1.38));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Sumisión', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(239, 68, 68, 0.95)', 400);
@@ -1142,7 +1225,6 @@ if (escudo > 0) {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                 if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.RED, icono: 'mov:Sumisión', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
                 movAplicarDaño(atacante, objetivoPrincipal, dañoGolpe, false);
-                movKnockup(objetivoPrincipal, 0.6);
             }, 200);
             setTimeout(() => {
                 const origenObj = movObtenerPosicionGlobal(objetivoPrincipal);
@@ -1183,8 +1265,13 @@ if (escudo > 0) {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "the current target": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.80));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Garra Umbría', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(168, 85, 247, 0.95)', 400);
@@ -1237,6 +1324,7 @@ if (escudo > 0) {
                 objetivoPrincipal.defensa = Math.max(0, defOriginal - 100);
                 objetivoPrincipal.defensaEspecial = Math.max(0, spDefOriginal - 100);
                 setTimeout(() => { if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return; objetivoPrincipal.defensa = defOriginal; objetivoPrincipal.defensaEspecial = spDefOriginal; }, 3000);
+                if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(objetivoPrincipal, 3, 'ambos');
                 if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Tajo Aéreo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-wind' });
             }, NUM_TAJOS * 180 + 150);
             return true;
@@ -1260,8 +1348,13 @@ if (escudo > 0) {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "al objetivo actual": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.40));
             const DURACION = 1.0;
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Carantoña', 0.4);
@@ -1296,8 +1389,13 @@ if (escudo > 0) {
             if (enemigosVivos.length === 0) return false;
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return false;
-            candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
-            const objetivoPrincipal = candidatos[0];
+            // "al oponente": si el objetivo actual está adyacente, se le prioriza
+            let objetivoPrincipal;
+            if (objetivo && candidatos.includes(objetivo)) objetivoPrincipal = objetivo;
+            else {
+                candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
+                objetivoPrincipal = candidatos[0];
+            }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 0.35));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Asta Drenaje', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(74, 222, 128, 0.95)', 400);

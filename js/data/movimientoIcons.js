@@ -66,6 +66,8 @@ const MOVIMIENTO_ICONS = {
     "Lluevehojas": "lluevehojas.webp",
     "Ascuas": "ascuas.webp",
     "Patada Ígnea": "patada-ignea.webp",
+    "Rapidez": "meteoros.webp",
+    "Envite Ígneo": "patada-ignea.webp",
     "Hidrobomba": "hidrobomba.webp",
     "Giro Rápido": "giro-rapido.webp",
     "Martillo Hielo": "martillo-hielo.webp",
@@ -93,6 +95,7 @@ const MOVIMIENTO_ICONS = {
     "Azote Torrencial": "azote-torrencial.webp",
     "Hidroariete": "hidroariete.webp",
     "Hidropulso": "hidropulso.webp",
+    "Acua Aro": "hidropulso.webp",
     "Canto Mortal": "canto-mortal.webp",
     "Pistola Agua": "pistola-agua.webp",
     "Rayo Carga": "rayo-carga.webp",
@@ -171,6 +174,7 @@ const MOVIMIENTO_ICONS = {
     // ============================================================
     "Salto Sideral": "salto-sideral.webp",
     "Chapuzón del Dragón": "chapuzon-del-dragon.webp",
+    "Chapuzón Aguamarina": "chapuzon-del-dragon.webp",
     "Portal Desatado": "portal-desatado.webp",
     "Remolón sin Parangón": "remolon-sin-parangon.webp",
     "Donaire Feérico": "donaire-feerico.webp",
@@ -187,6 +191,9 @@ const MOVIMIENTO_ICONS = {
     // VARIANTES NUMÉRICAS (iconos específicos por Pokémon)
     // ============================================================
     "Bola Voltio 2": "bola-voltio2.webp",
+    "Rapidez 2": "meteoros.webp",
+    "Rapidez 3": "meteoros.webp",
+    "Voltiocambio 2": "voltiocambio.webp",
     "Bomba Lodo 2": "bomba-lodo2.webp",
     "Premonición 2": "premonicion2.webp",
     "Rayo Carga 2": "rayo-carga2.webp",

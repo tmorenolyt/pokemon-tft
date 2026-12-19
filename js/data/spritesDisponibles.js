@@ -1,5 +1,5 @@
 // ⚠️ Archivo generado: no editar a mano.
-// Formato real (gif|png) de cada sprite. Evita descargar todos los sprites
+// Formato real (gif|png|webp) de cada sprite. Evita descargar todos los sprites
 // al arrancar para descubrir cuáles existen. Regenerar con:
 //   node tools/generar-sprites.js
 window.SPRITE_FORMATOS = {
@@ -26,6 +26,9 @@ window.SPRITE_FORMATOS = {
         "130": "gif",
         "131": "gif",
         "133": "gif",
+        "134": "gif",
+        "135": "gif",
+        "136": "gif",
         "143": "gif",
         "144": "gif",
         "145": "gif",
@@ -111,6 +114,9 @@ window.SPRITE_FORMATOS = {
         "130": "gif",
         "131": "gif",
         "133": "gif",
+        "134": "gif",
+        "135": "gif",
+        "136": "gif",
         "143": "gif",
         "144": "gif",
         "145": "gif",

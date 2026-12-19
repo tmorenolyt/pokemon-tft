@@ -503,7 +503,8 @@ function crearCartaTienda(p, idx) {
         }
 
         if (fusionReady) {
-            const evoluciona = !!(p.evolucion);
+            // 🦊 Eevee evoluciona a 2★ mediante el menú de evolución
+            const evoluciona = !!(p.evolucion) || p.nombre === 'Eevee';
             const texto = evoluciona ? '¡Evoluciona!' : '¡Mejora!';
             starsHtml = `<span class="unit-stars-right fusion-stars-right">
                 <span class="fusion-texto">${texto}</span>
@@ -835,7 +836,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             (ubicacionTemporal.tipo === 'tablero' && tablero[ubicacionTemporal.indice] === nuevaCopia)
         );
 
-        if (siguenColocadas && ubicacionTemporal.forzado) {
+        if (siguenColocadas && ubicacionTemporal.forzado && !window._menuEeveeAbierto) {
             if (ubicacionTemporal.tipo === 'banquillo') banquillo[ubicacionTemporal.indice] = null;
             else tablero[ubicacionTemporal.indice] = null;
 

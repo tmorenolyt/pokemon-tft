@@ -81,7 +81,7 @@ const RIVALES_INFO = [
     {
         nombre: "Misty",
         avatar: "misty",
-        estrategia: { tipos: ["Agua"], clases: ["Auxiliar", "At. Especial", "Atacante"], prioridad: ["Squirtle", "Wartortle", "Blastoise", "Marill", "Azumarill", "Cramorant", "Sobble", "Drizzile", "Inteleon", "Lapras", "Gyarados"], estilo: "defensivo", dificultad: 4, descripcion: "Agua pura - La líder del gimnasio de Celeste" },
+        estrategia: { tipos: ["Agua"], clases: ["Auxiliar", "At. Especial", "Atacante"], prioridad: ["Squirtle", "Wartortle", "Blastoise", "Marill", "Azumarill", "Cramorant", "Sobble", "Drizzile", "Inteleon", "Lapras", "Gyarados", "Vaporeon"], estilo: "defensivo", dificultad: 4, descripcion: "Agua pura - La líder del gimnasio de Celeste" },
         frases: { lose: ["¡Mis Pokémon de Agua...!", "¡No puede ser!", "¡Esto no queda así!", "¡El agua... ha fallado!", "¡Maldición!"], win: ["¡El agua siempre gana!", "¡Mis Pokémon son los mejores!", "¡Nadie derrota a Misty!", "¡Aprende de los mejores!", "¡El agua fluye con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El agua fluye, no se rompe!"], lastStand: ["¡Como líder de gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El agua me da fuerzas!"], start: ["¡Mis Pokémon de Agua te ahogarán!", "¡No subestimes el poder del agua!", "¡Que empiece la marea!"], thinking: ["🤔 El agua fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Misty!", "Mis Pokémon me guían..."] }
     },
     {
@@ -117,7 +117,7 @@ const RIVALES_INFO = [
     {
         nombre: "Lectro",
         avatar: "lectro",
-        estrategia: { tipos: ["Eléctrico"], clases: ["At. Especial", "Movimiento", "Ágil"], prioridad: ["Pikachu", "Zeraora", "Zapdos", "Miraidon", "Hoopa", "Snorlax"], estilo: "agresivo", dificultad: 4, descripcion: "Eléctrico puro - Stacks de Shock y descargas masivas" },
+        estrategia: { tipos: ["Eléctrico"], clases: ["At. Especial", "Movimiento", "Ágil"], prioridad: ["Pikachu", "Zeraora", "Zapdos", "Miraidon", "Jolteon", "Hoopa", "Snorlax"], estilo: "agresivo", dificultad: 4, descripcion: "Eléctrico puro - Stacks de Shock y descargas masivas" },
         frases: { lose: ["¡Mis chispas...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi electricidad ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La electricidad siempre gana!", "¡Nadie derrota a Lectro!", "¡Chispazo!", "¡Aprende de los mejores!", "¡Mis Pokémon brillan con más fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡La corriente no se agota!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡La electricidad me da fuerzas!", "¡Mis Pokémon lucharán hasta el final!"], start: ["¡Mis Pokémon te electrocutarán!", "¡Siente el poder del rayo!", "¡Que empiece la descarga!"], thinking: ["🤔 La electricidad fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Lectro!", "Mis Pokémon me guían..."] }
     },
     {
@@ -153,7 +153,7 @@ const RIVALES_INFO = [
     {
         nombre: "Blaine",
         avatar: "blaine",
-        estrategia: { tipos: ["Fuego"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Fennekin", "Braixen", "Delphox", "Scorbunny", "Raboot", "Cinderace", "Ceruledge", "Ho-Oh"], estilo: "agresivo", dificultad: 4, descripcion: "Fuego puro - Quemaduras y daño masivo" },
+        estrategia: { tipos: ["Fuego"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Fennekin", "Braixen", "Delphox", "Scorbunny", "Raboot", "Cinderace", "Ceruledge", "Flareon", "Ho-Oh"], estilo: "agresivo", dificultad: 4, descripcion: "Fuego puro - Quemaduras y daño masivo" },
         frases: { lose: ["¡Mis llamas...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi fuego ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El fuego lo quema todo!", "¡Nadie derrota a Blaine!", "¡Chamuscado!", "¡Aprende del fuego!", "¡Mis Pokémon arden con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis llamas aguantan todo!", "¡El fuego no se apaga fácilmente!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El fuego me da fuerzas!"], start: ["¡Mis Pokémon de Fuego te quemarán!", "¡Siente el poder de las llamas!", "¡Que empiece el incendio!"], thinking: ["🤔 El fuego es impaciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Blaine!", "Mis llamas me guían..."] }
     },
     {
@@ -165,7 +165,7 @@ const RIVALES_INFO = [
     {
         nombre: "Noa",
         avatar: "noa",
-        estrategia: { tipos: ["Eevee"], clases: ["At. Especial", "Auxiliar", "Hada"], prioridad: ["Leafeon", "Umbreon", "Espeon", "Glaceon", "Sylveon", "Clefable"], estilo: "equilibrado", dificultad: 4, descripcion: "Eevee puro - Las Eeveelutions, versátiles y adaptables" },
+        estrategia: { tipos: ["Eevee"], clases: ["At. Especial", "Auxiliar", "Hada"], prioridad: ["Eevee", "Flareon", "Vaporeon", "Jolteon", "Leafeon", "Umbreon", "Espeon", "Glaceon", "Sylveon", "Clefable"], estilo: "equilibrado", dificultad: 4, descripcion: "Eevee puro - Las Eeveelutions, versátiles y adaptables" },
         frases: { lose: ["¡Mis Eeveelutions...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi equipo ha fallado!", "¡Buen combate, entrenador!"], win: ["¡Las Eeveelutions siempre ganan!", "¡Nadie derrota a Noa!", "¡Mis Pokémon son los mejores!", "¡Aprende de las Eeveelutions!", "¡Mis Pokémon brillan con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Eeveelutions aguantan todo!", "¡La versatilidad me protege!"], lastStand: ["¡Como líder del Team Star, no me rindo!", "¡Mis Eeveelutions lucharán hasta el final!", "¡La amistad me da fuerzas!"], start: ["¡Mis Eeveelutions te mostrarán el poder de la evolución!", "¡Siente la versatilidad de mi equipo!", "¡Que empiece el combate!"], thinking: ["🤔 ¿Cuál es la mejor evolución...?", "Hmm...", "¿Y si...?", "¡Concéntrate, Noa!", "Mis Eeveelutions me guían..."] }
     },
     {

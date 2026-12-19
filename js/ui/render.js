@@ -11,6 +11,12 @@ window._spriteMiraDerecha = _spriteMiraDerecha;
 function obtenerRangoAtaque(unidad) {
     if (!unidad || !unidad.pokemon) return 1;
     if (unidad.esZacian) return 1;
+    // 🐉 Enfado (Dragonite): "el alcance de ataque pasa a ser 1" mientras dura
+    if (unidad._rangoAtaqueForzado > 0 && (!unidad._rangoAtaqueForzadoHasta || performance.now() < unidad._rangoAtaqueForzadoHasta)) {
+        return unidad._rangoAtaqueForzado;
+    }
+    // 🐦 Tragamisil (Cramorant): "greatly increases attack range" → rango 8 mientras dura
+    if (unidad.ultiTragamisilActiva && unidad.ultiTragamisilRango > 0) return unidad.ultiTragamisilRango;
     if (typeof unidad.pokemon.rangoAtaque === 'number' && unidad.pokemon.rangoAtaque > 0) return unidad.pokemon.rangoAtaque;
     const movimientos = getMovimientosPokemon(unidad.pokemon.nombre);
     if (!movimientos || movimientos.length === 0) return 1;
@@ -1824,11 +1830,18 @@ function renderEscudoRoto(unidad) {
     const tieneFisico = unidad._debuffDefFisica && unidad._debuffDefFisicaFin > ahora;
     const tieneEspecial = unidad._debuffDefEsp && unidad._debuffDefEspFin > ahora;
 
-    if (!tieneFisico && !tieneEspecial) return '';
+    // 🆕 Icono directo de escudo roto (movimientos que bajan Defensa/Def. Esp.
+    // y llaman a mostrarIconoEscudoRoto sin usar los flags de porcentaje)
+    const directoActivo = unidad._iconoEscudoRotoFin && unidad._iconoEscudoRotoFin > ahora;
+    const tipoDirecto = unidad._iconoEscudoRotoTipo || 'fisica';
+    const fisico = tieneFisico || (directoActivo && (tipoDirecto === 'fisica' || tipoDirecto === 'ambos'));
+    const especial = tieneEspecial || (directoActivo && (tipoDirecto === 'especial' || tipoDirecto === 'ambos'));
+
+    if (!fisico && !especial) return '';
 
     let color = '#ef4444';
-    if (tieneFisico && tieneEspecial) color = '#a855f7';
-    else if (tieneEspecial) color = '#a855f7';
+    if (fisico && especial) color = '#a855f7';
+    else if (especial) color = '#a855f7';
 
         return `
         <div class="icon-def-down-render" style="

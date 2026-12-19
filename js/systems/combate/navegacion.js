@@ -227,6 +227,10 @@ function obtenerPosicionUnidadActual(unidad) {
 function esPokemonMelee(unidad) {
     if (!unidad || !unidad.pokemon) return false;
     if (unidad.esZacian) return true;
+    // 🐉 Enfado (Dragonite): mientras fuerce alcance 1 se comporta como melee
+    if (unidad._rangoAtaqueForzado > 0 && (!unidad._rangoAtaqueForzadoHasta || performance.now() < unidad._rangoAtaqueForzadoHasta)) {
+        return unidad._rangoAtaqueForzado <= 1;
+    }
     if (typeof unidad.pokemon.rangoAtaque === 'number' && unidad.pokemon.rangoAtaque > 0) {
         return unidad.pokemon.rangoAtaque <= 1;
     }

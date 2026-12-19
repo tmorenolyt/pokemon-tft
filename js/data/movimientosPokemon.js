@@ -147,6 +147,14 @@ const MOVIMIENTOS_POKEMON = {
         { nombre: "Hoja Afilada", tipo: "Planta" },
         { nombre: "Hoja Aguda", tipo: "Planta" }
     ],
+    "Flareon": [
+        { nombre: "Rapidez", tipo: "Normal" },
+        { nombre: "Envite Ígneo", tipo: "Fuego" }
+    ],
+    "Vaporeon": [
+        { nombre: "Rapidez", iconoKey: "Rapidez 3", tipo: "Agua" },
+        { nombre: "Acua Aro", iconoKey: "Acua Aro", tipo: "Agua" }
+    ],
     "Lucario": [
         { nombre: "Velocidad Extrema", tipo: "Normal" },
         { nombre: "A Bocajarro", tipo: "Lucha" }
@@ -232,6 +240,10 @@ const MOVIMIENTOS_POKEMON = {
     "Glaceon": [
         { nombre: "Viento Hielo", tipo: "Hielo" },
         { nombre: "Carámbano", tipo: "Hielo" }
+    ],
+    "Jolteon": [
+        { nombre: "Rapidez", iconoKey: "Rapidez 2", tipo: "Eléctrico" },
+        { nombre: "Voltiocambio", iconoKey: "Voltiocambio 2", tipo: "Eléctrico" }
     ],
     "Gossifleur": [
         { nombre: "Rizo Algodón", tipo: "Planta" },

@@ -51,6 +51,9 @@ function _marcarHitoAnimado(nombrePokemon, nivel) {
 // ============================================================
 
 function verificarTodasLasFusiones() {
+    // 🦊 Si el menú de evolución de Eevee está abierto, no re-ejecutar fusiones
+    if (window._menuEeveeAbierto) return false;
+
     // 🌱 Las copias de 1★ de una familia que ya tienes en 3★ (p. ej. las que
     //    entrega la Semilla Revivir) se quedan en el banco para que el jugador
     //    decida si las vende o las conserva: antes se vendían solas al instante.
@@ -59,6 +62,7 @@ function verificarTodasLasFusiones() {
     let maxIter = 20;
     let iteracionesUsadas = 0;
     let fusionesRealizadas = 0;
+    let menuEeveePendiente = false;
 
     for (let iter = 0; iter < maxIter; iter++) {
         iteracionesUsadas = iter + 1;
@@ -133,6 +137,22 @@ function verificarTodasLasFusiones() {
 
                 const eraShiny = items.some(item => item.esShiny === true);
 
+                // 🦊 EEVEE 1★: al fusionar 3 copias el jugador elige a qué
+                //    eevolución evoluciona (Flareon / Vaporeon / Jolteon).
+                //    No se consume nada hasta que elija en el menú.
+                const esEevee1 = (nombreOriginal === 'Eevee' && nivelOriginal === 1);
+                if (esEevee1 && !window._evolucionEeveeElegida) {
+                    if (typeof abrirMenuEvolucionEevee === 'function') {
+                        window._menuEeveeAbierto = true;
+                        abrirMenuEvolucionEevee();
+                        menuEeveePendiente = true;
+                        break;
+                    }
+                    // Fallback sin UI: evolución aleatoria para no bloquear la fusión
+                    const opsFallback = window.EVOLUCIONES_EEVEE || ['Flareon', 'Vaporeon', 'Jolteon'];
+                    window._evolucionEeveeElegida = opsFallback[Math.floor(Math.random() * opsFallback.length)];
+                }
+
                 for (let item of items) {
                     if (item.ubicacion === 'tablero') {
                         tablero[item.indice] = null;
@@ -185,7 +205,12 @@ function verificarTodasLasFusiones() {
                 }
 
                 let evolucionData = null;
-                if (evol) {
+                if (esEevee1) {
+                    const elegidaEevee = window._evolucionEeveeElegida;
+                    window._evolucionEeveeElegida = null; // consumir la elección
+                    if (elegidaEevee) evolucionData = getPokemonPorNombre(elegidaEevee);
+                }
+                if (!evolucionData && evol) {
                     evolucionData = getPokemonPorNombre(evol);
                 }
                 if (!evolucionData) {
@@ -376,7 +401,10 @@ function verificarTodasLasFusiones() {
                     fusionesRealizadas++;
 
                     const esAutoReferencia = (evol === nombreOriginal);
-                    const esEvolucionReal = evol && !esAutoReferencia && evolucionData && evolucionData.nombre !== nombreOriginal;
+                    // 🦊 Eevee evoluciona mediante el menú (evol es null), así que
+                    //    también cuenta como evolución real si cambia de especie.
+                    const esEvolucionReal = !!(evolucionData && evolucionData.nombre !== nombreOriginal &&
+                        (esEevee1 || (evol && !esAutoReferencia)));
 
                     // 📖 Al evolucionar de verdad, la nueva forma queda
                     // registrada en la Pokédex (por forma exacta).
@@ -388,7 +416,10 @@ function verificarTodasLasFusiones() {
                     const spriteIdOrig = original.pokemon.spriteId || original.pokemon.id;
                     const spriteIdNuevo = evolucionData.spriteId || evolucionData.id;
 
-                    const hitoYaAnimado = _hitoYaAnimado(nombreOriginal, nuevoNivel);
+                    // 🦊 Para Eevee, cada evolución (Flareon/Vaporeon/Jolteon)
+                    //    tiene su propio hito de animación de 2★.
+                    const especieHito = esEevee1 ? (evolucionData.nombre || nombreOriginal) : nombreOriginal;
+                    const hitoYaAnimado = _hitoYaAnimado(especieHito, nuevoNivel);
 
                     console.log('🎬 fusiones.js → datos para animación:', {
                         ubicacion: primerUbicacion,
@@ -412,7 +443,7 @@ function verificarTodasLasFusiones() {
                     // esa familia evoluciona a 2★ en la partida. Las copias
                     // 2★ repetidas de la misma familia no repiten la carta.
                     // La evolución a 3★ sí se anima siempre.
-                    const repetido2 = (nuevoNivel === 2) && _hitoYaAnimado(nombreOriginal, 2);
+                    const repetido2 = (nuevoNivel === 2) && _hitoYaAnimado(especieHito, 2);
                     const debeAnimar = esEvolucionReal && spriteIdOrig !== spriteIdNuevo && !repetido2;
 
                     if (debeAnimar) {
@@ -427,7 +458,7 @@ function verificarTodasLasFusiones() {
                             spriteIdOriginal: spriteIdOrig,
                             esShiny: eraShiny
                         });
-                        _marcarHitoAnimado(nombreOriginal, nuevoNivel);
+                        _marcarHitoAnimado(especieHito, nuevoNivel);
                         console.log(`🎬 fusiones.js: ANIMACIÓN (nuevoNivel=${nuevoNivel}, hitoYaAnimado=${hitoYaAnimado}, esShiny=${eraShiny})`);
                     } else if (nuevoNivel === 3) {
                         // 🎬 3★ sin evolución (Machamp, Snorlax, Urshifu...):
@@ -530,6 +561,7 @@ function verificarTodasLasFusiones() {
                 break;
             }
         }
+        if (menuEeveePendiente) break;
         if (!fusionEncontrada) break;
     }
 
@@ -600,6 +632,9 @@ function verificarTodasLasFusiones() {
     if (fusionRealizada) {
         console.log(`🔄 verificarTodasLasFusiones: ${iteracionesUsadas} iteraciones, ${fusionesRealizadas} fusiones realizadas`);
     }
+
+    // Si quedó una elección sin consumir (p. ej. ya no había 3 Eevee), limpiarla
+    if (window._evolucionEeveeElegida) window._evolucionEeveeElegida = null;
 
     return fusionRealizada;
 }

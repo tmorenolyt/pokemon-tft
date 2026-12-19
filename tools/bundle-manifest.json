@@ -59,6 +59,7 @@
         "js/ui/logrosPanel.js",
         "js/ui/perfilPanel.js",
         "js/ui/render.js",
+        "js/ui/menuEvolucionEevee.js",
         "js/ui/botonXP.js",
         "js/ui/panelDatosCombate.js",
         "js/ui/dragDrop.js",

@@ -501,14 +501,14 @@ function enemyElegirEstrategia() {
 function elegirEstrategiaAleatoria() {
     const estrategias = [
         { nombre: 'Planta', tipos: ['Planta'], clases: ['Movimiento', 'Auxiliar', 'Atacante'], prioridad: ['Bulbasaur', 'Ivysaur', 'Venusaur', 'Rowlet', 'Dartrix', 'Decidueye', 'Phantump', 'Trevenant', 'Gossifleur', 'Eldegoss', 'Leafeon'] },
-        { nombre: 'Agua', tipos: ['Agua'], clases: ['Auxiliar', 'Defensa', 'Atacante'], prioridad: ['Squirtle', 'Wartortle', 'Blastoise', 'Marill', 'Azumarill', 'Sobble', 'Drizzile', 'Inteleon', 'Lapras', 'Gyarados', 'Cramorant'] },
-        { nombre: 'Fuego', tipos: ['Fuego'], clases: ['Atacante', 'Ágil', 'Movimiento'], prioridad: ['Charmander', 'Charmeleon', 'Charizard', 'Fennekin', 'Braixen', 'Delphox', 'Scorbunny', 'Raboot', 'Cinderace', 'Ceruledge'] },
+        { nombre: 'Agua', tipos: ['Agua'], clases: ['Auxiliar', 'Defensa', 'Atacante'], prioridad: ['Squirtle', 'Wartortle', 'Blastoise', 'Marill', 'Azumarill', 'Sobble', 'Drizzile', 'Inteleon', 'Lapras', 'Gyarados', 'Cramorant', 'Vaporeon'] },
+        { nombre: 'Fuego', tipos: ['Fuego'], clases: ['Atacante', 'Ágil', 'Movimiento'], prioridad: ['Charmander', 'Charmeleon', 'Charizard', 'Fennekin', 'Braixen', 'Delphox', 'Scorbunny', 'Raboot', 'Cinderace', 'Ceruledge', 'Flareon'] },
         { nombre: 'Lucha', tipos: ['Lucha'], clases: ['Equilibrado', 'Atacante'], prioridad: ['Machop', 'Machoke', 'Machamp', 'Lucario', 'Kubfu', 'Urshifu'] },
         { nombre: 'Hada', tipos: ['Hada'], clases: ['Auxiliar', 'At. Especial'], prioridad: ['Marill', 'Azumarill', 'Tinkatuff', 'Tinkaton', 'Clefable', 'Mr. Mime', 'Sylveon'] },
         { nombre: 'Siniestro', tipos: ['Siniestro'], clases: ['Ágil', 'Auxiliar'], prioridad: ['Zorua', 'Zoroark', 'Umbreon', 'Absol', 'Tyranitar'] },
         { nombre: 'Psíquico', tipos: ['Psíquico'], clases: ['At. Especial', 'Movimiento'], prioridad: ['Ralts', 'Kirlia', 'Gardevoir', 'Espeon', 'Mr. Mime', 'Hoopa'] },
         { nombre: 'Hielo', tipos: ['Hielo'], clases: ['Defensa', 'Auxiliar'], prioridad: ['Swinub', 'Piloswine', 'Mamoswine', 'Cubchoo', 'Beartic', 'Vulpix', 'Ninetales', 'Glaceon', 'Lapras'] },
-        { nombre: 'Eléctrico', tipos: ['Eléctrico'], clases: ['At. Especial', 'Ágil'], prioridad: ['Pikachu', 'Zeraora', 'Zapdos', 'Miraidon'] },
+        { nombre: 'Eléctrico', tipos: ['Eléctrico'], clases: ['At. Especial', 'Ágil'], prioridad: ['Pikachu', 'Zeraora', 'Zapdos', 'Miraidon', 'Jolteon'] },
         { nombre: 'Fantasma', tipos: ['Fantasma'], clases: ['Movimiento', 'At. Especial'], prioridad: ['Phantump', 'Trevenant', 'Haunter', 'Gengar', 'Ceruledge', 'Hoopa'] },
         { nombre: 'Roca', tipos: ['Roca'], clases: ['Defensa', 'Equilibrado'], prioridad: ['Dwebble', 'Crustle', 'Tyranitar'] },
         { nombre: 'Acero', tipos: ['Acero'], clases: ['Defensa', 'Atacante'], prioridad: ['Lucario', 'Tinkatuff', 'Tinkaton'] },

@@ -399,6 +399,7 @@ async function combatir() {
             }
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'player'; n.metronomoBonus = 1; n.energiaLista = false;
+            n._siguienteMovCritico = false;
             // 🔥 Lucha: conservar los críticos garantizados que aplica la
             // sinergia (aplicarSinergias() se ejecuta antes de clonar).
             n.energy = n.pokemon.startingEnergy || 0;
@@ -437,6 +438,7 @@ async function combatir() {
             }
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'enemy'; n.metronomoBonus = 1; n.energiaLista = false;
+            n._siguienteMovCritico = false;
             // 🔥 Lucha: conservar los críticos garantizados que aplica la
             // sinergia (aplicarSinergiasEnemigo() se ejecuta antes de clonar).
             n.energy = n.pokemon.startingEnergy || 0;
@@ -1238,6 +1240,34 @@ async function combatir() {
                     }
                 }
 
+                // 🍃 ROWLET - HOJA AFILADA: durante 8s los ataques básicos disparan
+                // un proyectil adicional a otro oponente (mismo daño que el básico).
+                if (at.unidad._hojaAfiladaActiva && performance.now() < (at.unidad._hojaAfiladaFin || 0)) {
+                    const listaRivalesHoja = (at.lado === 'player') ? rivales : jugadores;
+                    const otrosHoja = listaRivalesHoja.filter(o => o && o !== target && o.hp > 0 && !o.muerto);
+                    if (otrosHoja.length > 0) {
+                        const objetivoHoja = otrosHoja[Math.floor(Math.random() * otrosHoja.length)];
+                        const posHoja = obtenerPosicionUnidadActual(objetivoHoja);
+                        const dañoHojaExtra = daño;
+                        at.unidad.damageDealt += dañoHojaExtra;
+                        actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoHojaExtra);
+                        const murioHojaExtra = objetivoHoja.recibirDaño(dañoHojaExtra, at.unidad, true);
+                        if (typeof mostrarNumeroDaño === 'function' && posHoja) mostrarNumeroDaño(posHoja.x, posHoja.y, dañoHojaExtra, false, objetivoHoja.escudoActual > 0, usarEspecial);
+                        if (posHoja && posHoja.elemento) {
+                            animarUnidadDaño(posHoja.elemento);
+                            actualizarBarraVidaPokemon(posHoja.elemento, objetivoHoja.hp, objetivoHoja.maxHp, dañoHojaExtra, objetivoHoja);
+                            if (typeof mostrarProyectilBasico === 'function' && origenPos && origenPos.elemento) {
+                                mostrarProyectilBasico(at.unidad, objetivoHoja, origenPos.elemento, posHoja.elemento);
+                            }
+                        }
+                        if (murioHojaExtra || objetivoHoja.hp <= 0) {
+                            objetivoHoja.muerto = true;
+                            if (posHoja && posHoja.elemento) ocultarUnidadMuerta(posHoja.elemento);
+                            addConsoleMessage(`💀 ${objetivoHoja.pokemon.nombre} MURIÓ (recibió ${Math.round(objetivoHoja.damageTaken)} daño total)`, 'battle');
+                        }
+                    }
+                }
+
                 // ============================================================
                 // 🛡️ ROCA DEL REY
                 // ============================================================
@@ -1343,7 +1373,7 @@ async function combatir() {
                     if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, daño, target);
                     if (murioDoble) { target.muerto = true; if (pos.elemento) ocultarUnidadMuerta(pos.elemento); }
                 }
-                if (at.unidad.ultiTragamisilActiva && at.unidad.ultiTragamisilRebote && !murio) {
+                if (at.unidad.ultiTragamisilActiva && at.unidad.ultiTragamisilRebote) {
                     const otrosObjetivos = vivos.filter(o => o !== target && o.hp > 0 && !o.muerto);
                     if (otrosObjetivos.length > 0) {
                         let masCercano = null, distMin = Infinity;
@@ -1358,14 +1388,70 @@ async function combatir() {
                         }
                         if (!masCercano) masCercano = otrosObjetivos[0];
                         if (masCercano) {
-                            const dañoRebote = Math.floor(daño * 0.5);
+                            // El original solo dice "bounce once" (sin reducción) → el rebote hace el mismo daño.
+                            const dañoRebote = daño;
                             const posRebote = obtenerPosicionUnidadActual(masCercano);
                             at.unidad.damageDealt += dañoRebote;
                             actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoRebote);
-                            masCercano.recibirDaño(dañoRebote, at.unidad);
-                            if (typeof mostrarNumeroDaño === 'function') mostrarNumeroDaño(posRebote.x, posRebote.y, dañoRebote, false);
+                            const murioRebote = masCercano.recibirDaño(dañoRebote, at.unidad, true);
+                            if (typeof mostrarNumeroDaño === 'function') mostrarNumeroDaño(posRebote.x, posRebote.y, dañoRebote, false, masCercano.escudoActual > 0, usarEspecial);
+                            if (murioRebote || masCercano.hp <= 0) {
+                                masCercano.muerto = true;
+                                if (posRebote.elemento) ocultarUnidadMuerta(posRebote.elemento);
+                                addConsoleMessage(`💀 ${masCercano.pokemon.nombre} MURIÓ (recibió ${Math.round(masCercano.damageTaken)} daño total)`, 'battle');
+                            } else if (posRebote.elemento) {
+                                actualizarBarraVidaPokemon(posRebote.elemento, masCercano.hp, masCercano.maxHp, dañoRebote, masCercano);
+                            }
                         }
                     }
+                }
+                // 🔮 Hoopa - Truco: con el Anillo Interdimensional activo, cuando
+                // Hoopa realiza un ataque básico se replica otro ataque básico
+                // desde el Anillo (el aliado que lo lleva)
+                if (at.unidad._anilloTrucoAliado && at.unidad._anilloTrucoHasta && performance.now() < at.unidad._anilloTrucoHasta) {
+                    try {
+                        const aliadoAnillo = at.unidad._anilloTrucoAliado;
+                        if (aliadoAnillo && aliadoAnillo.hp > 0 && !aliadoAnillo.muerto) {
+                            let objetivoAnillo = target;
+                            if (!objetivoAnillo || objetivoAnillo.hp <= 0 || objetivoAnillo.muerto) {
+                                const vivosAnillo = (at.lado === 'player' ? rivales : jugadores).filter(o => o && o.hp > 0 && !o.muerto);
+                                if (vivosAnillo.length > 0) {
+                                    const posAliadoAnillo = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(aliadoAnillo) : null;
+                                    vivosAnillo.sort((a, b) => {
+                                        const pa = movObtenerPosicionGlobal(a), pb = movObtenerPosicionGlobal(b);
+                                        if (!posAliadoAnillo || !pa || !pb) return 0;
+                                        const da = Math.abs(pa.fila - posAliadoAnillo.fila) + Math.abs(pa.col - posAliadoAnillo.col);
+                                        const db = Math.abs(pb.fila - posAliadoAnillo.fila) + Math.abs(pb.col - posAliadoAnillo.col);
+                                        return da - db;
+                                    });
+                                    objetivoAnillo = vivosAnillo[0];
+                                } else {
+                                    objetivoAnillo = null;
+                                }
+                            }
+                            if (objetivoAnillo) {
+                                const dañoAnillo = daño;
+                                const posAnillo = obtenerPosicionUnidadActual(objetivoAnillo);
+                                if (typeof movMostrarLineaProyectil === 'function') {
+                                    movMostrarLineaProyectil(aliadoAnillo, objetivoAnillo, 'rgba(168, 85, 247, 0.95)', 300);
+                                }
+                                at.unidad.damageDealt += dañoAnillo;
+                                actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoAnillo);
+                                const murioAnillo = objetivoAnillo.recibirDaño(dañoAnillo, at.unidad, true);
+                                if (typeof mostrarNumeroDaño === 'function' && posAnillo) {
+                                    mostrarNumeroDaño(posAnillo.x, posAnillo.y - 10, dañoAnillo, false, objetivoAnillo.escudoActual > 0, usarEspecial);
+                                }
+                                if (posAnillo && posAnillo.elemento && typeof animarUnidadDaño === 'function') animarUnidadDaño(posAnillo.elemento);
+                                if (murioAnillo || objetivoAnillo.hp <= 0) {
+                                    objetivoAnillo.muerto = true;
+                                    if (posAnillo && posAnillo.elemento) ocultarUnidadMuerta(posAnillo.elemento);
+                                    addConsoleMessage(`💀 ${objetivoAnillo.pokemon.nombre} MURIÓ (recibió ${Math.round(objetivoAnillo.damageTaken)} daño total)`, 'battle');
+                                } else if (posAnillo && posAnillo.elemento) {
+                                    actualizarBarraVidaPokemon(posAnillo.elemento, objetivoAnillo.hp, objetivoAnillo.maxHp, dañoAnillo, objetivoAnillo);
+                                }
+                            }
+                        }
+                    } catch (e) { }
                 }
                 if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, target.hp, target.maxHp, daño, target);
 
@@ -1454,6 +1540,10 @@ async function combatir() {
                         if (obj === "Pañuelo Elección") energiaGanada += 4;
                         if (obj === "Colgante Carga") energiaGanada += 2;
                     }
+                }
+                // ❄️ Martillo Hielo (Tinkatuff/Tinkaton): no puede recuperar la barra de movimientos
+                if (at.unidad._sinRecuperacionEnergiaHasta && performance.now() < at.unidad._sinRecuperacionEnergiaHasta) {
+                    energiaGanada = 0;
                 }
                 energiaGanada = Math.min(energiaGanada, 15);
                 let nuevaEnergia = at.unidad.energy + energiaGanada;
@@ -1681,6 +1771,39 @@ async function combatir() {
                         if (murioOtro) { otro.muerto = true; if (posOtro.elemento) ocultarUnidadMuerta(posOtro.elemento); }
                         if (posOtro.elemento) actualizarBarraVidaPokemon(posOtro.elemento, otro.hp, otro.maxHp, dañoArea, otro);
                     }
+                }
+
+                // 💕 TINKATUFF - BESITO Y A MIMIR: ataques básicos potenciados,
+                // dañan a todos los enemigos cercanos (radio 1 alrededor del objetivo)
+                if (at.unidad._besitoMimirActivo && (!at.unidad._besitoMimirHasta || performance.now() < at.unidad._besitoMimirHasta)) {
+                    try {
+                        const posTGlobalBes = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(target) : null;
+                        const listaRivalesBes = (at.lado === 'player') ? rivales : jugadores;
+                        if (posTGlobalBes && typeof movCasillasEnArea === 'function' && typeof movUnidadEnPosicion === 'function') {
+                            const enemigosCercaBes = [];
+                            const vivosBes = listaRivalesBes.filter(o => o && o.hp > 0 && !o.muerto && o !== target);
+                            for (const c of movCasillasEnArea(posTGlobalBes, 1)) {
+                                const u = movUnidadEnPosicion(c, vivosBes);
+                                if (u && !enemigosCercaBes.includes(u)) enemigosCercaBes.push(u);
+                            }
+                            for (const otro of enemigosCercaBes) {
+                                const dañoAreaBes = Math.max(1, Math.floor(daño * 0.50));
+                                at.unidad.damageDealt += dañoAreaBes;
+                                actualizarCopiaEstadisticas(at.unidad, 'damageDealt', dañoAreaBes);
+                                const posOtroBes = obtenerPosicionUnidadActual(otro);
+                                if (typeof mostrarNumeroDaño === 'function' && posOtroBes) mostrarNumeroDaño(posOtroBes.x, posOtroBes.y, dañoAreaBes, false, otro.escudoActual > 0, usarEspecial);
+                                const murioOtroBes = otro.recibirDaño(dañoAreaBes, at.unidad);
+                                if (posOtroBes && posOtroBes.elemento) {
+                                    animarUnidadDaño(posOtroBes.elemento);
+                                    actualizarBarraVidaPokemon(posOtroBes.elemento, otro.hp, otro.maxHp, dañoAreaBes, otro);
+                                }
+                                if (murioOtroBes || otro.hp <= 0) {
+                                    otro.muerto = true;
+                                    if (posOtroBes && posOtroBes.elemento) ocultarUnidadMuerta(posOtroBes.elemento);
+                                }
+                            }
+                        }
+                    } catch (e) {}
                 }
 
                 at.unidad._ultimoAtaque = performance.now();

@@ -38,6 +38,9 @@ const MOVIMIENTOS_SECUNDARIOS = {
     "Zoroark": { nombre: "Garra Umbría", tipo: "Fantasma" },
 
     "Eevee": { nombre: "Meteoros", tipo: "Normal" },
+    "Flareon": { nombre: "Envite Ígneo", tipo: "Fuego" },
+    "Vaporeon": { nombre: "Acua Aro", iconoKey: "Acua Aro", tipo: "Agua" },
+    "Jolteon": { nombre: "Voltiocambio", iconoKey: "Voltiocambio 2", tipo: "Eléctrico" },
     
     "Cramorant": { nombre: "Tajo Aéreo", tipo: "Volador" },
     
@@ -117,7 +120,7 @@ const MOVIMIENTOS_SECUNDARIOS = {
     
     "Clefable": { nombre: "Luz Lunar", tipo: "Normal" },
     
-    "Lapras": { nombre: "Canto Mortal", tipo: "Agua" },
+    "Lapras": { nombre: "Canto Mortal", tipo: "Normal" },
     
     "Zapdos": { nombre: "Rayo Carga", tipo: "Eléctrico" },
     

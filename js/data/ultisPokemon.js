@@ -64,7 +64,7 @@ const ULTIS_FAMILIAS = {
         id: "remolino-petreo",
         carga: 7,
         alcance: 1,
-        descripcion: "Tras 7 ataques básicos, aumenta su Defensa y Def. Esp. en 1500 y se rodea de piedras, infligiendo 36% de daño de Ataque a los oponentes cercanos."
+        descripcion: "Cada 7 segundos, aumenta su Defensa y Def. Esp. en 1500 y se rodea de piedras, infligiendo 36% de daño de Ataque a los oponentes cercanos."
     },
 
     // ===== EEVEE =====
@@ -101,7 +101,7 @@ const ULTIS_FAMILIAS = {
         id: "bosquridad-espectral",
         carga: 7,
         alcance: 1,
-        descripcion: "Cada 7 segundos, inflige daño en área alrededor del objetivo. Según el número de oponentes golpeados, gana un escudo equivalente al 180% del Ataque y aplica debuffs."
+        descripcion: "Cada 7 segundos, inflige daño en área alrededor del objetivo. Según el número de oponentes golpeados, gana un escudo equivalente al 180% del Ataque y aplica debuffs. Los ataques básicos de todos los Pokémon aliados infligen un 2% extra de su HP máximo durante 4 segundos."
     },
 
     // ===== PIKACHU =====
@@ -169,7 +169,7 @@ const ULTIS_FAMILIAS = {
         esDeInicio: true,
         carga: 1,
         alcance: 8,
-        descripcion: "Se activa una vez al inicio del combate. Otorga a los aliados cercanos +100 Defensa y Def. Esp. y un escudo."
+        descripcion: "Se activa una vez al inicio del combate. Otorga a los aliados cercanos +100 Defensa y Def. Esp. y un escudo. Cuando un enemigo recibe Escarcha, los aliados escudados ganan un escudo adicional equivalente al 0.9% del HP máximo del lanzador. El efecto dura hasta que el lanzador cae."
     },
 
     // ===== FAMILIA FENNEKIN =====
@@ -189,6 +189,26 @@ const ULTIS_FAMILIAS = {
         carga: 5,
         alcance: 1,
         descripcion: "Tras 5 ataques básicos, inflige 356% de daño de Ataque en línea recta. Restaura 55.2% de HP por cada enemigo eliminado."
+    },
+
+    // ===== FLAREON =====
+    "Flareon": {
+        nombre: "Ignición Granate",
+        id: "ignicion-granate",
+        iconoKey: "Giro Fuego",
+        carga: 5,
+        alcance: 1,
+        descripcion: "Tras 5 ataques básicos, salta sobre el oponente actual, infligiendo 300%/300%/900% de daño de Ataque a los oponentes en un área de 1 casilla y ralentizándolos un 60% durante 2 segundos. Después libera 2 oleadas de calor que infligen 120%/120%/360% de daño de Ataque cada una."
+    },
+
+    // ===== VAPOREON =====
+    "Vaporeon": {
+        nombre: "Chapuzón Aguamarina",
+        id: "chapuzon-aguamarina",
+        iconoKey: "Chapuzón Aguamarina",
+        carga: 6,
+        alcance: 1,
+        descripcion: "Tras 6 ataques básicos, salta y se zambulle en el agua, creando una corriente que atrae a los rivales a 2 casillas o menos. Después emerge de un salto, infligiendo 200%/200%/600% de daño de Ataque Esp. a los rivales cercanos y lanzándolos por los aires durante 1 segundo. Además, obtiene un escudo equivalente al 40% de sus HP máximos durante 6 segundos."
     },
 
     // ===== LUCARIO =====
@@ -216,7 +236,7 @@ const ULTIS_FAMILIAS = {
         iconoKey: "Hoja Afilada 2",
         carga: 7,
         alcance: 8,
-        descripcion: "Tras 7 ataques básicos, aumenta su Velocidad de Ataque un 20%, y sus ataques básicos disparan un proyectil adicional a otro oponente durante 8 segundos. Además, inflige daño en línea recta a varios enemigos."
+        descripcion: "Tras 7 ataques básicos, aumenta su Velocidad de Ataque un 20%, y sus ataques básicos disparan un proyectil adicional a otro oponente durante 8 segundos. Además, aumenta su Velocidad de Ataque un 20% adicional hasta el final de la ronda."
     },
 
     // ===== FAMILIA SCORBUNNY =====
@@ -282,27 +302,27 @@ const ULTIS_FAMILIAS = {
     "Absol": {
         nombre: "Cercenador Umbrío",
         id: "cercenador-umbrio",
-        carga: 7,
+        carga: 12,
         alcance: 1,
-        descripcion: "Tras 7 ataques básicos, realiza 5 golpes de 58% de daño de Ataque en un área amplia frente a él, y luego lanza cuchillas que infligen 120%/120%/360% de daño de Ataque. No puede recibir daño durante el movimiento, pero pierde un 10% de sus HP al terminar. Elimina instantáneamente a los rivales con menos del 30% de HP."
+        descripcion: "Cada 12 segundos, inflige 5 golpes de 58% de daño de Ataque en un área amplia frente a él, y luego lanza cuchillas que infligen 120%/120%/360% de daño de Ataque. No puede recibir daño durante el movimiento, pero pierde un 10% de sus HP al terminar. Elimina instantáneamente a los rivales con menos del 30% de HP."
     },
 
     // ===== CLEFABLE =====
     "Clefable": {
         nombre: "Beso Drenaje",
         id: "beso-drenaje",
-        carga: 5,
+        carga: 8,
         alcance: 1,
-        descripcion: "Tras 5 ataques básicos, usa varios Besos Drenaje, infligiendo 80%/80%/240% de daño de Ataque Esp. a los rivales en un radio de 2 casillas y generando un corazón curativo. El corazón vuela automáticamente al aliado con menos HP, restaurando un 350%/350%/1050% del Ataque Esp. de Clefable como HP."
+        descripcion: "Cada 8 segundos, usa varios Besos Drenaje, infligiendo 80%/80%/240% de daño de Ataque Esp. a los rivales en un radio de 2 casillas y generando un corazón curativo. El corazón vuela automáticamente al aliado Pokémon con menos HP, restaurando un 350%/350%/1050% del Ataque Esp. de Clefable como HP."
     },
 
     // ===== ESPEON =====
     "Espeon": {
         nombre: "Poder Reserva",
         id: "poder-reserva",
-        carga: 5,
+        carga: 8,
         alcance: 4,
-        descripcion: "Tras 5 ataques básicos, inflige 15 golpes de 45%/45%/135% de daño de Ataque Esp. a Pokémon rivales aleatorios."
+        descripcion: "Cada 8 segundos, inflige 15 golpes de 45%/45%/135% de daño de Ataque Esp. a Pokémon rivales aleatorios."
     },
 
     // ===== GLACEON =====
@@ -314,13 +334,23 @@ const ULTIS_FAMILIAS = {
         descripcion: "Tras 5 ataques básicos, inflige 220%/220%/660% de daño de Ataque Esp. a los rivales en un área en forma de rombo frente a él, congelándolos durante 1.5 segundos y aumentando el daño que reciben un 10%/10%/30%."
     },
 
+    // ===== JOLTEON =====
+    "Jolteon": {
+        nombre: "Plasma Quintupulso",
+        id: "plasma-quintupulso",
+        iconoKey: "Rayo",
+        carga: 6,
+        alcance: 4,
+        descripcion: "Tras 6 ataques básicos, se envuelve en electricidad y realiza 5 descargas sobre el oponente actual y los rivales en un área de 1 casilla a su alrededor. Las 4 primeras infligen 60%/60%/180% de daño de Ataque Esp. cada una y la quinta inflige 200%/200%/600% de daño de Ataque Esp. e inmoviliza durante 1.5 segundos a los oponentes alcanzados. Después regresa a su posición original."
+    },
+
     // ===== FAMILIA GOSSIFLEUR =====
     "Gossifleur, Eldegoss": {
         nombre: "Danza Pelusa",
         id: "danza-pelusa",
-        carga: 5,
+        carga: 7,
         alcance: 1,
-        descripcion: "Tras 5 ataques básicos, golpea el suelo, infligiendo 100%/100%/300% de daño de Ataque Esp. a los enemigos adyacentes y retrocediéndolos, además de restaurar HP equivalente al 600%/600%/1800% de su Ataque Esp. a sí mismo y a los aliados adyacentes."
+        descripcion: "Cada 7 segundos, salta y golpea el suelo, infligiendo 100%/100%/300% de daño de Ataque Esp. y retrocediendo a los enemigos en el área, además de restaurar HP equivalente al 600%/600%/1800% de su Ataque Esp. a los aliados en el área."
     },
 
     // ===== FAMILIA HAUNTER =====
@@ -345,18 +375,18 @@ const ULTIS_FAMILIAS = {
     "Lapras": {
         nombre: "A Todo Lapras",
         id: "a-todo-lapras",
-        carga: 5,
+        carga: 6,
         alcance: 1,
-        descripcion: "Tras 5 ataques básicos, crea una ola que inflige 90%/90%/270% de daño de Ataque Esp. y empuja a los enemigos. Otorga a Lapras un escudo equivalente al 36%/36%/108% de sus HP durante 5 segundos."
+        descripcion: "Cada 6 segundos, crea una ola que inflige 90%/90%/270% de daño de Ataque Esp. y empuja a los enemigos. Otorga a Lapras un escudo equivalente al 36%/36%/108% de sus HP durante 5 segundos."
     },
 
     // ===== FAMILIA SOBBLE =====
     "Sobble, Drizzile, Inteleon": {
         nombre: "Aguijón Letal",
         id: "aguijon-letal",
-        carga: 4,
+        carga: 5,
         alcance: 5,
-        descripcion: "Tras 4 ataques básicos, se reposiciona rápidamente a la esquina izquierda o derecha, ganando 50 puntos de energía de movimiento, y hace que su siguiente movimiento sea un impacto crítico garantizado."
+        descripcion: "Cada 5 segundos, se reposiciona rápidamente a la esquina izquierda o derecha, ganando 50 puntos de energía de movimiento, y hace que su siguiente movimiento sea un impacto crítico garantizado."
     },
 
     // ===== ZAPDOS =====
@@ -364,9 +394,9 @@ const ULTIS_FAMILIAS = {
         nombre: "Rayo",
         id: "rayo-zapdos",
         iconoKey: "Rayo",
-        carga: 3,
+        carga: 2,
         alcance: 8,
-        descripcion: "Tras 3 ataques básicos, usa Descarga. La electricidad viaja entre todos los rivales, infligiendo 65%/65%/195% de daño de Ataque Esp. Cada rival solo recibe daño una vez."
+        descripcion: "Cada 2 segundos, usa Impactrueno. La electricidad viaja entre todos los rivales, infligiendo 65%/65%/195% de daño de Ataque Esp. Cada rival solo recibe daño una vez."
     },
 
     // ============================================================
@@ -424,7 +454,7 @@ const ULTIS_FAMILIAS = {
         id: "colera-titanica",
         carga: 3,
         alcance: 1,
-        descripcion: "Tras 3 ataques básicos, entra en estado de berserk. Sus ataques básicos se convierten en daño en área, se reduce su alcance a 1 casilla, se garantizan impactos críticos y su velocidad de ataque aumenta un 80%. No puede ser inmovilizado mientras está enfurecido. A 3★, gana un +250% adicional de velocidad de ataque, sus ataques básicos son críticos garantizados y su alcance aumenta."
+        descripcion: "Tras 3 ataques básicos, entra en estado de berserk. Sus ataques básicos se convierten en daño en área, se reducen a 1 casilla de alcance, son impactos críticos garantizados y su velocidad de ataque aumenta un 80%/80%/250%. No puede ser inmovilizado mientras está enfurecido. A 3★, su alcance aumenta."
     },
 
     // ============================================================
@@ -438,7 +468,7 @@ const ULTIS_FAMILIAS = {
         esDeInicio: true,
         carga: 1,
         alcance: 8,
-        descripcion: "Al inicio del combate, bate sus alas creando un viento fuerte que aumenta la Velocidad de Ataque de todos los aliados un 30% y reduce la Velocidad de Ataque de todos los oponentes un 30%, hasta el final de la ronda."
+        descripcion: "Al inicio del combate, bate sus alas creando un viento fuerte que aumenta la Velocidad de Ataque de todos los aliados un 30%/30%/100% y reduce la Velocidad de Ataque de todos los oponentes un 30%/30%/80%, hasta el final de la ronda."
     },
 
     // ===== MEWTWO =====
@@ -456,7 +486,7 @@ const ULTIS_FAMILIAS = {
         id: "motor-hadronico",
         carga: 5,
         alcance: 8,
-        descripcion: "Cada 5 segundos, aumenta el daño de movimiento de todos los aliados un 15%, y todos los oponentes son aturdidos periódicamente durante 1 segundo."
+        descripcion: "Cada 5 segundos, aumenta el daño de movimiento de todos los aliados un 15%/15%/150%, y todos los oponentes son aturdidos periódicamente durante 1 segundo."
     },
 
     // ============================================================
