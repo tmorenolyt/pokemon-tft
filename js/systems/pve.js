@@ -149,10 +149,12 @@ function spawnearMonstruoPvEConRetraso(ronda, ms = 2000) {
 // SPAWN DEL MONSTRUO
 // ============================================================
 
-function spawnearMonstruoPvE(ronda) {
+function spawnearMonstruoPvE(ronda, forzarEnCreativo = false) {
     // En modo creativo no hay PvE: el rival lo elige el jugador.
+    // (Salvo cuando el panel creativo invoca un monstruo de una ronda para
+    //  verlo/probarlo: en ese caso se llama con forzarEnCreativo = true.)
     const r = (typeof ronda === 'number') ? ronda : fase;
-    if (window.modoCreativo === true) return null;
+    if (window.modoCreativo === true && forzarEnCreativo !== true) return null;
     const config = MONSTRUOS_PVE[r];
     // Nombre del monstruo para el tracker de la barra.
     if (config && config.nombre) {
@@ -298,6 +300,7 @@ function spawnearMonstruoPvE(ronda) {
     const _onlineListo = (window._modoOnline !== true) || (window._rondaOnlineEmpezada === true);
 
     if (typeof mostrarConsejoJugadorPvE === 'function'
+        && window.modoCreativo !== true
         && window.modoDosJugadores !== true
         && window._consejoPvEMostrado !== r
         && config.descripcion

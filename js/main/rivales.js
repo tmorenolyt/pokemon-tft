@@ -372,7 +372,8 @@ function generarEquipoPlaceholderRival(rival) {
 // ============================================================
 function aplicarTerrenoActual(rival) {
     // 🆕 MODO CREATIVO: siempre el mismo fondo, sin cambios
-    if (window.modoCreativo === true) {
+    // (salvo al previsualizar un monstruo PvE concreto desde el panel creativo)
+    if (window.modoCreativo === true && window._creativoPveActivo !== true) {
         document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';

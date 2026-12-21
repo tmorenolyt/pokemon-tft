@@ -1728,3 +1728,400 @@ body.modo-objetos #tiendaOverlay .tienda-acciones .btn-reroll-tienda:disabled {
     filter: grayscale(0.8) !important;
 }
 
+/* ============================================================
+   🃏 TIENDA — CARTAS DE POKÉMON ESTILO COLECCIÓN
+   ------------------------------------------------------------
+   Mismo lenguaje visual que las cartas de la Colección
+   (.card-poke): fondo azul oscuro, marco de color por rareza
+   (coste), iconos de tipo/clase en círculos arriba a la
+   izquierda, sprite grande en el centro y banda inferior
+   oscura con nombre + coste (moneda) + estrellas.
+   Todas las medidas internas usan container query units (cqw)
+   para escalar igual en escritorio y en móvil.
+   ============================================================ */
+
+/* Cartas más juntas: separación pequeña entre ellas.
+   El ancho de la rejilla se limita y centra para que las cartas
+   no se separen aunque la ventana sea muy grande (pantalla completa). */
+#tiendaOverlay #tiendaGridTienda.tienda-grid:has(.shop-card) {
+    gap: 10px !important;
+    justify-items: center !important;
+    max-width: 950px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+#tiendaOverlay #tiendaWrapper {
+    gap: 10px !important;
+    max-width: 640px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    justify-self: center;
+    align-self: start;
+    overflow: hidden !important;
+    border-radius: 18px !important;
+    border: 3px solid rgba(148, 163, 184, 0.55) !important;
+    background:
+        radial-gradient(120% 90% at 50% 18%, rgba(96, 165, 250, 0.16), rgba(8, 16, 30, 0) 62%),
+        linear-gradient(180deg, rgba(18, 34, 60, 0.96), rgba(8, 15, 28, 0.98)) !important;
+    box-shadow:
+        inset 0 0 26px rgba(0, 0, 0, 0.45),
+        0 10px 24px rgba(0, 0, 0, 0.35) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+    container-type: size;
+}
+
+/* Fondo rediseñado con el color del coste + marco y brillo a juego */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-1,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.cost-1 {
+    border-color: rgba(122, 170, 180, 0.70) !important;
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(200, 240, 246, 0.24), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #4f6e76 0%, #354d55 48%, #1a282e 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -18px 26px rgba(0, 0, 0, 0.28),
+        0 0 14px rgba(90, 122, 130, 0.28),
+        0 10px 24px rgba(0, 0, 0, 0.38) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-2,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.cost-2 {
+    border-color: rgba(96, 158, 226, 0.78) !important;
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(160, 215, 255, 0.28), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #3f78b5 0%, #2a5588 48%, #132842 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -18px 26px rgba(0, 0, 0, 0.28),
+        0 0 16px rgba(74, 122, 170, 0.36),
+        0 10px 24px rgba(0, 0, 0, 0.38) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-3,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.cost-3 {
+    border-color: rgba(182, 116, 226, 0.82) !important;
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(228, 178, 255, 0.30), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #8f52b8 0%, #643689 48%, #2c173f 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -18px 26px rgba(0, 0, 0, 0.28),
+        0 0 18px rgba(154, 90, 181, 0.40),
+        0 10px 24px rgba(0, 0, 0, 0.38) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-4,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.cost-4 {
+    border-color: rgba(244, 156, 100, 0.86) !important;
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 214, 176, 0.32), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #d67c46 0%, #a5552c 48%, #48210f 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        inset 0 -18px 26px rgba(0, 0, 0, 0.28),
+        0 0 20px rgba(218, 138, 90, 0.46),
+        0 10px 24px rgba(0, 0, 0, 0.38) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-5,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.cost-5 {
+    border-color: rgba(255, 210, 105, 0.92) !important;
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 242, 186, 0.38), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #e3ae40 0%, #b8842a 48%, #553a0e 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        inset 0 -18px 26px rgba(0, 0, 0, 0.26),
+        0 0 24px rgba(232, 184, 90, 0.55),
+        0 10px 24px rgba(0, 0, 0, 0.38) !important;
+}
+
+/* Banda inferior oscura (nombre + coste), como .card-pie de Colección */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card::after,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26%;
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.55), rgba(6, 12, 24, 0.94) 42%, rgba(6, 12, 24, 0.98));
+    border-top: 1px solid rgba(160, 200, 255, 0.16);
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* Sprite: ocupa la zona alta de la carta */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite.unit-sprite,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-sprite.unit-sprite {
+    position: absolute !important;
+    top: 5cqw !important;
+    left: 7cqw !important;
+    width: 86cqw !important;
+    height: 80cqw !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    object-fit: contain !important;
+    z-index: 1;
+    flex-shrink: 1 !important;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)) !important;
+    transform-origin: center center;
+    transform: none !important;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease !important;
+}
+
+/* Iconos de tipo y clase: círculos oscuros arriba a la izquierda (como .card-tipos) */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left.unit-traits-left,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-traits-left.unit-traits-left {
+    position: absolute !important;
+    top: 4cqw !important;
+    left: 4.5cqw !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 2cqw !important;
+    max-width: none !important;
+    z-index: 3 !important;
+    filter: none !important;
+    pointer-events: none !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left.unit-traits-left .trait-icon,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-traits-left.unit-traits-left .trait-icon {
+    width: 13.5cqw !important;
+    height: 13.5cqw !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 50% !important;
+    background: rgba(4, 10, 22, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left.unit-traits-left .tipo-icon,
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left.unit-traits-left .clase-icon,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-traits-left.unit-traits-left .tipo-icon,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-traits-left.unit-traits-left .clase-icon {
+    width: 9.5cqw !important;
+    height: 9.5cqw !important;
+    object-fit: contain !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card:hover .unit-traits-left .tipo-icon,
+#tiendaOverlay #tiendaGridTienda .shop-card:hover .unit-traits-left .clase-icon,
+#tiendaOverlay #tiendaWrapper .shop-card:hover .unit-traits-left .tipo-icon,
+#tiendaOverlay #tiendaWrapper .shop-card:hover .unit-traits-left .clase-icon {
+    transform: scale(1.12) !important;
+}
+
+/* Estrellas arriba a la derecha */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-stars-right.unit-stars-right,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-stars-right.unit-stars-right {
+    position: absolute !important;
+    top: 4.5cqw !important;
+    right: 4.5cqw !important;
+    left: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 1cqw !important;
+    z-index: 4 !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-stars-right.unit-stars-right img.estrellas-img,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-stars-right.unit-stars-right img.estrellas-img {
+    height: 13.5cqw !important;
+    width: auto !important;
+    max-width: 40cqw !important;
+    object-fit: contain !important;
+    display: block !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) !important;
+}
+
+/* Etiqueta de fusión (¡Evoluciona! / ¡Mejora!) */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-stars-right.unit-stars-right.fusion-stars-right,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-stars-right.unit-stars-right.fusion-stars-right {
+    gap: 1.5cqw !important;
+    background: rgba(0, 0, 0, 0.65) !important;
+    padding: 1.2cqw 3cqw !important;
+    border-radius: 99px !important;
+    border: 1px solid rgba(251, 191, 36, 0.55) !important;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.3) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-stars-right.unit-stars-right .fusion-stars-img,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-stars-right.unit-stars-right .fusion-stars-img {
+    width: auto !important;
+    height: 13cqw !important;
+    max-width: none !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .fusion-texto,
+#tiendaOverlay #tiendaWrapper .shop-card .fusion-texto {
+    font-size: 5.6cqw !important;
+    font-weight: 900 !important;
+    color: #fde68a !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+
+/* Nombre en la banda inferior */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-name.unit-name,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-name.unit-name {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 13.5% !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 4cqw !important;
+    z-index: 3 !important;
+    font-size: 8.1cqw !important;
+    font-weight: 900 !important;
+    line-height: 1.1 !important;
+    letter-spacing: 0.2px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shiny-card .unit-name.shiny-name,
+#tiendaOverlay #tiendaWrapper .shop-card.shiny-card .unit-name.shiny-name {
+    color: #fde047 !important;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.6), 0 2px 4px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* Coste con moneda en la banda inferior */
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-cost.unit-cost,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-cost.unit-cost {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 2.6% !important;
+    transform: translateX(-50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1.5cqw !important;
+    height: 11.5cqw !important;
+    padding: 0 3.8cqw 0 1.8cqw !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: rgba(0, 0, 0, 0.55) !important;
+    border: 1px solid rgba(251, 191, 36, 0.35) !important;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.12) !important;
+    backdrop-filter: none !important;
+    z-index: 3 !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-cost.unit-cost img,
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-cost.unit-cost .cost-coin,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-cost.unit-cost img,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-cost.unit-cost .cost-coin {
+    width: 9.5cqw !important;
+    height: 9.5cqw !important;
+    min-width: 0 !important;
+    object-fit: contain !important;
+    flex-shrink: 0 !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card .unit-cost.unit-cost .cost-value,
+#tiendaOverlay #tiendaWrapper .shop-card .unit-cost.unit-cost .cost-value {
+    font-size: 7.5cqw !important;
+    font-weight: 900 !important;
+    color: #ffffff !important;
+    line-height: 1 !important;
+}
+
+/* Atajo numérico: pequeña tecla en la esquina inferior izquierda */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card .shop-card-key.shop-card-key,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card .shop-card-key.shop-card-key {
+    position: absolute !important;
+    top: auto !important;
+    left: 3cqw !important;
+    bottom: 2.6% !important;
+    transform: none !important;
+    min-width: 0 !important;
+    width: 9cqw !important;
+    height: 9cqw !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 2.4cqw !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    background: rgba(0, 0, 0, 0.60) !important;
+    color: #e2e8f0 !important;
+    font-size: 5cqw !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    z-index: 4 !important;
+    pointer-events: none !important;
+    box-shadow: none !important;
+}
+
+/* Texto "Sin copias" (si se agotan las copias) */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card > div[style*="Sin copias"],
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card > div[style*="Sin copias"] {
+    position: absolute !important;
+    top: 3.5cqw !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    margin: 0 !important;
+    font-size: 4.6cqw !important;
+    font-weight: 800 !important;
+    z-index: 4 !important;
+    pointer-events: none !important;
+}
+
+/* Hover / activo */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card:hover,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card:hover {
+    transform: translateY(-5px) scale(1.03) !important;
+    border-color: rgba(191, 224, 255, 0.95) !important;
+    box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.5),
+        0 0 26px rgba(96, 165, 250, 0.45),
+        inset 0 0 26px rgba(96, 165, 250, 0.12) !important;
+    z-index: 10;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card:hover .unit-sprite,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card:hover .unit-sprite {
+    transform: scale(1.08) !important;
+    filter: drop-shadow(0 8px 20px rgba(96, 165, 250, 0.45)) !important;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card:active,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card:active {
+    transform: scale(0.96) !important;
+}
+
+/* Carta lista para fusionar: marco dorado */
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-ready,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.fusion-ready {
+    border-color: #fbbf24 !important;
+    box-shadow:
+        inset 0 0 24px rgba(251, 191, 36, 0.20),
+        0 0 24px rgba(251, 191, 36, 0.50),
+        0 10px 24px rgba(0, 0, 0, 0.35) !important;
+    animation: fusionPulseTienda 1.5s ease-in-out infinite;
+}
+
+

@@ -3701,3 +3701,107 @@ html body.tft-layout.modo-espia:not(.modo-creativo):not(.modo-dos-jugadores) #ju
     35%  { transform: scale(1.32); color: #fde68a; }
     100% { transform: scale(1); color: #ffffff; }
 }
+
+/* ============================================================
+   🃏 FONDO Y BORDE DE TABLERO Y BANCO — ESTILO CARTAS DE TIENDA
+   ------------------------------------------------------------
+   Solo se replican el fondo (degradado liso con el color del
+   coste) y el borde de las cartas de la tienda. El resto del
+   contenido de las casillas no se toca.
+   Se excluyen los estados seleccionado / drag-over para no
+   tapar su resaltado.
+   ============================================================ */
+
+/* ---------- TABLERO ---------- */
+html body #playerBoard .board-cell.cost-1:not(.selected):not(.drag-over),
+html body #enemigoBoard .board-cell.cost-1:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(200, 240, 246, 0.24), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #4f6e76 0%, #354d55 48%, #1a282e 100%) !important;
+    border-color: rgba(122, 170, 180, 0.70) !important;
+}
+html body #playerBoard .board-cell.cost-2:not(.selected):not(.drag-over),
+html body #enemigoBoard .board-cell.cost-2:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(160, 215, 255, 0.28), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #3f78b5 0%, #2a5588 48%, #132842 100%) !important;
+    border-color: rgba(96, 158, 226, 0.78) !important;
+}
+html body #playerBoard .board-cell.cost-3:not(.selected):not(.drag-over),
+html body #enemigoBoard .board-cell.cost-3:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(228, 178, 255, 0.30), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #8f52b8 0%, #643689 48%, #2c173f 100%) !important;
+    border-color: rgba(182, 116, 226, 0.82) !important;
+}
+html body #playerBoard .board-cell.cost-4:not(.selected):not(.drag-over),
+html body #enemigoBoard .board-cell.cost-4:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 214, 176, 0.32), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #d67c46 0%, #a5552c 48%, #48210f 100%) !important;
+    border-color: rgba(244, 156, 100, 0.86) !important;
+}
+html body #playerBoard .board-cell.cost-5:not(.selected):not(.drag-over),
+html body #enemigoBoard .board-cell.cost-5:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 242, 186, 0.38), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #e3ae40 0%, #b8842a 48%, #553a0e 100%) !important;
+    border-color: rgba(255, 210, 105, 0.92) !important;
+}
+
+/* ---------- BANCO ---------- */
+html body #banquilloGrid .bank-cell.cost-1:not(.selected):not(.drag-over),
+html body #enemyBanquilloGrid .bank-cell.cost-1:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-1:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-1:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(200, 240, 246, 0.24), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #4f6e76 0%, #354d55 48%, #1a282e 100%) !important;
+    border-color: rgba(122, 170, 180, 0.70) !important;
+}
+html body #banquilloGrid .bank-cell.cost-2:not(.selected):not(.drag-over),
+html body #enemyBanquilloGrid .bank-cell.cost-2:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-2:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-2:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(160, 215, 255, 0.28), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #3f78b5 0%, #2a5588 48%, #132842 100%) !important;
+    border-color: rgba(96, 158, 226, 0.78) !important;
+}
+html body #banquilloGrid .bank-cell.cost-3:not(.selected):not(.drag-over),
+html body #enemyBanquilloGrid .bank-cell.cost-3:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-3:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-3:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(228, 178, 255, 0.30), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #8f52b8 0%, #643689 48%, #2c173f 100%) !important;
+    border-color: rgba(182, 116, 226, 0.82) !important;
+}
+html body #banquilloGrid .bank-cell.cost-4:not(.selected):not(.drag-over),
+html body #enemyBanquilloGrid .bank-cell.cost-4:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-4:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-4:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 214, 176, 0.32), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #d67c46 0%, #a5552c 48%, #48210f 100%) !important;
+    border-color: rgba(244, 156, 100, 0.86) !important;
+}
+html body #banquilloGrid .bank-cell.cost-5:not(.selected):not(.drag-over),
+html body #enemyBanquilloGrid .bank-cell.cost-5:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.cost-5:not(.selected):not(.drag-over),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.cost-5:not(.selected):not(.drag-over) {
+    background:
+        radial-gradient(100% 70% at 50% 0%, rgba(255, 242, 186, 0.38), rgba(0, 0, 0, 0) 64%),
+        radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(168deg, #e3ae40 0%, #b8842a 48%, #553a0e 100%) !important;
+    border-color: rgba(255, 210, 105, 0.92) !important;
+}

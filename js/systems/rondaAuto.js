@@ -208,7 +208,7 @@ window.lanzarCombateAuto = lanzarCombateAuto;
     setInterval(function () {
         if (window.modoCreativo !== true) return;
         try {
-            if (window.monstruoActual || window.enRondaPvE === true) {
+            if (window._creativoPveActivo !== true && (window.monstruoActual || window.enRondaPvE === true)) {
                 window.monstruoActual = null;
                 window.enRondaPvE = false;
                 if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
@@ -216,7 +216,7 @@ window.lanzarCombateAuto = lanzarCombateAuto;
                 if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
             }
             const t = window.getComputedStyle(document.body).getPropertyValue('--terreno-actual') || '';
-            if (t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
+            if (window._creativoPveActivo !== true && t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
                 window.aplicarTerrenoActual(window.rivalActual);
             }
             if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();

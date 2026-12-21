@@ -71,6 +71,14 @@ function construirHtmlPanel() {
                 </select>
             </div>
 
+            <!-- 🆕 SELECTOR DE RONDA PvE: invoca el monstruo de esa ronda para verlo/probarlo -->
+            <div class="creative-tabs" style="margin-top: 8px;">
+                <select id="creativeSelectRondaPve" class="creative-select" style="width: 100%; max-width: 300px; margin: 0 auto; display: block;">
+                    <option value="">👾 Ronda PvE: ninguna (rival normal)</option>
+                    ${htmlOpcionesRondasPve()}
+                </select>
+            </div>
+
             <div class="creative-tabs">
                 <button class="creative-tab active" data-tab="pokemon">🐾 Mi Pokémon</button>
                 <button class="creative-tab" data-tab="enemigo">👹 Enemigo</button>
@@ -98,6 +106,16 @@ function construirHtmlPanel() {
             </div>
         </div>
     `;
+}
+
+// ============================================================
+// 🆕 OPCIONES DEL SELECTOR DE RONDAS PvE (monstruos)
+// ============================================================
+
+function htmlOpcionesRondasPve() {
+    const cfg = (typeof MONSTRUOS_PVE !== 'undefined') ? MONSTRUOS_PVE : (window.MONSTRUOS_PVE || {});
+    const claves = Object.keys(cfg).map(n => parseInt(n, 10)).filter(n => !isNaN(n)).sort((a, b) => a - b);
+    return claves.map(n => `<option value="${n}">👾 Ronda ${n} · ${cfg[n] && cfg[n].nombre ? cfg[n].nombre : 'Monstruo PvE'}</option>`).join('');
 }
 
 // ============================================================
@@ -138,6 +156,8 @@ function conectarEventosPanel() {
 
         selectRival.addEventListener('change', function() {
             const nombreRival = this.value;
+            // Si había un monstruo PvE en vista previa, se retira antes de cambiar de rival
+            if (window._creativoPveActivo === true) { try { creativeLimpiarPve(true); } catch (ePrevPve) { } }
             if (!nombreRival) {
                 window._rivalForzado = null;
                 if (typeof addConsoleMessage === 'function') addConsoleMessage(`🎲 Rival aleatorio para el próximo combate`, 'info');
@@ -211,6 +231,19 @@ function conectarEventosPanel() {
                     addConsoleMessage(`🎭 Rival seleccionado: ${nombreRival} (${rivalData.estrategia.descripcion})`, 'enemy');
                 }
             }
+        });
+    }
+
+    // 🆕 SELECTOR DE RONDA PvE: invoca el monstruo de la ronda elegida
+    const selectRondaPve = document.getElementById('creativeSelectRondaPve');
+    if (selectRondaPve) {
+        selectRondaPve.addEventListener('change', function() {
+            const valor = this.value;
+            if (!valor) {
+                creativeLimpiarPve();
+                return;
+            }
+            creativeInvocarPve(parseInt(valor, 10));
         });
     }
 }
@@ -692,6 +725,9 @@ function accionLimpiarTodo() {
         addConsoleMessage('⛔ No puedes hacer esto durante el combate', 'error');
         return;
     }
+
+    // Si hay un monstruo PvE en vista previa, también se limpia su estado
+    if (window._creativoPveActivo === true) { try { creativeLimpiarPve(true); } catch (eLimpPve) { } }
     
     for (let i = 0; i < tablero.length; i++) {
         if (tablero[i] && !tablero[i].esZacian) tablero[i] = null;
@@ -753,6 +789,11 @@ function accionResetCompleto(forzar = false) {
     if (typeof combatiendo !== 'undefined' && combatiendo) {
         addConsoleMessage('⏳ Espera a que termine el combate para resetear', 'info');
         return;
+    }
+
+    // Retirar vista previa PvE si estaba activa (restaura rival/ronda antes del reset)
+    if (window._creativoPveActivo === true || window.monstruoActual || window.enRondaPvE === true) {
+        try { creativeLimpiarPve(true); } catch (eResetPve) { }
     }
 
     oro = 100;
@@ -869,6 +910,139 @@ function accionCombatir() {
 }
 
 // ============================================================
+// 🆕 VISTA PREVIA DE MONSTRUO PvE POR RONDA (MODO CREATIVO)
+// ------------------------------------------------------------
+// Permite elegir una ronda PvE (1, 6, 12, 18) e invocar su monstruo
+// en el tablero enemigo para verlo y probarlo (stats, escudo, terreno).
+// ============================================================
+
+function _pintarRivalEnPanel(rival) {
+    try {
+        const enemyNameEl = document.getElementById('enemyName');
+        const enemyAvatarEl = document.getElementById('enemyAvatar');
+        if (enemyNameEl) enemyNameEl.textContent = (rival && rival.nombre) ? rival.nombre : 'Rival (creativo)';
+        if (enemyAvatarEl) {
+            enemyAvatarEl.innerHTML = '';
+            if (rival && !rival.esMonstruo && rival.avatar) {
+                const img = document.createElement('img');
+                img.src = `assets/avatars/rivales/${rival.avatar}.webp`;
+                img.alt = rival.nombre || '';
+                img.onerror = function () { this.style.display = 'none'; enemyAvatarEl.textContent = '👤'; };
+                enemyAvatarEl.appendChild(img);
+            } else if (rival && rival.esMonstruo) {
+                enemyAvatarEl.textContent = '👾';
+            } else {
+                enemyAvatarEl.textContent = '👤';
+            }
+        }
+    } catch (e) { }
+}
+
+function creativeInvocarPve(rondaPve) {
+    if (window.modoCreativo !== true) return;
+    if (typeof combatiendo !== 'undefined' && combatiendo) {
+        addConsoleMessage('⛔ Espera a que termine el combate', 'error');
+        const sel = document.getElementById('creativeSelectRondaPve');
+        if (sel) sel.value = '';
+        return;
+    }
+    const r = parseInt(rondaPve, 10);
+    const cfg = (typeof MONSTRUOS_PVE !== 'undefined' && MONSTRUOS_PVE) ? MONSTRUOS_PVE[r] : null;
+    if (!r || !cfg || typeof spawnearMonstruoPvE !== 'function') {
+        addConsoleMessage(`❌ No hay monstruo PvE configurado para la ronda ${rondaPve}`, 'error');
+        return;
+    }
+
+    // Guardar rival/ronda actuales solo la primera vez (para restaurarlos al quitar la vista previa)
+    if (window._creativoPveActivo !== true) {
+        window._rivalPrevioCreativoPve = window.rivalActual || null;
+        window._fasePreviaCreativoPve = (typeof fase !== 'undefined') ? fase : 1;
+        window._enemyLevelPrevioCreativoPve = (typeof enemyLevel !== 'undefined') ? enemyLevel : 1;
+    }
+
+    // Situar la ronda elegida para que todo lo que dependa de `fase`/`ronda` cuadre
+    try { fase = r; ronda = r; } catch (e) { }
+
+    // Activar la vista previa ANTES de spawnear para que `aplicarTerrenoActual`
+    // no fuerce el terreno creativo y aplique el terreno propio del monstruo.
+    window._creativoPveActivo = true;
+    const spawneado = spawnearMonstruoPvE(r, true);
+    if (!spawneado) {
+        window._creativoPveActivo = false;
+        addConsoleMessage(`❌ No se pudo invocar el monstruo de la ronda ${r}`, 'error');
+        return;
+    }
+    if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual);
+
+    // Mostrar en consola los stats del monstruo (útil para rediseñarlo)
+    try {
+        const datosMon = (typeof POKEMON_MONSTRUOS !== 'undefined') ? POKEMON_MONSTRUOS : {};
+        addConsoleMessage(`👾 PvE ronda ${r}: ${cfg.nombre}`, 'enemy');
+        (cfg.unidades || []).forEach(u => {
+            const pd = datosMon[u.pokemon];
+            if (!pd) return;
+            addConsoleMessage(
+                `   📊 ${pd.nombre} (Nv ${u.nivel || 1}) · HP ${pd.hp} · Atq ${pd.ataque} · AtqEsp ${pd.spAttack} · Def ${pd.defense} · DefEsp ${pd.spDefense} · Vel ${pd.attackSpeed} · Rango ${pd.rangoAtaque}` +
+                (u.escudoInicial ? ` · Escudo ${u.escudoInicial}` : ''),
+                'info'
+            );
+        });
+    } catch (eStats) { }
+
+    // Refrescar interfaz (nombre, avatar, terreno del monstruo, ficha...)
+    if (typeof actualizarSpriteRival === 'function') actualizarSpriteRival();
+    if (typeof actualizarInfoEnemigo === 'function') actualizarInfoEnemigo();
+    if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
+    if (typeof renderizar === 'function') renderizar();
+    _pintarRivalEnPanel(window.rivalActual);
+    renderizarContenidoPanel();
+    addConsoleMessage('🧪 Vista previa PvE: pulsa COMBATIR para probarlo', 'info');
+}
+
+function creativeLimpiarPve(silencioso = false) {
+    if (window.modoCreativo !== true) return;
+    if (window._creativoPveActivo !== true && !window.monstruoActual && window.enRondaPvE !== true) return;
+
+    window._creativoPveActivo = false;
+
+    if (typeof limpiarMonstruoPvE === 'function') limpiarMonstruoPvE();
+
+    // Restaurar ronda, nivel enemigo y rival previos
+    if (typeof window._fasePreviaCreativoPve === 'number') {
+        try { fase = window._fasePreviaCreativoPve; ronda = fase; } catch (e) { }
+        window._fasePreviaCreativoPve = null;
+    }
+    if (typeof window._enemyLevelPrevioCreativoPve === 'number') {
+        try { enemyLevel = window._enemyLevelPrevioCreativoPve; } catch (e) { }
+        window._enemyLevelPrevioCreativoPve = null;
+    }
+    const rivalPrevio = window._rivalPrevioCreativoPve || null;
+    window._rivalPrevioCreativoPve = null;
+
+    if (rivalPrevio) {
+        window.rivalActual = rivalPrevio;
+    } else {
+        window.rivalActual = {
+            nombre: 'Rival (creativo)', avatar: 'rival', esMonstruo: false,
+            estrategia: { tipos: [], clases: [], prioridad: [], descripcion: '' }, frases: {}
+        };
+    }
+
+    if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual);
+    if (typeof actualizarSpriteRival === 'function') actualizarSpriteRival();
+    if (typeof actualizarInfoEnemigo === 'function') actualizarInfoEnemigo();
+    if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
+    _pintarRivalEnPanel(window.rivalActual);
+    if (typeof renderizar === 'function') renderizar();
+
+    const selectRondaPve = document.getElementById('creativeSelectRondaPve');
+    if (selectRondaPve) selectRondaPve.value = '';
+
+    renderizarContenidoPanel();
+    if (!silencioso) addConsoleMessage('🧹 Vista previa PvE retirada (rival creativo normal)', 'info');
+}
+
+// ============================================================
 // INICIALIZAR MODO CREATIVO
 // ============================================================
 
@@ -876,6 +1050,10 @@ function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
     window.modoCreativo = true;
     document.body.classList.add('modo-creativo');
+    window._creativoPveActivo = false;
+    window._rivalPrevioCreativoPve = null;
+    window._fasePreviaCreativoPve = null;
+    window._enemyLevelPrevioCreativoPve = null;
 
     // ?? Sandbox: fuera el monstruo PvE y el equipo enemigo inicial, para
     //    construir a mano contra quien quieras pelear.
@@ -927,6 +1105,8 @@ function initModoCreativo() {
     [250, 900].forEach(function (ms) {
         setTimeout(function () {
             if (window.modoCreativo !== true) return;
+            // No pisar una vista previa PvE que el jugador acabe de invocar
+            if (window._creativoPveActivo === true) return;
             try {
                 if (Array.isArray(window.enemyBoard)) window.enemyBoard.fill(null);
                 if (Array.isArray(window.enemyBanquillo)) window.enemyBanquillo.fill(null);
@@ -961,3 +1141,5 @@ window.cerrarPanelCreativo = cerrarPanelCreativo;
 window.togglePanelCreativo = togglePanelCreativo;
 window.initModoCreativo = initModoCreativo;
 window.creativeAñadirObjeto = creativeAñadirObjeto;
+window.creativeInvocarPve = creativeInvocarPve;
+window.creativeLimpiarPve = creativeLimpiarPve;

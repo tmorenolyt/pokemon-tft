@@ -373,8 +373,12 @@ function posicionarTienda() {
     const right = Math.max(pRect.right, eRect.right);
     const width = right - left;
 
+    // 📏 Panel un poco más estrecho que el tablero y con tope de ancho,
+    // para que no quede tan ancho (sobre todo a pantalla completa).
+    const widthTienda = Math.min(Math.round(width * 0.88), 880);
+
     modal.style.position = 'relative';
-    modal.style.width = width + 'px';
+    modal.style.width = widthTienda + 'px';
     modal.style.maxWidth = 'none';
     modal.style.margin = '0';
 
