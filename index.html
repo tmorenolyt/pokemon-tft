@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f63ae95e40" />
+    <link rel="stylesheet" href="css/bundle.css?v=9fd3fc89b7" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -386,10 +386,16 @@
                                     <span class="jm-flecha">›</span>
                                 </button>
                                 <button class="jm-mini" type="button" id="jmCreativo" data-es="🧪 Modo Creativo" data-en="🧪 Creative Mode">🧪 Modo Creativo</button>
+                                <button class="jm-mini jm-tutorial-movil" type="button" id="jmVerTutorialMovil" data-es="📖 Ver tutorial" data-en="📖 Watch tutorial">📖 Ver tutorial</button>
                             </div>
                             <aside class="jm-lado">
                                 <div class="jm-img"></div>
                                 <p class="jm-lado-txt" data-es="Compite en partidas rápidas contra jugadores de todo el mundo." data-en="Compete in quick matches against players from all over the world.">Compite en partidas rápidas contra jugadores de todo el mundo.</p>
+                                <div class="jm-tutorial">
+                                    <div class="jm-tutorial-tit"><span>📖</span> <span data-es="Tutorial" data-en="Tutorial">Tutorial</span></div>
+                                    <p class="jm-tutorial-txt" data-es="Aprende los conceptos básicos del juego y descubre sus mecánicas." data-en="Learn the basics of the game and discover its mechanics.">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
+                                    <button class="jm-btn-tutorial" type="button" id="jmVerTutorial" data-es="▶ Ver tutorial" data-en="▶ Watch tutorial">▶ Ver tutorial</button>
+                                </div>
                             </aside>
                         </div>
                         <div class="jm-info" data-es="ℹ️ Compite, mejora y completa tu colección." data-en="ℹ️ Compete, improve and complete your collection.">ℹ️ Compite, mejora y completa tu colección.</div>
@@ -447,6 +453,9 @@
 
                                                 <!-- VISTA: CREAR SALA (configuracion) -->
                                                 <div id="vistaCrearSala" class="menu-vista"></div>
+
+                                                <!-- VISTA: PARTIDA RÁPIDA (selección de arena) -->
+                                                <div id="vistaPartidaRapida" class="menu-vista"></div>
 
                                                 <!-- VISTA 2: SELECCIÓN DE JUGADORES (1J / 2J) -->
         <div id="vistaSeleccion" class="menu-vista">
@@ -849,10 +858,6 @@
             <!-- HEADER -->
             <div class="header">
                 <div class="header-left">
-                    <!-- 🏆 Ranking a la IZQUIERDA: su botón vive aquí, junto al HUD -->
-                    <div class="dock-paneles" id="dockPaneles">
-                        <button id="btnDockRanking" class="dock-btn" title="Ranking" aria-label="Ranking">🏆</button>
-                    </div>
                     <!-- ⏱ HUD agrupado: tiempo de partida + ronda actual + cuenta atrás -->
                     <div class="hud-reloj" id="hudReloj" title="Tiempo de partida, ronda y cuenta atrás">
                         <div class="hud-reloj-tiempo" id="hudRelojTiempo" title="Tiempo total de partida">
@@ -1171,6 +1176,9 @@
                             </svg>
                             <span class="me-text" data-es="MI EQUIPO" data-en="MY TEAM">MI EQUIPO</span>
                         </span>
+                        <!-- ❓ Ayuda: abre el panel de información de la tienda -->
+                        <span id="btnTiendaHelp" class="btn-tienda-help" role="button" tabindex="0"
+                              title="Información de la tienda" aria-label="Información de la tienda">?</span>
                     </button>
 
                     <!-- 🧪 SANDBOX: solo visible en modo creativo -->
@@ -1541,7 +1549,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=f63ae95e40"></script>
+    <script defer src="js/bundle.js?v=9fd3fc89b7"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

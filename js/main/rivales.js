@@ -139,7 +139,10 @@ function asignarRivalAleatorioInmediato() {
             //    rival compre 1. Así nunca se duplican objetos.
             if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(fase)) {
                 if (typeof generarObjetosTienda === 'function') {
-                    enemyObjetosEnTienda = generarObjetosTienda();
+                    enemyObjetosEnTienda = generarObjetosTienda().filter(nombre =>
+                        typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombre) ||
+                        (typeof _enemigoQuierePiedraEvolutiva === 'function' && _enemigoQuierePiedraEvolutiva(nombre))
+                    );
 
                     // 🆕 FIX: si el rival ya compró su objeto en avanzarRivalUnTurno
                     // (torneo.js), marcamos enemyObjetoCompradoEstaRonda = true
@@ -244,7 +247,10 @@ function asignarRivalAleatorioInmediato() {
                 const total = Math.min(objetosIniciales, MAX_OBJETOS_INICIALES);
                 for (let i = 0; i < total; i++) {
                     if (enemyBaulObjetos.length >= CONFIG.MAX_BAUL) break;
-                    const objetosPosibles = generarObjetosTienda();
+                    const objetosPosibles = generarObjetosTienda().filter(nombre =>
+                        typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombre) ||
+                        (typeof _enemigoQuierePiedraEvolutiva === 'function' && _enemigoQuierePiedraEvolutiva(nombre))
+                    );
                     if (objetosPosibles.length > 0) {
                         const elegido = objetosPosibles[Math.floor(Math.random() * objetosPosibles.length)];
                         enemyBaulObjetos.push(elegido);
@@ -257,7 +263,10 @@ function asignarRivalAleatorioInmediato() {
     // 🆕 FIX: si la ronda actual es de tienda de objetos, generar la tienda.
     if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(fase)) {
         if (typeof generarObjetosTienda === 'function') {
-            enemyObjetosEnTienda = generarObjetosTienda();
+            enemyObjetosEnTienda = generarObjetosTienda().filter(nombre =>
+                typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombre) ||
+                (typeof _enemigoQuierePiedraEvolutiva === 'function' && _enemigoQuierePiedraEvolutiva(nombre))
+            );
             enemyObjetoCompradoEstaRonda = false;
         }
     } else {

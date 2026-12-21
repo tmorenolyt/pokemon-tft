@@ -81,3 +81,30 @@ test('la tienda real a nivel 1 reparte solo unidades de coste 1', () => {
         assert.equal(p.coste, 1, `${p.nombre} debería ser de coste 1`);
     }
 });
+
+test('las nuevas evoluciones de Eevee no salen en la tienda (ni jugador ni rival)', () => {
+    const m = mundo(['js/config.js', 'js/data/pokemon.js', 'js/systems/tienda.js'], {
+        nivelJugador: 8, enemyLevel: 8,
+        tablero: [], banquillo: [], enemyBoard: [], enemyBanquillo: [],
+        baulObjetos: [], objetosEnTienda: [], tienda: [], enemyTienda: [],
+        getCopiasDisponibles: () => 99,
+        pokemonBloqueadoPor3Estrellas: () => false,
+        addConsoleMessage() { }
+    });
+    const prohibidos = new Set(['Flareon', 'Vaporeon', 'Jolteon']);
+
+    for (let i = 0; i < 300; i++) {
+        const p = m.getRandomPokemonPorNivel();
+        assert.ok(!prohibidos.has(p.nombre), `${p.nombre} no debería salir en la tienda del jugador`);
+        const e = m.getRandomPokemonPorNivelEnemigo();
+        assert.ok(!prohibidos.has(e.nombre), `${e.nombre} no debería salir en la tienda del rival`);
+        assert.equal(p.base, true, 'la tienda solo debe ofrecer formas base');
+    }
+
+    // Siguen existiendo para poder evolucionar a Eevee
+    for (const nombre of prohibidos) {
+        const data = m.getPokemonPorNombre(nombre);
+        assert.ok(data, `${nombre} debe seguir disponible para evolucionar`);
+        assert.equal(data.base, false);
+    }
+});

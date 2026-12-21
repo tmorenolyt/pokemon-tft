@@ -1,0 +1,477 @@
+/* ============================================================
+   PANTALLA: PARTIDA RÁPIDA (selección de arena)
+   ============================================================ */
+#vistaPartidaRapida {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background: url('../assets/backgrounds/menu-inicio.webp') center center / cover no-repeat;
+    overflow: hidden;
+    z-index: 40;
+}
+
+#vistaPartidaRapida.activa { display: block; }
+
+#vistaPartidaRapida::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 90% at 50% 40%, rgba(6, 12, 30, 0.22) 0%, rgba(4, 8, 20, 0.7) 70%, rgba(3, 6, 16, 0.9) 100%);
+    pointer-events: none;
+}
+
+.pr-wrap {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 32px 12px;
+}
+
+/* ---------- Cabecera de perfil (esquina superior derecha) ---------- */
+#vistaPartidaRapida .pr-top {
+    position: absolute;
+    top: 16px;
+    right: 34px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#vistaPartidaRapida .profile-capsule {
+    background: rgba(10, 20, 40, 0.55);
+    border: 1px solid rgba(120, 160, 230, 0.45);
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    gap: 10px;
+    padding: 6px 14px 6px 6px;
+}
+#vistaPartidaRapida .profile-avatar { width: 40px; height: 40px; font-size: 1.2rem; }
+#vistaPartidaRapida .profile-details { min-width: 150px; gap: 3px; }
+#vistaPartidaRapida .profile-name {
+    font-size: 0.85rem;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#vistaPartidaRapida .profile-level { font-size: 0.62rem; padding: 1px 7px; }
+#vistaPartidaRapida .xp-bar-bg { height: 5px; }
+#vistaPartidaRapida .xp-text { font-size: 0.58rem; margin-top: 0; }
+
+/* ---------- Cabecera (volver + título) ---------- */
+.pr-cab {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.pr-back {
+    width: 62px;
+    height: 62px;
+    flex: 0 0 62px;
+    border-radius: 50%;
+    border: 2px solid rgba(147, 197, 253, 0.65);
+    background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.75), rgba(23, 45, 95, 0.9));
+    color: #dbeafe;
+    font-size: 1.8rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(15, 40, 90, 0.6);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.pr-back:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(37, 99, 235, 0.65);
+    background: rgba(37, 99, 235, 0.85);
+}
+
+.pr-titulos h1 {
+    margin: 0;
+    font-size: 2.7rem;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 0 3px 0 rgba(120, 53, 15, 0.35), 0 8px 26px rgba(0, 0, 0, 0.55);
+}
+.pr-titulos p {
+    margin: 5px 0 0;
+    font-size: 1.05rem;
+    color: #e6f0ff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Cuerpo (2 paneles) ---------- */
+.pr-cuerpo {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+    gap: 22px;
+    align-items: start;
+    overflow: hidden;
+}
+
+.pr-panel {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 22px;
+    border-radius: 22px;
+    border: 1.5px solid rgba(96, 165, 250, 0.4);
+    background: linear-gradient(180deg, rgba(18, 40, 88, 0.82), rgba(9, 22, 52, 0.9));
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.pr-panel-tit {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Pokéball decorativa del título */
+.pr-ball {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    border: 2px solid #0f172a;
+    background: linear-gradient(180deg, #ef4444 0 46%, #0f172a 46% 54%, #f8fafc 54% 100%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+.pr-ball::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #f8fafc;
+    border: 2px solid #0f172a;
+}
+
+/* ---------- Carrusel de arenas ---------- */
+.pr-panel-izq { overflow: hidden; }
+
+.pr-carrusel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pr-cards {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 2px 8px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+}
+.pr-cards::-webkit-scrollbar { display: none; }
+
+.pr-flecha {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(147, 197, 253, 0.45);
+    background: rgba(8, 20, 46, 0.75);
+    color: #e2ecff;
+    font-size: 1.6rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+.pr-flecha:hover { background: rgba(59, 130, 246, 0.55); transform: scale(1.06); }
+
+.pr-card {
+    flex: 0 0 160px;
+    scroll-snap-align: center;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid rgba(96, 165, 250, 0.35);
+    background: linear-gradient(180deg, rgba(16, 34, 72, 0.85), rgba(8, 18, 42, 0.9));
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.pr-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(147, 197, 253, 0.75);
+}
+
+.pr-card-thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #0b1730 center center / cover no-repeat;
+}
+
+.pr-card-nombre {
+    display: block;
+    padding: 9px 8px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #e8f0ff;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pr-card.seleccionada {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 10px 26px rgba(251, 191, 36, 0.35);
+    transform: translateY(-2px);
+}
+.pr-card.seleccionada .pr-card-nombre {
+    background: linear-gradient(180deg, #fde68a, #fbbf24);
+    color: #2b1a04;
+}
+
+.pr-card.bloqueada .pr-card-thumb { filter: saturate(0.35) brightness(0.62); }
+.pr-card.bloqueada .pr-card-nombre { color: #9fb4d6; }
+.pr-card.bloqueada.seleccionada .pr-card-nombre { color: #2b1a04; }
+
+.pr-card-lock {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(4, 10, 24, 0.8);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+}
+
+/* ---------- Detalle de la arena seleccionada ---------- */
+.pr-detalle {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(96, 165, 250, 0.32);
+    background: rgba(8, 20, 46, 0.66);
+    min-height: 96px;
+}
+.pr-detalle-thumb {
+    flex: 0 0 148px;
+    width: 148px;
+    height: 86px;
+    border-radius: 12px;
+    background: #0b1730 center center / cover no-repeat;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+}
+.pr-detalle-txt { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pr-detalle-txt b { font-size: 1.25rem; font-weight: 900; color: #ffffff; }
+.pr-detalle-txt p { margin: 0; font-size: 0.94rem; line-height: 1.45; color: #cfe4ff; }
+.pr-detalle-lock {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fcd34d;
+}
+
+/* ---------- Panel derecho: Información ---------- */
+.pr-info-ico {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: #38bdf8;
+    color: #06263a;
+    font-weight: 900;
+    font-size: 1rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pr-info-txt { margin: 0; font-size: 1rem; line-height: 1.5; color: #dbeafe; }
+
+.pr-info-img {
+    flex: 0 0 auto;
+    height: clamp(170px, 28vh, 270px);
+    margin: 12px 0;
+    border-radius: 16px;
+    background: #0b1730 center center / cover no-repeat;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.35);
+}
+
+.pr-check {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.pr-check li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #e6f0ff;
+}
+.pr-check li::before {
+    content: '\2713';
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #4ade80, #22c55e);
+    color: #052e16;
+    font-weight: 900;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+}
+
+/* ---------- Pie: botón Iniciar ---------- */
+.pr-pie {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: center;
+    padding-top: 2px;
+}
+
+.pr-iniciar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-width: 380px;
+    padding: 14px 56px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    background: linear-gradient(180deg, #fde68a, #fbbf24 55%, #f59e0b);
+    color: #1f1300;
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(251, 191, 36, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.pr-iniciar:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px rgba(251, 191, 36, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+.pr-iniciar-ico { font-size: 1.75rem; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); }
+
+.pr-iniciar.bloqueada,
+.pr-iniciar:disabled {
+    filter: grayscale(0.75) brightness(0.8);
+    cursor: not-allowed;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transform: none;
+}
+
+@keyframes prShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+.pr-iniciar.pr-shake { animation: prShake 0.28s ease; }
+
+/* ---------- Ajustes intermedios ---------- */
+@media (max-width: 1400px) {
+    .pr-wrap { padding: 12px 24px 10px; }
+    .pr-titulos h1 { font-size: 2.3rem; }
+    .pr-panel { padding: 14px 18px; }
+    .pr-card { flex-basis: 150px; }
+    .pr-detalle-thumb { flex-basis: 126px; width: 126px; height: 74px; }
+    .pr-iniciar { min-width: 330px; padding: 12px 46px; font-size: 1.32rem; }
+}
+
+/* ---------- Móvil / pantallas bajas ---------- */
+@media (max-width: 1100px), (max-height: 600px) {
+    .pr-wrap {
+        padding: 8px 12px 8px;
+        gap: 6px;
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+    #vistaPartidaRapida .pr-top { top: 8px; right: 8px; gap: 4px; }
+    #vistaPartidaRapida .pr-top .profile-capsule { display: none !important; }
+    #vistaPartidaRapida .pr-top .menu-icon-btn {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.8rem !important;
+    }
+    .pr-cab { gap: 10px; }
+    .pr-back { width: 44px; height: 44px; flex-basis: 44px; font-size: 1.25rem; border-width: 1.5px; }
+    .pr-titulos h1 { font-size: 1.5rem; letter-spacing: 0.5px; }
+    .pr-titulos p { font-size: 0.72rem; margin-top: 2px; }
+    .pr-cuerpo { grid-template-columns: 1fr; gap: 6px; }
+    .pr-panel-der { display: none; }
+    .pr-panel { padding: 8px 10px; border-radius: 14px; }
+    .pr-panel-tit { font-size: 0.9rem; margin-bottom: 6px; gap: 7px; }
+    .pr-ball { width: 18px; height: 18px; flex-basis: 18px; border-width: 1.5px; }
+    .pr-ball::after { width: 6px; height: 6px; border-width: 1.5px; }
+    .pr-carrusel { gap: 4px; }
+    .pr-flecha { flex-basis: 28px; width: 28px; height: 28px; font-size: 1.1rem; }
+    .pr-cards { gap: 8px; padding: 2px 2px 4px; }
+    .pr-card { flex-basis: 118px; border-radius: 11px; border-width: 1.5px; }
+    .pr-card-nombre { font-size: 0.68rem; padding: 5px 4px; }
+    .pr-card-lock { width: 19px; height: 19px; font-size: 0.62rem; top: 4px; right: 4px; }
+    .pr-detalle { margin-top: 4px; padding: 6px 8px; gap: 10px; min-height: 58px; border-radius: 11px; }
+    .pr-detalle-thumb { flex-basis: 86px; width: 86px; height: 52px; border-radius: 8px; }
+    .pr-detalle-txt b { font-size: 0.82rem; }
+    .pr-detalle-txt p { font-size: 0.64rem; line-height: 1.3; }
+    .pr-detalle-lock { font-size: 0.6rem; }
+    .pr-pie { padding-top: 0; }
+    .pr-iniciar {
+        min-width: 0;
+        padding: 8px 34px;
+        font-size: 0.95rem;
+        gap: 8px;
+        border-width: 1.5px;
+    }
+    .pr-iniciar-ico { font-size: 1.15rem; }
+}

@@ -495,6 +495,16 @@ function enemyElegirEstrategia() {
     });
     enemyObjetivos = enemyObjetivos.slice(0, 15);
 
+    // 🦊 Si la estrategia puede aprovechar una piedra evolutiva (Fuego→Flareon,
+    // Agua→Vaporeon, Eléctrico→Jolteon, Eevee puro→cualquiera), incluir a
+    // Eevee como objetivo para que el rival lo compre y lo suba a 2★.
+    if (typeof _estrategiaQuiereEevee === 'function' && _estrategiaQuiereEevee(enemyEstrategia)) {
+        if (!enemyObjetivos.includes('Eevee')) enemyObjetivos.push('Eevee');
+        if (enemyEstrategia.prioridad && !enemyEstrategia.prioridad.includes('Eevee')) {
+            enemyEstrategia.prioridad.push('Eevee');
+        }
+    }
+
     console.log(`📋 Objetivos: ${enemyObjetivos.slice(0, 8).join(', ')}...`);
 }
 

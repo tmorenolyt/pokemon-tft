@@ -389,7 +389,10 @@ function aplicarRecompensasPvE(ronda, victoria) {
 
         // 🆕 FIX PUNTO 2: El rival SÍ recibe un objeto aleatorio.
         if (typeof enemyObjetosEnTienda !== 'undefined' && typeof enemyBaulObjetos !== 'undefined') {
-            const objetosPosibles = generarObjetosTienda();
+            const objetosPosibles = generarObjetosTienda().filter(nombre =>
+                typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombre) ||
+                (typeof _enemigoQuierePiedraEvolutiva === 'function' && _enemigoQuierePiedraEvolutiva(nombre))
+            );
             if (objetosPosibles.length > 0 && enemyBaulObjetos.length < CONFIG.MAX_BAUL) {
                 const idx = Math.floor(Math.random() * objetosPosibles.length);
                 const objetoElegido = objetosPosibles[idx];

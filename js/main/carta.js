@@ -732,7 +732,8 @@ function equiparObjetoDesdeBaul(indexBaul, tipoUnidad, idxUnidad) {
     if (unidad.esZacian || unidad.noEquiparObjetos) { addConsoleMessage(`❌ Zacian no puede equipar objetos manualmente!`, 'error'); return; }
 
     const objeto = OBJETOS[nombreObjeto];
-    if (objeto) {
+    const esPiedra = !!(objeto && objeto.efecto && objeto.efecto.evolucionaA);
+    if (objeto && !esPiedra) {
         const esDisco = objeto.efecto && objeto.efecto.esDiscoUlti;
         const objetosNormales = (unidad.objetos || []).filter(o => {
             const od = OBJETOS[o];

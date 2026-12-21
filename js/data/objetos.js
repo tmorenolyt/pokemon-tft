@@ -385,6 +385,41 @@ const OBJETOS = {
         puedeApilar: false,
         requerido: "Psíquico"
     },
+
+    // ============================================================
+    // 🦊 PIEDRAS EVOLUTIVAS (Eevee → Flareon / Vaporeon / Jolteon)
+    // ============================================================
+    // Se consumen al usarlas sobre un Eevee 2★ o 3★ y no ocupan slot.
+    "Piedra Fuego": {
+        emoji: "assets/icons/objetos/piedra-fuego.webp",
+        descripcion: "Evoluciona a tu Eevee (2★ o 3★) en Flareon. Se consume al usarla.",
+        efecto: {
+            evolucionaA: "Flareon"
+        },
+        unico: true,
+        puedeApilar: false,
+        requerido: "Eevee"
+    },
+    "Piedra Agua": {
+        emoji: "assets/icons/objetos/piedra-agua.webp",
+        descripcion: "Evoluciona a tu Eevee (2★ o 3★) en Vaporeon. Se consume al usarla.",
+        efecto: {
+            evolucionaA: "Vaporeon"
+        },
+        unico: true,
+        puedeApilar: false,
+        requerido: "Eevee"
+    },
+    "Piedra Trueno": {
+        emoji: "assets/icons/objetos/piedra-trueno.webp",
+        descripcion: "Evoluciona a tu Eevee (2★ o 3★) en Jolteon. Se consume al usarla.",
+        efecto: {
+            evolucionaA: "Jolteon"
+        },
+        unico: true,
+        puedeApilar: false,
+        requerido: "Eevee"
+    },
     
     // ============================================================
     // 🎯 FASE 4: DISCO DEFINITIVO (desbloquea ulti)

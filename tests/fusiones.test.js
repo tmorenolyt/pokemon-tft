@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { mundo, listaPokemon } = require('./helpers');
 
-function mundoFusion() {
+function mundoFusion(extra) {
     const noop = () => { };
     return mundo([
         'js/config.js',
@@ -14,7 +14,7 @@ function mundoFusion() {
         'js/data/objetos.js',
         'js/systems/objetos.js',
         'js/systems/fusiones.js'
-    ], {
+    ], Object.assign({
         oro: 10,
         nivelJugador: 8,
         enemyLevel: 8,
@@ -35,7 +35,7 @@ function mundoFusion() {
         maxUnidadesTablero: () => 9,
         mostrarAnimacionSubidaEstrella: noop,
         mostrarFlash3EstrellasJugador: noop
-    });
+    }, extra || {}));
 }
 
 function unidad(m, nombre, nivel) {
@@ -117,4 +117,32 @@ test('fusiona entre tablero y banquillo y conserva los objetos', () => {
     // El Chaleco aplica su HP extra sobre las estadísticas de 2★
     assert.ok(resultante.maxHp > 0);
     assert.equal(resultante.bonusHpFijo, 800);
+});
+
+test('Eevee: 3 copias de 1★ fusionan en Eevee 2★ normal (sin evolucionar)', () => {
+    const m = mundoFusion();
+    m.tablero = [unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1)];
+    m.banquillo = tableroVacio();
+
+    assert.equal(m.verificarTodasLasFusiones(), true);
+    const unidades = m.tablero.filter(Boolean);
+    assert.equal(unidades.length, 1);
+    assert.equal(unidades[0].pokemon.nombre, 'Eevee');
+    assert.equal(unidades[0].nivel, 2);
+});
+
+test('Eevee: 9 copias de 1★ forman un Eevee 3★', () => {
+    const m = mundoFusion();
+    m.tablero = [
+        unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1),
+        unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1),
+        unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1), unidad(m, 'Eevee', 1)
+    ];
+    m.banquillo = tableroVacio();
+
+    assert.equal(m.verificarTodasLasFusiones(), true);
+    const unidades = m.tablero.filter(Boolean).concat(m.banquillo.filter(Boolean));
+    assert.equal(unidades.length, 1);
+    assert.equal(unidades[0].pokemon.nombre, 'Eevee');
+    assert.equal(unidades[0].nivel, 3);
 });

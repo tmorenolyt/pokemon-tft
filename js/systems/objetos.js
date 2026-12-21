@@ -24,6 +24,131 @@
 // v3.1 - FIX: recalcular movimientoInicial al desequipar
 // ============================================================
 
+// ============================================================
+// 🦊 PIEDRAS EVOLUTIVAS (Eevee → Flareon / Vaporeon / Jolteon)
+// ============================================================
+function esPiedraEvolutiva(nombreObjeto) {
+    const objeto = (typeof OBJETOS !== 'undefined' && OBJETOS) ? OBJETOS[nombreObjeto] : null;
+    return !!(objeto && objeto.efecto && objeto.efecto.evolucionaA);
+}
+
+function puedeUsarPiedraEvolutiva(unidad, nombreObjeto) {
+    if (!esPiedraEvolutiva(nombreObjeto)) return false;
+    if (!unidad || !unidad.pokemon) return false;
+    if (unidad.esZacian || unidad.noEquiparObjetos) return false;
+    if (unidad.pokemon.nombre !== 'Eevee') return false;
+    if ((unidad.nivel || 1) < 2) return false;
+    return true;
+}
+
+function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
+    if (!unidad || !unidad.pokemon) return false;
+    if (unidad.esZacian || unidad.noEquiparObjetos) {
+        addConsoleMessage(`❌ ${unidad.pokemon.nombre} no puede usar ${nombrePiedra}`, 'error');
+        return false;
+    }
+    if (unidad.pokemon.nombre !== 'Eevee') {
+        addConsoleMessage(`❌ ${nombrePiedra} solo puede usarse con Eevee`, 'error');
+        return false;
+    }
+    const nivel = Math.max(1, Math.min(3, Number(unidad.nivel) || 1));
+    if (nivel < 2) {
+        addConsoleMessage(`❌ Eevee necesita ser 2★ o 3★ para usar ${nombrePiedra}`, 'error');
+        return false;
+    }
+    const evolucionData = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombreEvolucion) : null;
+    if (!evolucionData) {
+        addConsoleMessage(`❌ No se encontró la evolución ${nombreEvolucion}`, 'error');
+        return false;
+    }
+
+    const nombreOriginal = unidad.pokemon.nombre;
+    const spriteIdOriginal = unidad.pokemon.spriteId || unidad.pokemon.id;
+    const eraShiny = unidad.esShiny === true;
+    const movimientoActivo = unidad.movimientoActivo || 'principal';
+    // 🔧 Detección robusta de rival: una fusión antigua de la IA podía dejar
+    // unidades guardadas con `equipo = 'player'` y al usar la piedra se
+    // disparaba la animación/sonido de evolución del jugador.
+    const enTableroEnemigo = (typeof enemyBoard !== 'undefined' && Array.isArray(enemyBoard) && enemyBoard.includes(unidad))
+        || (typeof enemyBanquillo !== 'undefined' && Array.isArray(enemyBanquillo) && enemyBanquillo.includes(unidad));
+    const enContextoRival = !!(window._rivalEvolucionActual && typeof window._rivalEvolucionActual === 'object');
+    const esEnemigo = (unidad.equipo === 'enemy') || enTableroEnemigo || enContextoRival;
+    if (esEnemigo) unidad.equipo = 'enemy';
+
+    // Transformación en el mismo objeto Unidad: conserva estrellas, shiny,
+    // objetos equipados, baseId y costeOriginal (para devolver Eevee al pool).
+    unidad.pokemon = { ...evolucionData };
+    if (eraShiny) {
+        unidad.esShiny = true;
+        unidad.pokemon.shiny = true;
+    }
+    unidad.movimientoActivo = movimientoActivo;
+    if (nivel >= 2) unidad.movSecundarioDesbloqueado = true;
+    if (typeof recalcularEfectosObjetos === 'function') {
+        recalcularEfectosObjetos(unidad);
+    } else if (typeof unidad.actualizarStats === 'function') {
+        unidad.actualizarStats();
+    }
+
+    if (!esEnemigo && typeof Pokedex !== 'undefined' && typeof Pokedex.registrarCompra === 'function') {
+        try { Pokedex.registrarCompra(evolucionData.nombre, eraShiny); } catch (e) { }
+    }
+
+    if (typeof addConsoleMessage === 'function') {
+        if (esEnemigo) {
+            const nombreRival = (window._rivalEvolucionActual && window._rivalEvolucionActual.nombre)
+                ? window._rivalEvolucionActual.nombre
+                : ((typeof rivalNombre === 'function') ? rivalNombre() : 'RIVAL');
+            addConsoleMessage(`🦊 ${nombreRival}: usó ${nombrePiedra} → ${evolucionData.nombre} (${nivel}★)`, 'enemy');
+        } else {
+            addConsoleMessage(`✨ ${nombrePiedra} usada: ${nombreOriginal} (${nivel}★) → ${evolucionData.nombre} (${nivel}★)`, 'fusion');
+        }
+    }
+
+    // 🏅 Rival: en vez de animación, aviso en su fila del ranking (estilo TFT)
+    if (esEnemigo) {
+        try {
+            if (typeof window.notificarEvolucionRival === 'function') {
+                window.notificarEvolucionRival(window._rivalEvolucionActual || null, evolucionData, nivel, eraShiny);
+            }
+        } catch (e) { }
+    }
+
+    // 🎬 Sonido/animación solo para el jugador (el rival evoluciona en segundo plano)
+    if (!esEnemigo) {
+    try {
+        if (typeof playSonidoEvolucionCompleta === 'function') playSonidoEvolucionCompleta();
+        else if (typeof playSonidoEvolucion === 'function') playSonidoEvolucion();
+    } catch (e) { }
+
+    // 🎬 Animación de evolución (si existe la UI). Se aplaza un poco para que
+    // el tablero/baúl ya reflejen el cambio de especie antes de la carta.
+    try {
+        if (typeof animarEvolucionPokemon === 'function' && typeof document !== 'undefined' && document.body) {
+            const datosAnim = {
+                pokemon: evolucionData,
+                nivel,
+                spriteId: evolucionData.spriteId || evolucionData.id,
+                nombreOriginal,
+                spriteIdOriginal,
+                esShiny: eraShiny
+            };
+            setTimeout(() => {
+                try {
+                    const anim = animarEvolucionPokemon(datosAnim);
+                    if (anim && typeof anim.then === 'function') {
+                        window._animacionEvolucionActiva = anim;
+                        anim.finally(() => { if (window._animacionEvolucionActiva === anim) window._animacionEvolucionActiva = null; });
+                    }
+                } catch (e) { }
+            }, 50);
+        }
+    } catch (e) { }
+    }
+
+    return true;
+}
+
 function aplicarObjeto(unidad, objetoNombre) {
     const objeto = OBJETOS[objetoNombre];
     if (!objeto) return false;
@@ -34,6 +159,11 @@ function aplicarObjeto(unidad, objetoNombre) {
     if (unidad.esZacian || unidad.noEquiparObjetos) {
         addConsoleMessage(`❌ Zacian no puede equipar objetos manualmente!`, 'error');
         return false;
+    }
+
+    // 🦊 Las piedras evolutivas se consumen al evolucionar a Eevee
+    if (objeto.efecto && objeto.efecto.evolucionaA) {
+        return _usarPiedraEvolutiva(unidad, objetoNombre, objeto.efecto.evolucionaA);
     }
     
          // ============================================================

@@ -59,7 +59,6 @@
         "js/ui/logrosPanel.js",
         "js/ui/perfilPanel.js",
         "js/ui/render.js",
-        "js/ui/menuEvolucionEevee.js",
         "js/ui/botonXP.js",
         "js/ui/panelDatosCombate.js",
         "js/ui/dragDrop.js",
@@ -90,15 +89,19 @@
         "js/systems/jugadoresPanel.js",
         "js/ui/menuInicio.js",
         "js/ui/crearSala.js",
+        "js/ui/partidaRapida.js",
         "js/ui/unirseSala.js",
         "js/ui/salaEspera.js",
         "js/data/descripcionesPokemon.js",
         "js/ui/coleccion.js",
-        "js/ui/bienvenida.js"
+        "js/ui/bienvenida.js",
+        "js/ui/infoTienda.js",
+        "js/ui/infoRacha.js"
     ],
     "css": [
         "css/base.css",
         "css/menu.css",
+        "css/partida-rapida.css",
         "css/pokedex.css",
         "css/arena.css",
         "css/tienda.css",
@@ -121,6 +124,7 @@
         "css/sinergias-panel.css",
         "css/mobile.css",
         "css/resumen-partida.css",
-        "css/hud-reloj.css"
+        "css/hud-reloj.css",
+        "css/info-tienda.css"
     ]
 }

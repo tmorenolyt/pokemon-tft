@@ -2334,6 +2334,38 @@ body.mi-modos #vistaMenu .footer { display: none; }
     border: 1px solid rgba(120, 170, 255, 0.35);
 }
 .jm-lado-txt { margin: 0 4px; font-size: 0.8rem; line-height: 1.4; color: #dbeaff; }
+.jm-tutorial {
+    border-top: 1px solid rgba(140, 180, 255, 0.2);
+    padding-top: 10px;
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.jm-tutorial-tit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: #fff;
+}
+.jm-tutorial-txt { margin: 0; font-size: 0.8rem; line-height: 1.4; color: #dbeaff; }
+.jm-btn-tutorial {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 0;
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(124, 58, 237, 0.4);
+    transition: filter 0.15s ease, transform 0.12s ease;
+}
+.jm-btn-tutorial:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .jm-recomp { border-top: 1px solid rgba(140, 180, 255, 0.2); padding-top: 8px; margin-top: 2px; }
 .jm-recomp-tit { font-size: 0.82rem; font-weight: 900; color: #ffd85e; }
 .jm-recomp-icons { display: flex; gap: 10px; margin-top: 8px; }
@@ -2968,7 +3000,9 @@ body.modo-1j .sel-title-container::after { display: none !important; content: no
 @media (min-width: 1101px) and (min-height: 561px) {
     body.mi-modos #vistaMenu .main-content {
         max-width: none !important;
-        width: 100% !important;
+        /* Con left:40 + right:40, width:auto llena el hueco sin desbordar
+           (width:100% empujaba la tarjeta derecha fuera de la pantalla). */
+        width: auto !important;
         margin: 0 !important;
     }
 }
@@ -4351,11 +4385,11 @@ body.se-espera #rankingTorneo {
     #vistaUnirseSala .us-lado, #vistaUnirseSala .us-info { display: none !important; }
 }
 
-/* JUGAR: la tarjeta lateral se ajusta a su contenido (sin recompensas) */
+/* JUGAR: la tarjeta lateral se ajusta a su contenido (incluye tutorial) */
 @media (min-width: 1101px) and (min-height: 601px) {
     .jm-lado { align-self: start !important; }
-    .jm-img { height: 340px !important; }
-    .jm-lado-txt { margin: 14px 4px 16px !important; }
+    .jm-img { height: 230px !important; }
+    .jm-lado-txt { margin: 10px 4px 12px !important; }
 }
 
 /* Movil: boton de empezar ajustado y chat mas estrecho */
@@ -5569,4 +5603,16 @@ html.intro-pendiente #vistaMenu .footer {
 #vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 148px; }
 @media (max-width: 900px), (max-height: 560px) {
     #vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 108px; }
+}
+
+/* Tutorial en móvil: en escritorio vive en la tarjeta lateral derecha */
+.jm-tutorial-movil { display: none !important; }
+.jm-mini.jm-tutorial-movil {
+    border-style: solid;
+    border-color: rgba(192, 132, 252, 0.55);
+    background: rgba(88, 28, 135, 0.35);
+    color: #f3e8ff;
+}
+@media (max-width: 1100px), (max-height: 560px) {
+    .jm-tutorial-movil { display: inline-flex !important; align-items: center; gap: 6px; }
 }

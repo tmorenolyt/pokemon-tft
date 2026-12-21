@@ -4,6 +4,99 @@
 // ============================================================
 
 // ============================================================
+// 🦊 PIEDRAS EVOLUTIVAS EN LA IA
+// La IA usa las piedras según su estrategia:
+//   Fuego → Piedra Fuego (Flareon), Agua → Piedra Agua (Vaporeon),
+//   Eléctrico → Piedra Trueno (Jolteon), estrategia Eevee → cualquiera.
+// ============================================================
+function _piedraAptaParaEstrategia(nombrePiedra, estrategia) {
+    if (typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombrePiedra)) return false;
+    const obj = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombrePiedra] : null;
+    const nombreEvo = obj && obj.efecto && obj.efecto.evolucionaA;
+    if (!nombreEvo) return false;
+    const evo = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombreEvo) : null;
+    if (!evo) return false;
+
+    const est = estrategia || (typeof enemyEstrategia !== 'undefined' ? enemyEstrategia : null);
+    if (!est) return false;
+
+    const tipos = est.tipos || [];
+    // Estrategia Eevee puro: cualquiera de las 3 piedras sirve
+    if (tipos.includes('Eevee')) return true;
+    // Tipo de la evolución dentro de la estrategia
+    if (evo.tipos && evo.tipos.some(t => tipos.includes(t))) return true;
+    // Prioridad explícita de la estrategia (Blaine → Flareon, Misty → Vaporeon, Lectro → Jolteon)
+    if (Array.isArray(est.prioridad) && est.prioridad.includes(evo.nombre)) return true;
+    return false;
+}
+
+function _estrategiaQuiereEevee(estrategia) {
+    const est = estrategia || (typeof enemyEstrategia !== 'undefined' ? enemyEstrategia : null);
+    if (!est) return false;
+    const tipos = est.tipos || [];
+    if (tipos.includes('Eevee')) return true;
+    return ['Piedra Fuego', 'Piedra Agua', 'Piedra Trueno']
+        .some(p => _piedraAptaParaEstrategia(p, est));
+}
+
+function _unidadEeveeEvoluible(u) {
+    return !!(u && u.pokemon && u.pokemon.nombre === 'Eevee' && (u.nivel || 1) >= 2 && !u.esZacian && !u.noEquiparObjetos);
+}
+
+function _enemigoTieneEeveeEvoluible(unidades) {
+    const lista = unidades || [
+        ...(typeof enemyBoard !== 'undefined' && Array.isArray(enemyBoard) ? enemyBoard : []),
+        ...(typeof enemyBanquillo !== 'undefined' && Array.isArray(enemyBanquillo) ? enemyBanquillo : [])
+    ];
+    return lista.some(_unidadEeveeEvoluible);
+}
+
+function _enemigoQuierePiedraEvolutiva(nombrePiedra) {
+    if (!_piedraAptaParaEstrategia(nombrePiedra)) return false;
+    return _enemigoTieneEeveeEvoluible();
+}
+
+function _rivalTieneEeveeEvoluible(rival) {
+    if (!rival || !rival._equipoGuardado) return false;
+    return _enemigoTieneEeveeEvoluible([
+        ...(rival._equipoGuardado.tablero || []),
+        ...(rival._equipoGuardado.banquillo || [])
+    ]);
+}
+
+function _rivalQuierePiedraEvolutiva(rival, nombrePiedra) {
+    if (!_piedraAptaParaEstrategia(nombrePiedra, rival && rival.estrategia)) return false;
+    return _rivalTieneEeveeEvoluible(rival);
+}
+
+// Devuelve el índice en `baul` de la mejor piedra para este Eevee (o -1).
+// Prioriza las que encajan con la estrategia; si no hay, acepta cualquier
+// piedra disponible (una evolución de Eevee siempre es buena para la IA).
+function _elegirPiedraEvolutivaParaUnidad(baul, eevee, estrategia) {
+    if (!Array.isArray(baul) || !_unidadEeveeEvoluible(eevee)) return -1;
+    if (typeof esPiedraEvolutiva !== 'function') return -1;
+    const est = estrategia || (typeof enemyEstrategia !== 'undefined' ? enemyEstrategia : null);
+    let mejorIdx = -1;
+    let mejorPunt = -1;
+    for (let i = 0; i < baul.length; i++) {
+        const nombre = baul[i];
+        if (!esPiedraEvolutiva(nombre)) continue;
+        const obj = OBJETOS[nombre];
+        const evo = (obj && obj.efecto && typeof getPokemonPorNombre === 'function')
+            ? getPokemonPorNombre(obj.efecto.evolucionaA)
+            : null;
+        let pts = 0;
+        if (_piedraAptaParaEstrategia(nombre, est)) pts += 100;
+        if (est && evo) {
+            if (evo.tipos && (est.tipos || []).some(t => t !== 'Eevee' && evo.tipos.includes(t))) pts += 20;
+            if (evo.clase && (est.clases || []).includes(evo.clase)) pts += 5;
+        }
+        if (pts > mejorPunt) { mejorPunt = pts; mejorIdx = i; }
+    }
+    return mejorIdx;
+}
+
+// ============================================================
 // 🧠 PERFIL DE DAÑO (FÍSICO / ESPECIAL)
 // ------------------------------------------------------------
 // Evita equipar objetos de At. Especial a Pokémon físicos (y
@@ -270,6 +363,27 @@ function enemyEquiparObjetos() {
     // 🆕 FIX: PRIORIDAD MÁXIMA AL DISCO DEFINITIVO
     // ============================================================
     let equipado = reasignaciones > 0;
+
+    // ============================================================
+    // 🦊 PIEDRAS EVOLUTIVAS: usar sobre Eevee 2★/3★ según estrategia
+    // ============================================================
+    if (typeof esPiedraEvolutiva === 'function') {
+        const candidatosEevee = [...enemyBoard, ...enemyBanquillo]
+            .filter(u => typeof _unidadEeveeEvoluible === 'function' && _unidadEeveeEvoluible(u));
+        for (const eevee of candidatosEevee) {
+            const idxPiedra = _elegirPiedraEvolutivaParaUnidad(enemyBaulObjetos, eevee, enemyEstrategia);
+            if (idxPiedra === -1) continue;
+            const nombrePiedra = enemyBaulObjetos[idxPiedra];
+            if (aplicarObjeto(eevee, nombrePiedra)) {
+                enemyBaulObjetos.splice(idxPiedra, 1);
+                addConsoleMessage(`🦊 ${rivalNombre()}: usó ${nombrePiedra} en Eevee (${eevee.nivel}★) → ${eevee.pokemon.nombre}`, 'enemy');
+                if (typeof aplicarSinergiasEnemigo === 'function') aplicarSinergiasEnemigo();
+                if (typeof renderizar === 'function') renderizar();
+                equipado = true;
+            }
+        }
+    }
+
     const idxDisco = enemyBaulObjetos.indexOf("Disco Definitivo");
     const _maxDiscosEquipo = (typeof maxDiscosPorNivelEquipo === 'function') ? maxDiscosPorNivelEquipo(enemyLevel) : (enemyLevel >= 8 ? 2 : 1);
     const _discosEquipadosEquipo = (typeof contarDiscosEnUnidades === 'function') ? contarDiscosEnUnidades([...enemyBoard, ...enemyBanquillo]) : 0;
@@ -335,6 +449,8 @@ function enemyEquiparObjetos() {
             : [];
 
         for (let nombreRec of recomendados) {
+            // 🦊 Las piedras se gestionan en su bloque dedicado
+            if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombreRec)) continue;
             const idxBaul = enemyBaulObjetos.indexOf(nombreRec);
             if (idxBaul === -1) continue;
 
@@ -399,6 +515,8 @@ function enemyEquiparObjetos() {
                 const nombre = enemyBaulObjetos[j];
                 const objeto = OBJETOS[nombre];
                 if (!objeto) continue;
+                // 🦊 Las piedras se gestionan en su bloque dedicado
+                if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombre)) continue;
 
                 const esDisco = objeto.efecto && objeto.efecto.esDiscoUlti;
                 if (esDisco && !tieneHuecoDisco) continue;
@@ -538,6 +656,11 @@ function enemyComprarObjetoExperto() {
     function scoreObjeto(nombre) {
         const obj = OBJETOS[nombre];
         if (!obj) return -999;
+
+        // 🦊 Piedras evolutivas: solo si encajan con la estrategia y hay Eevee 2★/3★
+        if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombre)) {
+            return _enemigoQuierePiedraEvolutiva(nombre) ? 600 : -999;
+        }
 
         if (!objetoEncajaConEstrategia(nombre)) return -999;
 
@@ -689,7 +812,9 @@ function enemyComprarObjetoGarantizado() {
 
     if (!enemyObjetosEnTienda || enemyObjetosEnTienda.length === 0) {
         if (typeof generarObjetosTienda === 'function') {
-            enemyObjetosEnTienda = generarObjetosTienda();
+            enemyObjetosEnTienda = generarObjetosTienda().filter(nombre =>
+                typeof esPiedraEvolutiva !== 'function' || !esPiedraEvolutiva(nombre) || _enemigoQuierePiedraEvolutiva(nombre)
+            );
             console.log(`   📦 ${rivalNombre()}: tienda de objetos generada (${enemyObjetosEnTienda.length} objetos)`);
         }
     }
@@ -708,7 +833,10 @@ function enemyComprarObjetoGarantizado() {
 
         let score = 0;
 
-        if (obj.efecto && obj.efecto.tipoBonus) {
+        // 🦊 Piedras evolutivas: solo si encajan con la estrategia y hay Eevee 2★/3★
+        if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombre)) {
+            score = _enemigoQuierePiedraEvolutiva(nombre) ? 600 : -999;
+        } else if (obj.efecto && obj.efecto.tipoBonus) {
             if (enemyEstrategia && enemyEstrategia.tipos && enemyEstrategia.tipos.includes(obj.efecto.tipoBonus)) {
                 score += 100;
             } else {

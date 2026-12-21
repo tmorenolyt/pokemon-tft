@@ -840,7 +840,7 @@
         construir();
         const vista = document.getElementById('vistaColeccion');
         if (!vista) return;
-        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaCrearSala', 'vistaUnirseSala'].forEach(function (id) {
+        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaCrearSala', 'vistaUnirseSala', 'vistaPartidaRapida'].forEach(function (id) {
             const v = document.getElementById(id);
             if (v) v.classList.remove('activa');
         });

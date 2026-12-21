@@ -313,8 +313,11 @@ function volverAlMenuDesdeAjustes() {
     // 🆕 Forzar la vista de MENÚ PRINCIPAL (tarjetas), no la de selección
     const vistaMenu = document.getElementById('vistaMenu');
     const vistaSeleccion = document.getElementById('vistaSeleccion');
+    const vistaRapida = document.getElementById('vistaPartidaRapida');
     if (vistaMenu) vistaMenu.classList.add('activa');
     if (vistaSeleccion) vistaSeleccion.classList.remove('activa');
+    if (vistaRapida) vistaRapida.classList.remove('activa');
+    document.body.classList.remove('pr-modo');
 
     if (typeof detenerCronometroPartida === 'function') {
         detenerCronometroPartida();

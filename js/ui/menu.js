@@ -434,6 +434,9 @@ function volverAlMenu() {
         window.PerfilUsuario.cerrar();
     }
     document.getElementById('vistaSeleccion').classList.remove('activa');
+    const vistaRapidaVolver = document.getElementById('vistaPartidaRapida');
+    if (vistaRapidaVolver) vistaRapidaVolver.classList.remove('activa');
+    document.body.classList.remove('pr-modo');
     document.getElementById('vistaMenu').classList.add('activa');
 
     // 🗺️ El menú principal siempre muestra un mapa desbloqueado
@@ -1084,14 +1087,14 @@ function abrirPokedex() {
 
     // Recordar desde qué vista se abre (menú, selección, perfil o colección)
     // para volver a ella al cerrar.
-    vistaAntesPokedex = ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion']
+    vistaAntesPokedex = ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida']
         .find(function (id) {
             const el = document.getElementById(id);
             return el && el.classList.contains('activa');
         }) || 'vistaMenu';
 
     // Ocultar las vistas del menú principal
-    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion'].forEach(function (id) {
+    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida'].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.classList.remove('activa');
     });
@@ -1114,7 +1117,7 @@ function cerrarPokedex() {
     document.body.style.overflow = '';
 
     // Volver a la vista desde la que se abrió (por defecto, el menú).
-    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion'].forEach(function (id) {
+    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida'].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.classList.remove('activa');
     });

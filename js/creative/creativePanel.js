@@ -803,6 +803,7 @@ function accionResetCompleto(forzar = false) {
     if (typeof enemyTienda !== 'undefined') enemyTienda = [];
     if (typeof objetosEnTienda !== 'undefined') objetosEnTienda = [];
     if (typeof enemyObjetosEnTienda !== 'undefined') enemyObjetosEnTienda = [];
+    window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
     if (typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = false;
     if (typeof objetoCompradoEstaRonda !== 'undefined') objetoCompradoEstaRonda = false;
     if (typeof enemyObjetoCompradoEstaRonda !== 'undefined') enemyObjetoCompradoEstaRonda = false;

@@ -73,6 +73,58 @@ test('el Disco Definitivo exige 2★ o más', () => {
     assert.equal(u2.tieneDiscoUlti, true);
 });
 
+test('las piedras evolutivas evolucionan Eevee 2★/3★ y se consumen sin ocupar slot', () => {
+    const m = mundoObjetos();
+    const casos = [
+        ['Piedra Fuego', 'Flareon'],
+        ['Piedra Agua', 'Vaporeon'],
+        ['Piedra Trueno', 'Jolteon']
+    ];
+    for (const [piedra, evolucion] of casos) {
+        const u = crear(m, 'Eevee', 2);
+        assert.ok(u, 'falta Eevee');
+        u.objetos = ['Chaleco Asalto'];
+        u.baseId = 133;
+        u.costeOriginal = 1;
+
+        assert.equal(m.puedeUsarPiedraEvolutiva(u, piedra), true);
+        assert.equal(m.aplicarObjeto(u, piedra), true);
+        assert.equal(u.pokemon.nombre, evolucion);
+        assert.equal(u.nivel, 2, 'conserva las estrellas');
+        assert.equal(u.baseId, 133, 'conserva baseId de Eevee');
+        assert.equal(u.costeOriginal, 1, 'conserva costeOriginal de Eevee');
+        assert.deepEqual(u.objetos, ['Chaleco Asalto'], 'la piedra no se añade al equipamiento');
+        assert.ok(u.maxHp > 0);
+    }
+
+    // 3★ también funciona y conserva shiny
+    const u3 = crear(m, 'Eevee', 3);
+    u3.esShiny = true;
+    assert.equal(m.aplicarObjeto(u3, 'Piedra Trueno'), true);
+    assert.equal(u3.pokemon.nombre, 'Jolteon');
+    assert.equal(u3.nivel, 3);
+    assert.equal(u3.esShiny, true);
+});
+
+test('las piedras evolutivas fallan en Eevee 1★ y en otras especies', () => {
+    const m = mundoObjetos();
+    const e1 = crear(m, 'Eevee', 1);
+    const flareon = crear(m, 'Flareon', 2);
+    const pikachu = crear(m, 'Pikachu', 2);
+    assert.ok(e1 && flareon && pikachu);
+
+    assert.equal(m.puedeUsarPiedraEvolutiva(e1, 'Piedra Fuego'), false);
+    assert.equal(m.aplicarObjeto(e1, 'Piedra Fuego'), false);
+    assert.equal(e1.pokemon.nombre, 'Eevee');
+
+    assert.equal(m.puedeUsarPiedraEvolutiva(flareon, 'Piedra Agua'), false);
+    assert.equal(m.aplicarObjeto(flareon, 'Piedra Agua'), false);
+    assert.equal(flareon.pokemon.nombre, 'Flareon');
+
+    assert.equal(m.aplicarObjeto(pikachu, 'Piedra Trueno'), false);
+    assert.equal(pikachu.pokemon.nombre, 'Pikachu');
+});
+
 test('los efectos de objetos se recalculan desde cero (sin duplicar)', () => {
     const m = mundoObjetos();
     const u = crear(m, 'Pikachu', 1);

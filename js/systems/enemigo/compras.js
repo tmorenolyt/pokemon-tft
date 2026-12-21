@@ -160,6 +160,7 @@ function enemyVerificarTodasLasFusiones() {
                 if (nuevoNivel > 3) {
                     for (let item of items) {
                         let nuevaUnidad = new Unidad(original.pokemon, nivelOriginal, baseId, costeOriginal);
+                        nuevaUnidad.equipo = 'enemy';
                         if (nivelOriginal >= 2) nuevaUnidad.movSecundarioDesbloqueado = true;
                         nuevaUnidad.movimientoActivo = movActivo;
                         if (item.ubicacion === 'tablero') enemyBoard[item.indice] = nuevaUnidad;
@@ -169,17 +170,12 @@ function enemyVerificarTodasLasFusiones() {
                 }
 
                 let evolucionData = null;
-                // 🦊 El rival elige al azar la evolución de Eevee
-                if (nombreOriginal === 'Eevee' && nivelOriginal === 1) {
-                    const opsEevee = ['Flareon', 'Vaporeon', 'Jolteon'];
-                    const elegidaEevee = opsEevee[Math.floor(Math.random() * opsEevee.length)];
-                    evolucionData = getPokemonPorNombre(elegidaEevee);
-                }
                 if (!evolucionData && evol) evolucionData = getPokemonPorNombre(evol);
                 if (!evolucionData) evolucionData = getPokemonPorNombre(nombreOriginal);
                 if (!evolucionData) {
                     for (let item of items) {
                         let nuevaUnidad = new Unidad(original.pokemon, nivelOriginal, baseId, costeOriginal);
+                        nuevaUnidad.equipo = 'enemy';
                         if (nivelOriginal >= 2) nuevaUnidad.movSecundarioDesbloqueado = true;
                         nuevaUnidad.movimientoActivo = movActivo;
                         if (item.ubicacion === 'tablero') enemyBoard[item.indice] = nuevaUnidad;
@@ -189,6 +185,9 @@ function enemyVerificarTodasLasFusiones() {
                 }
 
                 let nuevaUnidad = new Unidad(evolucionData, nuevoNivel, baseId, costeOriginal);
+                // 🔧 Unidad de rival SIEMPRE marcada como enemiga (antes se
+                // quedaba en 'player' y disparaba la animación del jugador).
+                nuevaUnidad.equipo = 'enemy';
 
                 if (nuevoNivel >= 2) {
                     nuevaUnidad.movSecundarioDesbloqueado = true;
@@ -217,6 +216,12 @@ function enemyVerificarTodasLasFusiones() {
                 fusionEnEstaIteracion = true;
                 fusionRealizada = true;
                 addConsoleMessage(`🤖 ${rivalNombre()}: 2 ${nombreOriginal} (${nivelOriginal}★) + 1 nueva → ${evolucionData.nombre} (${nuevoNivel}★)`, 'enemy');
+                // 🏅 Aviso de subida de estrellas/evolución en el ranking
+                try {
+                    if (typeof window.notificarEvolucionRival === 'function') {
+                        window.notificarEvolucionRival(window._rivalEvolucionActual || null, evolucionData, nuevoNivel, original.esShiny === true);
+                    }
+                } catch (e) { }
 
                 fusionEncontrada = true;
                 break;

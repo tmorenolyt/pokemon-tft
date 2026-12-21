@@ -707,16 +707,45 @@
 }
 
 .crd-lado {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
     flex: 1 1 0;
     min-width: 0;
+    overflow: visible;
     padding: 8px 12px;
     border-radius: 14px;
     border: 1px solid rgba(120, 160, 240, 0.38);
     background: linear-gradient(100deg, rgba(8, 18, 38, 0.92), rgba(18, 34, 64, 0.92));
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Posición como en la imagen: jugador [daño] [nombre+barra] [HP] [avatar
+   junto al centro]; rival espejado [avatar] [HP] [nombre+barra] [daño]. */
+.crd-lado.crd-rival {
+    flex-direction: row-reverse;
+}
+
+/* El nombre se alinea hacia el número de HP (lado interior): el del rival
+   ya queda a la izquierda junto a su HP; el del jugador se alinea a la
+   derecha para que quede igual, pegado a su HP. */
+.crd-lado.crd-jugador .crd-centro {
+    align-items: flex-end;
+}
+.crd-lado.crd-jugador .crd-nombre {
+    text-align: right;
+    align-self: flex-end;
+    max-width: 100%;
+}
+
+.crd-avatar-box {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
 }
 
 .crd-lado.perdedor {
@@ -771,9 +800,21 @@
     transition: width 0.5s ease;
 }
 
-.crd-lado.perdedor .crd-barra span {
+/* 🩸 Tramo de vida perdida en esta ronda: siempre en rojo, justo después
+   del verde (la vida restante), dentro de la misma barra. */
+.crd-barra .crd-barra-vida {
+    position: relative;
+    z-index: 1;
+}
+
+.crd-barra .crd-barra-perdida {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 0 999px 999px 0;
     background: linear-gradient(180deg, #ff8a8a, #d63a3a);
-    box-shadow: 0 0 10px rgba(255, 90, 90, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(255, 90, 90, 0.55);
+    z-index: 0;
 }
 
 .crd-hp {
@@ -883,25 +924,73 @@
 }
 
 /* ⚔️ CARTEL DE ENFRENTAMIENTO (nuevo rival al cambiar de ronda)
-   Reutiliza la ficha del resultado (jugador vs rival) sin ganador
-   ni perdedor: solo anuncia contra quién se juega la ronda. */
-.combat-overlay.enfrentamiento .combat-resultado-texto {
-    font-size: 2.4rem;
+   Título "Fase de combate" con contorno azul (estilo TFT) y la ficha
+   de duelo de siempre: paneles de jugador y rival con avatar, barra
+   de vida, HP y el ⚔️ en el centro. */
+.combat-overlay.enfrentamiento {
+    padding-bottom: 250px;
+}
+
+/* Misma tipografía y tamaño que el texto de VICTORIA
+   (.combat-resultado-texto) pero con la paleta azul de la imagen:
+   relleno celeste, contorno azul oscuro y glow cian. */
+.enf-titulo {
+    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 3rem;
+    line-height: 1;
+    letter-spacing: 2px;
+    text-align: center;
+    color: #d6f0ff;
+    text-shadow:
+        -3px -3px 0 #0a2a4a,
+         3px -3px 0 #0a2a4a,
+        -3px  3px 0 #0a2a4a,
+         3px  3px 0 #0a2a4a,
+        -3px  0   0 #0a2a4a,
+         3px  0   0 #0a2a4a,
+         0   -3px 0 #0a2a4a,
+         0    3px 0 #0a2a4a,
+         4px  4px 0 rgba(0, 0, 0, 0.5),
+         0 0 30px rgba(56, 189, 248, 0.9);
+    animation: enfTituloIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .combat-enfrentamiento-centrado {
     gap: 8px;
 }
 
-.combat-enfrentamiento-ronda {
-    font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+
+/* Insignia de nivel en la esquina del recuadro (como en la imagen):
+   jugador arriba-derecha (lado interior) y rival arriba-izquierda.
+   Igual en Fase de combate y en VICTORIA/DERROTA. */
+.crd-lado .crd-nivel {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b1220;
+    border: 2px solid #ffd54a;
+    color: #ffffff;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
     font-weight: 900;
-    font-size: 0.95rem;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: #93c5fd;
+    font-size: 0.85rem;
     line-height: 1;
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 14px rgba(77, 212, 247, 0.45);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+    z-index: 2;
+}
+
+.crd-lado.crd-rival .crd-nivel {
+    right: auto;
+    left: -9px;
+    border-color: #ff6b6b;
 }
 
 .combat-overlay.enfrentamiento .crd-lado.crd-rival {
@@ -913,10 +1002,13 @@
     border-color: rgba(255, 99, 99, 0.9);
 }
 
+@keyframes enfTituloIn {
+    0% { opacity: 0; transform: translateY(-18px) scale(1.15); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (max-width: 768px) {
     .combat-resultado-texto { font-size: 2rem; }
-    .combat-overlay.enfrentamiento .combat-resultado-texto { font-size: 1.7rem; }
-    .combat-enfrentamiento-ronda { font-size: 0.72rem; letter-spacing: 2px; }
     .combat-resultado-dano { font-size: 2rem; }
     .combat-resultado-duelo { width: 96vw; gap: 6px; }
     .crd-lado { padding: 6px 8px; gap: 6px; border-radius: 11px; }
@@ -929,6 +1021,19 @@
     .combat-resultado-monedas { font-size: 1.1rem; }
     .combat-resultado-icono { font-size: 2.5rem; }
     .combat-resultado-centrado { padding: 16px 24px; }
+    .enf-titulo { font-size: 2rem; }
+    .crd-lado .crd-nivel {
+        top: -7px;
+        right: -7px;
+        min-width: 21px;
+        height: 21px;
+        font-size: 0.7rem;
+        border-width: 1.5px;
+    }
+    .crd-lado.crd-rival .crd-nivel {
+        left: -7px;
+        right: auto;
+    }
     /* En pantallas pequeñas se sube menos para no chocar con el HUD */
     .combat-overlay { padding-bottom: 18px; }
 }
@@ -940,11 +1045,22 @@
 
 @media (max-width: 480px) {
     .combat-resultado-texto { font-size: 1.5rem; }
-    .combat-overlay.enfrentamiento .combat-resultado-texto { font-size: 1.25rem; }
-    .combat-enfrentamiento-ronda { font-size: 0.62rem; letter-spacing: 1.5px; }
     .combat-resultado-monedas { font-size: 0.9rem; }
     .combat-resultado-icono { font-size: 2rem; }
     .combat-resultado-centrado { padding: 12px 18px; }
+    .enf-titulo { font-size: 1.5rem; }
+    .crd-lado .crd-nivel {
+        top: -6px;
+        right: -6px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 0.58rem;
+        border-width: 1.5px;
+    }
+    .crd-lado.crd-rival .crd-nivel {
+        left: -6px;
+        right: auto;
+    }
 }
 
 /* ============================================================

@@ -123,9 +123,8 @@
         },
         {
             titulo: 'El ranking y el torneo',
-            texto: 'Empiezas con 50 HP y compites contra 7 rivales. Pierdes HP al perder combates y gana el último en pie. El ranking (🏆 en el dock, o la lista de la derecha) es la clasificación: fíjate en quién sube y baja cada ronda.',
+            texto: 'Empiezas con 50 HP y compites contra 7 rivales. Pierdes HP al perder combates y gana el último en pie. El ranking (la lista lateral con los rivales y su vida) es la clasificación: fíjate en quién sube y baja cada ronda.',
             target: '#rankingTorneo',
-            alternativo: '#btnDockRanking',
             posicion: 'centro'
         }
     ];

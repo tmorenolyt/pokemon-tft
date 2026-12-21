@@ -71,6 +71,13 @@
         const objeto = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombreObjeto] : null;
         if (!objeto) return false;
 
+        // 🦊 Piedras evolutivas: solo válidas sobre Eevee 2★ o 3★
+        if (objeto.efecto && objeto.efecto.evolucionaA) {
+            return (typeof puedeUsarPiedraEvolutiva === 'function')
+                ? puedeUsarPiedraEvolutiva(unidad, nombreObjeto)
+                : (unidad.pokemon.nombre === 'Eevee' && (unidad.nivel || 1) >= 2);
+        }
+
         const esDisco = objeto.efecto && objeto.efecto.esDiscoUlti;
         const objetosNormales = (unidad.objetos || []).filter(o => {
             const od = OBJETOS[o];

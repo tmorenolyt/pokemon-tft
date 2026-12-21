@@ -723,6 +723,8 @@ function renderizarTiendaObjetos() {
     const shopObjetos = document.getElementById("shopObjetos");
     const tiendaObjetosGrid = document.getElementById("tiendaObjetosGrid");
     if (!shopObjetos || !tiendaObjetosGrid) return;
+    // 🆕 FIX: no pintar objetos sobrantes de la ronda de objetos anterior
+    if (typeof asegurarTiendaObjetosDeRonda === 'function') asegurarTiendaObjetosDeRonda();
     if (objetosEnTienda.length > 0 && debeAparecerTiendaObjetos(ronda) && !objetoCompradoEstaRonda) {
         shopObjetos.style.display = 'block';
         tiendaObjetosGrid.innerHTML = "";
@@ -1209,6 +1211,16 @@ function moverUnidad(origenTipo, origenIdx, destinoTipo, destinoIdx) {
     }
 
     renderizar();
+
+    // 🧩 Si hay un panel de sinergias abierto (el detalle en PC o el panel
+    // completo en móvil), se cierra al mover una ficha para dejar ver el tablero.
+    if (!esEnemigo && window.panelSinergiasAbierto) {
+        try {
+            if (typeof window.cerrarSinergiasAlMover === 'function') window.cerrarSinergiasAlMover();
+            else if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
+        } catch (e) { }
+    }
+
     if (unidadDestinoGuardada) addConsoleMessage(`🔄 ${unidadOrigen.pokemon.nombre} ↔ ${unidadDestinoGuardada.pokemon.nombre} intercambiados`, 'move');
     else addConsoleMessage(`✅ ${unidadOrigen.pokemon.nombre} movido correctamente`, 'move');
 }

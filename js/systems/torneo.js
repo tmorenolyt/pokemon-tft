@@ -185,11 +185,11 @@ function restaurarEquipoRival(rival, motivo = '') {
         const bg = rival._equipoGuardado.banquillo || [];
         for (let i = 0; i < Math.min(enemyBoard.length, tg.length); i++) {
             enemyBoard[i] = tg[i] ? tg[i].clonarParaCombate() : null;
-            if (enemyBoard[i]) enemyBoard[i]._nivelEquipoRival = nivelRival; // 💿 nivel del rival dueño
+            if (enemyBoard[i]) { enemyBoard[i].equipo = 'enemy'; enemyBoard[i]._nivelEquipoRival = nivelRival; } // 💿 nivel del rival dueño
         }
         for (let i = 0; i < Math.min(enemyBanquillo.length, bg.length); i++) {
             enemyBanquillo[i] = bg[i] ? bg[i].clonarParaCombate() : null;
-            if (enemyBanquillo[i]) enemyBanquillo[i]._nivelEquipoRival = nivelRival;
+            if (enemyBanquillo[i]) { enemyBanquillo[i].equipo = 'enemy'; enemyBanquillo[i]._nivelEquipoRival = nivelRival; }
         }
         console.log(`💾 [restaurarEquipoRival] ${rival.nombre}: equipo restaurado (${enemyBoard.filter(Boolean).length} en tablero, ${enemyBanquillo.filter(Boolean).length} en banco) ${motivo}`);
 
@@ -209,7 +209,10 @@ function restaurarEquipoRival(rival, motivo = '') {
         // 🆕 FIX: reequipar objetos (incluye Disco Definitivo) en las unidades restauradas.
         // Así el Disco se ve en la arena aunque el rival NO sea el activo (espía, etc).
         if (typeof enemyEquiparObjetos === 'function') {
+            const _prevCtxEquipar = window._rivalEvolucionActual;
+            window._rivalEvolucionActual = rival;
             try { enemyEquiparObjetos(); } catch (e) { console.warn('⚠️ enemyEquiparObjetos falló en restaurarEquipoRival:', e); }
+            finally { window._rivalEvolucionActual = _prevCtxEquipar; }
         }
 
         // 🆕 FIX DISCOS DUPLICADOS: el inventario del rival debe reflejar lo que
@@ -234,7 +237,10 @@ function restaurarEquipoRival(rival, motivo = '') {
         // (de partidas anteriores o de una compra que llegó tarde), se fusionan
         // aquí antes de entrar en combate.
         if (typeof enemyVerificarTodasLasFusiones === 'function') {
+            const _prevCtxFus = window._rivalEvolucionActual;
+            window._rivalEvolucionActual = rival;
             try { enemyVerificarTodasLasFusiones(); } catch (e) {}
+            finally { window._rivalEvolucionActual = _prevCtxFus; }
         }
 
         if (typeof enemyPosicionarUnidadesInteligente === 'function') {
@@ -302,6 +308,10 @@ function avanzarRivalUnTurno(rival) {
 
     const tablero = rival._equipoGuardado.tablero;
     const banco = rival._equipoGuardado.banquillo || (rival._equipoGuardado.banquillo = new Array(8).fill(null));
+    // 🔧 Saneado: todas las unidades guardadas de un rival son 'enemy'
+    // (una fusión antigua podía dejarlas como 'player' y disparar la
+    // animación de evolución del jugador al usar una piedra).
+    for (const _u of [...tablero, ...banco]) { if (_u) _u.equipo = 'enemy'; }
 
     let oroRival = (typeof rival.oro === 'number' && !isNaN(rival.oro)) ? rival.oro : 10;
 
@@ -312,6 +322,16 @@ function avanzarRivalUnTurno(rival) {
     let vivos = tablero.filter(Boolean).length;
 
     const tiposRival = (rival.estrategia && rival.estrategia.tipos) || [];
+
+    // 🦊 ¿La estrategia del rival puede aprovechar una piedra evolutiva?
+    //    (Fuego → Flareon, Agua → Vaporeon, Eléctrico → Jolteon, Eevee puro → cualquiera)
+    const quiereEeveeRival = (typeof _estrategiaQuiereEevee === 'function') && _estrategiaQuiereEevee(rival.estrategia);
+    function _pokemonAceptadoRival(p) {
+        if (!p) return false;
+        if (quiereEeveeRival && p.nombre === 'Eevee') return true;
+        if (tiposRival.length === 0) return true;
+        return !!(p.tipos && p.tipos.some(t => tiposRival.includes(t)));
+    }
 
     let costeMaxPorNivel = 2;
     if (rival.nivel >= 4) costeMaxPorNivel = 3;
@@ -413,7 +433,7 @@ function avanzarRivalUnTurno(rival) {
         let pool = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p => {
             if (p.base === false || p.esEspecial || p.id === 999) return false;
             if (p.coste > costeMaxPorNivel) return false;
-            if (tiposRival.length > 0 && p.tipos && !p.tipos.some(t => tiposRival.includes(t))) return false;
+            if (!_pokemonAceptadoRival(p)) return false;
             if (!_puedeComprarFamilia(p, familiasEnTableroInicial)) return false;
             return true;
         });
@@ -432,13 +452,17 @@ function avanzarRivalUnTurno(rival) {
         if (rival.nivel >= 6) {
             const poolAlto = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p =>
                 p.base !== false && p.coste >= 4 && p.coste <= 5 &&
-                (tiposRival.length === 0 || (p.tipos && p.tipos.some(t => tiposRival.includes(t)))) &&
+                _pokemonAceptadoRival(p) &&
                 _puedeComprarFamilia(p, familiasEnTableroInicial)
             );
             if (poolAlto.length > 0) pool = [...pool, ...poolAlto];
         }
 
-                const p = pool[Math.floor(Math.random() * pool.length)];
+        // 🦊 Si quiere Eevee y aún no tiene ninguno, asegurar el primero
+        const tieneEeveeYa = [...tablero, ...banco].some(u => u && u.pokemon && u.pokemon.nombre === 'Eevee');
+        const p = (quiereEeveeRival && !tieneEeveeYa && pool.some(x => x.nombre === 'Eevee'))
+            ? pool.find(x => x.nombre === 'Eevee')
+            : pool[Math.floor(Math.random() * pool.length)];
         if (!p || (oroRival - RESERVA_RELLENO) < p.coste) break;
 
         const u = new Unidad(p, 1, p.id, p.coste);
@@ -548,6 +572,12 @@ function avanzarRivalUnTurno(rival) {
 
             hizoFusion = true;
             console.log(`🤖 [avanzarRivalUnTurno] ${rival.nombre}: fusión ${original.pokemon.nombre} → ${baseData.nombre} ${nuevaNivel}★`);
+            // 🏅 Aviso de evolución / subida de estrellas en el ranking
+            try {
+                if (typeof window.notificarEvolucionRival === 'function') {
+                    window.notificarEvolucionRival(rival, baseData, nuevaNivel, original.esShiny === true);
+                }
+            } catch (e) { }
             break;
         }
         if (!hizoFusion) break;
@@ -568,7 +598,7 @@ function avanzarRivalUnTurno(rival) {
             let pool = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p => {
                 if (p.base === false || p.esEspecial || p.id === 999) return false;
                 if (p.coste > costeMaxPorNivel) return false;
-                if (tiposRival.length > 0 && p.tipos && !p.tipos.some(t => tiposRival.includes(t))) return false;
+                if (!_pokemonAceptadoRival(p)) return false;
                 if (!_puedeComprarFamilia(p, familiasPost)) return false;
                 return true;
             });
@@ -644,11 +674,18 @@ function avanzarRivalUnTurno(rival) {
             let mejorObjeto = null;
             let mejorScore = -Infinity;
 
+            const tieneEeveeEvoluibleRival = (typeof _unidadEeveeEvoluible === 'function') && [...tablero, ...banco].some(_unidadEeveeEvoluible);
             for (let nombreObjeto of objetosPosibles) {
                 const obj = OBJETOS[nombreObjeto];
                 if (!obj) continue;
                 let score = 0;
-                if (obj.efecto && obj.efecto.tipoBonus) {
+                // 🦊 Piedras evolutivas: solo si encajan con la estrategia del rival y hay Eevee 2★/3★
+                if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombreObjeto)) {
+                    const apta = tieneEeveeEvoluibleRival &&
+                        typeof _piedraAptaParaEstrategia === 'function' &&
+                        _piedraAptaParaEstrategia(nombreObjeto, rival.estrategia);
+                    score = apta ? 600 : -999;
+                } else if (obj.efecto && obj.efecto.tipoBonus) {
                     if (rival.estrategia && rival.estrategia.tipos && rival.estrategia.tipos.includes(obj.efecto.tipoBonus)) score += 100;
                     else score = -999;
                 } else if (obj.efecto) {
@@ -690,6 +727,28 @@ function avanzarRivalUnTurno(rival) {
     // ============================================================
     if (rival.objetosAcumulados && rival.objetosAcumulados.length > 0) {
         const unidades = [...tablero.map(u => u).filter(Boolean), ...banco.map(u => u).filter(Boolean)];
+
+        // 🦊 Piedras evolutivas: usar sobre Eevee 2★/3★ según la estrategia del rival
+        if (typeof esPiedraEvolutiva === 'function' && typeof _elegirPiedraEvolutivaParaUnidad === 'function') {
+            // 🦊 Contexto: la evolución debe avisarse en la fila de ESTE rival
+            const _prevCtxPiedra = window._rivalEvolucionActual;
+            window._rivalEvolucionActual = rival;
+            try {
+                for (const u of unidades) {
+                    if (typeof _unidadEeveeEvoluible !== 'function' || !_unidadEeveeEvoluible(u)) continue;
+                    const idxPiedra = _elegirPiedraEvolutivaParaUnidad(rival.objetosAcumulados, u, rival.estrategia);
+                    if (idxPiedra === -1) continue;
+                    const nombrePiedra = rival.objetosAcumulados[idxPiedra];
+                    if (aplicarObjeto(u, nombrePiedra)) {
+                        rival.objetosAcumulados.splice(idxPiedra, 1);
+                        console.log(`🦊 [avanzarRivalUnTurno] ${rival.nombre}: usó ${nombrePiedra} en Eevee (${u.nivel}★) → ${u.pokemon.nombre}`);
+                    }
+                }
+            } finally {
+                window._rivalEvolucionActual = _prevCtxPiedra;
+            }
+        }
+
         // 💿 FIX: cada unidad usa el nivel de SU rival (no el `enemyLevel` global).
         for (const u of unidades) { if (u) u._nivelEquipoRival = rival.nivel; }
         const maxDiscosRival = (typeof maxDiscosPorNivelEquipo === 'function') ? maxDiscosPorNivelEquipo(rival.nivel) : (rival.nivel >= 5 ? 1 : 0);
@@ -916,7 +975,7 @@ function avanzarRivalUnTurno(rival) {
                 p &&
                 getCopiasDisponibles(p) > 0 &&
                 oroRival >= p.coste &&
-                (tiposRivalLocal.length === 0 || (p.tipos && p.tipos.some(t => tiposRivalLocal.includes(t)))) &&
+                _pokemonAceptadoRival(p) &&
                 _sin3Estrellas(p) &&
                 _puedeComprarFamilia(p, familiasGasto)
             ) || enTienda.find(p =>
@@ -1732,6 +1791,96 @@ function _registrarEliminacionesPendientes() {
 window._registrarEliminacionesPendientes = _registrarEliminacionesPendientes;
 
 // ============================================================
+// 🏅 AVISO DE EVOLUCIÓN / SUBIDA DE ESTRELLAS DE UN RIVAL
+// Muestra una chapa (estrellas + retrato) en la fila del rival en el
+// ranking, en lugar de la animación de evolución del jugador.
+// ============================================================
+
+// Coloca las chapas de evolución a la derecha de su fila (solo escritorio).
+function ubicarAvisosEvolucionRanking(panel) {
+    const p = panel || document.getElementById('rankingTorneo');
+    if (!p) return;
+    const esMovilHoriz = (typeof window.matchMedia === 'function')
+        && window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
+    const esDesktopRanking = window.innerWidth > 1100 || (window.innerWidth >= 761 && !esMovilHoriz);
+    p.querySelectorAll('.ranking-aviso').forEach(function (av) {
+        if (!esDesktopRanking) {
+            av.style.position = '';
+            av.style.left = '';
+            av.style.top = '';
+            return;
+        }
+        const fila = av.parentElement;
+        if (!fila) return;
+        const rr = fila.getBoundingClientRect();
+        av.style.position = 'fixed';
+        av.style.left = Math.round(rr.right + 6) + 'px';
+        av.style.top = Math.round(rr.top + rr.height / 2) + 'px';
+    });
+}
+window.ubicarAvisosEvolucionRanking = ubicarAvisosEvolucionRanking;
+
+function notificarEvolucionRival(rivalONombre, pokemonData, nivel, esShiny) {
+    try {
+        if (!pokemonData) return;
+        const lista = Array.isArray(window.torneoRivales) ? window.torneoRivales : [];
+        let rival = null;
+
+        if (rivalONombre && typeof rivalONombre === 'object') {
+            rival = lista.find(r => r && r.nombre === rivalONombre.nombre) || rivalONombre;
+        } else if (typeof rivalONombre === 'string' && rivalONombre) {
+            rival = lista.find(r => r && r.nombre === rivalONombre) || null;
+        }
+        if (!rival && window._rivalEvolucionActual && typeof window._rivalEvolucionActual === 'object') {
+            const ctx = window._rivalEvolucionActual;
+            rival = lista.find(r => r && r.nombre === ctx.nombre) || ctx;
+        }
+        if (!rival && window.rivalActual && window.rivalActual.nombre) {
+            rival = lista.find(r => r && r.nombre === window.rivalActual.nombre) || null;
+        }
+        if (!rival) {
+            const n = (typeof rivalNombre === 'function') ? rivalNombre() : null;
+            if (n) rival = lista.find(r => r && r.nombre === n) || null;
+        }
+        if (!rival) return;
+
+        rival._avisoEvol = {
+            nombre: pokemonData.nombre || '',
+            spriteId: pokemonData.spriteId || pokemonData.id || null,
+            nivel: Math.max(1, Math.min(3, Number(nivel) || 1)),
+            esShiny: esShiny === true,
+            ts: Date.now()
+        };
+
+        if (rival._avisoEvolTimer) { clearTimeout(rival._avisoEvolTimer); rival._avisoEvolTimer = null; }
+        rival._avisoEvolTimer = setTimeout(function () {
+            rival._avisoEvolTimer = null;
+            try { rival._avisoEvol = null; } catch (e) { }
+            try { if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo(); } catch (e) { }
+        }, 6000);
+
+        try { if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo(); } catch (e) { }
+    } catch (e) { }
+}
+window.notificarEvolucionRival = notificarEvolucionRival;
+
+// Mantener las chapas pegadas a su fila si cambia el tamaño o se hace scroll.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window._avisosRankingListeners) {
+    window._avisosRankingListeners = true;
+    window.addEventListener('resize', function () {
+        try { ubicarAvisosEvolucionRanking(); } catch (e) { }
+    });
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('scroll', function (e) {
+            try {
+                const t = e.target;
+                if (t && t.id === 'rankingTorneo') ubicarAvisosEvolucionRanking(t);
+            } catch (err) { }
+        }, true);
+    }
+}
+
+// ============================================================
 // ACTUALIZAR RANKING DE VIDA
 // ============================================================
 function actualizarRankingTorneo() {
@@ -1792,7 +1941,8 @@ function actualizarRankingTorneo() {
         racha: (typeof r.racha === 'number') ? r.racha : 0,
         estadoRonda: r._estadoRonda || null,
         danoRonda: r._danoRonda || null,
-        potencial: r._potencial || 0
+        potencial: r._potencial || 0,
+        aviso: r._avisoEvol || null
     }));
 
     const todos = [jugador, ...rivales];
@@ -1840,6 +1990,22 @@ function actualizarRankingTorneo() {
             ? ` title="Potencial de sinergia: ${r.potencial}"`
             : '';
 
+        // 🏅 Aviso de evolución / subida de estrellas del rival (estilo TFT):
+        // píldora oscura con ★★ + retrato circular a la derecha de la fila.
+        let avisoHtml = '';
+        if (!r.esJugador && r.aviso && r.aviso.spriteId && (Date.now() - (r.aviso.ts || 0)) < 6500) {
+            const estrellasAviso = '★'.repeat(Math.max(1, Math.min(3, r.aviso.nivel || 1)));
+            const spriteAviso = (typeof getSpriteUrlWebp === 'function')
+                ? getSpriteUrlWebp(r.aviso.spriteId, r.aviso.nombre || '', r.aviso.esShiny === true)
+                : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(r.aviso.spriteId, r.aviso.nombre || '', r.aviso.esShiny === true) : '');
+            if (spriteAviso) {
+                avisoHtml = `<div class="ranking-aviso" title="${escaparHtmlTorneo((r.aviso.nombre || '') + ' ' + estrellasAviso)}">` +
+                    `<span class="ranking-aviso-estrellas">${estrellasAviso}</span>` +
+                    `<span class="ranking-aviso-retrato"><img src="${spriteAviso}" alt="${escaparHtmlTorneo(r.aviso.nombre || '')}" draggable="false" onerror="this.parentNode.style.display='none'"></span>` +
+                    `</div>`;
+            }
+        }
+
         // 🎯 Recuadro del rival al que te vas a enfrentar esta ronda
         //    (el jugador nunca se marca y los eliminados tampoco)
         const esRivalActivo = !r.esJugador
@@ -1876,11 +2042,20 @@ function actualizarRankingTorneo() {
                     </div>
                 </div>
                 ${estadoHtml}
+                ${avisoHtml}
             </div>
         `;
     });
 
     panel.innerHTML = html;
+
+    // 🏅 El panel del ranking tiene scroll vertical y recorta el eje X, así
+    // que la chapa de evolución (que va a la DERECHA de la fila, como en la
+    // referencia) se coloca con position:fixed junto a su fila en escritorio.
+    // En móvil (panel con transform o desplegable) va dentro de la fila.
+    try {
+        ubicarAvisosEvolucionRanking(panel);
+    } catch (e) { }
 
     panel.querySelectorAll('.ranking-item').forEach(item => {
         item.onclick = function(e) {

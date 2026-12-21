@@ -592,6 +592,12 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 const hpRiv = Math.max(0, Math.min(hpMax, vidaRivPost || 0));
                 const pctJug = Math.round((hpJug / hpMax) * 100);
                 const pctRiv = Math.round((hpRiv / hpMax) * 100);
+                // 🩸 La barra siempre es verde (vida restante) y el trozo
+                // perdido en esta ronda se pinta en rojo a continuación.
+                const vidaJugPre = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
+                const vidaRivPre = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
+                const pctPerdJug = Math.max(0, Math.round(((vidaJugPre - hpJug) / hpMax) * 100));
+                const pctPerdRiv = Math.max(0, Math.round(((vidaRivPre - hpRiv) / hpMax) * 100));
                 const pierdeJugador = !victoria;
                 const escHud = function (t) {
                     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -615,23 +621,35 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 const urlRiv = window.rivalActual.avatar
                     ? 'assets/avatars/rivales/' + window.rivalActual.avatar + '.webp'
                     : 'assets/avatars/rivales/rojo.webp';
-                const ladoJug = `<div class="crd-lado ${pierdeJugador ? 'perdedor' : 'ganador'}">
-                        <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                // Mismo orden que en Fase de combate (como en la imagen):
+                // jugador [daño][avatar][nombre+barra][HP] · rival espejado
+                // [HP][nombre+barra][avatar][daño]. Insignia de nivel en la
+                // esquina interior de cada recuadro.
+                const nivJugRes = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
+                const nivRivRes = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
+                const ladoJug = `<div class="crd-lado crd-jugador ${pierdeJugador ? 'perdedor' : 'ganador'}">
+                        ${pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
                         <div class="crd-centro">
                             <div class="crd-nombre">${escHud(nombreJug)}</div>
-                            <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
+                            <div class="crd-barra">${pctPerdJug > 0 ? `<span class="crd-barra-perdida" style="left:${pctJug}%;width:${pctPerdJug}%"></span>` : ''}<span class="crd-barra-vida" style="width:${pctJug}%"></span></div>
                         </div>
                         <div class="crd-hp">${hpJug}</div>
-                        ${pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                        <div class="crd-avatar-box">
+                            <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                            <span class="crd-nivel" title="Nivel">${escHud(nivJugRes)}</span>
+                        </div>
                     </div>`;
-                const ladoRiv = `<div class="crd-lado ${pierdeJugador ? 'ganador' : 'perdedor'}">
-                        <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                const ladoRiv = `<div class="crd-lado crd-rival ${pierdeJugador ? 'ganador' : 'perdedor'}">
+                        ${!pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
                         <div class="crd-centro">
                             <div class="crd-nombre">${escHud(nombreRiv)}</div>
-                            <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
+                            <div class="crd-barra">${pctPerdRiv > 0 ? `<span class="crd-barra-perdida" style="left:${pctRiv}%;width:${pctPerdRiv}%"></span>` : ''}<span class="crd-barra-vida" style="width:${pctRiv}%"></span></div>
                         </div>
                         <div class="crd-hp">${hpRiv}</div>
-                        ${!pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
+                        <div class="crd-avatar-box">
+                            <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                            <span class="crd-nivel" title="Nivel">${escHud(nivRivRes)}</span>
+                        </div>
                     </div>`;
                 dueloHtml = `<div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>`;
             }
@@ -737,31 +755,38 @@ function mostrarPanelEnfrentamiento(callback, msDuracion) {
                     ? 'assets/avatars/rivales/' + rival.avatar + '.webp'
                     : 'assets/avatars/rivales/rojo.webp';
 
-                const titulo = (typeof tJuego === 'function') ? tJuego('¡ENFRENTAMIENTO!', 'MATCHUP!') : '¡ENFRENTAMIENTO!';
-                const rondaTxt = (typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda';
-                const rondaNum = (typeof fase === 'number' && fase > 0) ? fase : null;
+                const titulo = (typeof tJuego === 'function') ? tJuego('Fase de combate', 'Combat phase') : 'Fase de combate';
+
+                // Nivel de jugador y rival para la insignia de la esquina
+                const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
+                const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
 
                 const ladoJug = `<div class="crd-lado crd-jugador">
-                        <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
                         <div class="crd-centro">
                             <div class="crd-nombre">${escHud(nombreJug)}</div>
                             <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
                         </div>
                         <div class="crd-hp">${hpJug}</div>
+                        <div class="crd-avatar-box">
+                            <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
+                            <span class="crd-nivel" title="Nivel">${escHud(nivJug)}</span>
+                        </div>
                     </div>`;
                 const ladoRiv = `<div class="crd-lado crd-rival">
-                        <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
                         <div class="crd-centro">
                             <div class="crd-nombre">${escHud(nombreRiv)}</div>
                             <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
                         </div>
                         <div class="crd-hp">${hpRiv}</div>
+                        <div class="crd-avatar-box">
+                            <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
+                            <span class="crd-nivel" title="Nivel">${escHud(nivRiv)}</span>
+                        </div>
                     </div>`;
 
                 ov.innerHTML = `
                     <div class="combat-resultado-centrado combat-enfrentamiento-centrado">
-                        <div class="combat-resultado-texto victoria combat-enfrentamiento-titulo">${escHud(titulo)}</div>
-                        ${rondaNum != null ? `<div class="combat-enfrentamiento-ronda">${escHud(rondaTxt)} ${escHud(rondaNum)}</div>` : ''}
+                        <div class="enf-titulo">${escHud(titulo)}</div>
                         <div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>
                     </div>`;
 

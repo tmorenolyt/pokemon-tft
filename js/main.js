@@ -582,6 +582,7 @@ function reiniciarJuego(opts) {
 
     baulObjetos = []; objetoSeleccionado = null; objetosEnTienda = []; objetoCompradoEstaRonda = false;
     enemyBaulObjetos = []; enemyObjetosEnTienda = []; enemyObjetoCompradoEstaRonda = false; sonidoObjetosReproducido = false;
+    window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
 
     if (typeof rerollObjetosRonda3Usado !== 'undefined') rerollObjetosRonda3Usado = false;
     if (typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = false;
@@ -834,6 +835,7 @@ function init() {
 
     baulObjetos = []; objetosEnTienda = []; objetoCompradoEstaRonda = false;
     enemyBaulObjetos = []; enemyObjetosEnTienda = []; enemyObjetoCompradoEstaRonda = false;
+    window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
     sonidoObjetosReproducido = false; fearAuraStacks = 0; metronomoGlobalStacks = 0;
     window.fearAuraStacks = 0;
 
@@ -945,6 +947,7 @@ function init() {
 
     if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(ronda)) {
         objetosEnTienda = generarObjetosTienda();
+        window._rondaObjetosGenerada = ronda;
         objetoCompradoEstaRonda = false;
     }
 

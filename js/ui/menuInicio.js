@@ -40,8 +40,9 @@
             document.body.classList.remove('mi-modos');
         });
 
-        // Partida rápida → 1 jugador (IA)
+        // Partida rápida → pantalla de selección de arena (1 jugador contra la CPU)
         on('jmRapida', function () {
+            if (typeof window.abrirPartidaRapida === 'function') { window.abrirPartidaRapida(); return; }
             const b = document.getElementById('btnModo1j');
             if (b) b.click();
         });
@@ -73,6 +74,23 @@
             const b = document.getElementById('btnModoCreativo');
             if (b) b.click();
         });
+
+        // 📖 Tutorial (tarjeta derecha en escritorio, botón compacto en móvil)
+        function lanzarTutorial() {
+            try { modoMenuSeleccionado = '1j'; } catch (e) { }
+            try {
+                const nombre = window.nombreJugador || localStorage.getItem('nombreJugador') || 'Entrenador';
+                const inp = document.getElementById('inputNombreJugador');
+                if (inp) inp.value = nombre;
+            } catch (e) { }
+            window._iniciarTutorial1j = true;
+            const tut = document.getElementById('btnTutorial1j');
+            if (tut) { tut.click(); return; }
+            const jugar = document.getElementById('btnJugar');
+            if (jugar) jugar.click();
+        }
+        on('jmVerTutorial', lanzarTutorial);
+        on('jmVerTutorialMovil', lanzarTutorial);
 
         // Flecha de volver de la pantalla de selección (1 jugador)
         on('selVolver1j', function () {

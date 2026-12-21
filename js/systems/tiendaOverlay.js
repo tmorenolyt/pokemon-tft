@@ -36,6 +36,30 @@ let rerollObjetosRonda3Usado = false;
 let _shinyYaSonadoEstaTienda = false;
 
 // ============================================================
+// 🆕 FIX TIENDA DE OBJETOS: asegurar objetos de la ronda actual
+// ============================================================
+// Al comprar un objeto se quita de `objetosEnTienda` y quedan 2.
+// Si se llegaba a la siguiente ronda de objetos y la tienda se abría
+// antes de que `mostrarTiendaPostRonda()` regenerase la lista, se
+// veían los 2 objetos sobrantes de la ronda anterior. Ahora cualquier
+// acceso comprueba la ronda y genera 3 objetos nuevos si toca.
+function asegurarTiendaObjetosDeRonda() {
+    try {
+        if (typeof debeAparecerTiendaObjetos !== 'function') return;
+        if (!debeAparecerTiendaObjetos(ronda)) return;
+        if (typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda) return;
+        if (typeof generarObjetosTienda !== 'function') return;
+
+        const listaValida = Array.isArray(objetosEnTienda);
+        const cambioDeRonda = (window._rondaObjetosGenerada !== ronda);
+        if (cambioDeRonda || !listaValida || objetosEnTienda.length < 3) {
+            objetosEnTienda = generarObjetosTienda();
+            window._rondaObjetosGenerada = ronda;
+        }
+    } catch (e) { }
+}
+
+// ============================================================
 // ===== ABRIR TIENDA =====
 // ============================================================
 
@@ -83,11 +107,17 @@ async function abrirTienda(mostrarObjetos = false) {
     // DECIDIR MODO (objetos o pokémon)
     // ============================================================
     const esRondaObjetos = debeAparecerTiendaObjetos(ronda);
-    let hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     let yaCompro = objetoCompradoEstaRonda;
+
+    // 🆕 FIX: si los objetos guardados son de otra ronda (p. ej. 2 sobrantes
+    //    de la ronda 7), se regeneran 3 objetos nuevos para la ronda actual.
+    asegurarTiendaObjetosDeRonda();
+
+    let hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
 
     if (esRondaObjetos && !hayObjetos && !yaCompro) {
         objetosEnTienda = generarObjetosTienda();
+        window._rondaObjetosGenerada = ronda;
         hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     }
 
@@ -96,6 +126,7 @@ async function abrirTienda(mostrarObjetos = false) {
     //    objetos: antes podía quedarse con 2 si la lista venía recortada.
     if (mostrarObjetos && !yaCompro && (!Array.isArray(objetosEnTienda) || objetosEnTienda.length < 3)) {
         objetosEnTienda = generarObjetosTienda();
+        window._rondaObjetosGenerada = ronda;
         hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     }
 
@@ -503,8 +534,7 @@ function crearCartaTienda(p, idx) {
         }
 
         if (fusionReady) {
-            // 🦊 Eevee evoluciona a 2★ mediante el menú de evolución
-            const evoluciona = !!(p.evolucion) || p.nombre === 'Eevee';
+            const evoluciona = !!(p.evolucion);
             const texto = evoluciona ? '¡Evoluciona!' : '¡Mejora!';
             starsHtml = `<span class="unit-stars-right fusion-stars-right">
                 <span class="fusion-texto">${texto}</span>
@@ -642,6 +672,7 @@ function rerollObjetosGratis() {
     }
 
     objetosEnTienda = generarObjetosTienda();
+    window._rondaObjetosGenerada = ronda;
     rerollObjetosRonda3Usado = true;
 
     playButtonSound();
@@ -836,7 +867,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             (ubicacionTemporal.tipo === 'tablero' && tablero[ubicacionTemporal.indice] === nuevaCopia)
         );
 
-        if (siguenColocadas && ubicacionTemporal.forzado && !window._menuEeveeAbierto) {
+        if (siguenColocadas && ubicacionTemporal.forzado) {
             if (ubicacionTemporal.tipo === 'banquillo') banquillo[ubicacionTemporal.indice] = null;
             else tablero[ubicacionTemporal.indice] = null;
 
@@ -1077,17 +1108,11 @@ function mostrarTiendaPostRonda() {
     }
 
         const esRondaObjetos = debeAparecerTiendaObjetos(ronda);
-    let yaCompro = objetoCompradoEstaRonda;
+    const yaCompro = objetoCompradoEstaRonda;
 
-    // 🆕 FIX: si la tienda de objetos es de una ronda anterior
-    // (window._rondaObjetosGenerada !== ronda), regenerarla.
-    // Esto evita que la tienda de la ronda 7 se quede pegada en la 9.
-    const rondaObjetosCambio = (window._rondaObjetosGenerada !== ronda);
-
-    if (esRondaObjetos && !yaCompro && (rondaObjetosCambio || !objetosEnTienda || objetosEnTienda.length === 0)) {
-        objetosEnTienda = generarObjetosTienda();
-        window._rondaObjetosGenerada = ronda;
-    }
+    // 🆕 FIX: si la tienda de objetos es de una ronda anterior o le faltan
+    // objetos, se regeneran 3 nuevos (nunca reutilizar los sobrantes).
+    asegurarTiendaObjetosDeRonda();
 
     const hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     const mostrarObjetos = esRondaObjetos && hayObjetos && !yaCompro;

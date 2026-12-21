@@ -814,6 +814,24 @@
         renderDetalle();
     };
 
+    // 🧩 Al mover un Pokémon: cierra lo que esté abierto encima del
+    // tablero. En escritorio el panel lateral es fijo, así que solo se
+    // oculta el detalle de la sinergia seleccionada; en móvil (panel
+    // desplegable) se cierra el panel completo.
+    window.cerrarSinergiasAlMover = function () {
+        if (!ESTADO.abierto) return;
+        if (ESTADO.seleccion) {
+            ESTADO.seleccion = null;
+            if (ESTADO.el) {
+                Array.prototype.forEach.call(ESTADO.el.querySelectorAll('.spl-row'), function (b) {
+                    b.classList.remove('sel');
+                });
+            }
+            renderDetalle();
+        }
+        if (!autoPanel()) cerrar();
+    };
+
     // Oculta sinergias y baúl al mostrar la pantalla de fin de partida.
     window.ocultarPanelesFinPartida = function () {
         window._pantallaFinalAbierta = true;
@@ -927,51 +945,10 @@
             });
         }
 
-        // 🏆 Ranking: SIEMPRE visible en escritorio. El botón de la copa
-        // no lo oculta (antes hacía toggle); solo deja el ranking fijo.
-        // 📱 En móvil el ranking está oculto por CSS: la copa del dock lo
-        // despliega/oculta (antes el botón no hacía nada en móvil).
-        const br = document.getElementById('btnDockRanking');
+        // 🏆 El ranking está siempre visible: ya no hay botón de copa en el HUD.
+        // En móviles muy estrechos (<770 px) el ranking no cabe fijo y se usa
+        // el botón 🏆 antiguo del header (#mobRankingBtn), creado en mobile.js.
         document.body.classList.remove('ranking-oculto');
-        if (br) {
-            // En escritorio el ranking está siempre visible (botón activo).
-            // En móvil empieza oculto: el botón arranca inactivo.
-            const esMovilInit = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-            br.classList.toggle('activo', !esMovilInit);
-            if (!br.dataset.splBound) {
-                br.dataset.splBound = '1';
-                br.addEventListener('click', function (e) {
-                    e.preventDefault();
-
-                    const esMovil = window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-                    if (esMovil) {
-                        // 📱 El ranking está oculto por CSS en móvil: la copa del
-                        // dock lo despliega/oculta. Se hace en el siguiente tick
-                        // para que no lo pise el cierre global de "clic fuera".
-                        e.stopPropagation();
-                        setTimeout(function () {
-                            // Se usa el estado del propio botón: el cierre global de
-                            // "clic fuera" puede quitar la clase del body en el mismo
-                            // clic y el toggle se volvería a abrir siempre.
-                            const abrir = !br.classList.contains('activo');
-                            if (abrir) {
-                                if (typeof window.cerrarPanelSinergias === 'function') window.cerrarPanelSinergias();
-                                cerrarBaul();
-                                if (window.panelDatosCombateAbierto && typeof window.cerrarPanelDatosCombate === 'function') {
-                                    window.cerrarPanelDatosCombate();
-                                }
-                            }
-                            document.body.classList.toggle('mob-ranking-open', abrir);
-                            br.classList.toggle('activo', abrir);
-                        }, 0);
-                        return;
-                    }
-
-                    document.body.classList.remove('ranking-oculto');
-                    br.classList.add('activo');
-                });
-            }
-        }
 
         observarBaul();
         actualizarBadgeBaul();

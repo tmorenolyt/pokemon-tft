@@ -264,6 +264,9 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
                             const objetosFiltrados = objetosPosibles.filter(nombre => {
                                 const obj = OBJETOS[nombre];
                                 if (!obj) return false;
+                                if (typeof esPiedraEvolutiva === 'function' && esPiedraEvolutiva(nombre)) {
+                                    return typeof _rivalQuierePiedraEvolutiva === 'function' && _rivalQuierePiedraEvolutiva(rival, nombre);
+                                }
                                 if (obj.efecto && obj.efecto.tipoBonus) {
                                     return tiposRival.includes(obj.efecto.tipoBonus);
                                 }

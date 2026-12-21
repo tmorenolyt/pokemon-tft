@@ -49,6 +49,20 @@
         text-align: center !important;
     }
 
+    /* 🏅 Aviso de evolución del rival: dentro de la fila (el panel hace
+       scroll vertical y recortaría una chapa colocada fuera). */
+    body.mob-ranking-open #rankingTorneo .ranking-aviso {
+        left: auto !important;
+        right: 2px !important;
+        padding: 2px 2px 2px 7px !important;
+        gap: 3px !important;
+        transform: translateY(-50%) scale(0.85) !important;
+        transform-origin: right center !important;
+    }
+    body.mob-ranking-open #rankingTorneo .ranking-aviso::before { display: none !important; }
+    body.mob-ranking-open #rankingTorneo .ranking-aviso-estrellas { font-size: 0.62rem !important; }
+    body.mob-ranking-open #rankingTorneo .ranking-aviso-retrato { width: 26px !important; height: 26px !important; }
+
     #mobRankingBtn { display: inline-flex !important; }
 
     /* Con el nuevo dock (⚔️ 📦 🏆) el botón 🏆 antiguo del header sobra:
@@ -2603,6 +2617,21 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     body.tft-layout #rankingTorneo .ranking-hp-valor { font-size: .48rem !important; min-width: 11px !important; }
     /* Barras de vida mas cortas y finas: con 70x10 se salian del panel. */
     body.tft-layout #rankingTorneo .ranking-hp-bar { width: 30px !important; min-width: 30px !important; flex: 0 0 30px !important; height: 6px !important; border-radius: 3px !important; }
+    /* 🏅 Aviso de evolución del rival: compacto y dentro de la fila (el
+       panel de 94 px recortaría una chapa colocada a la derecha). */
+    body.tft-layout #rankingTorneo .ranking-aviso {
+        left: auto !important;
+        right: 0 !important;
+        padding: 1px 1px 1px 4px !important;
+        gap: 2px !important;
+        border-width: 1px !important;
+        transform: translateY(-50%) scale(0.72) !important;
+        transform-origin: right center !important;
+        z-index: 30 !important;
+    }
+    body.tft-layout #rankingTorneo .ranking-aviso::before { display: none !important; }
+    body.tft-layout #rankingTorneo .ranking-aviso-estrellas { font-size: 0.56rem !important; }
+    body.tft-layout #rankingTorneo .ranking-aviso-retrato { width: 22px !important; height: 22px !important; border-width: 1px !important; }
     body.tft-layout #rankingTorneo .ranking-hp,
     body.tft-layout #rankingTorneo .ranking-hp-bar { font-size: .48rem !important; }
 }
@@ -4267,13 +4296,6 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
              3px  3px 0 rgba(0, 0, 0, 0.5),
              0 0 16px rgba(255, 107, 107, 0.8) !important;
     }
-    .combat-overlay.enfrentamiento .combat-resultado-texto {
-        font-size: 1.35rem !important;
-    }
-    .combat-enfrentamiento-ronda {
-        font-size: 0.56rem !important;
-        letter-spacing: 1.8px !important;
-    }
     .combat-resultado-duelo {
         width: min(400px, 74vw) !important;
         gap: 5px !important;
@@ -4311,6 +4333,22 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         height: 22px !important;
         font-size: 0.65rem !important;
     }
+    .crd-lado {
+        overflow: visible !important;
+    }
+    .crd-lado .crd-nivel {
+        top: -7px !important;
+        right: -7px !important;
+        min-width: 19px !important;
+        height: 19px !important;
+        padding: 0 3px !important;
+        font-size: 0.6rem !important;
+        border-width: 1.5px !important;
+    }
+    .crd-lado.crd-rival .crd-nivel {
+        left: -7px !important;
+        right: auto !important;
+    }
     .combat-resultado-dano {
         font-size: 1.5rem !important;
     }
@@ -4320,4 +4358,23 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     .combat-resultado-icono {
         font-size: 2rem !important;
     }
+
+    /* ⚔️ Cartel de FASE DE COMBATE en móvil: ajuste de título y ronda */
+    .enf-titulo {
+        font-size: 1.6rem !important;
+        letter-spacing: 1.5px !important;
+        text-shadow:
+            -2px -2px 0 #0a2a4a,
+             2px -2px 0 #0a2a4a,
+            -2px  2px 0 #0a2a4a,
+             2px  2px 0 #0a2a4a,
+             3px  3px 0 rgba(0, 0, 0, 0.4),
+             0 0 16px rgba(56, 189, 248, 0.9) !important;
+    }
+}
+
+/* 🏆 Sin el botón de copa del dock: en móviles muy estrechos (<770 px), donde
+   el ranking no cabe fijo a los lados, se usa el botón del header. */
+@media (max-height: 700px) and (max-width: 769px) {
+    #juegoContainer .header-right #mobRankingBtn { display: inline-flex !important; }
 }

@@ -4,8 +4,6 @@
 // ============================================================
 
 function puedeInteractuar() {
-    // 🦊 Bloquear interacciones mientras se elige la evolución de Eevee
-    if (window._menuEeveeAbierto) return false;
     if (combatiendo) {
         addConsoleMessage("⛔ No puedes hacer eso durante el combate!", 'error');
         return false;
@@ -14,7 +12,6 @@ function puedeInteractuar() {
 }
 
 function puedeCombatir() {
-    if (window._menuEeveeAbierto) return false;
     if (combatiendo) {
         addConsoleMessage("⛔ Ya hay un combate en curso!", 'error');
         return false;

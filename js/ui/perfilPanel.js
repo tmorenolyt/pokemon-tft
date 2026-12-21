@@ -269,9 +269,12 @@
         if (!vista) return false;
 
         const yaActiva = vista.classList.contains('activa');
+        const vSel = document.getElementById('vistaSeleccion');
+        const vRap = document.getElementById('vistaPartidaRapida');
         if (!yaActiva) {
-            const vSel = document.getElementById('vistaSeleccion');
-            vistaPrevia = (vSel && vSel.classList.contains('activa')) ? 'seleccion' : 'menu';
+            if (vSel && vSel.classList.contains('activa')) vistaPrevia = 'seleccion';
+            else if (vRap && vRap.classList.contains('activa')) vistaPrevia = 'partidaRapida';
+            else vistaPrevia = 'menu';
         }
 
         // Si la Pokédex está abierta, se cierra: es otro overlay del menú.
@@ -281,9 +284,9 @@
         }
 
         const vMenu = document.getElementById('vistaMenu');
-        const vSel = document.getElementById('vistaSeleccion');
         if (vMenu) vMenu.classList.remove('activa');
         if (vSel) vSel.classList.remove('activa');
+        if (vRap) vRap.classList.remove('activa');
         vista.classList.add('activa');
         return true;
     }
@@ -292,13 +295,20 @@
         const vista = document.getElementById('vistaPerfil');
         const vMenu = document.getElementById('vistaMenu');
         const vSel = document.getElementById('vistaSeleccion');
+        const vRap = document.getElementById('vistaPartidaRapida');
         if (vista) vista.classList.remove('activa');
 
         if (vistaPrevia === 'seleccion' && vSel) {
             if (vMenu) vMenu.classList.remove('activa');
+            if (vRap) vRap.classList.remove('activa');
             vSel.classList.add('activa');
+        } else if (vistaPrevia === 'partidaRapida' && vRap) {
+            if (vMenu) vMenu.classList.remove('activa');
+            if (vSel) vSel.classList.remove('activa');
+            vRap.classList.add('activa');
         } else if (vMenu) {
             if (vSel) vSel.classList.remove('activa');
+            if (vRap) vRap.classList.remove('activa');
             vMenu.classList.add('activa');
         }
         vistaPrevia = null;
