@@ -118,6 +118,7 @@ function asignarRivalAleatorioInmediato() {
                 img.onerror = function() { this.style.display = 'none'; enemyAvatarEl.textContent = '👤'; };
                 enemyAvatarEl.appendChild(img);
             }
+            if (typeof actualizarSpriteRival === 'function') actualizarSpriteRival();
                         if (typeof addConsoleMessage === 'function') {
                 addConsoleMessage(`🎭 RIVAL DEL TORNEO: ${rivalActual.nombre} — ${rivalActual.estrategia.descripcion}`, 'enemy');
             }
@@ -233,6 +234,7 @@ function asignarRivalAleatorioInmediato() {
             enemyAvatarEl.appendChild(img);
         }
     }
+    if (typeof actualizarSpriteRival === 'function') actualizarSpriteRival();
     if (typeof addConsoleMessage === 'function') addConsoleMessage(`🎭 RIVAL: ${rivalElegido.nombre} — ${rivalElegido.estrategia.descripcion}`, 'enemy');
     if (typeof enemyElegirEstrategia === 'function') enemyElegirEstrategia();
 
@@ -452,3 +454,99 @@ function aplicarTerrenoActual(rival) {
 function cambiarTerrenoPorRival(rival) {
     aplicarTerrenoActual(rival);
 }
+
+// ============================================================
+// 🗡️ SPRITE ANIMADO DEL ENTRENADOR RIVAL (a la derecha del tablero enemigo)
+// ------------------------------------------------------------
+// Muestra el sprite pixel-art del entrenador rival que se está
+// enfrentando (assets/avatars/rivales-entrenador/<avatar>.webp).
+// Solo existen sprites para algunos rivales; si el rival actual no
+// tiene sprite (o es PvE, 2 jugadores u online) se oculta.
+// ============================================================
+const RIVAL_ENTRENADOR_SPRITES = ['rojo', 'rival', 'misty', 'bruno', 'lance', 'sabrina', 'koga', 'erika', 'blaine', 'karen', 'gary', 'n', 'lectro', 'alana', 'cheren', 'lorelei', 'agatha', 'noa', 'valeria'];
+
+function actualizarSpriteRival() {
+    const cont = document.getElementById('entrenadorSpriteEnemy');
+    if (!cont) return;
+    const img = cont.querySelector('img');
+    if (!img) return;
+
+    let clave = null;
+    const rival = window.rivalActual;
+    if (rival && !rival.esMonstruo && !window.modoDosJugadores && !window._modoOnline) {
+        const av = String(rival.avatar || '').toLowerCase();
+        if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
+    }
+
+    if (!clave) {
+        if (cont.dataset.clave) {
+            cont.dataset.clave = '';
+            cont.classList.remove('visible');
+            img.onload = null;
+            img.onerror = null;
+            img.removeAttribute('src');
+        }
+        return;
+    }
+    if (cont.dataset.clave === clave && cont.classList.contains('visible')) return;
+
+    cont.dataset.clave = clave;
+    cont.classList.remove('visible');
+    img.onload = function () {
+        if (cont.dataset.clave === clave) cont.classList.add('visible');
+    };
+    img.onerror = function () {
+        if (cont.dataset.clave === clave) {
+            cont.classList.remove('visible');
+            cont.dataset.clave = '';
+        }
+    };
+    img.src = `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
+}
+window.actualizarSpriteRival = actualizarSpriteRival;
+
+// ============================================================
+// 🧢 SPRITE ANIMADO DEL ENTRENADOR DEL JUGADOR (a la izquierda del tablero)
+// ------------------------------------------------------------
+// Según el avatar elegido (window.avatarJugador) se muestra un sprite
+// distinto, siempre mirando hacia la derecha:
+//   · rojo     → Rojo
+//   · azul     → Gary (mismo retrato que rivales/gary.webp)
+//   · plata    → Rival (sprite "rival")
+//   · verde    → Verde (Mei)
+//   · cristal  → Cristal (Gerania)
+//   · amarillo → Amarillo (Paul)
+//   · oro      → Oro (Calem)
+//   · rubi     → Rubí (Brendan)
+// Si el avatar no tiene sprite propio se muestra Rojo (comportamiento
+// anterior).
+// ============================================================
+const AVATAR_ENTRENADOR_SPRITES = {
+    rojo: 'rojo',
+    azul: 'gary',
+    gary: 'gary',
+    plata: 'rival',
+    rival: 'rival',
+    verde: 'verde',
+    cristal: 'cristal',
+    amarillo: 'amarillo',
+    oro: 'oro',
+    rubi: 'rubi'
+};
+
+function actualizarSpriteJugador() {
+    const cont = document.getElementById('entrenadorSpritePlayer');
+    if (!cont) return;
+    const img = cont.querySelector('img');
+    if (!img) return;
+
+    let av = window.avatarJugador || '';
+    if (!av) { try { av = localStorage.getItem('avatarJugador') || ''; } catch (e) { } }
+    if (!av) av = 'rojo';
+    const clave = AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
+
+    if (cont.dataset.clave === clave) return;
+    cont.dataset.clave = clave;
+    img.src = `assets/avatars/entrenador-${clave}.webp?v=1`;
+}
+window.actualizarSpriteJugador = actualizarSpriteJugador;

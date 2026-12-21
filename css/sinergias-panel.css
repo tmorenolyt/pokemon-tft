@@ -732,6 +732,16 @@
     box-shadow: 0 0 6px rgba(74, 222, 128, 0.8);
 }
 
+/* 🖱️ Pokémon del equipo pulsables: abren su ficha y cierran la sinergia */
+#panelSinergiasOverlay .spl-champ.clickable {
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#panelSinergiasOverlay .spl-champ.clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+}
+
 #panelSinergiasOverlay .spl-champ.no {
     opacity: 0.40;
     filter: grayscale(0.85) brightness(0.85);

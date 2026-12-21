@@ -1042,8 +1042,9 @@ function init() {
                 ? e.target.closest('.board-cell.has-unit, .bank-cell.has-unit')
                 : null;
             if (celdaUnidad && !(e.target.closest && e.target.closest('.objetos-equipados'))) {
-                const tipoCelda = celdaUnidad.dataset.tipo;
-                const indiceCelda = parseInt(celdaUnidad.dataset.indice, 10);
+                // En combate las casillas del tablero son clones: usar su unidad original.
+                const tipoCelda = celdaUnidad.dataset.origTipo || celdaUnidad.dataset.tipo;
+                const indiceCelda = parseInt(celdaUnidad.dataset.origIndice !== undefined ? celdaUnidad.dataset.origIndice : celdaUnidad.dataset.indice, 10);
                 if (!isNaN(indiceCelda) && typeof abrirCarta === 'function') {
                     abrirCarta(tipoCelda, indiceCelda);
                     // El cambio por clic no debe dejar el "periodo de gracia" de

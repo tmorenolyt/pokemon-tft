@@ -793,6 +793,12 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 
     const esShinyCompra = pokemon.shiny === true;
 
+    // ⚔️ Durante el combate (o la celebración de fin de ronda) NO se fusiona:
+    // la copia comprada se coloca en el BANCO y la fusión/evolución (con su
+    // animación) se resuelve al empezar la siguiente ronda.
+    const enCombate = (typeof combatiendo !== 'undefined' && combatiendo === true)
+        || window._celebrandoFinRonda === true;
+
     // Contar copias nivel 1
     let copiasNivel1 = [];
     for (let i = 0; i < tablero.length; i++) {
@@ -806,7 +812,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         }
     }
 
-    let esFusion = (copiasNivel1.length >= 2);
+    let esFusion = !enCombate && (copiasNivel1.length >= 2);
 
     if (esFusion) {
         if (!consumirDelPool(pokemon.id)) return;
@@ -898,7 +904,13 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 
     // COMPRA NORMAL
     let espacioBanquillo = banquillo.some(u => u === null);
-    let espacioTablero = tablero.filter(u => u !== null).length < maxUnidadesTablero();
+    // ⚔️ En combate solo se puede comprar al banco (nunca al tablero).
+    let espacioTablero = !enCombate && tablero.filter(u => u !== null).length < maxUnidadesTablero();
+
+    if (enCombate && !espacioBanquillo) {
+        addConsoleMessage(`❌ No hay espacio en el banco!`, 'error');
+        return;
+    }
 
     if (!espacioBanquillo && !espacioTablero) {
         addConsoleMessage(`❌ No hay espacio!`, 'error');
@@ -934,7 +946,9 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         if (pokemon.id) playPokemonCry(pokemon.id);
         else playBuySound();
 
-        verificarTodasLasFusiones();
+        // ⚔️ En combate no se fusiona: la 3ª copia se queda en el banco hasta
+        // la próxima ronda (allí se fusiona y salta la animación).
+        if (!enCombate) verificarTodasLasFusiones();
         
         renderizar();
         // Repintar la tienda SIN el hueco del Pokémon comprado
@@ -1074,6 +1088,21 @@ function mostrarTiendaPostRonda() {
         return;
     }
 
+    // 🧬 Fusiones pendientes de compras hechas DURANTE el combate: se
+    // resuelven ahora, al empezar la siguiente ronda, con su animación de
+    // evolución. El resultado queda en la casilla del tablero donde estaba
+    // la copia ya colocada. Si la tienda seguía abierta, se cierra para
+    // poder ver la evolución y se vuelve a abrir al terminar la animación.
+    let _animFusionPendiente = null;
+    try {
+        if (typeof verificarTodasLasFusiones === 'function') {
+            const _huboFusion = verificarTodasLasFusiones();
+            if (_huboFusion && window._animacionEvolucionActiva) {
+                _animFusionPendiente = window._animacionEvolucionActiva;
+            }
+        }
+    } catch (e) { }
+
     if (tiendaAbierta) {
         // 🆕 FIX: si la tienda que quedó abierta NO es la que toca en esta
         // ronda (p. ej. sigue abierta la tienda de Pokémon de la ronda
@@ -1098,7 +1127,9 @@ function mostrarTiendaPostRonda() {
         tiendaActualizada = false;
         _shinyYaSonadoEstaTienda = false;
         addConsoleMessage('🔄 Tienda regenerada (nueva ronda)', 'shop');
-    } else if (!tienda || tienda.length === 0) {
+    } else if (!tienda || tienda.length === 0 || (typeof _tiendaTieneCartas === 'function' && !_tiendaTieneCartas())) {
+        // 🔒 Bloqueada pero sin ninguna carta (se compraron todas): se
+        // rellena con una tienda nueva para no quedarse la ronda vacía.
         tienda = [];
         let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
         for (let i = 0; i < numPokemon; i++) {
@@ -1117,11 +1148,18 @@ function mostrarTiendaPostRonda() {
     const hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     const mostrarObjetos = esRondaObjetos && hayObjetos && !yaCompro;
 
-            setTimeout(() => {
+    const _abrirTiendaDeLaRonda = function () {
         if (combatiendo) return;
         if (tiendaAbierta) return;
         abrirTienda(mostrarObjetos);
-    }, 0); // 🆕 1 segundo antes → 0ms (instantáneo)
+    };
+    if (_animFusionPendiente && typeof _animFusionPendiente.then === 'function') {
+        // Esperar a que termine la animación de evolución antes de abrir la tienda.
+        _animFusionPendiente.then(function () { setTimeout(_abrirTiendaDeLaRonda, 250); },
+            function () { setTimeout(_abrirTiendaDeLaRonda, 250); });
+    } else {
+        setTimeout(_abrirTiendaDeLaRonda, 0); // 🆕 1 segundo antes → 0ms (instantáneo)
+    }
 }
 
 // ============================================================

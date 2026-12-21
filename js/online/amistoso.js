@@ -1931,6 +1931,8 @@
     }
 
     function pintarAvatarEnemigo(av, tipo) {
+        // 🗡️ En online no se muestra el sprite de entrenador rival (el rival es otro jugador)
+        try { if (typeof window.actualizarSpriteRival === 'function') window.actualizarSpriteRival(); } catch (e) { }
         const ea = document.getElementById('enemyAvatar');
         if (!ea || !av) return;
         const carpeta = (tipo === 'ia') ? 'rivales' : 'jugador';

@@ -523,6 +523,7 @@ function construirAvatarGrid(avatarSeleccionado) {
         avatarJugador = id;
         window.avatarJugador = avatarJugador;
         try { localStorage.setItem('avatarJugador', avatarJugador); } catch (e) {}
+        try { if (typeof window.actualizarSpriteJugador === 'function') window.actualizarSpriteJugador(); } catch (e) { }
     });
 }
 
@@ -858,6 +859,7 @@ function initMenu() {
     window.avatarJugador2 = avatarJugador2;
     construirAvatarGrid(avatarJugador);
     construirAvatarGrid2(avatarJugador2);
+    try { if (typeof window.actualizarSpriteJugador === 'function') window.actualizarSpriteJugador(); } catch (e) { }
 
     // 🎨 Colores de borde
     try {
@@ -1595,6 +1597,7 @@ window.aplicarPerfilJugador = function (opts) {
             }
 
             actualizarCapsulasPerfil();
+            try { if (typeof window.actualizarSpriteJugador === 'function') window.actualizarSpriteJugador(); } catch (e) { }
         }
     }
 

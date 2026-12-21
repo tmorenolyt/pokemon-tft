@@ -162,6 +162,7 @@ function conectarEventosPanel() {
                     img.onerror = function() { this.style.display = 'none'; enemyAvatarEl.textContent = '👤'; };
                     enemyAvatarEl.appendChild(img);
                 }
+                if (typeof actualizarSpriteRival === 'function') actualizarSpriteRival();
 
                 // 2. REINICIAR EQUIPO ENEMIGO
                 if (typeof enemyBoard !== 'undefined' && typeof enemyBanquillo !== 'undefined') {

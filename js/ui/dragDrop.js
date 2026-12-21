@@ -842,6 +842,13 @@
         const unidad = obtenerUnidadDe(tipo, indice);
         if (!unidad) return;
 
+        // 🧩 Al pulsar un Pokémon (incluso si se deja pulsado sin moverlo)
+        // se cierra la sinergia que estuviera abierta en el panel, igual que
+        // al moverlo. No espera al evento click (que solo llega al soltar).
+        if (typeof window.cerrarSinergiasAlMover === 'function') {
+            try { window.cerrarSinergiasAlMover(); } catch (e) { }
+        }
+
         dragState.activo = true;
         dragState.tipoOrigen = tipo;
         dragState.indiceOrigen = indice;

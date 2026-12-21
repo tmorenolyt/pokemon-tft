@@ -36,31 +36,39 @@
 
     function contenidoHtml() {
         const r = rachaActual();
+        const esDerrota = r < 0;
 
-        // Victorias seguidas (misma regla que getRachaBonus)
-        const winActiva = (v) => r >= v;
-        const win2 = r >= 2 && r < 3;
-        const win34 = r >= 3 && r < 5;
+        // Victorias seguidas (misma regla que getRachaBonus).
+        // Se iluminan todos los tramos ya alcanzados (p. ej. con 3 victorias
+        // se marcan 2 victorias y 3-4 victorias), como en la referencia.
+        const win2 = r >= 2;
+        const win34 = r >= 3;
         const win5 = r >= 5;
 
         // Derrotas seguidas
-        const loss23 = r <= -2 && r > -4;
+        const loss23 = r <= -2;
         const loss4 = r <= -4;
 
+        const titulo = esDerrota
+            ? t('Racha de derrotas', 'Loss streak')
+            : t('Racha de victorias', 'Win streak');
+        const desc = esDerrota
+            ? t('Cada ronda ganas oro extra según tu número de derrotas seguidas.',
+                'Each round you earn extra gold based on your number of losses in a row.')
+            : t('Cada ronda ganas oro extra según tu número de victorias seguidas.',
+                'Each round you earn extra gold based on your number of wins in a row.');
+        const filas = esDerrota
+            ? `${fila('💀', t('2-3 derrotas', '2-3 losses'), 1, loss23)}
+               ${fila('💀', t('4+ derrotas', '4+ losses'), 2, loss4)}`
+            : `${fila('🏆', t('2 victorias', '2 wins'), 1, win2)}
+               ${fila('🏆', t('3-4 victorias', '3-4 wins'), 2, win34)}
+               ${fila('🏆', t('5+ victorias', '5+ wins'), 3, win5)}`;
+
         return `
-            <div class="irp-head">${t('Racha', 'Streak')}</div>
-            <p class="irp-desc">${t(
-                'Cada ronda ganas oro extra según tu número de victorias o derrotas seguidas.',
-                'Each round you earn extra gold based on your number of wins or losses in a row.'
-            )}</p>
+            <div class="irp-head">${titulo}</div>
+            <p class="irp-desc">${desc}</p>
             <div class="irp-sep"></div>
-            <div class="irp-grupo">${t('Victorias seguidas', 'Win streak')}</div>
-            ${fila('🏆', t('2 victorias', '2 wins'), 1, win2)}
-            ${fila('🏆', t('3-4 victorias', '3-4 wins'), 2, win34)}
-            ${fila('🏆', t('5+ victorias', '5+ wins'), 3, win5)}
-            <div class="irp-grupo">${t('Derrotas seguidas', 'Loss streak')}</div>
-            ${fila('💀', t('2-3 derrotas', '2-3 losses'), 1, loss23)}
-            ${fila('💀', t('4+ derrotas', '4+ losses'), 2, loss4)}
+            ${filas}
             <div class="irp-nota">${t('Racha actual', 'Current streak')}: <b>${r > 0 ? '+' : ''}${r}</b></div>`;
     }
 

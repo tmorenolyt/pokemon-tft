@@ -370,9 +370,10 @@ function aplicarRecompensasPvE(ronda, victoria) {
 
     const recompensas = config.recompensas || {};
 
-        // 🆕 FIX PUNTO 4: Las rondas PvE NO dan oro extra.
-    // El oro del combate ya se gestiona en combatir().
-    // (Si quieres que SÍ den oro, descomenta las 3 líneas de abajo)
+        // 🆕 FIX PUNTO 4: Aquí NO se da oro extra: el oro de la ronda PvE
+    // se calcula en combatir() con la misma fórmula que las PvP
+    // (5 base + interés + victoria + racha). `recompensas.oro` queda sin uso.
+    // (Si algún día se quisiera un bonus fijo extra, descomenta estas líneas)
     // if (recompensas.oro && recompensas.oro > 0) {
     //     oro += recompensas.oro;
     //     if (typeof addConsoleMessage === 'function') {
@@ -407,13 +408,22 @@ function aplicarRecompensasPvE(ronda, victoria) {
     if (recompensas.tiendaPokemon) {
         const cantidad = recompensas.cantidadPokemon || 4;
         if (typeof tienda !== 'undefined') {
-            tienda = [];
-            for (let i = 0; i < cantidad; i++) {
-                tienda.push(getRandomPokemonPorNivel());
+            // 🔒 Si el jugador ha bloqueado la tienda, la recompensa NO la
+            // regenera: se conservan las cartas que queden (solo se genera
+            // si no queda ninguna). Antes se reemplazaba siempre y parecía
+            // que el candado se desactivaba al terminar la ronda PvE.
+            const hayCartas = (typeof _tiendaTieneCartas === 'function')
+                ? _tiendaTieneCartas()
+                : (Array.isArray(tienda) && tienda.some(p => p !== null && p !== undefined));
+            if (!tiendaBloqueada || !hayCartas) {
+                tienda = [];
+                for (let i = 0; i < cantidad; i++) {
+                    tienda.push(getRandomPokemonPorNivel());
+                }
+                if (typeof addConsoleMessage === 'function') {
+                    addConsoleMessage(`🛒 ¡TIENDA de ${cantidad} Pokémon disponible!`, 'shop');
+                }
             }
-        }
-        if (typeof addConsoleMessage === 'function') {
-            addConsoleMessage(`🛒 ¡TIENDA de ${cantidad} Pokémon disponible!`, 'shop');
         }
     }
 }

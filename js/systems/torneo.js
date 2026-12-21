@@ -2159,14 +2159,22 @@ function abrirInspeccionRival(nombreRival) {
     const rivalData = window.torneoRivales.find(r => r.nombre === nombreRival);
     if (!rivalData) return;
 
-    // Si es el rival de la ronda se avisa… salvo que esté ELIMINADO: en ese
-    // caso se permite espiarlo para ver el equipo con el que cayó.
-    if (window.rivalActual && window.rivalActual.nombre === nombreRival && !rivalData.eliminado) {
-        if (typeof addConsoleMessage === 'function') {
-            addConsoleMessage(`👀 ${nombreRival} ya está en el tablero enemigo`, 'info');
-        }
+    if (typeof combatiendo !== 'undefined' && combatiendo) {
+        if (typeof addConsoleMessage === 'function') addConsoleMessage('⛔ No puedes espiar durante el combate', 'error');
         return;
     }
+    if (window.enRondaPvE === true) {
+        if (typeof addConsoleMessage === 'function') addConsoleMessage('👾 No puedes espiar en rondas PvE', 'info');
+        return;
+    }
+
+    // 🎯 También se puede espiar al rival de la ronda actual: su equipo ya
+    // está cargado en el tablero enemigo, así que se entra en modo espía
+    // sin recargar nada (únicamente para ver su banco y sus sinergias).
+    // Si ya está eliminado, se espía con el flujo normal.
+    const esRivalActual = !!(window.rivalActual
+        && window.rivalActual.nombre === nombreRival
+        && !rivalData.eliminado);
 
     // 📖 Al espiar a un rival, sus Pokémon cuentan como vistos.
     if (typeof Pokedex !== 'undefined' && rivalData._equipoGuardado) {
@@ -2176,15 +2184,6 @@ function abrirInspeccionRival(nombreRival) {
                 ...(rivalData._equipoGuardado.banquillo || [])
             ]);
         } catch (e) { }
-    }
-
-    if (typeof combatiendo !== 'undefined' && combatiendo) {
-        if (typeof addConsoleMessage === 'function') addConsoleMessage('⛔ No puedes espiar durante el combate', 'error');
-        return;
-    }
-    if (window.enRondaPvE === true) {
-        if (typeof addConsoleMessage === 'function') addConsoleMessage('👾 No puedes espiar en rondas PvE', 'info');
-        return;
     }
 
     const arenaEl = document.querySelector('.arena-row');
@@ -2209,44 +2208,47 @@ function abrirInspeccionRival(nombreRival) {
         enemyLossStreak: (typeof enemyLossStreak !== 'undefined') ? enemyLossStreak : 0,
         rivalNombre: window.rivalActual ? window.rivalActual.nombre : null,
         fondoArena: fondoArenaActual,
-        terrenoGlobal: terrenoGlobalActual
+        terrenoGlobal: terrenoGlobalActual,
+        esRivalActual: esRivalActual
     };
     _espiaNombreActual = nombreRival;
 
-    window.rivalActual = {
-        nombre: rivalData.nombre,
-        avatar: rivalData.avatar,
-        estrategia: rivalData.estrategia,
-        frases: rivalData.frases
-    };
+    if (!esRivalActual) {
+        window.rivalActual = {
+            nombre: rivalData.nombre,
+            avatar: rivalData.avatar,
+            estrategia: rivalData.estrategia,
+            frases: rivalData.frases
+        };
 
-    // 🎯 FIX: cargar la racha del rival espiado (igual que al elegirlo para la ronda)
-    if (typeof enemyWinStreak !== 'undefined' && typeof enemyLossStreak !== 'undefined') {
-        const rachaEspia = (typeof rivalData.racha === 'number') ? rivalData.racha : 0;
-        if (rachaEspia > 0) {
-            enemyWinStreak = rachaEspia;
-            enemyLossStreak = 0;
-        } else if (rachaEspia < 0) {
-            enemyWinStreak = 0;
-            enemyLossStreak = Math.abs(rachaEspia);
-        } else {
-            enemyWinStreak = 0;
-            enemyLossStreak = 0;
+        // 🎯 FIX: cargar la racha del rival espiado (igual que al elegirlo para la ronda)
+        if (typeof enemyWinStreak !== 'undefined' && typeof enemyLossStreak !== 'undefined') {
+            const rachaEspia = (typeof rivalData.racha === 'number') ? rivalData.racha : 0;
+            if (rachaEspia > 0) {
+                enemyWinStreak = rachaEspia;
+                enemyLossStreak = 0;
+            } else if (rachaEspia < 0) {
+                enemyWinStreak = 0;
+                enemyLossStreak = Math.abs(rachaEspia);
+            } else {
+                enemyWinStreak = 0;
+                enemyLossStreak = 0;
+            }
         }
-    }
 
-    if (typeof restaurarEquipoRival === 'function') {
-        restaurarEquipoRival(rivalData, '(espía)');
-    }
+        if (typeof restaurarEquipoRival === 'function') {
+            restaurarEquipoRival(rivalData, '(espía)');
+        }
 
-    if (typeof cambiarTerrenoPorRival === 'function') {
-        cambiarTerrenoPorRival(rivalData);
+        if (typeof cambiarTerrenoPorRival === 'function') {
+            cambiarTerrenoPorRival(rivalData);
+        }
     }
 
     const enemyNameEl = document.getElementById("enemyName");
     const enemyAvatarEl = document.getElementById("enemyAvatar");
     if (enemyNameEl) enemyNameEl.textContent = rivalData.nombre + ' (ESPÍA)';
-    if (enemyAvatarEl) {
+    if (enemyAvatarEl && !esRivalActual) {
         enemyAvatarEl.innerHTML = '';
         const img = document.createElement('img');
         img.src = `assets/avatars/rivales/${rivalData.avatar}.webp`;
@@ -2294,7 +2296,11 @@ function abrirInspeccionRival(nombreRival) {
 function cerrarEspia() {
     if (!_espiaEstadoAnterior) return;
 
-    if (_espiaEstadoAnterior.rivalActual) {
+    // Si se estaba espiando al rival de la ronda actual no se tocó su equipo
+    // ni rivalActual: no hay que restaurarlos, solo deshacer el modo espía.
+    const eraRivalActual = _espiaEstadoAnterior.esRivalActual === true;
+
+    if (_espiaEstadoAnterior.rivalActual && !eraRivalActual) {
         window.rivalActual = _espiaEstadoAnterior.rivalActual;
 
         const rivalActivo = window.torneoRivales.find(r => r.nombre === window.rivalActual.nombre);
@@ -2341,7 +2347,7 @@ function cerrarEspia() {
     const enemyNameEl = document.getElementById("enemyName");
     const enemyAvatarEl = document.getElementById("enemyAvatar");
     if (enemyNameEl && window.rivalActual) enemyNameEl.textContent = window.rivalActual.nombre;
-    if (enemyAvatarEl && window.rivalActual) {
+    if (enemyAvatarEl && window.rivalActual && !eraRivalActual) {
         enemyAvatarEl.innerHTML = '';
         const img = document.createElement('img');
         img.src = `assets/avatars/rivales/${window.rivalActual.avatar}.webp`;

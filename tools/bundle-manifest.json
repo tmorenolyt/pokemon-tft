@@ -125,6 +125,7 @@
         "css/mobile.css",
         "css/resumen-partida.css",
         "css/hud-reloj.css",
-        "css/info-tienda.css"
+        "css/info-tienda.css",
+        "css/entrenador-sprite.css"
     ]
 }

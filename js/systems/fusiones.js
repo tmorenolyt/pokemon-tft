@@ -51,6 +51,11 @@ function _marcarHitoAnimado(nombrePokemon, nivel) {
 // ============================================================
 
 function verificarTodasLasFusiones() {
+    // ⚔️ Durante el combate NO se fusiona: si compras la 3ª copia mientras
+    // pelean, se queda en el banco y la fusión/evolución (con su animación)
+    // se resuelve al empezar la siguiente ronda.
+    if (typeof combatiendo !== 'undefined' && combatiendo) return false;
+
     // 🌱 Las copias de 1★ de una familia que ya tienes en 3★ (p. ej. las que
     //    entrega la Semilla Revivir) se quedan en el banco para que el jugador
     //    decida si las vende o las conserva: antes se vendían solas al instante.

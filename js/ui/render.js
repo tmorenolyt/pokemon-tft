@@ -195,6 +195,88 @@ function registrarDoblePulsacion(celda, handler) {
     });
 }
 
+// ============================================================
+// 🖱️ FICHA DURANTE EL COMBATE (doble clic / doble toque en el tablero)
+// ------------------------------------------------------------
+// En combate las casillas se repintan en cada ataque/movimiento
+// (renderizarTablero), así que el doble clic se escucha de forma
+// delegada en la rejilla (que sí persiste) y el clon en combate se
+// traduce a su unidad original (tablero / enemyBoard).
+// ============================================================
+function _origenDeUnidadCombate(unidad) {
+    if (!unidad) return null;
+    try {
+        const esEnemigo = (unidad.equipo === 'enemy' || unidad.equipo === 'enemigo');
+        const lista = esEnemigo ? (window.rivales || []) : (window.jugadores || []);
+        const indices = esEnemigo ? (window.rivalesIndices || []) : (window.jugadoresIndices || []);
+        const k = lista.indexOf(unidad);
+        if (k >= 0 && indices[k] !== undefined && indices[k] !== null) {
+            return { tipo: esEnemigo ? 'enemigo' : 'tablero', indice: indices[k] };
+        }
+        // Si no es un clon de combate, su índice ya es el original.
+        const arr = esEnemigo ? enemyBoard : tablero;
+        const i = arr.indexOf(unidad);
+        if (i >= 0) return { tipo: esEnemigo ? 'enemigo' : 'tablero', indice: i };
+    } catch (e) { }
+    return null;
+}
+window._origenDeUnidadCombate = _origenDeUnidadCombate;
+
+function _engancharDobleFichaCombate(grid) {
+    if (!grid || grid._dobleFichaCombateEnganchado) return;
+    grid._dobleFichaCombateEnganchado = true;
+
+    const abrirDeCelda = function (cell) {
+        if (!cell) return;
+        const tipo = cell.dataset.origTipo;
+        const indice = parseInt(cell.dataset.origIndice, 10);
+        if (!tipo || isNaN(indice)) return;
+        if (typeof abrirCarta === 'function') abrirCarta(tipo, indice);
+    };
+    const celdaDe = function (target) {
+        if (!target || !target.closest) return null;
+        if (target.closest('.objetos-equipados')) return null;
+        const cell = target.closest('.board-cell.has-unit');
+        if (!cell || cell.dataset.origTipo === undefined) return null;
+        return cell;
+    };
+
+    // 🖥️ Ratón: doble clic
+    grid.addEventListener('dblclick', function (e) {
+        if (typeof combatiendo === 'undefined' || !combatiendo) return;
+        const cell = celdaDe(e.target);
+        if (!cell) return;
+        e.stopPropagation();
+        abrirDeCelda(cell);
+    });
+
+    // 📱 Táctil: doble toque (tiempo + posición, por si la casilla se repintó
+    // entre los dos toques)
+    let ultimo = 0, ultX = 0, ultY = 0, movido = false, x0 = 0, y0 = 0;
+    grid.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'touch') return;
+        x0 = e.clientX; y0 = e.clientY; movido = false;
+    });
+    grid.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'touch') return;
+        if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) movido = true;
+    });
+    grid.addEventListener('pointerup', function (e) {
+        if (e.pointerType !== 'touch' || movido) return;
+        if (typeof combatiendo === 'undefined' || !combatiendo) return;
+        const cell = celdaDe(e.target);
+        if (!cell) return;
+        const ahora = Date.now();
+        if (ahora - ultimo < 420 && Math.abs(e.clientX - ultX) < 36 && Math.abs(e.clientY - ultY) < 36) {
+            ultimo = 0;
+            e.stopPropagation();
+            abrirDeCelda(cell);
+        } else {
+            ultimo = ahora; ultX = e.clientX; ultY = e.clientY;
+        }
+    });
+}
+
 function renderTraitsHtml(pokemon) {
     if (pokemon && pokemon.id === 999) return '';
     let html = '';
@@ -926,6 +1008,7 @@ function renderizarTablero(lado, unidades) {
     const gridId = lado === 'player' ? 'playerBoard' : 'enemigoBoard';
     const grid = document.getElementById(gridId);
     if (!grid) return;
+    _engancharDobleFichaCombate(grid);
 
     // 🔑 Preservar los <img> de sprite existentes para no reiniciar la animación
     // del GIF (lo que provocaba el parpadeo "desaparece/aparece" en cada re-render).
@@ -1046,6 +1129,17 @@ function renderizarTablero(lado, unidades) {
                 imgPrevio.style.transform = '';
                 const imgNuevo = cell.querySelector('.unit-sprite');
                 if (imgNuevo) imgNuevo.replaceWith(imgPrevio);
+            }
+
+            // 🖱️ En combate: guardar a qué unidad original corresponde este
+            // clon (el índice visual del tablero de combate no es el de
+            // tablero/enemyBoard). Se usa al abrir su ficha con doble clic.
+            if (typeof combatiendo !== 'undefined' && combatiendo) {
+                const orig = _origenDeUnidadCombate(unidad);
+                if (orig) {
+                    cell.dataset.origTipo = orig.tipo;
+                    cell.dataset.origIndice = orig.indice;
+                }
             }
         } else {
             cell.classList.add('vacia');
@@ -1333,6 +1427,8 @@ function actualizarEscudoVisual(unidad) {
 
 // 🆕 ACTUALIZAR INFO JUGADOR
 function actualizarInfoJugador() {
+    // 🧢 Sprite animado del entrenador del jugador según su avatar
+    try { if (typeof window.actualizarSpriteJugador === 'function') window.actualizarSpriteJugador(); } catch (e) { }
     const enTablero = tablero.filter(u => u !== null).length;
     const maxEnTablero = maxUnidadesTablero();
 
@@ -1479,6 +1575,8 @@ function actualizarInfoJugador() {
 
 // 🆕 ACTUALIZAR INFO ENEMIGO
 function actualizarInfoEnemigo() {
+    // 🗡️ Sprite animado del entrenador rival junto a su tablero
+    try { if (typeof window.actualizarSpriteRival === 'function') window.actualizarSpriteRival(); } catch (e) { }
     // ============================================================
     // 🆕 FIX PvE: si es ronda PvE, mostrar datos del monstruo
     // ============================================================

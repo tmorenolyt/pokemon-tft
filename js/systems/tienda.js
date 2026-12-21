@@ -127,6 +127,13 @@ function getRandomPokemonPorNivelEnemigo() {
     return { ...POKEMONS[0] };
 }
 
+// ¿Queda alguna carta real en la tienda? (los huecos ya comprados son null).
+function _tiendaTieneCartas() {
+    try {
+        return Array.isArray(tienda) && tienda.some(p => p !== null && p !== undefined);
+    } catch (e) { return false; }
+}
+
 function generarTienda() {
     // 🧪 En modo creativo la tienda está disponible desde el principio.
     if (fase <= 1 && window.modoCreativo !== true) {
@@ -143,7 +150,9 @@ function generarTienda() {
             tienda.push(getRandomPokemonPorNivel());
         }
     } else {
-        if (!tienda || tienda.length === 0) {
+        // 🔒 Bloqueada: se conservan las cartas actuales. Solo se genera de
+        // nuevo si no queda ninguna carta (p. ej. se compraron todas).
+        if (!_tiendaTieneCartas()) {
             tienda = [];
             for (let i = 0; i < numPokemon; i++) {
                 tienda.push(getRandomPokemonPorNivel());

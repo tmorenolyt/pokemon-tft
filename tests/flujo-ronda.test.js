@@ -11,11 +11,20 @@ function mundoRonda() {
     return mundo(['js/config.js', 'js/data/pokemon.js']);
 }
 
-test('economía: ronda 1 y PvE no dan oro', () => {
+test('economía: la ronda 1 no da oro; las rondas PvE sí (misma fórmula que PvP)', () => {
     const m = mundoRonda();
+    // Ronda 1: arranque, sin oro
     assert.equal(m.calcularGananciaOro(1, 10, true, 0, false, 0).ganancia, 0);
-    assert.equal(m.calcularGananciaOro(6, 30, true, 2, true, 0).ganancia, 0);
-    assert.equal(m.calcularGananciaOro(12, 30, true, 0, true, 0).ganancia, 0);
+    assert.equal(m.calcularGananciaOro(1, 10, true, 0, true, 0).ganancia, 0);
+    // Ronda PvE 6, 30 de oro, victoria, racha 2: 5 + 3 + 1 + 1 = 10
+    assert.equal(m.calcularGananciaOro(6, 30, true, 2, true, 0).ganancia, 10);
+    // Ronda PvE 12, 30 de oro, victoria, sin racha: 5 + 3 + 1 = 9
+    assert.equal(m.calcularGananciaOro(12, 30, true, 0, true, 0).ganancia, 9);
+    // PvE perdida: sin +1 de victoria: 5 + 3 = 8
+    assert.equal(m.calcularGananciaOro(12, 30, false, 0, true, 0).ganancia, 8);
+    // Con moneda extra solo suma si ganas el PvE
+    assert.equal(m.calcularGananciaOro(6, 30, true, 0, true, 2).ganancia, 11);
+    assert.equal(m.calcularGananciaOro(6, 30, false, 0, true, 2).ganancia, 8);
 });
 
 test('economía: 5 base + interés + victoria + racha', () => {
@@ -63,8 +72,8 @@ test('flujo de varias rondas: oro, interés y PvE', () => {
         { ronda: 3, win: true, pve: false },  // racha 2 → 5+2+1+1 = 9
         { ronda: 4, win: false, pve: false }, // racha 0 → 5+2 = 7
         { ronda: 5, win: true, pve: false },  // 5+2+1 = 8
-        { ronda: 6, win: true, pve: true },   // PvE: 0
-        { ronda: 7, win: true, pve: false }   // 5+2+1+1 = 9
+        { ronda: 6, win: true, pve: true },   // PvE: 5+3+1 = 9 (como una ronda normal)
+        { ronda: 7, win: true, pve: false }   // 5+3+1 = 9
     ];
 
     for (const r of rondas) {
@@ -85,8 +94,8 @@ test('flujo de varias rondas: oro, interés y PvE', () => {
         if (!r.pve && r.ronda > 1) racha = r.win ? racha + 1 : 0;
     }
 
-    // 10 +0 +7 +7 +8 +9 +0 +9 = 50 (interés y racha al empezar cada ronda)
-    assert.equal(oro, 50);
+    // 10 +0 +7 +7 +8 +9 +9 +9 = 59 (interés y racha al empezar cada ronda)
+    assert.equal(oro, 59);
     assert.equal(racha, 2); // ganó rondas 5 y 7; la PvE 6 no cuenta
     // 4 EXP por ronda jugada (6 rondas = 24): nivel 1→2 cuesta 4, 2→3 cuesta 8
     // 24 - 4 - 8 = 12; el siguiente nivel cuesta 20 → nivel 3 con 12/20

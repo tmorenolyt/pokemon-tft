@@ -55,6 +55,13 @@ window.verHabilidadCarta = verHabilidadCarta;
 // ============================================================
 function elegirMovimientoMini(tipo) {
     if (!cartaUnidadActual) return;
+    // ⛔ No se puede cambiar el movimiento en mitad de un combate ni en la
+    // ficha de un rival: la ficha en combate es solo para consultar.
+    if (typeof combatiendo !== 'undefined' && combatiendo) {
+        addConsoleMessage('⛔ No puedes cambiar el movimiento durante el combate', 'error');
+        return;
+    }
+    if (cartaTipoUbicacion === 'enemigo' || cartaTipoUbicacion === 'enemigoBanquillo') return;
     const unidad = cartaUnidadActual;
     if ((unidad.movimientoActivo || 'principal') === tipo) return;
     if (tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || unidad.nivel >= 2)) {
@@ -270,6 +277,12 @@ let objetoMovibleIndex = null;
 
 function abrirCarta(tipo, indice) {
     objetoMovibleIndex = null;
+    // 🧩 Si el panel de sinergias tiene una sinergia abierta (p. ej. Planta),
+    // al abrir la ficha de un Pokémon se cierra ese detalle: en PC solo se
+    // oculta la sinergia seleccionada y en móvil se cierra el panel completo.
+    if (typeof window.cerrarSinergiasAlMover === 'function') {
+        try { window.cerrarSinergiasAlMover(); } catch (e) { }
+    }
     if (typeof cartaSinergiaAbierta !== 'undefined' && cartaSinergiaAbierta) {
         if (typeof cerrarCartaSinergia === 'function') cerrarCartaSinergia();
     }
@@ -522,8 +535,9 @@ function abrirCarta(tipo, indice) {
         if (!elementoDebajo) return;
         const celda = elementoDebajo.closest('.board-cell, .bank-cell');
         if (celda) {
-            const tipo = celda.dataset.tipo;
-            const indice = parseInt(celda.dataset.indice, 10);
+            // En combate las casillas del tablero son clones: usar su unidad original.
+            const tipo = celda.dataset.origTipo || celda.dataset.tipo;
+            const indice = parseInt(celda.dataset.origIndice !== undefined ? celda.dataset.origIndice : celda.dataset.indice, 10);
             let tieneUnidad = false;
             if (tipo === 'tablero') tieneUnidad = !!(tablero[indice]);
             else if (tipo === 'banquillo') tieneUnidad = !!(banquillo[indice]);
@@ -633,6 +647,7 @@ function renderMoverObjeto() {
 function abrirMoverObjeto(indexObjeto) {
     if (!cartaUnidadActual) return;
     if (typeof combatiendo !== 'undefined' && combatiendo) return;
+    if (cartaTipoUbicacion === 'enemigo' || cartaTipoUbicacion === 'enemigoBanquillo') return;
     if (!cartaUnidadActual.objetos || !cartaUnidadActual.objetos[indexObjeto]) return;
     // Si se pulsa el mismo objeto que ya estaba abierto, se cierra.
     if (objetoMovibleIndex === indexObjeto) {

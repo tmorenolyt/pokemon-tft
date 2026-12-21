@@ -458,8 +458,10 @@ function getRachaBonus() {
 
 // Economía de fin de ronda, con parámetros (probable en tests).
 // Reglas: 5 base + interés (1 por cada 10 de oro, máx. 3) + 1 por victoria
-// + bonus de racha. Ronda 1 y rondas PvE no dan oro. Los objetos "moneda
-// extra" solo suman al ganar.
+// + bonus de racha. La ronda 1 (arranque) NO da oro. Las rondas PvE
+// (6, 12, 18…) SÍ dan oro con esta misma fórmula, igual que las PvP: si
+// ganas al monstruo cobras el +1 de victoria; si pierdes, no. Los objetos
+// "moneda extra" solo suman al ganar.
 function calcularGananciaOro(fase, oroActual, victoria, rachaActual, esPvE, monedaExtraTotal) {
     const f = Number(fase) || 1;
     const oro = Number(oroActual) || 0;
@@ -467,7 +469,6 @@ function calcularGananciaOro(fase, oroActual, victoria, rachaActual, esPvE, mone
     const interes = Math.min(3, Math.floor(oro / 10));
     const rachaBonus = r >= 5 ? 3 : (r >= 3 ? 2 : (r >= 2 ? 1 : (r <= -4 ? 2 : (r <= -2 ? 1 : 0))));
     if (f <= 1) return { ganancia: 0, interes, rachaBonus };
-    if (esPvE === true) return { ganancia: 0, interes, rachaBonus };
     let ganancia = 5 + interes + (victoria ? 1 : 0) + rachaBonus;
     if (victoria) ganancia += Number(monedaExtraTotal) || 0;
     return { ganancia, interes, rachaBonus };

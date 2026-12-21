@@ -41,7 +41,9 @@
                 if (u && u.monedaExtra > 0) extraObjetos += Number(u.monedaExtra) || 0;
             }
         } catch (e) { }
-        const sinOro = (faseActual <= 1 || esPvE);
+        // Solo la ronda 1 no da oro. Las rondas PvE sí lo dan con esta misma
+        // fórmula (5 base + interés + victoria + racha).
+        const sinOro = (faseActual <= 1);
         const base = 5;
         const victoria = 1;
         const total = sinOro ? 0 : (base + interes + victoria + rachaBonus + extraObjetos);
@@ -59,16 +61,18 @@
     function contenidoHtml() {
         const d = datosEconomia();
         const nota = d.sinOro
-            ? t('Esta ronda no da oro (ronda 1 o ronda PvE).', 'This round gives no gold (round 1 or PvE round).')
-            : t('La estimación incluye +1 por ganar la ronda.', 'The estimate includes +1 for winning the round.');
+            ? ''
+            : (d.esPvE
+                ? t('En las rondas PvE también cobras base, interés y racha; el +1 de victoria solo si ganas al monstruo.', 'PvE rounds also pay base, interest and streak; the +1 win bonus only if you beat the monster.')
+                : t('La estimación incluye +1 por ganar la ronda.', 'The estimate includes +1 for winning the round.'));
         return `
             <div class="itp-head">
                 <span class="itp-title">${t('Oro de tienda', 'Shop gold')}:</span>
                 ${htmlMoneda()}<span class="itp-valor">${d.oroActual}</span>
             </div>
             <p class="itp-desc">${t(
-                'El oro se gasta en la tienda para comprar Pokémon y objetos, refrescar la tienda (2 de oro) y comprar experiencia (4 de oro = +4 EXP). Al terminar la ronda recibes oro según el que tengas guardado, tus victorias y tu racha.',
-                'Gold is spent in the shop on Pokémon and items, refreshing the shop (2 gold) and buying experience (4 gold = +4 EXP). At the end of each round you earn gold based on your saved gold, wins and streak.'
+                'El oro se gasta en la tienda para comprar Pokémon, refrescar la tienda (2 de oro) y comprar experiencia (4 de oro = +4 EXP). Al terminar la ronda recibes oro según el que tengas guardado, tus victorias y tu racha.',
+                'Gold is spent in the shop on Pokémon, refreshing the shop (2 gold) and buying experience (4 gold = +4 EXP). At the end of each round you earn gold based on your saved gold, wins and streak.'
             )}</p>
             <div class="itp-sep"></div>
             <div class="itp-total">
@@ -82,7 +86,7 @@
                 ${fila(t('Racha', 'Streak'), d.rachaBonus)}
                 ${d.extraObjetos > 0 ? fila(t('Objetos', 'Items'), d.extraObjetos) : ''}
             </div>
-            <div class="itp-nota">${nota}</div>
+            ${nota ? `<div class="itp-nota">${nota}</div>` : ''}
             <div class="itp-nota">${t(
                 'Interés: +1 por cada 10 de oro (máx. 3) · Racha: +1/+2/+3 con 2/3/5 victorias seguidas (o +1/+2 con 2/4 derrotas).',
                 'Interest: +1 per 10 gold (max 3) · Streak: +1/+2/+3 at 2/3/5 wins in a row (or +1/+2 at 2/4 losses).'

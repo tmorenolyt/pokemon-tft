@@ -306,6 +306,18 @@
         ESTADO.subtituloEl = overlay.querySelector('.spl-sub');
         ESTADO.pieEl = overlay.querySelector('.spl-foot-count');
 
+        // 🖱️ Pulsar un Pokémon de tu equipo en el detalle abre su ficha
+        // (y, al abrirse, se cierra la sinergia que estuviera seleccionada).
+        ESTADO.detalleEl.addEventListener('click', function (e) {
+            const ch = (e.target && e.target.closest) ? e.target.closest('.spl-champ.clickable') : null;
+            if (!ch) return;
+            e.stopPropagation();
+            const tipo = ch.dataset.cartaTipo;
+            const idx = parseInt(ch.dataset.cartaIndice, 10);
+            if (!tipo || isNaN(idx)) return;
+            if (typeof abrirCarta === 'function') abrirCarta(tipo, idx);
+        });
+
         overlay.addEventListener('click', function (e) {
             // En escritorio el panel vive siempre abierto (como el ranking),
             // así que un clic fuera no lo cierra.
@@ -317,17 +329,23 @@
             if (e.key === 'Escape' && ESTADO.abierto && !autoPanel()) cerrar();
         });
 
-        // Un clic fuera del panel (tablero, banco, tienda...) cierra solo el
-        // detalle de la sinergia; la lista sigue abierta como el ranking.
+        // Un clic fuera del panel (tablero, banco, tienda...) cierra la
+        // sinergia abierta: en PC se oculta solo el detalle y la lista sigue
+        // abierta como el ranking; en móvil (panel desplegable) se cierra
+        // todo el panel, igual que al mover un Pokémon.
         // Fase de captura: las casillas del tablero hacen stopPropagation().
         document.addEventListener('click', function (e) {
-            if (!ESTADO.abierto || !ESTADO.seleccion) return;
+            if (!ESTADO.abierto) return;
             const t = e.target;
             if (t && t.closest) {
                 if (t.closest('#panelSinergiasOverlay')) return;
                 if (t.closest('#btnDockSinergias, #mobTraitsBtn')) return;
             }
-            limpiarSeleccion();
+            if (autoPanel()) {
+                if (ESTADO.seleccion) limpiarSeleccion();
+            } else {
+                cerrar();
+            }
         }, true);
     }
 
@@ -500,7 +518,16 @@
             const donde = p.activo
                 ? (p.ubicacion === 'banquillo' ? ' · banquillo' : ' · tablero')
                 : '';
-            return `<div class="spl-champ ${p.activo ? 'own' : 'no'}" title="${esc(p.nombre + donde)}">
+            // 🖱️ Los Pokémon que tienes en el equipo se pueden pulsar para
+            // abrir su ficha (eso cierra esta sinergia).
+            const puedeAbrir = p.activo && p.tipoUbicacion && p.indiceReal !== undefined && p.indiceReal !== -1;
+            const tipoCarta = (ESTADO.lado === 'enemy')
+                ? (p.tipoUbicacion === 'banquillo' ? 'enemigoBanquillo' : 'enemigo')
+                : (p.tipoUbicacion === 'banquillo' ? 'banquillo' : 'tablero');
+            const extra = puedeAbrir
+                ? ` data-carta-tipo="${tipoCarta}" data-carta-indice="${p.indiceReal}" role="button" tabindex="0"`
+                : '';
+            return `<div class="spl-champ ${p.activo ? 'own' : 'no'}${puedeAbrir ? ' clickable' : ''}" title="${esc(p.nombre + donde)}"${extra}>
                 <img src="assets/sprites/pokemon/${spriteId}.webp" alt="${esc(p.nombre)}" loading="lazy"
                      onerror="this.style.display='none'">
                 ${nivel}

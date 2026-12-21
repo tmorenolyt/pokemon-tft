@@ -164,11 +164,13 @@ async function combatir() {
 
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
     // ni tocar oro/HP/torneo. Guardamos el estado para restaurarlo.
+    // (La racha NO se guarda: en creativo sí se acumula entre combates,
+    //  como si fueran rondas ficticias, para poder probar las rachas.)
     const _esSandbox = window.modoCreativo === true;
     // 🎓 Tutorial: combate sin límite de tiempo y sin derrota.
     const _esTutorial = (window.modoTutorial === true);
     const _sandboxEstado = _esSandbox ? {
-        vidaJugador, enemyHealth, oro, racha, victorias, experiencia,
+        vidaJugador, enemyHealth, oro, victorias, experiencia,
         nivelJugador, fase, ronda, enemyLevel, enemyGold,
         enemyWinStreak, enemyLossStreak
     } : null;
@@ -1956,8 +1958,9 @@ async function combatir() {
             daño = getDañoRealPorDerrota(rivalesVivosFinal.length);
         }
 
-        // PvE: derrotar al monstruo no da oro (ni rachas ni fanfarria).
-        // También se usa más abajo para el letrero y el sonido de victoria.
+        // PvE: las rondas PvE SÍ dan oro (misma fórmula que PvP: base 5 +
+        // interés + victoria + racha); la ronda 1 es la única sin oro.
+        // `_pveSinFanfarria` solo decide si se muestra el letrero de resultado.
         const _pveSinFanfarria = (esPvE === true && fase > 1);
 
         // Monetaria extra de las unidades (solo al ganar y fuera de la ronda 1)
@@ -2011,6 +2014,13 @@ async function combatir() {
             // Aplicar recompensas del monstruo (oro, tiendas, HP si pierdes)
             if (typeof aplicarRecompensasPvE === 'function') {
                 aplicarRecompensasPvE(fase, victoria);
+            }
+
+            // 💰 Oro de la ronda PvE (ya sumado a `oro` arriba)
+            if (gananciaReal > 0) {
+                addConsoleMessage(victoria
+                    ? `🎉 VICTORIA PvE! +${gananciaReal}💰`
+                    : `💰 +${gananciaReal} oro de la ronda PvE`, victoria ? 'success' : 'info');
             }
 
             // 🆕 FIX BUG 2: Resetear el flag de compra también en PvE.
@@ -2123,11 +2133,21 @@ async function combatir() {
         if (_esSandbox) {
             await new Promise(r => setTimeout(r, 2200));
 
+            // 🧪 Rondas ficticias: cada combate en creativo cuenta para la
+            // racha igual que en una partida normal (victoria → suma o pasa a
+            // positiva; derrota → resta o pasa a negativa), así se puede
+            // probar el panel de rachas y los tramos de oro extra.
+            if (victoria) {
+                racha = racha > 0 ? racha + 1 : 1;
+            } else {
+                racha = racha < 0 ? racha - 1 : -1;
+            }
+            addConsoleMessage(`🧪 Sandbox: racha actual ${racha > 0 ? '+' : ''}${racha}`, 'info');
+
             if (_sandboxEstado) {
                 vidaJugador = _sandboxEstado.vidaJugador;
                 enemyHealth = _sandboxEstado.enemyHealth;
                 oro = _sandboxEstado.oro;
-                racha = _sandboxEstado.racha;
                 victorias = _sandboxEstado.victorias;
                 experiencia = _sandboxEstado.experiencia;
                 nivelJugador = _sandboxEstado.nivelJugador;

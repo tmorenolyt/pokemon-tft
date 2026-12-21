@@ -1,0 +1,153 @@
+/* ============================================================
+   🧢 ENTRENADOR JUNTO AL TABLERO (sprite animado tipo GIF)
+   ------------------------------------------------------------
+   Sprite pixel-art del entrenador (Rojo) colocado a la
+   IZQUIERDA del tablero del jugador, mirando hacia la derecha
+   (hacia su tablero). El archivo es un WebP animado (idle +
+   saludo con la gorra), así que se reproduce solo, como un GIF.
+   Es decorativo: no recibe clics (pointer-events: none).
+   ============================================================ */
+
+.entrenador-sprite {
+    position: absolute;
+    right: 100%;                 /* justo a la izquierda del tablero */
+    margin-right: 10px;
+    bottom: 5%;
+    height: 20%;
+    aspect-ratio: 39 / 69;       /* proporción del sprite (39×69) */
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 3;
+}
+
+.entrenador-sprite img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+/* El sprite del jugador también depende del avatar elegido (Rojo, Gary,
+   Rival…), cada uno con su propia proporción: altura fija y ancho auto
+   para que todos se vean a la misma altura sin deformarse. */
+.entrenador-sprite-player {
+    aspect-ratio: auto;
+    width: auto;
+}
+.entrenador-sprite-player img {
+    width: auto;
+    height: 100%;
+    max-width: none;
+}
+
+/* Sombra en el suelo para que no parezca flotando */
+.entrenador-sprite::after {
+    content: '';
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 0.5%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.18) 45%, rgba(0, 0, 0, 0) 72%);
+    z-index: -1;
+}
+
+/* ============================================================
+   🗡️ ENTRENADOR RIVAL (a la DERECHA del tablero enemigo)
+   ------------------------------------------------------------
+   Se coloca justo a la derecha del tablero rival y mira hacia la
+   izquierda (los sprites originales ya miran a la izquierda).
+   Cada rival tiene su propio WebP animado con proporciones distintas,
+   así que NO se fija aspect-ratio: altura fija y ancho automático.
+   Oculto por defecto; JS añade .visible cuando hay sprite para el
+   rival actual (en PvE, 2J y online no se muestra).
+   ============================================================ */
+.entrenador-sprite-enemy {
+    right: auto;
+    left: 100%;
+    margin-right: 0;
+    margin-left: 10px;
+    aspect-ratio: auto;
+    height: 20%;
+    width: auto;
+    display: none;
+}
+.entrenador-sprite-enemy.visible {
+    display: block;
+}
+.entrenador-sprite-enemy img {
+    width: auto;
+    height: 100%;
+    max-width: none;
+}
+
+/* 📐 Layout compacto intermedio (p. ej. 1024×600, 1100×700): el banco es
+   una columna vertical entre el ranking y el tablero → sprite más pequeño
+   y pegado al tablero para no tapar las casillas del banco. */
+@media (max-height: 700px) and (max-width: 1100px) {
+    .entrenador-sprite {
+        height: min(18%, 86px);
+        margin-right: 3px;
+    }
+    .entrenador-sprite-enemy {
+        margin-left: 3px;
+        margin-right: 0;
+    }
+}
+
+/* 📱 Móvil en horizontal (layout compacto TFT): sprite un poco más grande
+   para que se vea bien en el hueco entre el ranking y el tablero. */
+@media (orientation: landscape) and (max-height: 560px) {
+    .entrenador-sprite {
+        height: 28%;
+        margin-right: 3px;
+        bottom: 4px;
+    }
+    .entrenador-sprite-enemy {
+        margin-left: 3px;
+        margin-right: 0;
+    }
+}
+
+/* 🖥️ Escritorio con el ranking a la DERECHA (1150×650, 1200×700…):
+   hueco estrecho entre el tablero enemigo y el ranking → sprite algo
+   más pequeño para no pisar el ranking. */
+@media (min-width: 1101px) and (max-width: 1250px) and (max-height: 720px) {
+    .entrenador-sprite-enemy {
+        height: 15%;
+        margin-left: 6px;
+    }
+}
+
+/* 🖥️🪟 Ventana estrecha pero alta (p. ej. 1000×800): el banco es una columna
+   vertical a la izquierda del tablero → sprite más pequeño y pegado al
+   tablero para no tapar las casillas del banco. */
+@media (min-width: 993px) and (max-width: 1100px) and (min-height: 701px) {
+    .entrenador-sprite {
+        height: 13%;
+        margin-right: 2px;
+    }
+    .entrenador-sprite-enemy {
+        /* Un poco más pequeño que el del jugador: el ranking va a la
+           derecha y el sprite rival no debe pisarlo. */
+        height: 11%;
+        margin-left: 2px;
+        margin-right: 0;
+    }
+}
+
+/* 🪟 Layout estrecho (arena en columnas apiladas): se oculta para que
+   no quede fuera de la pantalla. */
+@media (max-width: 992px) and (min-height: 561px) {
+    .entrenador-sprite {
+        display: none;
+    }
+    .entrenador-sprite-enemy.visible {
+        display: none;
+    }
+}
