@@ -2113,7 +2113,7 @@ body.modo-objetos #tiendaOverlay .tienda-acciones .btn-reroll-tienda:disabled {
     transform: scale(0.96) !important;
 }
 
-/* Carta lista para fusionar: marco dorado */
+/* Carta lista para fusionar (3ª copia): marco dorado */
 #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-ready,
 #tiendaOverlay #tiendaWrapper .shop-card.shop-card.fusion-ready {
     border-color: #fbbf24 !important;
@@ -2122,6 +2122,69 @@ body.modo-objetos #tiendaOverlay .tienda-acciones .btn-reroll-tienda:disabled {
         0 0 24px rgba(251, 191, 36, 0.50),
         0 10px 24px rgba(0, 0, 0, 0.35) !important;
     animation: fusionPulseTienda 1.5s ease-in-out infinite;
+}
+
+/* Carta con 1 copia ya en tablero/banco (2ª copia): misma animación
+   que la 3ª copia pero con marco plateado */
+@keyframes fusionPulseTiendaPlata {
+    0%   { transform: scale(1);    box-shadow: inset 0 0 24px rgba(203, 213, 225, 0.18), 0 0 22px rgba(203, 213, 225, 0.40), 0 10px 24px rgba(0, 0, 0, 0.35); }
+    50%  { transform: scale(1.04); box-shadow: inset 0 0 28px rgba(226, 232, 240, 0.28), 0 0 44px rgba(203, 213, 225, 0.70), 0 10px 24px rgba(0, 0, 0, 0.35); }
+    100% { transform: scale(1);    box-shadow: inset 0 0 24px rgba(203, 213, 225, 0.18), 0 0 22px rgba(203, 213, 225, 0.40), 0 10px 24px rgba(0, 0, 0, 0.35); }
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-pair-ready,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.fusion-pair-ready {
+    border-color: #cbd5e1 !important;
+    box-shadow:
+        inset 0 0 24px rgba(203, 213, 225, 0.18),
+        0 0 24px rgba(203, 213, 225, 0.45),
+        0 10px 24px rgba(0, 0, 0, 0.35) !important;
+    animation: fusionPulseTiendaPlata 1.5s ease-in-out infinite;
+}
+
+/* Carta que encadena fusiones hasta 3★ al comprarla: marco DORADO más
+   brillante que el de 2★ + destello diagonal que recorre la carta */
+@keyframes fusionPulseTiendaDiamante {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+@keyframes diamanteBrillo {
+    0%   { transform: translateX(-160%) rotate(18deg); opacity: 0; }
+    15%  { opacity: 0.9; }
+    55%  { transform: translateX(320%) rotate(18deg); opacity: 0.85; }
+    75%  { opacity: 0; }
+    100% { transform: translateX(320%) rotate(18deg); opacity: 0; }
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-diamond-ready,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.fusion-diamond-ready {
+    border-color: #ffe27a !important;
+    box-shadow:
+        inset 0 0 30px rgba(255, 215, 90, 0.38),
+        inset 0 0 0 1px rgba(255, 248, 200, 0.70),
+        0 0 30px rgba(255, 215, 64, 0.85),
+        0 0 62px rgba(255, 233, 140, 0.55),
+        0 10px 24px rgba(0, 0, 0, 0.35) !important;
+    animation: fusionPulseTiendaDiamante 1.5s ease-in-out infinite;
+}
+#tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-diamond-ready::before,
+#tiendaOverlay #tiendaWrapper .shop-card.shop-card.fusion-diamond-ready::before {
+    content: '';
+    position: absolute;
+    top: -30%;
+    left: 0;
+    width: 45%;
+    height: 160%;
+    background: linear-gradient(90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 246, 196, 0.42) 35%,
+        rgba(255, 255, 255, 0.78) 50%,
+        rgba(255, 222, 120, 0.45) 65%,
+        rgba(255, 255, 255, 0) 100%);
+    transform: translateX(-160%) rotate(18deg);
+    animation: diamanteBrillo 2.4s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 5;
+    mix-blend-mode: screen;
 }
 
 

@@ -524,39 +524,60 @@ function crearCartaTienda(p, idx) {
             traitsHtml += `<span class="trait-icon">${getIconoClase(p.clase)}</span>`;
         }
 
-        // 🔥 FUSIÓN: solo cuenta copias de NIVEL 1 (las que se fusionan al
-        //    comprar otra de 1★). Antes se contaban por nombre sin mirar el
-        //    nivel, así que dos copias 2★ marcaban la carta como "¡Evoluciona!"
-        //    aunque comprarla no fusionara nada.
-        let copiasNivel1Tienda = 0;
-        if (tablero) {
-            for (let i = 0; i < tablero.length; i++) {
-                const u = tablero[i];
-                if (u && u.pokemon && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1Tienda++;
+        // 🔥 FUSIÓN (por FAMILIA evolutiva): se simula qué pasaría al
+        //    comprar esta copia 1★, encadenando fusiones (3 copias → +1★).
+        //    - Si completa una fusión a 2★        → marco dorado + 2★.
+        //    - Si encadena fusiones hasta 3★      → marco diamante + 3★.
+        //    - Si no fusiona pero ya tienes alguna unidad de la familia
+        //      (p. ej. un Charmeleon)             → marco plateado (misma animación).
+        //    Antes solo contaba copias exactas de nivel 1 con el mismo nombre.
+        const familiaCarta = (typeof getFamiliaEvolutiva === 'function')
+            ? getFamiliaEvolutiva(p)
+            : p.nombre;
+        const copiasPorNivel = {};
+        const _contarFamilia = (lista) => {
+            if (!lista) return;
+            for (let i = 0; i < lista.length; i++) {
+                const u = lista[i];
+                if (!u || !u.pokemon || u.esZacian) continue;
+                const fam = (typeof getFamiliaEvolutiva === 'function')
+                    ? getFamiliaEvolutiva(u.pokemon)
+                    : u.pokemon.nombre;
+                if (fam !== familiaCarta) continue;
+                copiasPorNivel[u.nivel] = (copiasPorNivel[u.nivel] || 0) + 1;
             }
-        }
-        if (banquillo) {
-            for (let i = 0; i < banquillo.length; i++) {
-                const u = banquillo[i];
-                if (u && u.pokemon && u.pokemon.nombre === p.nombre && u.nivel === 1 && !u.esZacian) copiasNivel1Tienda++;
-            }
-        }
-        let fusionReady = (copiasNivel1Tienda >= 2);
+        };
+        _contarFamilia(tablero);
+        _contarFamilia(banquillo);
 
-        if (fusionReady) {
+        const copiaPrevia = Object.keys(copiasPorNivel).some(nev => copiasPorNivel[nev] > 0);
+
+        // Simulación de la cadena de fusiones al añadir la copia de la tienda (1★)
+        const sim = Object.assign({}, copiasPorNivel);
+        sim[1] = (sim[1] || 0) + 1;
+        let nivelResultante = 1;
+        let _nivel = 1;
+        while (_nivel < 3 && (sim[_nivel] || 0) >= 3) {
+            sim[_nivel] -= 3;
+            sim[_nivel + 1] = (sim[_nivel + 1] || 0) + 1;
+            nivelResultante = _nivel + 1;
+            _nivel++;
+        }
+
+        const fusionReady = (nivelResultante >= 2);
+        const fusionDiamante = (nivelResultante >= 3);
+
+        if (fusionDiamante) {
+            card.classList.add('fusion-diamond-ready');
+        } else if (fusionReady) {
             card.classList.add('fusion-ready');
+        } else if (copiaPrevia) {
+            card.classList.add('fusion-pair-ready');
         }
 
-        if (fusionReady) {
-            const evoluciona = !!(p.evolucion);
-            const texto = evoluciona ? '¡Evoluciona!' : '¡Mejora!';
-            starsHtml = `<span class="unit-stars-right fusion-stars-right">
-                <span class="fusion-texto">${texto}</span>
-                <img class="fusion-stars-img" src="${getEstrellasUrl(2)}" alt="2★" draggable="false">
-            </span>`;
-        } else {
-            starsHtml = `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(1)}" alt="1★"></span>`;
-        }
+        // ⭐ Las estrellas de la carta reflejan el resultado de la compra
+        const estrellasCarta = fusionReady ? nivelResultante : 1;
+        starsHtml = `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(estrellasCarta)}" alt="${estrellasCarta}★" draggable="false"></span>`;
 
         let copiasDisponibles = getCopiasDisponibles(p);
         let sinCopias = copiasDisponibles <= 0;

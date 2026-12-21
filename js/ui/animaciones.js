@@ -1593,66 +1593,80 @@ function animarEvolucionPokemon(datosPokemon) {
                 // ✨ SHINY: leer esShiny del datosPokemon
         const esShinyAnim = (datosPokemon && datosPokemon.esShiny === true);
 
-        let spriteUrl = '';
-        try {
-            if (typeof getSpriteUrl === 'function') {
-                spriteUrl = getSpriteUrl(spriteIdFinal, nombreFinal, esShinyAnim);
-            } else {
-                spriteUrl = `assets/sprites/pokemon/${esShinyAnim ? 'shiny/' : ''}${spriteIdFinal}.gif`;
-            }
-        } catch (e) {
-            spriteUrl = `assets/sprites/pokemon/${esShinyAnim ? 'shiny/' : ''}${spriteIdFinal}.gif`;
-        }
+        // 🃏 Sprites estáticos tipo TIENDA (WebP, como las cartas de la
+        //    tienda/colección). Si alguno faltara, se cae al GIF animado.
+        const _gifFallback = (id, nombre) => {
+            try {
+                if (typeof getSpriteUrl === 'function') return getSpriteUrl(id, nombre, esShinyAnim);
+            } catch (e) {}
+            return `assets/sprites/pokemon/${esShinyAnim ? 'shiny/' : ''}${id}.gif`;
+        };
+        const _webpTienda = (id, nombre) => {
+            try {
+                if (typeof getSpriteUrlWebp === 'function') return getSpriteUrlWebp(id, nombre, esShinyAnim);
+            } catch (e) {}
+            return _gifFallback(id, nombre);
+        };
+
+        const spriteUrl = _webpTienda(spriteIdFinal, nombreFinal);
+        const spriteUrlFallback = _gifFallback(spriteIdFinal, nombreFinal);
 
         let spriteUrlOriginal = null;
+        let spriteUrlOriginalFallback = null;
         if (spriteIdOriginal && spriteIdOriginal !== spriteIdFinal) {
-            try {
-                if (typeof getSpriteUrl === 'function') {
-                    spriteUrlOriginal = getSpriteUrl(spriteIdOriginal, nombreOriginal, esShinyAnim);
-                } else {
-                    spriteUrlOriginal = `assets/sprites/pokemon/${esShinyAnim ? 'shiny/' : ''}${spriteIdOriginal}.gif`;
-                }
-            } catch (e) {
-                spriteUrlOriginal = null;
-            }
+            spriteUrlOriginal = _webpTienda(spriteIdOriginal, nombreOriginal);
+            spriteUrlOriginalFallback = _gifFallback(spriteIdOriginal, nombreOriginal);
         }
 
         const tieneSpriteOriginalValido = !!spriteUrlOriginal;
         if (!tieneSpriteOriginalValido) {
             spriteUrlOriginal = spriteUrl;
+            spriteUrlOriginalFallback = spriteUrlFallback;
             console.warn('⚠️ animarEvolucionPokemon: sin sprite original distinto, flicker no visible');
         }
 
         const esNivel3 = (nivelFinal >= 3);
 
-        // Marco: PLATA en 2 estrellas y DORADO en 3 estrellas.
+        // Marco: PLATA en 2 estrellas y DORADO BRILLANTE en 3 estrellas.
         const COLOR_MARCO_SUAVE = esNivel3
-            ? 'rgba(251, 191, 36, 1)'
+            ? '#ffe27a'
             : 'rgba(203, 213, 225, 0.95)';
         const COLOR_GLOW_1 = esNivel3
-            ? 'rgba(251, 191, 36, 0.9)'
+            ? 'rgba(255, 215, 64, 0.95)'
             : 'rgba(220, 230, 245, 0.9)';
         const COLOR_GLOW_2 = esNivel3
-            ? 'rgba(251, 191, 36, 0.5)'
+            ? 'rgba(255, 233, 140, 0.6)'
             : 'rgba(180, 200, 235, 0.5)';
         const COLOR_GLOW_3 = esNivel3
-            ? 'rgba(251, 191, 36, 0.35)'
+            ? 'rgba(255, 215, 64, 0.35)'
             : 'rgba(200, 220, 245, 0.35)';
         const COLOR_GLOW_BOX_INICIAL = esNivel3
-            ? 'rgba(251, 191, 36, 0.6)'
+            ? 'rgba(255, 215, 64, 0.65)'
             : 'rgba(220, 230, 245, 0.6)';
         const COLOR_SPRITE_GLOW_1 = esNivel3
-            ? 'rgba(251, 191, 36, 1)'
+            ? 'rgba(255, 215, 64, 1)'
             : 'rgba(220, 230, 245, 1)';
         const COLOR_SPRITE_GLOW_2 = esNivel3
-            ? 'rgba(251, 191, 36, 0.6)'
+            ? 'rgba(255, 233, 140, 0.6)'
             : 'rgba(200, 220, 245, 0.6)';
         const COLOR_GLOW_HALO_FONDO = esNivel3
-            ? 'rgba(251, 191, 36, 0.25)'
+            ? 'rgba(255, 215, 64, 0.25)'
             : 'rgba(180, 200, 235, 0.25)';
         const COLOR_ESTRELLAS = esNivel3
-            ? 'rgba(251, 191, 36, 1)'
+            ? 'rgba(255, 215, 64, 1)'
             : 'rgba(220, 230, 245, 1)';
+
+        // 🎨 Fondo de la carta con el color del coste (igual que la tienda)
+        const COSTES_EVOL_CARD = {
+            1: { luz: 'rgba(200, 240, 246, 0.24)', a: '#4f6e76', b: '#354d55', c: '#1a282e' },
+            2: { luz: 'rgba(160, 215, 255, 0.28)', a: '#3f78b5', b: '#2a5588', c: '#132842' },
+            3: { luz: 'rgba(228, 178, 255, 0.30)', a: '#8f52b8', b: '#643689', c: '#2c173f' },
+            4: { luz: 'rgba(255, 214, 176, 0.32)', a: '#d67c46', b: '#a5552c', c: '#48210f' },
+            5: { luz: 'rgba(255, 242, 186, 0.38)', a: '#e3ae40', b: '#b8842a', c: '#553a0e' }
+        };
+        const costeEvol = Math.max(1, Math.min(5, Math.round(Number((pokemon && pokemon.coste) || (datosPokemon && datosPokemon.coste) || 1)) || 1));
+        const estiloCosteEvol = COSTES_EVOL_CARD[costeEvol] || COSTES_EVOL_CARD[1];
+        const fondoShopEvol = `radial-gradient(100% 70% at 50% 0%, ${estiloCosteEvol.luz}, rgba(0, 0, 0, 0) 64%), radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%), linear-gradient(168deg, ${estiloCosteEvol.a} 0%, ${estiloCosteEvol.b} 48%, ${estiloCosteEvol.c} 100%)`;
 
                 try {
             if (typeof playSonidoEvolucionCompleta === 'function') {
@@ -1695,6 +1709,10 @@ function animarEvolucionPokemon(datosPokemon) {
         `;
         document.body.appendChild(overlay);
 
+        // 🃏 Carta con el estilo de la TIENDA: fondo del color del coste,
+        //    marco plata (2★) / dorado brillante (3★), iconos de tipo/clase
+        //    en círculos arriba a la izquierda, sprite estático de la tienda
+        //    y banda inferior oscura con nombre + coste + ¡EVOLUCIÓN!.
         const carta = document.createElement('div');
         carta.style.cssText = `
             position: relative;
@@ -1703,20 +1721,17 @@ function animarEvolucionPokemon(datosPokemon) {
             width: 280px;
             height: 350px;
             max-width: 76vw;
-            background: linear-gradient(145deg, #1a2236, #0f172a);
-            border-radius: 24px;
+            box-sizing: border-box;
+            padding: 0;
+            border-radius: 18px;
             border: 3px solid ${COLOR_MARCO_SUAVE};
+            background: ${fondoShopEvol};
             box-shadow:
                 0 0 40px ${COLOR_GLOW_BOX_INICIAL},
-                0 0 80px rgba(139, 92, 246, 0.4),
+                0 0 80px ${COLOR_GLOW_2},
                 0 30px 80px rgba(0, 0, 0, 0.9),
-                inset 0 0 60px rgba(0, 0, 0, 0.5);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            padding: 24px;
+                inset 0 0 40px rgba(0, 0, 0, 0.25);
+            display: block;
             opacity: 0;
             transform: scale(0.3);
             animation: evolCardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards;
@@ -1728,16 +1743,15 @@ function animarEvolucionPokemon(datosPokemon) {
         glowCarta.style.cssText = `
             position: absolute;
             inset: -10px;
-            border-radius: 30px;
+            border-radius: 27px;
             /* Marco exterior del mismo color que el borde de la carta:
                plata en 2 estrellas y dorado en 3 estrellas. */
             border: 3px solid ${COLOR_MARCO_SUAVE};
             box-sizing: border-box;
-            /* Relleno opaco (antes era transparente y se veia el fondo entre
-               el marco exterior y la carta). */
-            background: linear-gradient(145deg, rgba(26, 34, 54, 0.99), rgba(15, 23, 42, 0.99));
+            /* Relleno opaco con el mismo fondo de coste que la carta. */
+            background: ${fondoShopEvol};
             box-shadow:
-                0 0 60px ${COLOR_GLOW_1.replace('0.9', '0.8')},
+                0 0 60px ${COLOR_GLOW_1},
                 0 0 120px ${COLOR_GLOW_2};
             animation: evolGlowPulse 1.2s ease-in-out infinite;
             z-index: 0;
@@ -1745,37 +1759,77 @@ function animarEvolucionPokemon(datosPokemon) {
         `;
         carta.appendChild(glowCarta);
 
+        // Iconos de tipo y clase: círculos oscuros arriba a la izquierda
+        // (igual que las cartas de la tienda).
+        const traitsEvol = document.createElement('div');
+        traitsEvol.style.cssText = `
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            gap: 5px;
+            z-index: 6;
+            pointer-events: none;
+        `;
+        try {
+            const ponerIconoEvol = (htmlIcono) => {
+                if (!htmlIcono) return;
+                const circulo = document.createElement('span');
+                circulo.style.cssText = 'width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(4,10,22,0.85);border:1px solid rgba(255,255,255,0.28);box-shadow:0 2px 6px rgba(0,0,0,0.5);overflow:hidden;box-sizing:border-box;flex-shrink:0;';
+                circulo.innerHTML = htmlIcono;
+                const im = circulo.querySelector('img');
+                if (im) {
+                    im.style.width = '20px';
+                    im.style.height = '20px';
+                    im.style.objectFit = 'contain';
+                    im.style.display = 'block';
+                }
+                traitsEvol.appendChild(circulo);
+            };
+            const tiposEvol = Array.isArray(pokemon && pokemon.tipos) ? pokemon.tipos : [];
+            tiposEvol.forEach(t => { try { ponerIconoEvol(getIconoTipo(t)); } catch (e) {} });
+            if (pokemon && pokemon.clase) { try { ponerIconoEvol(getIconoClase(pokemon.clase)); } catch (e) {} }
+        } catch (e) {}
+        if (traitsEvol.childNodes.length > 0) carta.appendChild(traitsEvol);
+
+        // Zona del sprite (parte alta de la carta, igual que en la tienda)
         const spriteWrap = document.createElement('div');
         spriteWrap.style.cssText = `
-            position: relative;
-            width: 200px;
-            height: 200px;
+            position: absolute;
+            left: 26px;
+            right: 26px;
+            top: 30px;
+            bottom: 118px;
             display: flex;
             align-items: center;
             justify-content: center;
+            z-index: 3;
+        `;
+
+        const SPRITE_EVOL_ESTILO = `
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: brightness(0) drop-shadow(0 0 18px ${COLOR_SPRITE_GLOW_1}) drop-shadow(0 0 35px ${COLOR_SPRITE_GLOW_2});
+            animation: evolSiluetaTemblor 0.25s ease-in-out infinite;
+            transition: opacity 0.05s ease, filter 0.4s ease;
             z-index: 10;
-            margin-top: 30px;
-            transform: translateX(20px);
         `;
 
         const spriteOriginal = document.createElement('img');
         spriteOriginal.src = spriteUrlOriginal;
         spriteOriginal.alt = nombreOriginal || nombreFinal;
         spriteOriginal.draggable = false;
-        spriteOriginal.style.cssText = `
-            position: absolute;
-            top: 0; left: 0;
-            width: 180px;
-            height: 180px;
-            object-fit: contain;
-            image-rendering: pixelated;
-            filter: brightness(0) drop-shadow(0 0 18px rgba(167, 139, 250, 1)) drop-shadow(0 0 35px rgba(139, 92, 246, 0.7));
-            animation: evolSiluetaTemblor 0.25s ease-in-out infinite;
-            transition: opacity 0.05s ease, filter 0.4s ease;
-            z-index: 10;
-            opacity: 1;
-        `;
+        spriteOriginal.style.cssText = SPRITE_EVOL_ESTILO + '\n            opacity: 1;';
         spriteOriginal.onerror = function() {
+            if (!this.dataset.fb && spriteUrlOriginalFallback && spriteUrlOriginalFallback !== this.src) {
+                this.dataset.fb = '1';
+                this.src = spriteUrlOriginalFallback;
+                return;
+            }
             console.warn('⚠️ No se pudo cargar sprite ORIGINAL:', this.src);
             this.style.opacity = '0';
         };
@@ -1785,26 +1839,41 @@ function animarEvolucionPokemon(datosPokemon) {
         spriteNuevo.src = spriteUrl;
         spriteNuevo.alt = nombreFinal;
         spriteNuevo.draggable = false;
-        spriteNuevo.style.cssText = `
-            position: absolute;
-            top: 0; left: 0;
-            width: 180px;
-            height: 180px;
-            object-fit: contain;
-            image-rendering: pixelated;
-            filter: brightness(0) drop-shadow(0 0 18px rgba(167, 139, 250, 1)) drop-shadow(0 0 35px rgba(139, 92, 246, 0.7));
-            animation: evolSiluetaTemblor 0.25s ease-in-out infinite;
-            transition: opacity 0.05s ease, filter 0.4s ease;
-            z-index: 10;
-            opacity: 0;
-        `;
+        spriteNuevo.style.cssText = SPRITE_EVOL_ESTILO + '\n            opacity: 0;';
         spriteNuevo.onerror = function() {
+            if (!this.dataset.fb && spriteUrlFallback && spriteUrlFallback !== this.src) {
+                this.dataset.fb = '1';
+                this.src = spriteUrlFallback;
+                return;
+            }
             console.warn('⚠️ No se pudo cargar sprite NUEVO:', this.src);
             this.style.opacity = '0';
         };
         spriteWrap.appendChild(spriteNuevo);
 
         carta.appendChild(spriteWrap);
+
+        // Banda inferior oscura, como .card-pie de las cartas de la tienda
+        const bandaEvol = document.createElement('div');
+        bandaEvol.style.cssText = `
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 104px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 8px 12px 10px;
+            box-sizing: border-box;
+            background: linear-gradient(180deg, rgba(6, 12, 24, 0.55), rgba(6, 12, 24, 0.94) 42%, rgba(6, 12, 24, 0.98));
+            border-top: 1px solid rgba(160, 200, 255, 0.16);
+            border-radius: 0 0 15px 15px;
+            z-index: 5;
+        `;
+        carta.appendChild(bandaEvol);
 
         let flickerActivo = true;
         let flickerInterval = null;
@@ -1873,45 +1942,77 @@ function animarEvolucionPokemon(datosPokemon) {
         }
 
 
+        // Nombre dentro de la banda inferior
         const nombreEl = document.createElement('div');
         nombreEl.textContent = nombreFinal;
         nombreEl.style.cssText = `
             font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
-            font-size: 1.7rem;
+            font-size: 1.45rem;
             font-weight: 900;
+            line-height: 1.1;
             color: #ffffff;
             text-shadow:
-                0 0 20px ${COLOR_ESTRELLAS.replace('1)', '0.9)')},
+                0 0 18px ${COLOR_ESTRELLAS.replace('1)', '0.85)')},
                 0 2px 8px rgba(0, 0, 0, 0.9);
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
             opacity: 0;
             transform: scale(0.5);
             transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
             z-index: 20;
             text-align: center;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         `;
-        carta.appendChild(nombreEl);
+        bandaEvol.appendChild(nombreEl);
 
+        // Coste con moneda (como en la tienda)
+        const costeEl = document.createElement('div');
+        costeEl.style.cssText = `
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 24px;
+            padding: 0 11px 0 5px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.12);
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 20;
+        `;
+        costeEl.innerHTML = `<img src="assets/icons/moneda.webp" alt="💰" draggable="false" style="width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(251,191,36,0.3));display:block;flex-shrink:0;"><span style="font-size:0.95rem;font-weight:900;color:#ffffff;line-height:1;">${costeEvol}</span>`;
+        bandaEvol.appendChild(costeEl);
+
+        // Estrellas arriba a la derecha (en el mismo sitio que en la tienda)
         const estrellasEl = document.createElement('div');
         estrellasEl.style.cssText = `
+            position: absolute;
+            top: 10px;
+            right: 12px;
             display: flex;
             justify-content: center;
             align-items: center;
             opacity: 0;
             transform: scale(0.3);
             transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            z-index: 20;
-            min-height: 36px;
+            z-index: 7;
+            min-height: 34px;
         `;
         const estrellaImg = document.createElement('img');
         estrellaImg.src = typeof getEstrellasUrl === 'function' ? getEstrellasUrl(nivelFinal) : '';
         estrellaImg.alt = `${nivelFinal}★`;
         estrellaImg.draggable = false;
         estrellaImg.style.cssText = `
-            height: 36px;
+            height: 34px;
             width: auto;
-            max-width: 120px;
+            max-width: 110px;
             object-fit: contain;
+            display: block;
             filter: drop-shadow(0 0 10px ${COLOR_ESTRELLAS});
             animation: evolStarPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
         `;
@@ -1925,19 +2026,20 @@ function animarEvolucionPokemon(datosPokemon) {
         bannerEvol.textContent = '✨ ¡EVOLUCIÓN! ✨';
         bannerEvol.style.cssText = `
             font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
-            font-size: 1rem;
+            font-size: 0.7rem;
             font-weight: 900;
             color: #fbbf24;
-            letter-spacing: 3px;
+            letter-spacing: 2px;
+            line-height: 1;
             text-shadow:
-                0 0 15px rgba(251, 191, 36, 1),
+                0 0 12px rgba(251, 191, 36, 0.95),
                 0 2px 6px rgba(0, 0, 0, 0.9);
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(8px);
             transition: opacity 0.4s ease, transform 0.4s ease;
             z-index: 20;
         `;
-        carta.appendChild(bannerEvol);
+        bandaEvol.appendChild(bannerEvol);
 
         _later(() => {
             flickerActivo = false;
@@ -1962,7 +2064,7 @@ function animarEvolucionPokemon(datosPokemon) {
             humoWrap.style.cssText = `
                 position: absolute;
                 left: 50%;
-                top: 46%;
+                top: 37%;
                 width: 0;
                 height: 0;
                 pointer-events: none;
@@ -2030,6 +2132,11 @@ function animarEvolucionPokemon(datosPokemon) {
 
             nombreEl.style.opacity = '1';
             nombreEl.style.transform = 'scale(1)';
+
+            if (costeEl) {
+                costeEl.style.opacity = '1';
+                costeEl.style.transform = 'scale(1)';
+            }
 
             estrellasEl.style.opacity = '1';
             estrellasEl.style.transform = 'scale(1)';
