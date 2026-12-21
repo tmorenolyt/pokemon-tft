@@ -395,9 +395,9 @@
             const b2 = document.getElementById('objetosVerticalContainerEnemigo');
             const btn = document.getElementById('mobBaulBtn');
             const dock = document.getElementById('btnDockBaul');
-            // 🛒 Mientras la tienda está abierta (o al pulsar su botón), el
-            // baúl se mantiene abierto aunque se toque fuera (como en PC).
-            // Se cerrará al pulsar sinergias/datos o el propio 📦.
+            // 🛒 Al pulsar los botones de la tienda no se cierra el baúl en
+            // este handler: abrir la tienda ya cierra el baúl (exclusividad
+            // baúl ↔ tienda), evitando un parpadeo.
             const enTienda = e.target && e.target.closest
                 ? !!e.target.closest('#tiendaOverlay, #btnAbrirTiendaAccion, #btnAbrirTienda')
                 : false;

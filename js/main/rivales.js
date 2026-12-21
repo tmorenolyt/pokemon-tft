@@ -459,8 +459,8 @@ function cambiarTerrenoPorRival(rival) {
 // 🗡️ SPRITE ANIMADO DEL ENTRENADOR RIVAL (a la derecha del tablero enemigo)
 // ------------------------------------------------------------
 // Muestra el sprite pixel-art del entrenador rival que se está
-// enfrentando (assets/avatars/rivales-entrenador/<avatar>.webp).
-// Solo existen sprites para algunos rivales; si el rival actual no
+// enfrentando (carpeta de sprites 'rivales-entrenador', un archivo
+// por avatar). Solo existen sprites para algunos rivales; si el rival actual no
 // tiene sprite (o es PvE, 2 jugadores u online) se oculta.
 // ============================================================
 const RIVAL_ENTRENADOR_SPRITES = ['rojo', 'rival', 'misty', 'bruno', 'lance', 'sabrina', 'koga', 'erika', 'blaine', 'karen', 'gary', 'n', 'lectro', 'alana', 'cheren', 'lorelei', 'agatha', 'noa', 'valeria'];

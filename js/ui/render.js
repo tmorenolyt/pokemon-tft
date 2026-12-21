@@ -1886,7 +1886,7 @@ function actualizarExpBar() {
         if (gainEl) gainEl.textContent = '4';
         const nameEl = btnExp.querySelector('.exp-name');
         if (nameEl) {
-            nameEl.textContent = (nameEl.dataset.es || 'COMPRAR XP');
+            nameEl.textContent = (nameEl.dataset.es || 'AÑADIR XP');
         }
 
         // Aviso también en el tooltip del botón

@@ -898,7 +898,16 @@
     }
 
     function abrirBaul(mostrar) {
-        // Exclusividad: sinergias, datos de combate y ranking se cierran
+        // Exclusividad: sinergias, tienda, datos de combate y ranking se cierran.
+        // Si el baúl se abre con la tienda abierta, la tienda se cierra.
+        if (mostrar) {
+            const _ovT = document.getElementById('tiendaOverlay');
+            const _tiendaVisible = (typeof tiendaAbierta !== 'undefined' && tiendaAbierta) ||
+                !!(_ovT && (_ovT.classList.contains('visible') || getComputedStyle(_ovT).display === 'flex'));
+            if (_tiendaVisible && typeof cerrarTienda === 'function') {
+                try { cerrarTienda(); } catch (e) { }
+            }
+        }
         if (ESTADO.abierto) cerrar();
         if (window.panelDatosCombateAbierto && typeof window.cerrarPanelDatosCombate === 'function') {
             window.cerrarPanelDatosCombate();

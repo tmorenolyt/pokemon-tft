@@ -84,6 +84,14 @@ async function abrirTienda(mostrarObjetos = false) {
     if (typeof cartaAbierta !== 'undefined' && cartaAbierta) {
         if (typeof cerrarCarta === 'function') cerrarCarta();
     }
+    // Exclusividad baúl ↔ tienda: si el baúl está abierto, se cierra al
+    // abrir la tienda (así nunca quedan los dos paneles a la vez).
+    if (document.body.classList.contains('mob-baul-open') ||
+        document.body.classList.contains('baul-flotante-open')) {
+        if (typeof window.cerrarBaulPanel === 'function') {
+            try { window.cerrarBaulPanel(); } catch (e) { }
+        }
+    }
 
     if (window.DEBUG) console.log(`🛒 abrirTienda(mostrarObjetos=${mostrarObjetos})`);
 
@@ -178,6 +186,8 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
     } else {
         document.body.classList.remove('modo-objetos');
     }
+    // 📦 Botón en modo objetos: con la tienda abierta pasa a ⌄⌄ CERRAR.
+    if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
 
     posicionarTienda();
     actualizarInfoTienda();
@@ -739,27 +749,24 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
         // objetosEnTienda = [];              ← NO tocar
         // sonidoObjetosReproducido = false;  ← NO tocar
 
-        addConsoleMessage(`🛒 ¡Objeto al baúl! Abriendo la tienda de Pokémon...`, 'shop');
+        addConsoleMessage(`🛒 ¡Objeto al baúl! Equípalo en un Pokémon.`, 'shop');
         renderizar();
 
-        // 🆕 Al comprar el objeto se abre AUTOMÁTICAMENTE la tienda de
-        // Pokémon. Antes solo se abría el baúl y el jugador tenía que abrir
-        // la tienda a mano. `abrirTienda()` sin argumentos detecta que ya hay
-        // objeto comprado (objetoCompradoEstaRonda) y entra en modo Pokémon.
+        // 🎒 Tras comprar el objeto se abre AUTOMÁTICAMENTE el baúl para
+        // poder equiparlo en el tablero. La tienda NO se vuelve a abrir
+        // encima: baúl y tienda son excluyentes, así que si el baúl queda
+        // abierto la tienda permanece cerrada (se abre a mano con 🛒/B).
         setTimeout(() => {
             if (typeof baulPanelAbierto !== 'undefined' && baulPanelAbierto &&
                 typeof cerrarBaulPanel === 'function') {
                 cerrarBaulPanel();
             }
-            // 🎒 Abrir el baúl automáticamente con el objeto recién comprado
-            // (como en PC). Se mantiene abierto aunque se cierre la tienda;
-            // sólo se cierra al pulsar sinergias/datos o al pulsar 📦.
             try {
                 if (typeof window.abrirBaulAuto === 'function') window.abrirBaulAuto();
             } catch (e) { }
-            // 🆕 También en PvE (rondas de monstruo): tras comprar el objeto
-            // se abre la tienda de Pokémon automáticamente, igual que en PvP.
-            if (typeof abrirTienda === 'function') abrirTienda(false);
+            const baulVisible = document.body.classList.contains('mob-baul-open') ||
+                document.body.classList.contains('baul-flotante-open');
+            if (!baulVisible && typeof abrirTienda === 'function') abrirTienda(false);
         }, 300);
     }, 400);
 }
@@ -1266,6 +1273,53 @@ function actualizarBadgeBaul() {
 // ============================================================
 
 function actualizarVisibilidadBotonTienda() {
+    _actualizarVisibilidadBotonTienda();
+    actualizarBotonTiendaObjetos();
+}
+
+// ============================================================
+// 📦 BOTÓN DE LA TIENDA DE OBJETOS
+// ------------------------------------------------------------
+// En las rondas con tienda de objetos el botón de TIENDA se
+// convierte en [cofre] OBJETOS: al pulsarlo abre la tienda de
+// objetos. Con la tienda abierta, el MISMO botón (mismo tamaño
+// y posición) pasa a [⌄⌄] CERRAR para plegarla. El cambio de
+// icono/etiqueta lo hace el CSS (clase btn-modo-objetos +
+// body.tienda-abierta); aquí solo se activa el modo y el título.
+// ============================================================
+function actualizarBotonTiendaObjetos() {
+    const btn = document.getElementById('btnAbrirTiendaAccion');
+    if (!btn) return;
+    if (!btn.dataset.titleBase) btn.dataset.titleBase = btn.title || 'Abrir/cerrar tienda (B)';
+
+    const enEspia = document.body.classList.contains('modo-espia');
+    let esRondaObjetos = false;
+    try {
+        esRondaObjetos = (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(ronda)) &&
+            !(typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda);
+    } catch (e) { }
+
+    // La ronda 1 no tiene tienda (salvo en modo creativo).
+    const tiendaDisponible = (fase > 1) || window.modoCreativo === true;
+    const modoObjetos = esRondaObjetos && tiendaDisponible && !enEspia;
+
+    btn.classList.toggle('btn-modo-objetos', modoObjetos);
+
+    if (modoObjetos) {
+        const abierta = document.body.classList.contains('tienda-abierta') ||
+            (typeof tiendaAbierta !== 'undefined' && tiendaAbierta);
+        const es = abierta ? 'Cerrar tienda de objetos' : 'Abrir tienda de objetos';
+        const en = abierta ? 'Close item shop' : 'Open item shop';
+        const txt = (typeof tJuego === 'function') ? tJuego(es, en) : es;
+        btn.title = txt;
+        btn.setAttribute('aria-label', txt);
+    } else if (!enEspia) {
+        btn.title = btn.dataset.titleBase || 'Abrir/cerrar tienda (B)';
+        btn.removeAttribute('aria-label');
+    }
+}
+
+function _actualizarVisibilidadBotonTienda() {
     const btnAbrirAccion = document.getElementById('btnAbrirTiendaAccion');
     const btnAdelantar = document.getElementById('btnAdelantarNivel');
 

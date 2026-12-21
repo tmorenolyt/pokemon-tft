@@ -528,10 +528,13 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
 .objetos-vertical-container {
     display: flex; flex-direction: column; gap: 5px;
     padding: 6px 4px;
-    border-radius: 14px;
-    background: rgba(10, 20, 40, 0.65);
-    border: 1.5px solid rgba(120, 150, 220, 0.30);
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3), inset 0 0 20px rgba(0, 0, 0, 0.3);
+    border-radius: 16px;
+    /* 🧊 Estilo TFT: cristal azul oscuro con borde luminoso */
+    background: linear-gradient(180deg, rgba(24, 46, 86, 0.88) 0%, rgba(11, 23, 48, 0.93) 100%);
+    border: 1.5px solid rgba(96, 168, 255, 0.55);
+    box-shadow:
+        0 0 18px rgba(40, 110, 220, 0.28),
+        inset 0 0 24px rgba(30, 80, 160, 0.22);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     flex: 0 0 auto;
@@ -549,27 +552,31 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
 #objetosVerticalContainerEnemigo { top: var(--pos-baul-right-top); left: var(--pos-baul-right); }
 
 .objetos-vertical-label {
-    font-size: 0.6rem; color: #6b8aaa; font-weight: 800;
+    font-size: 0.6rem; color: #b9d8fb; font-weight: 800;
     text-align: center;
     padding-bottom: 4px;
-    border-bottom: 1px solid rgba(42, 58, 90, 0.4);
+    border-bottom: 1px solid rgba(110, 170, 255, 0.30);
     width: 100%;
     margin-bottom: 3px;
+    text-shadow: 0 0 10px rgba(70, 150, 255, 0.45);
 }
 
 .objetos-vertical-grid { display: flex; flex-direction: column; gap: 4px; width: 100%; align-items: center; }
 
+/* 📦 Casillas del baúl: recuadros azul oscuro con borde azul (estilo TFT).
+   Los estilos inline de render.js se anulan con !important. */
 .objetos-vertical-grid .objeto-slot-vertical,
 .objeto-slot-vertical {
     width: 38px !important; height: 38px !important;
     min-width: 38px !important; min-height: 38px !important;
-    border-radius: 8px;
+    border-radius: 10px;
     display: flex; align-items: center; justify-content: center;
     font-size: 0.65rem;
-    color: #4a6a8a;
-    background: transparent;
-    border: 2px dashed rgba(74, 106, 138, 0.4);
-    transition: all 0.3s ease;
+    color: rgba(120, 165, 230, 0.5) !important;
+    background-color: rgba(8, 18, 40, 0.55) !important;
+    border: 2px solid rgba(78, 134, 214, 0.45) !important;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35) !important;
+    transition: all 0.25s ease;
     cursor: pointer;
     padding: 2px;
     box-sizing: border-box;
@@ -578,19 +585,43 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
 }
 
 .objetos-vertical-grid .objeto-slot-vertical:hover,
-.objeto-slot-vertical:hover { border-color: rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.08); transform: scale(1.05); }
+.objeto-slot-vertical:hover {
+    border-color: #8ec5ff !important;
+    background-color: rgba(50, 110, 200, 0.30) !important;
+    transform: scale(1.05);
+}
 
-.objetos-vertical-grid .objeto-slot-vertical[style*="background-image"],
-.objeto-slot-vertical[style*="background-image"] {
-    border-style: solid;
-    border-color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.10);
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+/* Casilla con objeto (data-objeto-nombre lo pone render.js) */
+.objetos-vertical-grid .objeto-slot-vertical[data-objeto-nombre],
+.objeto-slot-vertical[data-objeto-nombre] {
+    border-color: #5aa9ff !important;
+    background-color: rgba(30, 70, 140, 0.55) !important;
+    box-shadow:
+        0 0 14px rgba(70, 150, 255, 0.45),
+        inset 0 0 12px rgba(80, 160, 255, 0.25) !important;
     cursor: grab;
 }
 
-.objetos-vertical-grid .objeto-slot-vertical[style*="background-image"]:active,
-.objeto-slot-vertical[style*="background-image"]:active { cursor: grabbing; }
+.objetos-vertical-grid .objeto-slot-vertical[data-objeto-nombre]:hover,
+.objeto-slot-vertical[data-objeto-nombre]:hover {
+    border-color: #a9d8ff !important;
+    background-color: rgba(44, 96, 185, 0.60) !important;
+    box-shadow:
+        0 0 18px rgba(110, 180, 255, 0.65),
+        inset 0 0 14px rgba(110, 180, 255, 0.35) !important;
+}
+
+.objetos-vertical-grid .objeto-slot-vertical[data-objeto-nombre]:active,
+.objeto-slot-vertical[data-objeto-nombre]:active { cursor: grabbing; }
+
+/* Baúl del rival (solo creativo): se mantiene en rojo */
+#objetosVerticalContainerEnemigo .objeto-slot-vertical[data-objeto-nombre] {
+    border-color: #ef4444 !important;
+    background-color: rgba(120, 30, 30, 0.45) !important;
+    box-shadow:
+        0 0 14px rgba(239, 68, 68, 0.35),
+        inset 0 0 12px rgba(239, 68, 68, 0.2) !important;
+}
 
 /* ============================================================
    TABLEROS

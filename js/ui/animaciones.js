@@ -31,7 +31,7 @@ const CONFIGURACION_PROYECTILES = {
     'Agua':      { color1: '#e0f2fe', color2: '#38bdf8', color3: '#0369a1', glow: 'rgba(56,189,248,0.9)' },
     'Planta':    { color1: '#dcfce7', color2: '#4ade80', color3: '#15803d', glow: 'rgba(74,222,128,0.9)' },
     'Eléctrico': { color1: '#fefce8', color2: '#facc15', color3: '#a16207', glow: 'rgba(250,204,21,1.0)' },
-    'Psíquico':  { color1: '#f3e8ff', color2: '#c084fc', color3: '#7e22ce', glow: 'rgba(192,132,252,0.9)' },
+    'Psíquico':  { color1: '#ffe4f3', color2: '#f472b6', color3: '#be185d', glow: 'rgba(244,114,182,0.9)' },
     'Siniestro': { color1: '#e2e8f0', color2: '#64748b', color3: '#1e293b', glow: 'rgba(100,116,139,0.9)' },
     'Hada':      { color1: '#fce7f3', color2: '#f472b6', color3: '#be185d', glow: 'rgba(244,114,182,0.9)' },
     'Fantasma':  { color1: '#ede9fe', color2: '#a78bfa', color3: '#5b21b6', glow: 'rgba(167,139,250,0.9)' },
@@ -67,7 +67,97 @@ const SVG_PROYECTILES = {
     'Acero': (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="9" fill="${c.color2}" stroke="${c.color1}" stroke-width="1.2"/><circle cx="12" cy="12" r="3" fill="${c.color1}"/></svg>`,
     'Roca': (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><polygon points="6,4 18,4 22,12 18,20 6,20 2,12" fill="${c.color2}" stroke="${c.color1}" stroke-width="1"/></svg>`,
     'Normal': (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="9" fill="${c.color2}" stroke="${c.color1}" stroke-width="1.2"/><circle cx="9" cy="9" r="2.5" fill="${c.color1}" opacity="0.7"/></svg>`,
-    'Eevee': (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="9" fill="${c.color2}" stroke="${c.color1}" stroke-width="1.2"/><polygon points="12,4 15,9 21,10 16,14 18,20 12,17 6,20 8,14 3,10 9,9" fill="${c.color1}" opacity="0.6"/></svg>`
+    'Eevee': (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="9" fill="${c.color2}" stroke="${c.color1}" stroke-width="1.2"/><polygon points="12,4 15,9 21,10 16,14 18,20 12,17 6,20 8,14 3,10 9,9" fill="${c.color1}" opacity="0.6"/></svg>`,
+    // 🌪️ Tornado de Cramorant: embudo 3D de anillos apilados con tapa superior
+    // y punta curva (silueta del icono), en blanco/azul hielo.
+    'Tornado': (c) => `<svg viewBox="0 0 64 84" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+            <linearGradient id="tnTier" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#f8fcfd"/><stop offset="0.5" stop-color="#dceef4"/><stop offset="1" stop-color="#a9c9d9"/>
+            </linearGradient>
+            <linearGradient id="tnTapa" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#e2f1f6"/><stop offset="1" stop-color="#b3d2e0"/>
+            </linearGradient>
+            <linearGradient id="tnPunta" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#dfeff5"/><stop offset="1" stop-color="#8fb3c4"/>
+            </linearGradient>
+        </defs>
+        <g fill="none" stroke="#cfe6f0" stroke-linecap="round" opacity="0.9">
+            <path d="M4 19 C 2 23, 2.4 27, 5 29" stroke-width="1.1"/>
+            <path d="M60 20 C 62 24, 61.6 28, 59 30" stroke-width="1.1"/>
+            <path d="M10 38 C 7.5 40.5, 7.5 44.5, 10 47" stroke-width="0.95"/>
+            <path d="M54 36 C 56.5 38.5, 56.5 42.5, 54 45" stroke-width="0.95"/>
+            <path d="M17 58 C 15 60, 15 62.5, 17 64.5" stroke-width="0.85"/>
+            <path d="M46.5 55 C 48.5 57, 48.5 59.5, 46.5 61.5" stroke-width="0.85"/>
+        </g>
+        <path d="M26.2 66 C 26.8 73, 26.3 78, 25.2 83.5 C 29 80.6, 33.6 76.6, 36.4 71 Z" fill="url(#tnPunta)"/>
+        <ellipse cx="30.2" cy="73.1" rx="6.2" ry="2.11" fill="#9dbfd0"/>
+        <ellipse cx="30.2" cy="72" rx="6.2" ry="2.11" fill="url(#tnTier)"/>
+        <path d="M 25.12 71.62 Q 30.2 69.36 35.28 71.62" fill="none" stroke="#ffffff" stroke-width="0.70" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="30.8" cy="67.1" rx="8.0" ry="2.72" fill="#9dbfd0"/>
+        <ellipse cx="30.8" cy="66" rx="8.0" ry="2.72" fill="url(#tnTier)"/>
+        <path d="M 24.24 65.51 Q 30.8 62.60 37.36 65.51" fill="none" stroke="#ffffff" stroke-width="0.70" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="31.2" cy="61.1" rx="9.8" ry="3.33" fill="#9dbfd0"/>
+        <ellipse cx="31.2" cy="60" rx="9.8" ry="3.33" fill="url(#tnTier)"/>
+        <path d="M 23.16 59.40 Q 31.2 55.84 39.24 59.40" fill="none" stroke="#ffffff" stroke-width="0.73" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="31.5" cy="55.1" rx="11.6" ry="3.94" fill="#9dbfd0"/>
+        <ellipse cx="31.5" cy="54" rx="11.6" ry="3.94" fill="url(#tnTier)"/>
+        <path d="M 21.99 53.29 Q 31.5 49.08 41.01 53.29" fill="none" stroke="#ffffff" stroke-width="0.87" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="31.8" cy="49.1" rx="13.6" ry="4.62" fill="#9dbfd0"/>
+        <ellipse cx="31.8" cy="48" rx="13.6" ry="4.62" fill="url(#tnTier)"/>
+        <path d="M 20.65 47.17 Q 31.8 42.23 42.95 47.17" fill="none" stroke="#ffffff" stroke-width="1.02" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="32.0" cy="43.1" rx="15.8" ry="5.37" fill="#9dbfd0"/>
+        <ellipse cx="32.0" cy="42" rx="15.8" ry="5.37" fill="url(#tnTier)"/>
+        <path d="M 19.04 41.03 Q 32.0 35.29 44.96 41.03" fill="none" stroke="#ffffff" stroke-width="1.19" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="32.2" cy="37.1" rx="18.0" ry="6.12" fill="#9dbfd0"/>
+        <ellipse cx="32.2" cy="36" rx="18.0" ry="6.12" fill="url(#tnTier)"/>
+        <path d="M 17.44 34.90 Q 32.2 28.35 46.96 34.90" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="32.2" cy="31.1" rx="20.2" ry="6.87" fill="#9dbfd0"/>
+        <ellipse cx="32.2" cy="30" rx="20.2" ry="6.87" fill="url(#tnTier)"/>
+        <path d="M 15.64 28.76 Q 32.2 21.41 48.76 28.76" fill="none" stroke="#ffffff" stroke-width="1.51" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="32.1" cy="25.1" rx="22.8" ry="7.75" fill="#9dbfd0"/>
+        <ellipse cx="32.1" cy="24" rx="22.8" ry="7.75" fill="url(#tnTier)"/>
+        <path d="M 13.40 22.61 Q 32.1 14.31 50.80 22.61" fill="none" stroke="#ffffff" stroke-width="1.71" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="32" cy="16.8" rx="27" ry="9.4" fill="#93b7c8"/>
+        <ellipse cx="32" cy="13.6" rx="27" ry="9.6" fill="url(#tnTapa)"/>
+        <ellipse cx="32" cy="13.4" rx="21" ry="6.8" fill="none" stroke="#b3d3e0" stroke-width="1.7" opacity="0.9"/>
+        <ellipse cx="32" cy="13.1" rx="14.5" ry="4.4" fill="none" stroke="#9fc4d4" stroke-width="1.5" opacity="0.9"/>
+        <ellipse cx="32" cy="12.8" rx="8" ry="2.4" fill="#cde3ec"/>
+        <path d="M13 9.6 C 18 5.6, 27 4.6, 34 5.4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+    </svg>`,
+    // 🪃 Boomerang verde claro de Bulbasaur (y su línea evolutiva)
+    'Boomerang': (c) => `<svg viewBox="0 0 32 32" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+            <linearGradient id="boomGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#b6f28a"/><stop offset="0.5" stop-color="#74d957"/><stop offset="1" stop-color="#4cb93f"/>
+            </linearGradient>
+        </defs>
+        <path d="M4.9 27.6 C2.9 20.4, 5.6 12.2, 11.8 7.6 C13.4 6.4, 15.2 6.4, 17.2 6.9 C21.4 8.0, 25.4 10.4, 28.4 13.4 C29.5 14.5, 29.7 16.0, 28.8 17.0 C27.9 17.9, 26.4 17.9, 25.2 17.2 C22.6 15.8, 20.2 14.4, 17.6 13.6 C15.8 13.1, 14.4 13.5, 13.4 14.9 C10.6 18.8, 9.4 22.6, 9.6 26.4 C9.7 28.2, 8.4 29.3, 6.9 29.2 C5.7 29.1, 5.1 28.6, 4.9 27.6 Z" fill="url(#boomGrad)" stroke="#2e8c2a" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M7.4 22.6 C8 17.4, 10.6 12.6, 14.4 9.6" fill="none" stroke="#eaffd9" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+        <path d="M17.6 9.2 C20.8 10.6, 23.8 12.6, 26.2 14.9" fill="none" stroke="#eaffd9" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
+    </svg>`,
+    // 🍃 Hoja alargada verde de Rowlet (y su línea evolutiva)
+    'Hoja': (c) => `<svg viewBox="0 0 32 32" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+            <linearGradient id="hojaGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7ddc78"/><stop offset="0.5" stop-color="#2fa54b"/><stop offset="1" stop-color="#136b2e"/>
+            </linearGradient>
+        </defs>
+        <path d="M16.8 2 C 12 7, 10.4 14, 11.8 20.4 C 12.9 24.8, 14.6 27.6, 16.4 29.8 C 18.1 27.4, 20.1 24.6, 21.1 20.2 C 22.3 14, 21.2 7.4, 16.8 2 Z" fill="url(#hojaGrad)" stroke="#8fe89a" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16.5 4.2 C 13.5 8.8, 12.8 15.2, 13.9 20.6 C 14.6 24, 15.6 26.8, 16.3 28.4" fill="none" stroke="#c6f5ce" stroke-width="0.8" stroke-linecap="round" opacity="0.8"/>
+        <path d="M16.8 6.4 C 19 10.8, 19.4 16.4, 18.5 21" fill="none" stroke="#0f5a26" stroke-width="0.7" stroke-linecap="round" opacity="0.65"/>
+    </svg>`,
+    // ⚡🔮 Hoja tipo proyectil para Eléctrico (amarillo) y Psíquico (rosa)
+    'HojaTipo': (c) => `<svg viewBox="0 0 32 32" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+            <linearGradient id="hojaTipoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="${c.color1}"/><stop offset="0.5" stop-color="${c.color2}"/><stop offset="1" stop-color="${c.color3}"/>
+            </linearGradient>
+        </defs>
+        <path d="M16.8 2 C 12 7, 10.4 14, 11.8 20.4 C 12.9 24.8, 14.6 27.6, 16.4 29.8 C 18.1 27.4, 20.1 24.6, 21.1 20.2 C 22.3 14, 21.2 7.4, 16.8 2 Z" fill="url(#hojaTipoGrad)" stroke="${c.color1}" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16.5 4.2 C 13.5 8.8, 12.8 15.2, 13.9 20.6 C 14.6 24, 15.6 26.8, 16.3 28.4" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.75"/>
+        <path d="M16.8 6.4 C 19 10.8, 19.4 16.4, 18.5 21" fill="none" stroke="${c.color3}" stroke-width="0.7" stroke-linecap="round" opacity="0.65"/>
+    </svg>`
 };
 
 function obtenerPosicionUnidad(lado, indice) {
@@ -334,8 +424,12 @@ function _asegurarEstilosMeteoros() {
     const st = document.createElement('style');
     st.id = 'estilosMeteoros';
     st.textContent = `
-        @keyframes meteoroCae {0%{transform:translateY(-25vh) rotate(12deg);opacity:0;}10%{opacity:1;}100%{transform:translateY(115vh) rotate(12deg);opacity:0;}}
-        @keyframes impactoMeteoro {0%{transform:translate(-50%,-50%) scale(0.15);opacity:1;}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0;}}
+        @keyframes estrellaCae {0%{transform:translate3d(0,-16vh,0) rotate(10deg) scale(.55);opacity:0;}10%{opacity:1;}82%{opacity:1;}100%{transform:translate3d(-6vw,115vh,0) rotate(10deg) scale(1);opacity:0;}}
+        @keyframes estrellaDestello {0%{transform:scale(1) rotate(0deg);}100%{transform:scale(1.16) rotate(14deg);}}
+        @keyframes estrellaImpacto {0%{transform:translate(-50%,-50%) scale(0.15) rotate(0deg);opacity:1;}100%{transform:translate(-50%,-50%) scale(2.4) rotate(45deg);opacity:0;}}
+        .estrella-fugaz {position:fixed;pointer-events:none;z-index:1998;will-change:transform,opacity;}
+        .estrella-fugaz svg {display:block;width:100%;height:100%;animation:estrellaDestello .4s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px rgba(255,246,200,.95)) drop-shadow(0 0 12px rgba(255,214,102,.75));}
+        .estrella-fugaz::before {content:'';position:absolute;left:50%;bottom:78%;width:2.5px;height:180%;transform:translateX(-50%);border-radius:999px;background:linear-gradient(to top,rgba(255,246,200,.9) 0%,rgba(255,224,130,.4) 55%,transparent 100%);}
     `;
     document.head.appendChild(st);
 }
@@ -343,17 +437,19 @@ function _asegurarEstilosMeteoros() {
 function mostrarLluviaMeteoros() {
     try {
         _asegurarEstilosMeteoros();
-        for (let i = 0; i < 14; i++) {
+        const estrellaSVG = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 1.5 L14.9 8.2 L22.2 8.9 L16.6 13.6 L18.3 20.8 L12 17 L5.7 20.8 L7.4 13.6 L1.8 8.9 L9.1 8.2 Z" fill="#fff6cc" stroke="#ffd166" stroke-width="0.8" stroke-linejoin="round"/><path d="M12 4.6 L13.5 8.6 L17.8 8.9 L14.4 11.7 L15.5 15.9 L12 13.6 L8.5 15.9 L9.6 11.7 L6.2 8.9 L10.5 8.6 Z" fill="#ffffff" opacity="0.55"/></svg>';
+        for (let i = 0; i < 16; i++) {
             const d = document.createElement('div');
-            const left = Math.random() * 100;
-            const delay = Math.random() * 0.35;
-            d.style.cssText = 'position:fixed;left:' + left + 'vw;top:-20vh;width:6px;height:90px;pointer-events:none;z-index:1998;' +
-                'border-radius:50% 50% 40% 40%;' +
-                'background:linear-gradient(180deg,rgba(255,255,200,0) 0%,rgba(255,200,80,0.9) 40%,rgba(255,90,20,0.95) 100%);' +
-                'box-shadow:0 0 14px rgba(255,140,40,0.8);' +
-                'animation:meteoroCae 0.85s ease-in ' + delay.toFixed(2) + 's forwards;';
+            d.className = 'estrella-fugaz';
+            const left = Math.random() * 105 - 2;
+            const delay = Math.random() * 0.3;
+            const dur = 0.9 + Math.random() * 0.4;
+            const tam = 16 + Math.random() * 14;
+            d.style.cssText = 'left:' + left.toFixed(1) + 'vw;top:-16vh;width:' + tam.toFixed(0) + 'px;height:' + tam.toFixed(0) + 'px;' +
+                'animation:estrellaCae ' + dur.toFixed(2) + 's ease-in ' + delay.toFixed(2) + 's forwards;';
+            d.innerHTML = estrellaSVG;
             document.body.appendChild(d);
-            setTimeout(() => { if (d.parentNode) d.remove(); }, 1400);
+            setTimeout(() => { if (d.parentNode) d.remove(); }, (delay + dur) * 1000 + 120);
         }
     } catch (e) { }
 }
@@ -377,8 +473,9 @@ function mostrarImpactoMeteoro(x, y) {
         _asegurarEstilosMeteoros();
         const d = document.createElement('div');
         d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:70px;height:70px;pointer-events:none;z-index:1999;border-radius:50%;' +
-            'background:radial-gradient(circle,rgba(255,240,180,0.95) 0%,rgba(255,160,40,0.75) 35%,rgba(220,60,10,0.35) 65%,transparent 80%);' +
-            'box-shadow:0 0 22px rgba(255,120,30,0.7);animation:impactoMeteoro 0.6s ease-out forwards;';
+            'background:radial-gradient(circle,rgba(255,252,235,0.98) 0%,rgba(255,232,150,0.8) 30%,rgba(255,200,80,0.35) 58%,transparent 78%);' +
+            'box-shadow:0 0 22px rgba(255,214,102,0.75);animation:estrellaImpacto 0.6s ease-out forwards;';
+        d.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" style="position:absolute;inset:0;filter:drop-shadow(0 0 6px #fff3c4)"><path d="M12 0 C 13 8, 16 11, 24 12 C 16 13, 13 16, 12 24 C 11 16, 8 13, 0 12 C 8 11, 11 8, 12 0 Z" fill="#fffbe6"/></svg>';
         document.body.appendChild(d);
         setTimeout(() => { if (d.parentNode) d.remove(); }, 700);
     } catch (e) { }
@@ -658,10 +755,25 @@ function mostrarProyectilBasico(atacante, objetivo, elementoOrigen, elementoDest
         const cfg = CONFIGURACION_PROYECTILES[tipoP] || CONFIGURACION_PROYECTILES['Normal'];
         const dx = x2 - x1, dy = y2 - y1;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const dur = Math.max(200, Math.min(430, dist * 0.62));
+        const dur = Math.max(250, Math.min(540, dist * 0.78));
         const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
-        const gira = ['Planta', 'Volador', 'Fuego', 'Hada', 'Fantasma', 'Dragón'].includes(tipoP);
-        const tam = dist > 430 ? 24 : 22;
+        // 🌪️ Cramorant lanza un tornado (estilo Vendaval) en vez de la gota de Agua.
+        // Se mantiene derecho y gira/oscila sobre sí mismo mientras vuela.
+        const esTornado = !!((atacante.pokemon && atacante.pokemon.nombre === 'Cramorant') || atacante.ultiTragamisilActiva);
+        // 🪃 Bulbasaur (y evoluciones) lanza un boomerang verde claro que gira
+        // y vuela en línea recta hacia el objetivo, sin regresar.
+        const esBoomerang = !!(atacante.pokemon && ['Bulbasaur', 'Ivysaur', 'Venusaur'].includes(atacante.pokemon.nombre));
+        // 🍃 Rowlet (y evoluciones) lanza una hoja alargada que apunta al objetivo
+        // y vuela en línea recta SIN girar (como un proyectil).
+        const esHoja = !!(atacante.pokemon && ['Rowlet', 'Dartrix', 'Decidueye'].includes(atacante.pokemon.nombre));
+        // Hoja tipo proyectil también para básicos de tipo Eléctrico y Psíquico
+        const esHojaTipo = !esTornado && !esBoomerang && !esHoja && ['Eléctrico', 'Psíquico'].includes(tipoP);
+        const usaHoja = esHoja || esHojaTipo;
+        const gira = !esTornado && !esBoomerang && !usaHoja && ['Planta', 'Volador', 'Fuego', 'Hada', 'Fantasma', 'Dragón'].includes(tipoP);
+        const tam = esTornado ? (dist > 430 ? 42 : 38)
+            : esBoomerang ? (dist > 430 ? 30 : 27)
+            : usaHoja ? (dist > 430 ? 30 : 28)
+            : (dist > 430 ? 24 : 22);
 
         // 🎯 Proyectil visible: núcleo SVG + halo pulsante + estela trasera
         const proy = document.createElement('div');
@@ -674,20 +786,28 @@ function mostrarProyectilBasico(atacante, objetivo, elementoOrigen, elementoDest
         proy.style.setProperty('--pb-c3', cfg.color3);
         proy.style.setProperty('--pb-glow', cfg.glow);
 
-        const estela = document.createElement('div');
-        estela.className = 'proy-basico-estela';
-        estela.style.width = Math.min(120, Math.max(28, dist * 0.26)) + 'px';
-        estela.style.transform = `rotate(${angulo}deg)`;
-        proy.appendChild(estela);
+        // El tornado de Cramorant, el boomerang y las hojas se muestran SOLOS (sin estela, halo ni brillo)
+        if (!esTornado && !esBoomerang && !usaHoja) {
+            const estela = document.createElement('div');
+            estela.className = 'proy-basico-estela';
+            estela.style.width = Math.min(120, Math.max(28, dist * 0.26)) + 'px';
+            estela.style.transform = `rotate(${angulo}deg)`;
+            proy.appendChild(estela);
 
-        const halo = document.createElement('div');
-        halo.className = 'proy-basico-halo';
-        proy.appendChild(halo);
+            const halo = document.createElement('div');
+            halo.className = 'proy-basico-halo';
+            proy.appendChild(halo);
+        }
 
         const nucleo = document.createElement('div');
         nucleo.className = 'proy-basico-nucleo';
-        const svgFn = SVG_PROYECTILES[tipoP] || SVG_PROYECTILES['Normal'];
+        const svgFn = esTornado ? SVG_PROYECTILES['Tornado']
+            : esBoomerang ? SVG_PROYECTILES['Boomerang']
+            : esHoja ? SVG_PROYECTILES['Hoja']
+            : esHojaTipo ? SVG_PROYECTILES['HojaTipo']
+            : (SVG_PROYECTILES[tipoP] || SVG_PROYECTILES['Normal']);
         nucleo.innerHTML = svgFn(cfg);
+        if (esTornado || esBoomerang || usaHoja) nucleo.style.filter = 'none';
         proy.appendChild(nucleo);
 
         document.body.appendChild(proy);
@@ -696,7 +816,22 @@ function mostrarProyectilBasico(atacante, objetivo, elementoOrigen, elementoDest
         // El SVG apunta en la dirección del disparo; los tipos 'gira' rotan
         // mientras vuelan (la estela NO rota con él, va en el wrapper).
         const rotBase = angulo + 90;
-        if (gira) {
+        if (esTornado) {
+            // El embudo queda derecho: oscila y pulsa como un torbellino
+            nucleo.animate([
+                { transform: 'rotate(-7deg) scale(1)' },
+                { transform: 'rotate(7deg) scale(1.1)' },
+                { transform: 'rotate(-7deg) scale(1)' }
+            ], { duration: 260, iterations: Math.max(1, Math.round(dur / 260)), easing: 'ease-in-out' });
+        } else if (esBoomerang) {
+            // Gira como un boomerang lanzado mientras avanza (no regresa)
+            nucleo.animate([
+                { transform: 'rotate(0deg) scale(0.95)' },
+                { transform: 'rotate(360deg) scale(1.12)' },
+                { transform: 'rotate(720deg) scale(0.95)' },
+                { transform: 'rotate(1080deg) scale(1.12)' }
+            ], { duration: dur, easing: 'linear', fill: 'forwards' });
+        } else if (gira) {
             nucleo.animate(
                 [{ transform: `rotate(${rotBase}deg)` }, { transform: `rotate(${rotBase + 720}deg)` }],
                 { duration: dur, easing: 'linear', fill: 'forwards' }

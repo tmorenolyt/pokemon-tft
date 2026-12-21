@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=8abc4c5876" />
+    <link rel="stylesheet" href="css/bundle.css?v=b14c21242f" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -1113,8 +1113,8 @@
                          etiqueta y píldora con el nivel y la XP. El propio
                          círculo se rellena por dentro con la experiencia. -->
                     <button id="btnAdelantarNivel" class="btn-action btn-exp"
-                            title="Comprar +4 EXP por 4 de oro (E)"
-                            aria-label="Comprar 4 puntos de experiencia por 4 de oro">
+                            title="Añadir +4 EXP por 4 de oro (E)"
+                            aria-label="Añadir 4 puntos de experiencia por 4 de oro">
                         <span class="exp-badge">
                             <span class="exp-fill-circulo" aria-hidden="true"></span>
                             <span class="exp-ball" aria-hidden="true"></span>
@@ -1126,7 +1126,7 @@
                                     <span class="exp-gem" aria-hidden="true"></span>
                                     <span class="exp-gain">4</span>
                                 </span>
-                                <span class="exp-name" data-es="COMPRAR XP" data-en="BUY XP">COMPRAR XP</span>
+                                <span class="exp-name" data-es="AÑADIR XP" data-en="ADD XP">AÑADIR XP</span>
                             </span>
                             <!-- ⌨️ Atajo E: en el hueco libre bajo COMPRAR XP,
                                  dentro del propio círculo. -->
@@ -1171,6 +1171,40 @@
                         <span class="btn-tienda-info">
                             <span id="tiendaOroBtn" class="btn-tienda-gold">10</span>
                             <span class="btn-tienda-label" data-es="TIENDA" data-en="SHOP">TIENDA</span>
+                        </span>
+                        <!-- 📦 MODO OBJETOS: en las rondas con tienda de objetos este
+                             mismo botón muestra el cofre + OBJETOS (abre la tienda de
+                             objetos) y, con la tienda abierta, pasa a ⌄⌄ CERRAR para
+                             plegarla. Mismo tamaño y sitio que el botón de siempre. -->
+                        <span class="btn-objetos-cont" aria-hidden="true">
+                            <svg class="btn-objetos-icono btn-objetos-icono-abrir" viewBox="0 0 64 56" focusable="false" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="boLid" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0" stop-color="#f7f6ff"/>
+                                        <stop offset="1" stop-color="#c9c8e6"/>
+                                    </linearGradient>
+                                    <linearGradient id="boBody" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0" stop-color="#f9ac41"/>
+                                        <stop offset="1" stop-color="#d97b12"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect x="5" y="20" width="54" height="32" rx="8" fill="url(#boBody)" stroke="#2e1c0c" stroke-width="3"/>
+                                <rect x="4" y="6" width="56" height="20" rx="8" fill="url(#boLid)" stroke="#2e1c0c" stroke-width="3"/>
+                                <path d="M11 13 Q32 9 53 13" stroke="#ffffff" stroke-opacity=".65" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                <rect x="22" y="15" width="20" height="29" rx="5" fill="#2b2b33" stroke="#2e1c0c" stroke-width="2"/>
+                                <circle cx="32" cy="11.5" r="2.6" fill="#59f0cf" stroke="#2e1c0c" stroke-width="1.4"/>
+                                <circle cx="32" cy="31" r="9" fill="#17171d" stroke="#2e1c0c" stroke-width="2"/>
+                                <circle cx="32" cy="31" r="7" fill="#ffd23f"/>
+                                <rect x="25" y="29.6" width="14" height="2.8" fill="#17171d"/>
+                                <circle cx="32" cy="31" r="2.8" fill="#17171d"/>
+                                <circle cx="32" cy="31" r="1.5" fill="#ffd23f"/>
+                            </svg>
+                            <svg class="btn-objetos-icono btn-objetos-icono-cerrar" viewBox="0 0 64 56" focusable="false" aria-hidden="true">
+                                <path d="M18 13 L32 25 L46 13 M18 29 L32 41 L46 29" fill="none" stroke="#8a5200" stroke-opacity=".55" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M18 13 L32 25 L46 13 M18 29 L32 41 L46 29" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="btn-objetos-texto btn-objetos-texto-abrir" data-es="OBJETOS" data-en="ITEMS">OBJETOS</span>
+                            <span class="btn-objetos-texto btn-objetos-texto-cerrar" data-es="CERRAR" data-en="CLOSE">CERRAR</span>
                         </span>
                         <span class="key-hint" title="Atajo: B">B</span>
                         <!-- 👀 MODO ESPÍA: este mismo botón pasa a ser "MI EQUIPO"
@@ -1555,7 +1589,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=8abc4c5876"></script>
+    <script defer src="js/bundle.js?v=b14c21242f"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

@@ -811,7 +811,7 @@ function mostrarFlash3EstrellasEnemigo(nombresPokemon) {
     if (typeof addConsoleMessage === 'function') {
         addConsoleMessage(`⭐⭐⭐ ¡¡¡${rivalNombre()} TIENE ${nombresPokemon.length} POKÉMON 3★!!! (${nombresPokemon.join(', ')})`, 'battle');
     }
-    if (typeof playSonidoEvolucion === 'function') playSonidoEvolucion();
+    // 🔇 Sin sonido: el aviso de 3★ del rival es solo visual (flash + consola).
 
     const overlay = document.getElementById('combatOverlay');
     if (overlay) {

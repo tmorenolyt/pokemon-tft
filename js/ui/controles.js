@@ -17,8 +17,8 @@ const ATAJOS_DEFECTO = {
 const ATAJOS_INFO = [
     {
         id: 'xp', icono: '⬆️',
-        es: { nombre: 'Comprar +4 XP', desc: 'Sube de nivel al instante' },
-        en: { nombre: 'Buy +4 XP', desc: 'Level up instantly' }
+        es: { nombre: 'Añadir +4 XP', desc: 'Sube de nivel al instante' },
+        en: { nombre: 'Add +4 XP', desc: 'Level up instantly' }
     },
     {
         id: 'tienda', icono: '🛒',

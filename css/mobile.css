@@ -1023,10 +1023,13 @@
         gap: 3px !important;
         padding: 6px !important;
         margin: 0 !important;
-        background: rgba(8, 14, 26, 0.97) !important;
-        border: 1px solid #2a4066 !important;
+        /* 🧊 Estilo TFT: cristal azul oscuro con borde luminoso */
+        background: linear-gradient(180deg, rgba(24, 46, 86, 0.92) 0%, rgba(11, 23, 48, 0.96) 100%) !important;
+        border: 1.5px solid rgba(96, 168, 255, 0.60) !important;
         border-radius: 12px !important;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+        box-shadow:
+            0 10px 30px rgba(0, 0, 0, 0.55),
+            0 0 18px rgba(50, 130, 255, 0.30) !important;
         z-index: 150000 !important;
         align-self: auto !important;
     }
@@ -2688,10 +2691,10 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         font-size: 0.56rem !important;
         font-weight: 900 !important;
         letter-spacing: 1px !important;
-        color: #fbbf24 !important;
+        color: #d6ecff !important;
         text-align: right !important;
-        border-bottom: 1px solid rgba(251, 191, 36, 0.22) !important;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+        border-bottom: 1px solid rgba(110, 170, 255, 0.35) !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(70, 150, 255, 0.55) !important;
     }
 
     /* 🧪 CREATIVO en móvil: el baúl del rival ocupa la derecha, así que el
@@ -4377,4 +4380,70 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
    el ranking no cabe fijo a los lados, se usa el botón del header. */
 @media (max-height: 700px) and (max-width: 769px) {
     #juegoContainer .header-right #mobRankingBtn { display: inline-flex !important; }
+}
+
+/* ============================================================
+   📦 BOTÓN DE LA TIENDA EN MODO OBJETOS (móvil compacto)
+   ------------------------------------------------------------
+   El botón mide 80×42 px: cofre + OBJETOS (o ⌄⌄ CERRAR) más
+   pequeños para que entren igual de bien que en escritorio.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos {
+        padding: 0 !important;
+        gap: 0 !important;
+    }
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .btn-objetos-cont {
+        gap: 0;
+    }
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .btn-objetos-icono {
+        width: 22px;
+        height: 19px;
+    }
+    #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .btn-objetos-texto {
+        font-size: 0.42rem;
+        letter-spacing: 0.1px;
+    }
+}
+
+/* ============================================================
+   📦 TIENDA DE OBJETOS ESTILO TFT — ajustes para móvil compacto
+   ------------------------------------------------------------
+   En 844×390 el modal de objetos mide ~270 px de alto: las piezas
+   nuevas (recuadro del icono, título, botón menta) se reducen.
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    body.modo-objetos #tiendaOverlay .tienda-modal {
+        border-radius: 16px !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card {
+        border-radius: 12px !important;
+        gap: 3px !important;
+        padding: 6px 5px 7px !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card .objeto-icon-wrap {
+        width: 48px !important;
+        height: 48px !important;
+        min-height: 48px !important;
+        border-radius: 10px !important;
+        padding: 4px !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card .objeto-icon {
+        width: 34px !important;
+        height: 34px !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card .objeto-emoji {
+        font-size: 1.5rem !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card .objeto-nombre {
+        font-size: 0.7rem !important;
+    }
+    body.modo-objetos #tiendaOverlay .objeto-card .objeto-desc {
+        font-size: 0.6rem !important;
+    }
+    body.modo-objetos #tiendaOverlay .tienda-acciones .btn-reroll-tienda {
+        font-size: 0.66rem !important;
+        padding: 5px 14px !important;
+        border-radius: 12px !important;
+    }
 }
