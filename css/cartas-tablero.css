@@ -1,0 +1,768 @@
+/* ============================================================
+   CARTAS DE POKÉMON EN PARTIDA (tablero y banco)
+   Estilo 2D semi-flat / cozy — limpio, minimalista y legible.
+   ------------------------------------------------------------
+   Todos los colores, bordes, sombras y medidas internas de las
+   cartas se controlan desde las variables de :root. Para futuros
+   ajustes basta con cambiar los valores de aquí abajo.
+   ============================================================ */
+
+:root {
+    /* ---------- Superficie común (azul marino oscuro) ---------- */
+    --carta-bg-arriba: #1c2a45;
+    --carta-bg-abajo: #101a2e;
+    --carta-bg: linear-gradient(180deg, var(--carta-bg-arriba) 0%, var(--carta-bg-abajo) 100%);
+    --carta-radio: 10px;
+    --carta-borde-ancho: 2px;
+    --carta-sombra: 0 3px 10px rgba(4, 8, 18, 0.48), 0 1px 2px rgba(4, 8, 18, 0.4);
+    --carta-sombra-hover: 0 5px 14px rgba(4, 8, 18, 0.52), 0 1px 2px rgba(4, 8, 18, 0.45);
+
+    /* ---------- Arrastre de cartas ---------- */
+    --drag-carta-sombra: 0 18px 34px rgba(4, 8, 18, 0.48), 0 6px 14px rgba(4, 8, 18, 0.28);
+    --drag-valido: #4ade80;
+    --drag-intercambio: #fbbf24;
+    --drag-invalido: #f87171;
+
+    /* ---------- Paleta original por rareza (coste) ---------- */
+    --carta-coste-1: #496368;           /* gris azulado */
+    --carta-coste-2: #336292;           /* azul */
+    --carta-coste-3: #7B4595;           /* morado */
+    --carta-coste-4: #C5754A;           /* naranja */
+    --carta-coste-5: #FBBF24;           /* dorado */
+    --carta-coste-por-defecto: #496368;
+
+    /* ---------- Borde por rareza (coste) ---------- */
+    --carta-borde-1: var(--carta-coste-1);
+    --carta-borde-2: var(--carta-coste-2);
+    --carta-borde-3: var(--carta-coste-3);
+    --carta-borde-4: var(--carta-coste-4);
+    --carta-borde-5: var(--carta-coste-5);
+    --carta-borde-por-defecto: var(--carta-coste-por-defecto);
+    --carta-borde-articuno: #67e8f9;
+
+    /* ---------- Fondo con matiz sutil del color de rareza ----------
+       Mismo azul marino común + un ligero tinte del color original del
+       coste. El tinte se controla con estos dos porcentajes. */
+    --carta-tinte-arriba: 18%;
+    --carta-tinte-abajo: 11%;
+    --carta-bg-coste-1: linear-gradient(180deg,
+        color-mix(in srgb, var(--carta-coste-1) var(--carta-tinte-arriba), var(--carta-bg-arriba)) 0%,
+        color-mix(in srgb, var(--carta-coste-1) var(--carta-tinte-abajo), var(--carta-bg-abajo)) 100%);
+    --carta-bg-coste-2: linear-gradient(180deg,
+        color-mix(in srgb, var(--carta-coste-2) var(--carta-tinte-arriba), var(--carta-bg-arriba)) 0%,
+        color-mix(in srgb, var(--carta-coste-2) var(--carta-tinte-abajo), var(--carta-bg-abajo)) 100%);
+    --carta-bg-coste-3: linear-gradient(180deg,
+        color-mix(in srgb, var(--carta-coste-3) var(--carta-tinte-arriba), var(--carta-bg-arriba)) 0%,
+        color-mix(in srgb, var(--carta-coste-3) var(--carta-tinte-abajo), var(--carta-bg-abajo)) 100%);
+    --carta-bg-coste-4: linear-gradient(180deg,
+        color-mix(in srgb, var(--carta-coste-4) var(--carta-tinte-arriba), var(--carta-bg-arriba)) 0%,
+        color-mix(in srgb, var(--carta-coste-4) var(--carta-tinte-abajo), var(--carta-bg-abajo)) 100%);
+    --carta-bg-coste-5: linear-gradient(180deg,
+        color-mix(in srgb, var(--carta-coste-5) var(--carta-tinte-arriba), var(--carta-bg-arriba)) 0%,
+        color-mix(in srgb, var(--carta-coste-5) var(--carta-tinte-abajo), var(--carta-bg-abajo)) 100%);
+
+    /* ---------- Sprite ----------
+       El sprite del tablero se dimensiona en proporción al alto interior
+       de la carta (unidades cqh del contenedor de la propia casilla) y
+       conserva la escala propia de cada Pokémon (--sprite-escala). */
+    --carta-sprite-base: 70cqh;         /* base × escala del Pokémon */
+    --carta-sprite-max-ancho: 90cqw;    /* nunca más ancho que la carta */
+    --carta-sprite-top-gap: clamp(1px, 2cqh, 3px);
+    --carta-sprite-sombra-oval: radial-gradient(ellipse 40% 7% at 50% 95%,
+        rgba(3, 7, 16, 0.62) 0%, rgba(3, 7, 16, 0.28) 48%, rgba(3, 7, 16, 0) 76%);
+    --carta-banco-sprite-boost: 1.2;    /* el banco mantiene su escala visual */
+    --carta-banco-sprite-max: 1.25;
+    --carta-sprite-sombra-banco: radial-gradient(ellipse 34% 9% at 50% 60%,
+        rgba(3, 7, 16, 0.42) 0%, rgba(3, 7, 16, 0) 74%);
+
+    /* ---------- Zona inferior reservada para objetos ---------- */
+    --carta-zona-objetos: clamp(12px, 13%, 16px);   /* % del ancho de la carta */
+
+    /* ---------- Nombre ---------- */
+    --carta-nombre-color: #ffffff;
+    --carta-nombre-tamano: clamp(0.52rem, 8cqh, 0.72rem);
+    --carta-nombre-sombra: 0 1px 2px rgba(0, 0, 0, 0.75);
+
+    /* ---------- Barras ---------- */
+    --carta-barra-fondo: rgba(32, 41, 58, 0.96);   /* fondo oscuro (divisiones visibles) */
+    --carta-barra-borde: rgba(255, 255, 255, 0.10);
+    --carta-barra-radio: 2px;                       /* esquinas mínimamente redondeadas */
+    --carta-barra-ancho: 88%;
+    --carta-barra-gap: clamp(1px, 1.1cqh, 2px);
+    --carta-hp-alto: clamp(4px, 5.6cqh, 8px);
+    --carta-energia-alto: clamp(2.5px, 3.1cqh, 5px);   /* más fina que la de salud */
+    --carta-ulti-alto: clamp(2.5px, 3.1cqh, 5px);      /* mismo grosor que la de movimiento */
+    --carta-hp-aliado: #22c55e;                     /* verde */
+    --carta-hp-enemigo: #f97316;                    /* naranja */
+    --carta-hp-divisor-color: rgba(5, 9, 18, 0.95);
+    --carta-hp-divisor-ancho: 1px;
+    --carta-energia-color: #f5f5f5;                 /* blanco */
+    --carta-ulti-color: #d9b34f;                    /* dorado */
+    --carta-ulti-brillo: rgba(217, 179, 79, 0.55);
+
+    /* ---------- Iconos, estrellas y objetos ---------- */
+    --carta-icono-tamano: 16px;
+    --carta-icono-gap: 2px;
+    --carta-estrella-sombra: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    --carta-objeto-tamano: clamp(11px, 11.2cqh, 15px);
+    --carta-objeto-icono: clamp(8px, 9cqh, 11.5px);
+}
+
+/* ============================================================
+   1) SUPERFICIE DE CARTA (tablero + banco, jugador + rival)
+   Fondo azul marino común con un ligero matiz del color del coste
+   y borde de rareza, sin reflejos.
+   ============================================================ */
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit {
+    /* La sombra ovalada va ahora pegada al propio sprite, no al fondo. */
+    background: var(--carta-bg) !important;
+    border-style: solid !important;
+    border-width: var(--carta-borde-ancho) !important;
+    border-radius: var(--carta-radio) !important;
+    border-color: var(--carta-borde-por-defecto) !important;
+    box-shadow: var(--carta-sombra);
+}
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit,
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg) !important;
+    border-style: solid !important;
+    border-width: var(--carta-borde-ancho) !important;
+    border-radius: var(--carta-radio) !important;
+    border-color: var(--carta-borde-por-defecto) !important;
+    box-shadow: var(--carta-sombra);
+}
+
+/* En el banco la sombra ovalada va un poco más arriba (sprite centrado).
+   [data-indice] + :is(.cost-N) + :not(.selected):not(.drag-over) superan en
+   especificidad a los fondos viejos por coste de arena-horizontal.css. */
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit[data-indice]:is(.cost-1, .cost-2, .cost-3, .cost-4, .cost-5):not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit[data-indice]:is(.cost-1, .cost-2, .cost-3, .cost-4, .cost-5):not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg) !important;
+}
+
+/* Resto de estados del banco (seleccionado, arrastrando, etc.): mismo navy */
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit[data-indice]:not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit[data-indice]:not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg) !important;
+}
+
+/* ---------- Fondo con matiz por rareza (tablero) ----------
+   Mismo azul marino con un ligero tinte del color original del coste.
+   Se excluye drag-origen para que la celda arrastrada siga transparente. */
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-1:not(.drag-origen):not(.drag-over-valida),
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-1:not(.drag-origen):not(.drag-over-valida) {
+    background: var(--carta-bg-coste-1) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-2:not(.drag-origen):not(.drag-over-valida),
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-2:not(.drag-origen):not(.drag-over-valida) {
+    background: var(--carta-bg-coste-2) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-3:not(.drag-origen):not(.drag-over-valida),
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-3:not(.drag-origen):not(.drag-over-valida) {
+    background: var(--carta-bg-coste-3) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-4:not(.drag-origen):not(.drag-over-valida),
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-4:not(.drag-origen):not(.drag-over-valida) {
+    background: var(--carta-bg-coste-4) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-5:not(.drag-origen):not(.drag-over-valida),
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-5:not(.drag-origen):not(.drag-over-valida) {
+    background: var(--carta-bg-coste-5) !important;
+}
+
+/* ---------- Fondo con matiz por rareza (banco) ----------
+   Igual que en el tablero, con la sombra ovalada del sprite del banco.
+   La especificidad supera a la regla genérica del banco y a los fondos
+   antiguos por coste; los estados seleccionado / drag conservan su regla. */
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-1[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-1[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg-coste-1) !important;
+}
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-2[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-2[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg-coste-2) !important;
+}
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-3[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-3[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg-coste-3) !important;
+}
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-4[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-4[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg-coste-4) !important;
+}
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-5[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen),
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-5[data-indice]:not(.selected):not(.drag-over):not(.drag-over-valida):not(.drag-origen) {
+    background: var(--carta-sprite-sombra-banco), var(--carta-bg-coste-5) !important;
+}
+
+html body.tft-layout #juegoContainer .board-cell.has-unit:hover,
+html body.tft-layout #juegoContainer .bank-cell.has-unit:hover {
+    box-shadow: var(--carta-sombra-hover);
+}
+
+/* ---------- Bordes por rareza (coste) ---------- */
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-1,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-1,
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-1[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-1[data-indice] {
+    border-color: var(--carta-borde-1) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-2,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-2,
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-2[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-2[data-indice] {
+    border-color: var(--carta-borde-2) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-3,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-3,
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-3[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-3[data-indice] {
+    border-color: var(--carta-borde-3) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-4,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-4,
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-4[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-4[data-indice] {
+    border-color: var(--carta-borde-4) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-5,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-5,
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.cost-5[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.cost-5[data-indice] {
+    border-color: var(--carta-borde-5) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-articuno,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.cost-articuno {
+    border-color: var(--carta-borde-articuno) !important;
+}
+
+/* ---------- Estados de interacción (mantienen su feedback) ----------
+   [data-indice] y :is(#...) suben la especificidad para que estos
+   estados sigan ganando a los bordes/fondos por coste de rareza. */
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.selected[data-indice],
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.selected[data-indice],
+html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit.selected[data-indice],
+html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit.selected[data-indice] {
+    border-color: #fbbf24 !important;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), var(--carta-sombra) !important;
+}
+
+/* Celda origen al arrastrar: se queda transparente, con una indicación
+   discreta para que se vea de dónde sale la carta. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit.drag-origen[data-indice] {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-color: rgba(148, 163, 184, 0.34) !important;
+    outline: 1px dashed rgba(226, 232, 240, 0.22) !important;
+    outline-offset: -4px !important;
+}
+
+/* Solo se resalta la casilla bajo la carta: verde válida, dorado si se
+   puede intercambiar y rojo si el destino no es válido. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).drag-over-valida[data-indice] {
+    border-color: var(--drag-valido) !important;
+    box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.28), 0 0 10px rgba(74, 222, 128, 0.22) !important;
+    transition: none !important;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).drag-over-intercambio[data-indice] {
+    border-color: var(--drag-intercambio) !important;
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.30), 0 0 12px rgba(251, 191, 36, 0.24) !important;
+    transition: none !important;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).drag-over-invalida[data-indice] {
+    border-color: var(--drag-invalido) !important;
+    box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.28), 0 0 10px rgba(248, 113, 113, 0.20) !important;
+    transition: none !important;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-valido {
+    border-color: #4ade80 !important;
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.35), inset 0 0 12px rgba(74, 222, 128, 0.12) !important;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-invalido {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.3), inset 0 0 10px rgba(239, 68, 68, 0.1) !important;
+    opacity: 0.72;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-hover {
+    border-color: #22c55e !important;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.45), inset 0 0 14px rgba(34, 197, 94, 0.16) !important;
+}
+
+/* Estados de veneno / quemadura: borde y sombra suave, sin neón */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) .board-cell.has-unit.casilla-veneno {
+    border-color: #a855f7 !important;
+    box-shadow: var(--carta-sombra), inset 0 0 14px rgba(168, 85, 247, 0.28) !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) .board-cell.has-unit.casilla-quemadura {
+    border-color: #ef4444 !important;
+    box-shadow: var(--carta-sombra), inset 0 0 14px rgba(239, 68, 68, 0.28) !important;
+}
+
+/* ============================================================
+   2) NOMBRE DEL POKÉMON
+   ============================================================ */
+html body.tft-layout #juegoContainer .board-cell.has-unit .unit-name,
+html body.tft-layout #juegoContainer .bank-cell.has-unit .unit-name {
+    color: var(--carta-nombre-color);
+    text-shadow: var(--carta-nombre-sombra);
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    text-align: center;
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+    z-index: 3;
+}
+
+/* ============================================================
+   3) BARRAS DE SALUD, ENERGÍA Y DEFINITIVA
+   ============================================================ */
+html body.tft-layout #juegoContainer #playerBoard .unit-hp-bar,
+html body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar,
+html body.tft-layout #juegoContainer #playerBoard .energy-bar,
+html body.tft-layout #juegoContainer #enemigoBoard .energy-bar,
+html body.tft-layout #juegoContainer .board-cell .energy-bar,
+html body.tft-layout #juegoContainer #playerBoard .ulti-bar,
+html body.tft-layout #juegoContainer #enemigoBoard .ulti-bar,
+html body.tft-layout #juegoContainer .board-cell .ulti-bar {
+    background: var(--carta-barra-fondo) !important;
+    border: 1px solid var(--carta-barra-borde) !important;
+    border-radius: var(--carta-barra-radio) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+html body.tft-layout #juegoContainer #playerBoard .unit-hp-bar .hp-fill,
+html body.tft-layout #juegoContainer #enemigoBoard .unit-hp-bar .hp-fill,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-fill,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-fill.medium,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-fill.low,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-fill.critical {
+    height: 100% !important;
+    min-height: 100% !important;
+    border-radius: 1px !important;
+    transition: width 0.4s ease !important;
+    box-shadow: none !important;
+}
+
+/* Salud aliada: verde plano (por equipo, también en mitad del combate) */
+html body.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill,
+html body.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.medium,
+html body.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.low,
+html body.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.critical {
+    background: var(--carta-hp-aliado) !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+
+/* Salud enemiga: naranja plano */
+html body.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill,
+html body.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.medium,
+html body.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.low,
+html body.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.critical {
+    background: var(--carta-hp-enemigo) !important;
+    box-shadow: none !important;
+}
+
+/* 👥 2P: con el turno de J2 los colores de vida se intercambian para que
+   cada jugador conserve su color (mismo comportamiento que antes). */
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.medium,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.low,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-player .unit-hp-bar .hp-fill.critical {
+    background: var(--carta-hp-enemigo) !important;
+    box-shadow: none !important;
+}
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.medium,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.low,
+html body.turno-j2.tft-layout #juegoContainer .board-cell.team-enemy .unit-hp-bar .hp-fill.critical {
+    background: var(--carta-hp-aliado) !important;
+    box-shadow: none !important;
+}
+
+/* Divisiones de la barra de vida: un segmento por cada HP_SEGMENTO_PS.
+   La capa va por encima del relleno y del escudo para que las líneas se
+   vean tanto en la parte llena como en la vacía. Los anchos son
+   proporcionales a los PS de cada segmento (--seg-ps). */
+html body.tft-layout #juegoContainer #playerBoard .board-cell .unit-hp-bar .hp-segments,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell .unit-hp-bar .hp-segments,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-segments {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+    z-index: 3 !important;
+    border-radius: inherit !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell .unit-hp-bar .hp-segments .segment,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell .unit-hp-bar .hp-segments .segment,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-segments .segment {
+    flex: var(--seg-ps, 1) 1 0% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-sizing: border-box !important;
+    /* Línea divisoria oscura sin afectar al reparto proporcional */
+    box-shadow: inset calc(-1 * var(--carta-hp-divisor-ancho)) 0 0 0 var(--carta-hp-divisor-color) !important;
+}
+html body.tft-layout #juegoContainer #playerBoard .board-cell .unit-hp-bar .hp-segments .segment:last-child,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell .unit-hp-bar .hp-segments .segment:last-child,
+html body.tft-layout #juegoContainer .board-cell .unit-hp-bar .hp-segments .segment:last-child {
+    box-shadow: none !important;
+}
+
+/* Energía: blanco plano, sin divisiones y más fina que la de salud */
+html body.tft-layout #juegoContainer .board-cell .energy-bar .energy-fill,
+html body.tft-layout #juegoContainer #playerBoard .energy-bar .energy-fill,
+html body.tft-layout #juegoContainer #enemigoBoard .energy-bar .energy-fill {
+    height: 100% !important;
+    min-height: 100% !important;
+    border-radius: 1px !important;
+    background: var(--carta-energia-color) !important;
+    box-shadow: none !important;
+    transition: width 0.3s ease !important;
+}
+
+html body.tft-layout #juegoContainer .board-cell .energy-bar .energy-fill.full,
+html body.tft-layout #juegoContainer #playerBoard .energy-bar .energy-fill.full,
+html body.tft-layout #juegoContainer #enemigoBoard .energy-bar .energy-fill.full {
+    background: var(--carta-energia-color) !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+
+/* Definitiva: dorado plano, sin divisiones y mismo grosor que la de movimiento */
+html body.tft-layout #juegoContainer .board-cell .ulti-bar .ulti-fill,
+html body.tft-layout #juegoContainer #playerBoard .ulti-bar .ulti-fill,
+html body.tft-layout #juegoContainer #enemigoBoard .ulti-bar .ulti-fill {
+    height: 100% !important;
+    min-height: 100% !important;
+    border-radius: 1px !important;
+    background: var(--carta-ulti-color) !important;
+    box-shadow: none !important;
+    transition: width 0.3s ease !important;
+}
+
+/* Definitiva disponible: pequeño brillo dorado (anula el pulso fuerte inline) */
+html body.tft-layout #juegoContainer .board-cell .ulti-bar.ulti-lista .ulti-fill,
+html body.tft-layout #juegoContainer #playerBoard .ulti-bar.ulti-lista .ulti-fill,
+html body.tft-layout #juegoContainer #enemigoBoard .ulti-bar.ulti-lista .ulti-fill {
+    background: var(--carta-ulti-color) !important;
+    box-shadow: 0 0 4px var(--carta-ulti-brillo) !important;
+    animation: none !important;
+}
+
+/* ============================================================
+   4) ESCRITORIO: distribución interna de la carta de combate
+   ------------------------------------------------------------
+   La carta conserva EXACTAMENTE su tamaño exterior. Dentro se
+   reparte en filas para aprovechar todo el alto disponible:
+     sprite (flexible) → nombre → vida → energía → definitiva
+   y una franja inferior reservada para los objetos equipados.
+   Todo se mide con container queries (cqh/cqw) de la propia
+   casilla, así que se adapta a cualquier resolución.
+   ============================================================ */
+@media (min-width: 1101px) {
+    /* ---------- Contenedor de la carta ---------- */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        /* La fila de la definitiva se reserva SIEMPRE (haya o no disco) para
+           que nombre, barras y objetos queden alineados en todas las cartas
+           y nada se desplace cuando aparece/cambia la definitiva. */
+        /* Ojo: en la propia casilla (que es el contenedor) no se pueden usar
+           unidades cqh; la fila de la definitiva se reserva con un alto
+           proporcional a la pantalla equivalente a barra + separación. */
+        grid-template-rows: minmax(0, 1fr) auto auto auto clamp(3.6px, 0.29vw, 5.5px) !important;
+        align-items: center !important;
+        justify-items: center !important;
+        row-gap: 0 !important;
+        column-gap: 0 !important;
+        /* El padding inferior (% del ancho de la carta) reserva siempre el
+           hueco de los objetos, haya o no objetos equipados: nada se mueve. */
+        padding: 0 0 var(--carta-zona-objetos) 0 !important;
+        container-type: size;
+        container-name: carta-combate;
+    }
+
+    /* ---------- Sprite: protagonista, centrado y proporcionado ----------
+       El tamaño real del <img> ya incluye la escala propia del Pokémon
+       (--sprite-escala), así que las animaciones de combate no lo escalan
+       dos veces. No se usa !important en transform para no bloquear las
+       animaciones (WAAPI / keyframes) que escriben transform en el sprite. */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-sprite,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-sprite {
+        grid-row: 1 !important;
+        align-self: end !important;
+        justify-self: center !important;
+        height: min(calc(var(--carta-sprite-base) * var(--sprite-escala, 1)),
+                    var(--carta-sprite-max-ancho),
+                    calc(100% - var(--carta-sprite-top-gap))) !important;
+        width: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        max-width: var(--carta-sprite-max-ancho) !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+        object-position: center bottom !important;
+        image-rendering: pixelated !important;
+        /* Sombra ovalada semitransparente debajo del Pokémon */
+        background: var(--carta-sprite-sombra-oval) center bottom / 100% 100% no-repeat !important;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
+                   scaleX(var(--sprite-flip, 1));
+        transform-origin: center bottom;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Zacian Coronado (GIF apaisado 137×111): conservar cover */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit img.unit-sprite[src*="10188"],
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit img.unit-sprite[src*="10188"] {
+        object-fit: cover !important;
+        object-position: center !important;
+    }
+
+    /* Hover muy sutil: no tapa el nombre ni las barras */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit:hover .unit-sprite,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit:hover .unit-sprite {
+        transition: transform 0.2s ease-out;
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
+                   scaleX(var(--sprite-flip, 1))
+                   scale(1.02);
+    }
+
+    /* ---------- Nombre: justo debajo del sprite ---------- */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-name,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-name {
+        grid-row: 2 !important;
+        align-self: end !important;
+        font-size: var(--carta-nombre-tamano) !important;
+        line-height: 1.1 !important;
+        font-weight: 800 !important;
+        margin: 1px 0 0 0 !important;
+        padding: 0 2px !important;
+        max-width: calc(100% - 4px) !important;
+        width: auto;
+        flex-shrink: 0;
+        letter-spacing: 0.1px;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.45) !important;
+        z-index: 3;
+    }
+
+    /* ---------- Barras: vida (gruesa) → energía → definitiva ---------- */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .hp-shock-wrap,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .hp-shock-wrap {
+        grid-row: 3 !important;
+        width: var(--carta-barra-ancho) !important;
+        max-width: var(--carta-barra-ancho) !important;
+        margin: clamp(1px, 1.2cqh, 2.5px) 0 0 0 !important;
+        align-self: center !important;
+    }
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-hp-container,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-hp-container {
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-hp-bar,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-hp-bar {
+        width: 100% !important;
+        height: var(--carta-hp-alto) !important;
+        min-height: var(--carta-hp-alto) !important;
+        max-height: var(--carta-hp-alto) !important;
+    }
+
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .energy-bar,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .energy-bar {
+        grid-row: 4 !important;
+        width: var(--carta-barra-ancho) !important;
+        height: var(--carta-energia-alto) !important;
+        min-height: var(--carta-energia-alto) !important;
+        max-height: var(--carta-energia-alto) !important;
+        margin: var(--carta-barra-gap) 0 0 0 !important;
+        align-self: center !important;
+    }
+
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .ulti-bar,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .ulti-bar {
+        grid-row: 5 !important;
+        width: var(--carta-barra-ancho) !important;
+        height: var(--carta-ulti-alto) !important;
+        min-height: var(--carta-ulti-alto) !important;
+        max-height: var(--carta-ulti-alto) !important;
+        margin: 0 !important;
+        align-self: end !important;
+    }
+
+    /* ---------- Objetos equipados: franja inferior centrada ---------- */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .objetos-equipados,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .objetos-equipados {
+        position: absolute !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: clamp(0px, 1cqh, 1px) !important;
+        transform: translateX(-50%) !important;
+        width: auto !important;
+        height: var(--carta-objeto-tamano) !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: clamp(2px, 2.2cqh, 4px) !important;
+        justify-content: center !important;
+        align-items: center !important;
+        z-index: 4 !important;
+    }
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .objetos-equipados > span,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .objetos-equipados > span {
+        width: var(--carta-objeto-tamano) !important;
+        height: var(--carta-objeto-tamano) !important;
+        border-radius: 4px !important;
+        border-width: 1px !important;
+        padding: 1px !important;
+        background: rgba(10, 16, 30, 0.85) !important;
+        border-color: rgba(251, 191, 36, 0.45) !important;
+        box-sizing: border-box !important;
+    }
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .objetos-equipados img,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .objetos-equipados img {
+        width: var(--carta-objeto-icono) !important;
+        height: var(--carta-objeto-icono) !important;
+    }
+
+    /* ---------- Sinergias arriba-izquierda y estrellas arriba-derecha ---------- */
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-traits-left,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-traits-left {
+        top: 3px !important;
+        left: 3px !important;
+        gap: var(--carta-icono-gap) !important;
+        padding: 2px 3px !important;
+        border-radius: 6px;
+        background: rgba(8, 14, 28, 0.55);
+        align-items: center;
+        flex-wrap: nowrap;
+        max-width: calc(100% - 34px);
+    }
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-traits-left .tipo-icon,
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-traits-left .clase-icon,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-traits-left .tipo-icon,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-traits-left .clase-icon {
+        width: var(--carta-icono-tamano) !important;
+        height: var(--carta-icono-tamano) !important;
+    }
+
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit .unit-stars-right,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit .unit-stars-right {
+        top: 3px !important;
+        right: 3px !important;
+    }
+    html body.tft-layout #juegoContainer .board-cell.has-unit .unit-stars-right img.estrellas-img {
+        filter: var(--carta-estrella-sombra);
+    }
+
+    /* ---------- Banco: mantiene su distribución y su escala visual ---------- */
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit .unit-name,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit .unit-name {
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        bottom: 1px;
+        width: auto;
+        max-width: none;
+        margin: 0 !important;
+        padding: 1px 2px;
+        font-size: 0.44rem !important;
+        line-height: 1.15;
+        background: rgba(6, 10, 20, 0.72);
+        border-radius: 4px;
+        z-index: 4;
+    }
+
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit .unit-sprite,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit .unit-sprite {
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
+                   scaleX(var(--sprite-flip, 1))
+                   scale(min(calc(var(--sprite-escala, 1) * var(--carta-banco-sprite-boost)), var(--carta-banco-sprite-max)));
+        transform-origin: center center;
+        object-fit: contain;
+        object-position: center;
+        image-rendering: pixelated;
+    }
+}
+
+/* ============================================================
+   5) MÓVIL / TABLET PEQUEÑO: bordes algo más finos, resto igual
+   ============================================================ */
+@media (max-width: 1100px) {
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit,
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit {
+        border-width: 1.5px !important;
+        border-radius: 8px !important;
+    }
+}
+
+/* ============================================================
+   6) CLON DE CARTA DURANTE EL ARRASTRE
+   ------------------------------------------------------------
+   El clon reutiliza exactamente el diseño de la casilla original.
+   Solo se le añade posición fija, sombra de carta levantada y
+   opacidad total. Sin rotaciones, escalas ni cambios de color.
+   ============================================================ */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit.drag-clon {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    z-index: 100000 !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    visibility: visible;
+    transform-origin: center center !important;
+    transition: box-shadow 110ms ease-out !important;
+    will-change: transform;
+    filter: none !important;
+}
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit.drag-clon.drag-clon-activo {
+    box-shadow: var(--drag-carta-sombra) !important;
+}
+
+html body.tft-layout #juegoContainer .drag-clon.ghost-pendiente {
+    visibility: hidden !important;
+}
+
+/* Ningún hijo del clon puede interceptar el puntero ni heredar hover. */
+html body.tft-layout #juegoContainer .drag-clon,
+html body.tft-layout #juegoContainer .drag-clon * {
+    pointer-events: none !important;
+}
+
+html body.tft-layout #juegoContainer .drag-clon .unit-sprite,
+html body.tft-layout #juegoContainer .drag-clon .unit-sprite:hover {
+    transition: none !important;
+}
+

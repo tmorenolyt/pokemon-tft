@@ -119,10 +119,27 @@ function estaEnRangoEntreTableros(indiceJugador, indiceEnemigo, rango) {
 function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
     const spriteId = unidad.spriteIdAlternativo || unidad.pokemon.spriteId;
     const esShiny = unidad.esShiny === true;
-    const url = getSpriteUrl(spriteId, unidad.pokemon.nombre, esShiny);
-    const urlFallbackShiny = getSpriteUrlFallback(spriteId, unidad.pokemon.nombre, true);
-    const urlFallbackNormal = getSpriteUrlFallback(spriteId, unidad.pokemon.nombre, false);
-    const urlFallback = getSpriteUrlOriginal(unidad);
+    const nombre = unidad.pokemon.nombre;
+
+    // 🎞️ Preparación / banco / tablero en reposo → WebP estático pixel art.
+    //    Combate → GIF animado pixel art. Ambos miden igual: el cambio de
+    //    formato no mueve ni redimensiona nada.
+    // El flag lo controla estado.js: true al bloquear el combate y false al
+    // restaurar posiciones (aunque `combatiendo` siga activo durante la
+    // celebración de fin de ronda). Así el tablero vuelve a estático en cuanto
+    // acaba la pelea, sin depender del orden de liberarEstadoCombate().
+    const enCombate = window._spritesEnCombate === true;
+    const usarAnimado = enCombate && !window.SPRITES_ESTATICOS;
+
+    const urlEstatico = (typeof getSpriteUrlEstatico === 'function')
+        ? getSpriteUrlEstatico(spriteId, nombre, esShiny)
+        : getSpriteUrlFallback(spriteId, nombre, esShiny);
+    const urlAnimado = (typeof getSpriteUrlAnimado === 'function')
+        ? getSpriteUrlAnimado(spriteId, nombre, esShiny)
+        : getSpriteUrl(spriteId, nombre, esShiny);
+
+    const src = usarAnimado ? urlAnimado : urlEstatico;
+    const urlFallback = usarAnimado ? urlEstatico : urlAnimado;
     const escala = getSpriteScale(spriteId);
     const offsetX = getSpriteOffsetX(spriteId);
     const clases = `unit-sprite ${clasesExtra} ${esShiny ? 'shiny' : ''}`.trim();
@@ -132,35 +149,13 @@ function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
     // así que invertimos la orientación del sprite para que mire al rival.
     if (window.modoDosJugadores && window.turnoJugador === 2) flip = -flip;
 
-    // 🚫 FIX parpadeo: si ya conocemos el formato real del sprite (GIF o PNG),
-    // emitimos la URL definitiva sin la cadena onerror que alternaba GIF→PNG en
-    // cada re-render del tablero. Solo aplica a no-shiny (los shiny mantienen su
-    // cadena de 4 pasos original para no romper el fallback shiny).
-    const formato = (!esShiny && typeof formatoSpriteResuelto === 'function')
-        ? formatoSpriteResuelto(spriteId, false)
-        : null;
+    // Fallback único: si un formato no existe se usa el otro (sin parpadeo).
+    const onerrorAttr = ` onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${urlFallback}';}else{this.style.display='none';}"`;
 
-    let src = url;
-    let onerrorAttr = '';
-
-    if (formato === 'png') {
-        // El sprite solo existe como PNG → URL directa, sin cadena de fallback.
-        src = urlFallback;
-    } else if (formato === 'gif') {
-        // El sprite existe como GIF → URL directa, sin cadena de fallback.
-        src = url;
-    } else {
-        // Formato aún no resuelto (o shiny) → mantener la cadena onerror original.
-        const onerrorChain = esShiny
-            ? `if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${urlFallbackShiny}';}
-               else if(this.dataset.fb!=='2'){this.dataset.fb='2';this.src='${getSpriteUrl(spriteId, unidad.pokemon.nombre, false)}';}
-               else if(this.dataset.fb!=='3'){this.dataset.fb='3';this.src='${urlFallback}';}
-               else{this.style.display='none';}`
-            : `if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${urlFallback}';}else{this.style.display='none';}`;
-        onerrorAttr = ` onerror="${onerrorChain}"`;
-    }
-
-    return `<img decoding="async" class="${clases}" src="${src}" alt="${unidad.pokemon.nombre}${esShiny ? ' ✨' : ''}" draggable="false" style="--sprite-scale: ${escala}; --sprite-offset-x: ${offsetX}; --sprite-flip: ${flip}"${onerrorAttr}>`;
+    // El tamaño real del sprite ya incluye la escala propia del Pokémon
+    // (--sprite-escala). --sprite-scale queda en 1 para que las animaciones
+    // de combate (que escalan con --sprite-scale) no lo escalen dos veces.
+    return `<img decoding="async" class="${clases}" src="${src}" data-sprite-id="${spriteId}" data-sprite-nombre="${nombre}" data-sprite-shiny="${esShiny ? '1' : '0'}" data-sprite-formato="${usarAnimado ? 'animado' : 'estatico'}" alt="${nombre}${esShiny ? ' ✨' : ''}" draggable="false" style="--sprite-scale: 1; --sprite-escala: ${escala}; --sprite-offset-x: ${offsetX}; --sprite-flip: ${flip}"${onerrorAttr}>`;
 }
 
 function renderEstrellasHtml(nivel) {
@@ -396,6 +391,39 @@ function actualizarShockStacksVisual(elemento, unidad) {
     container.innerHTML = shockStacksSplitHtml(stacks);
 }
 
+// ============================================================
+// BARRAS DE VIDA · DIVISIONES POR PS
+// Un segmento por cada HP_SEGMENTO_PS (configurable en config.js o
+// con window.HP_SEGMENTO_PS). Si la vida máxima no es múltiplo, el
+// último segmento pesa proporcionalmente los PS restantes.
+// ============================================================
+function getHpSegmentoPs() {
+    const valor = Number(window.HP_SEGMENTO_PS);
+    return (isFinite(valor) && valor > 0) ? valor : 200;
+}
+
+function _hpSegmentsSignature(maxHp) {
+    return String(Math.max(0, Number(maxHp) || 0)) + '|' + String(getHpSegmentoPs());
+}
+
+function renderHpSegmentsHtml(maxHp) {
+    const psPorSegmento = getHpSegmentoPs();
+    const total = Math.max(0, Number(maxHp) || 0);
+    const pesos = [];
+    if (total > 0) {
+        const completos = Math.floor(total / psPorSegmento);
+        const resto = total - completos * psPorSegmento;
+        for (let i = 0; i < completos; i++) pesos.push(psPorSegmento);
+        if (resto > 0.001) pesos.push(resto);
+    }
+    // Vida máxima 0 o desconocida: un único segmento que ocupa todo el ancho.
+    if (pesos.length === 0) pesos.push(1);
+    return pesos.map(p => `<div class="segment" style="--seg-ps:${Number(p.toFixed(3))}"></div>`).join('');
+}
+
+window.getHpSegmentoPs = getHpSegmentoPs;
+window.renderHpSegmentsHtml = renderHpSegmentsHtml;
+
 function renderHPBar(unidad) {
     const hpPercent = unidad.maxHp > 0 ? (unidad.hp / unidad.maxHp) * 100 : 0;
     const hpClamped = Math.max(0, Math.min(100, hpPercent));
@@ -411,15 +439,14 @@ function renderHPBar(unidad) {
         if (escudoPercent > 0) escudoHtml = `<div class="hp-shield" style="left:${hpPercent}%;width:${escudoPercent}%;"></div>`;
     }
 
-    const numSegments = Math.min(Math.max(4, Math.ceil(unidad.maxHp / 100)), 20);
-    let segmentsHtml = '';
-    for (let s = 0; s < numSegments; s++) segmentsHtml += `<div class="segment"></div>`;
+    const segmentsHtml = renderHpSegmentsHtml(unidad.maxHp);
+    const segSignature = _hpSegmentsSignature(unidad.maxHp);
 
     const teamClass = unidad.equipo === 'player' ? 'team-player' : 'team-enemy';
     // 🧹 En preparación se oculta la barra si la unidad está a tope; si viene
     // dañada de la ronda anterior, se sigue viendo.
     const hpLlena = (typeof unidad.maxHp === 'number' && unidad.hp >= unidad.maxHp);
-    return `<div class="unit-hp-container${hpLlena ? ' hp-full' : ''}"><div class="unit-hp-bar tft-style ${teamClass}"><div class="${hpFillClass}" style="width:${hpClamped}%;"></div>${escudoHtml}<div class="hp-segments">${segmentsHtml}</div></div></div>`;
+    return `<div class="unit-hp-container${hpLlena ? ' hp-full' : ''}"><div class="unit-hp-bar tft-style ${teamClass}"><div class="${hpFillClass}" style="width:${hpClamped}%;"></div>${escudoHtml}<div class="hp-segments" data-seg-sig="${segSignature}">${segmentsHtml}</div></div></div>`;
 }
 
 function renderEnergyBar(unidad) {
@@ -438,7 +465,7 @@ function renderUltiBar(unidad) {
     const ultiLista = unidad.ultiLista || false;
     const colorFondo = ultiLista ? 'linear-gradient(90deg, #fbbf24, #fde68a, #fbbf24)' : 'linear-gradient(90deg, #facc15, #fde047, #facc15)';
     const glow = ultiLista ? 'box-shadow: 0 0 12px rgba(251, 191, 36, 0.9), 0 0 20px rgba(251, 191, 36, 0.5); animation: pulseUlti 1s ease-in-out infinite;' : '';
-    return `<div class="ulti-bar" title="ULTI: ${ultiData.nombre} (${cargaActual}/${cargaMax})"><div class="ulti-fill" style="width:${porcentaje}%; background:${colorFondo}; ${glow}"></div></div>`;
+    return `<div class="ulti-bar${ultiLista ? ' ulti-lista' : ''}" title="ULTI: ${ultiData.nombre} (${cargaActual}/${cargaMax})"><div class="ulti-fill" style="width:${porcentaje}%; background:${colorFondo}; ${glow}"></div></div>`;
 }
 
 function _renderSlotObjeto(obj, idx, data, tipoUnidad, indiceUnidad, claseSpan, claseImg, tamano, tamanoImg, esDisco) {
@@ -862,7 +889,7 @@ function _pintarCartaArticuno(elemento) {
     elemento.appendChild(traits);
     const hpContainer = document.createElement('div');
     hpContainer.className = 'unit-hp-container';
-    hpContainer.innerHTML = `<div class="unit-hp-bar tft-style team-player"><div class="hp-fill" style="width:100%;"></div><div class="hp-segments"><div class="segment"></div><div class="segment"></div><div class="segment"></div><div class="segment"></div></div></div>`;
+    hpContainer.innerHTML = `<div class="unit-hp-bar tft-style team-player"><div class="hp-fill" style="width:100%;"></div><div class="hp-segments">${renderHpSegmentsHtml(800)}</div></div>`;
     elemento.appendChild(hpContainer);
     const energyBar = document.createElement('div');
     energyBar.className = 'energy-bar';
@@ -967,9 +994,14 @@ function renderizarUnidadesVirtuales() {
 
 function renderizar() {
     aplicarSinergias();
-    renderizarTableroJugador();
-    renderizarUnidadesVirtuales();
-    renderizarBanquilloJugador();
+    // 🎬 Durante la animación de evolución/fusión no se repintan las cartas
+    //    del jugador: la animación usa clones visuales y llama a renderizar()
+    //    en la fase de regreso, cuando la carta ya va a aterrizar.
+    if (!window._evolucionFusionBloqueaRender) {
+        renderizarTableroJugador();
+        renderizarUnidadesVirtuales();
+        renderizarBanquilloJugador();
+    }
     renderizarTiendaObjetos();
     renderizarTableroEnemigo();
     renderizarBanquilloEnemigo();
@@ -1001,6 +1033,28 @@ function renderizar() {
         if (btnPost) { btnPost.style.display = 'flex'; btnPost.style.visibility = 'visible'; btnPost.style.opacity = '1'; btnPost.disabled = false; }
     }
     if (typeof refrescarDragObjetosEquipados === 'function') refrescarDragObjetosEquipados();
+    // 🎞️ Precarga en segundo plano de los GIF de combate del equipo que
+    // está en el tablero: al iniciar el combate el cambio estático → GIF
+    // es instantáneo y no parpadea.
+    if (!enCombatePrecargaGifs()) {
+        try {
+            const _precargarLista = (lista) => {
+                if (!lista || typeof precargarSpriteAnimado !== 'function') return;
+                for (let i = 0; i < lista.length; i++) {
+                    const u = lista[i];
+                    if (!u || !u.pokemon) continue;
+                    const sid = u.spriteIdAlternativo || u.pokemon.spriteId;
+                    precargarSpriteAnimado(sid, u.pokemon.nombre, u.esShiny === true);
+                }
+            };
+            _precargarLista(typeof tablero !== 'undefined' ? tablero : null);
+            _precargarLista(typeof enemyBoard !== 'undefined' ? enemyBoard : null);
+        } catch (e) { }
+    }
+}
+
+function enCombatePrecargaGifs() {
+    return (window._spritesEnCombate === true) || window.SPRITES_ESTATICOS === true;
 }
 
 function renderizarTablero(lado, unidades) {

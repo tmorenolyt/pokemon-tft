@@ -60,6 +60,10 @@
         grabY: null,
         origenW: 0,
         origenH: 0,
+        origenRect: null,
+        ghostX: 0,
+        ghostY: 0,
+        ghostDesacoplado: false,
     };
 
     // Umbral corto: la carta "despega" casi al instante (antes 6 px, que con
@@ -114,6 +118,11 @@
     }
 
     function esDestinoValido(tipoOrigen, tipoDestino) {
+        // Durante el combate solo se puede reorganizar el banquillo.
+        if (typeof combatiendo !== 'undefined' && combatiendo) {
+            return tipoOrigen === 'banquillo' && tipoDestino === 'banquillo';
+        }
+
         const origenJugador = tipoOrigen === 'tablero' || tipoOrigen === 'banquillo';
         const destinoJugador = tipoDestino === 'tablero' || tipoDestino === 'banquillo';
         const origenEnemigo = tipoOrigen === 'enemigo' || tipoOrigen === 'enemigoBanquillo';
@@ -540,7 +549,7 @@
     }
 
     // ============================================================
-    // crearFantasma
+    // CLON DE LA CARTA / FANTASMA DE ARRASTRE
     // ============================================================
 
     // 🚀 Mueve el fantasma con transform (lo resuelve el compositor) en vez
@@ -548,17 +557,64 @@
     function _moverFantasma(x, y) {
         const g = dragState.fantasma;
         if (!g) return;
-        const rot = (dragState.rot || 0).toFixed(2);
-        g.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(' + rot + 'deg) scale(' +
-            (dragState.escalaFantasma || 1) + ')';
+        dragState.ghostX = x;
+        dragState.ghostY = y;
+        g.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
     }
 
-    // 🛬 Encaje rápido del fantasma sobre la casilla destino. La ficha ya
-    // está colocada en el tablero: esto es solo un golpe visual corto (90 ms)
-    // para que se sienta el "clic" de encajar sin retrasar nada.
-    // Acepta una casilla (viva) o un DOMRect ya medido: tras moverUnidad()
-    // el tablero se vuelve a pintar y la casilla antigua queda desconectada.
-    function _encajarFantasma(celOrRect, ghost) {
+    // Copia los estilos calculados de la carta a estilos inline. Así el clon
+    // conserva exactamente su aspecto aunque salga de la rejilla para animar
+    // el encaje o la vuelta al origen (moverUnidad repinta las casillas).
+    function _copiarEstilosComputados(root) {
+        const nodos = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
+        for (let ni = 0; ni < nodos.length; ni++) {
+            const nodo = nodos[ni];
+            if (!nodo || nodo.nodeType !== 1) continue;
+            const cs = getComputedStyle(nodo);
+            const partes = [];
+            for (let i = 0; i < cs.length; i++) {
+                const prop = cs[i];
+                if (prop.startsWith('--')) continue;
+                if (prop === 'transition' || prop.startsWith('transition-')) continue;
+                if (prop === 'animation' || prop.startsWith('animation-')) continue;
+                if (ni === 0 && prop === 'transform') continue;
+                const valor = cs.getPropertyValue(prop);
+                if (valor) partes.push(prop + ':' + valor);
+            }
+            nodo.style.cssText = partes.join(';');
+            if (ni > 0) nodo.style.setProperty('pointer-events', 'none', 'important');
+        }
+    }
+
+    // Saca el clon de la rejilla y lo cuelga de body con los estilos ya
+    // congelados. Así sobrevive al repintado de moverUnidad() y puede animar.
+    function _desacoplarFantasma(ghost) {
+        if (!ghost || ghost.dataset.dragDesacoplado === '1') return;
+        const x = dragState.ghostX;
+        const y = dragState.ghostY;
+        _copiarEstilosComputados(ghost);
+        ghost.style.position = 'fixed';
+        ghost.style.left = '0';
+        ghost.style.top = '0';
+        ghost.style.margin = '0';
+        ghost.style.zIndex = '100000';
+        ghost.style.pointerEvents = 'none';
+        ghost.style.opacity = '1';
+        ghost.style.visibility = 'visible';
+        ghost.style.transition = 'none';
+        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
+        ghost.style.transformOrigin = 'center center';
+        ghost.style.willChange = 'transform';
+        ghost.style.setProperty('box-shadow', 'var(--drag-carta-sombra)', 'important');
+        ghost.style.setProperty('pointer-events', 'none', 'important');
+        ghost.dataset.dragDesacoplado = '1';
+        document.body.appendChild(ghost);
+        dragState.ghostDesacoplado = true;
+    }
+
+    // 🛬 Encaje sin escala ni rebotes. La ficha ya está colocada: el clon
+    // viaja hasta la casilla y se funde. 120 ms normal, 180 ms en intercambio.
+    function _encajarFantasma(celOrRect, ghost, duracion) {
         if (!celOrRect || !ghost) return;
         let r = null;
         if (typeof celOrRect.getBoundingClientRect === 'function') {
@@ -570,93 +626,110 @@
             try { ghost.remove(); } catch (e) { }
             return;
         }
-        const ancho = ghost.offsetWidth || 0;
-        const alto = ghost.offsetHeight || 0;
+        _desacoplarFantasma(ghost);
+        const ancho = ghost.offsetWidth || r.width;
+        const alto = ghost.offsetHeight || r.height;
         const x = r.left + (r.width - ancho) / 2;
         const y = r.top + (r.height - alto) / 2;
+        const ms = Math.max(80, duracion || 120);
+        const fadeMs = Math.max(50, Math.round(ms * 0.55));
+        const fadeDelay = Math.max(0, ms - fadeMs);
+        void ghost.offsetWidth;
         ghost.style.transition =
-            'transform 90ms cubic-bezier(0.22, 1, 0.36, 1), opacity 60ms ease-out 30ms';
-        ghost.style.transform =
-            'translate3d(' + x + 'px, ' + y + 'px, 0) rotate(0deg) scale(1.04)';
+            'transform ' + ms + 'ms cubic-bezier(0.22, 1, 0.36, 1), ' +
+            'opacity ' + fadeMs + 'ms ease-out ' + fadeDelay + 'ms';
+        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
         ghost.style.opacity = '0';
         setTimeout(function () {
             try { ghost.remove(); } catch (e) { }
-        }, 95);
+        }, ms + 12);
+    }
+
+    // ↩️ Soltar fuera de una casilla o en destino inválido: vuelve suavemente
+    // a la casilla de origen y se funde con la carta real.
+    function _devolverFantasmaAlOrigen(ghost) {
+        if (!ghost) return;
+        const r = dragState.origenRect;
+        if (!r || !(r.width > 0) || !(r.height > 0)) {
+            try { ghost.remove(); } catch (e) { }
+            return;
+        }
+        _desacoplarFantasma(ghost);
+        const ms = 180;
+        void ghost.offsetWidth;
+        ghost.style.transition =
+            'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), ' +
+            'opacity 110ms ease-out 70ms';
+        ghost.style.transform = 'translate3d(' + r.left + 'px, ' + r.top + 'px, 0)';
+        ghost.style.opacity = '0';
+        setTimeout(function () {
+            try { ghost.remove(); } catch (e) { }
+        }, ms + 12);
     }
 
     function crearFantasma(unidad, e, soloConstruir) {
         const celdaOrigen = dragState.celdaOrigen;
+        if (!celdaOrigen) return;
 
-        let anchoFantasma = 90;
-        let altoFantasma = 105;
+        const rect = celdaOrigen.getBoundingClientRect();
+        // Tamaño exacto de la casilla, incluso en móvil (donde puede ser < 40 px).
+        const anchoFantasma = rect.width > 0 ? rect.width : 40;
+        const altoFantasma = rect.height > 0 ? rect.height : 40;
 
-        if (celdaOrigen) {
-            const rect = celdaOrigen.getBoundingClientRect();
-            // Mismo tamano que la casilla de origen (sin factor extra).
-            anchoFantasma = Math.max(40, rect.width);
-            altoFantasma  = Math.max(40, rect.height);
-        }
-        const costeOriginal = unidad.costeOriginal || (unidad.pokemon && unidad.pokemon.coste) || 1;
-        const claseCoste = unidad.esZacian ? 'cost-5' : ('cost-' + costeOriginal);
+        // 🃏 Clon real de la casilla: hereda el diseño exacto de la carta
+        // (fondo, borde, sprite, nombre, barras, estrellas, sinergias y objetos).
+        const ghost = celdaOrigen.cloneNode(true);
+        ghost.classList.remove(
+            'drag-origen', 'selected', 'drag-over', 'drag-over-valida',
+            'drag-over-intercambio', 'drag-over-invalida',
+            'evolucionando', 'mejora', 'evolucion'
+        );
+        ghost.classList.add('drag-ghost', 'drag-clon');
+        ghost.removeAttribute('id');
+        ghost.removeAttribute('data-drag-enganchado');
+        ghost.dataset.dragClon = '1';
+        ghost.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+        ghost.querySelectorAll('.sprite-drag-derecha').forEach(function (el) {
+            el.classList.remove('sprite-drag-derecha');
+            el.style.removeProperty('--sprite-drag-flip');
+            el.style.removeProperty('--sprite-drag-offset-x');
+            el.style.removeProperty('--sprite-drag-scale');
+        });
 
-        const ghost = document.createElement('div');
-        ghost.className = 'drag-ghost ' + claseCoste;
+        // 🎞️ Durante el arrastre la carta usa SIEMPRE el sprite WebP estático
+        // (aunque estemos en combate con GIF animados), sin tocar su tamaño ni
+        // su posición. Si el formato animado no existe, se queda como está.
+        ghost.querySelectorAll('.unit-sprite').forEach(function (img) {
+            const src = img.getAttribute('src') || '';
+            if (!src) return;
+            const estatico = (typeof window.getSpriteUrlEstaticoDesdeUrl === 'function')
+                ? window.getSpriteUrlEstaticoDesdeUrl(src)
+                : src;
+            if (estatico && estatico !== src) img.setAttribute('src', estatico);
+        });
 
-        ghost.style.width = anchoFantasma + 'px';
-        ghost.style.height = altoFantasma + 'px';
+        // !important para conservar el tamaño exacto también en móvil, donde
+        // las casillas del tablero usan width/height 100% !important.
+        ghost.style.setProperty('width', anchoFantasma + 'px', 'important');
+        ghost.style.setProperty('height', altoFantasma + 'px', 'important');
 
-        const spriteId = unidad.spriteIdAlternativo || (unidad.pokemon && unidad.pokemon.spriteId) || 0;
+        // El clon se cuelga del mismo grid para que sigan aplicándole los
+        // selectores #playerBoard / #enemigoBoard / #banquilloGrid. Al soltar
+        // se pasa a body con los estilos ya congelados antes de repintar.
+        const parent = celdaOrigen.parentNode || document.body;
+        parent.appendChild(ghost);
 
-        const esShinyGhost = unidad.esShiny === true;
-
-        const spriteUrl = (typeof getSpriteUrl === 'function')
-            ? getSpriteUrl(spriteId, unidad.pokemon.nombre, esShinyGhost)
-            : '';
-
-        const escalaGhost = _getSpriteScaleSafe(spriteId);
-        const offsetXGhost = _getSpriteOffsetXSafe(spriteId);
-
-        const miraDerechaGhost = _spriteMiraDerechaSafe(spriteId);
-        const flipGhost = miraDerechaGhost ? 1 : -1;
-
-        const transformGhost = `translateX(${offsetXGhost}) scaleX(${flipGhost}) scale(${escalaGhost})`;
-
-        let estrellasHtml = '';
-        if (unidad.nivel >= 1 && typeof getEstrellasUrl === 'function') {
-            estrellasHtml = '<img class="ghost-estrellas" src="' + getEstrellasUrl(unidad.nivel) + '" alt="' + unidad.nivel + '★" draggable="false">';
-        }
-
-        let traitsHtml = '';
-        if (unidad.pokemon.tipos && unidad.pokemon.tipos.length > 0 && typeof getIconoTipo === 'function') {
-            traitsHtml += unidad.pokemon.tipos.map(t => '<span class="ghost-trait">' + getIconoTipo(t) + '</span>').join('');
-        }
-        if (unidad.pokemon.clase && typeof getIconoClase === 'function') {
-            traitsHtml += '<span class="ghost-trait">' + getIconoClase(unidad.pokemon.clase) + '</span>';
-        }
-
-        const claseShinyGhost = esShinyGhost ? ' shiny' : '';
-        const sufijoShiny = esShinyGhost ? ' ✨' : '';
-
-        ghost.innerHTML =
-            '<div class="ghost-traits-top">' + traitsHtml + '</div>' +
-            estrellasHtml +
-            '<img class="ghost-sprite' + claseShinyGhost + '" src="' + spriteUrl + '" alt="' + unidad.pokemon.nombre + sufijoShiny + '" draggable="false" style="transform: ' + transformGhost + ' !important; -webkit-transform: ' + transformGhost + ' !important; --sprite-flip: ' + flipGhost + '; --sprite-scale: ' + escalaGhost + '; --sprite-offset-x: ' + offsetXGhost + ';" onerror="this.style.display=\'none\'">' +
-            '<span class="ghost-name">' + unidad.pokemon.nombre + sufijoShiny + '</span>';
-
-        document.body.appendChild(ghost);
-
-        // Mantener el punto de agarre: si coges la esquina, la carta se
-        // queda en la esquina (antes saltaba al centro del cursor).
+        // Conservar el punto exacto de agarre: el clon mide lo mismo que la
+        // casilla de origen, así que no hay salto al empezar a arrastrar.
         if (dragState.grabX !== null && dragState.grabX !== undefined && dragState.origenW > 0) {
-            const escX = ghost.offsetWidth / dragState.origenW;
-            const escY = ghost.offsetHeight / (dragState.origenH || dragState.origenW);
-            dragState.offsetX = dragState.grabX * (isFinite(escX) && escX > 0 ? escX : 1);
-            dragState.offsetY = dragState.grabY * (isFinite(escY) && escY > 0 ? escY : 1);
+            dragState.offsetX = dragState.grabX;
+            dragState.offsetY = dragState.grabY;
         } else {
-            dragState.offsetX = ghost.offsetWidth / 2;
-            dragState.offsetY = ghost.offsetHeight / 2;
+            dragState.offsetX = anchoFantasma / 2;
+            dragState.offsetY = altoFantasma / 2;
         }
         dragState.fantasma = ghost;
+        dragState.ghostDesacoplado = false;
         _moverFantasma(e.clientX - dragState.offsetX, e.clientY - dragState.offsetY);
 
         // 🚀 Se construye en el pointerdown (invisible) para que al mover el
@@ -670,10 +743,13 @@
     }
 
     // Muestra el fantasma ya construido y arranca todo lo del arrastre
-    // (colores de alcance, botones de vender, celda de origen atenuada).
+    // (botones de vender y celda de origen atenuada).
     function activarFantasma(unidad) {
         const ghost = dragState.fantasma;
-        if (ghost) ghost.classList.remove('ghost-pendiente');
+        if (ghost) {
+            ghost.classList.remove('ghost-pendiente');
+            ghost.classList.add('drag-clon-activo');
+        }
 
         document.body.classList.add('dragging-active');
 
@@ -696,50 +772,22 @@
         mostrarBotonVenderDrag(dragState.tipoOrigen, unidad);
     }
 
-    // ?? Ajusta el fantasma al tamano de la casilla destino (pixel perfect).
-    function ajustarTamanoFantasma(celda) {
-        const g = dragState.fantasma;
-        if (!g) return;
-        const ref = celda || dragState.celdaOrigen;
-        if (!ref || typeof ref.getBoundingClientRect !== 'function') return;
-        const r = ref.getBoundingClientRect();
-        if (!(r.width > 0) || !(r.height > 0)) return;
-        g.style.width = Math.max(40, r.width) + 'px';
-        g.style.height = Math.max(40, r.height) + 'px';
-        dragState.offsetX = Math.max(40, r.width) / 2;
-        dragState.offsetY = Math.max(40, r.height) / 2;
-    }
-
-    // Rellena la casilla destino de amarillo por dentro (sin tocar el borde).
-    // Se usa estilo inline porque durante el arrastre los colores de seleccion
-    // tambien van inline y taparian la regla CSS.
-    const RELLENO_AMARILLO = 'rgba(251, 191, 36, 0.22)';
-    const BRILLO_AMARILLO = 'inset 0 0 26px rgba(251, 191, 36, 0.5)';
-
-    function _marcarCasillaDestino(cell) {
+    function _marcarCasillaDestino(cell, tipo) {
         if (!cell) return;
         if (dragState.celdaMarcada && dragState.celdaMarcada !== cell) {
             _desmarcarCasillaDestino(dragState.celdaMarcada);
         }
-        cell.classList.add('drag-over-valida');
-        try {
-            // Solo relleno interior: el borde de la casilla se queda igual
-            cell.style.setProperty('box-shadow', BRILLO_AMARILLO, 'important');
-            cell.style.setProperty('background', RELLENO_AMARILLO, 'important');
-        } catch (e) { }
+        cell.classList.remove('drag-over-valida', 'drag-over-intercambio');
+        cell.classList.add(tipo === 'intercambio' ? 'drag-over-intercambio' : 'drag-over-valida');
         dragState.celdaMarcada = cell;
-        dragState.escalaFantasma = 1;
     }
 
     function _desmarcarCasillaDestino(cell) {
         if (!cell) return;
         try {
-            cell.classList.remove('drag-over-valida');
-            cell.style.removeProperty('box-shadow');
-            cell.style.removeProperty('background');
+            cell.classList.remove('drag-over-valida', 'drag-over-intercambio');
         } catch (e) { }
         if (dragState.celdaMarcada === cell) dragState.celdaMarcada = null;
-        dragState.escalaFantasma = 1;
     }
 
     // 🚀 Solo toca las casillas marcadas (antes se recorría el tablero entero
@@ -754,8 +802,7 @@
 
     function resaltarCeldaDestino(punto) {
         // El fantasma tiene pointer-events:none, así que elementFromPoint ya
-        // lo ignora. (Antes se ocultaba y mostraba en cada frame: eso forzaba
-        // un repintado completo y era una de las causas del lag.)
+        // lo ignora. Solo se resalta la casilla bajo la carta.
         const el = document.elementFromPoint(punto.clientX, punto.clientY);
         const cell = el && el.closest('.board-cell, .bank-cell');
 
@@ -768,58 +815,23 @@
 
         _limpiarMarcasDestino();
 
-        if (!cell) {
-            if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
-            dragState.escalaFantasma = 1;
-            _moverFantasma(dragState.punteroX - dragState.offsetX, dragState.punteroY - dragState.offsetY);
-            if (dragState.tipoOrigen === 'tablero' && dragState.indiceHover !== null) {
-                dragState.indiceHover = null;
-                aplicarColoresDeSeleccion(
-                    dragState.tipoOrigen,
-                    dragState.indiceOrigen,
-                    dragState.unidad,
-                    null
-                );
-            }
-            return;
-        }
+        if (!cell) return;
 
         const tipoDestino = cell.dataset.tipo;
         const indiceDestino = parseInt(cell.dataset.indice, 10);
-
         if (isNaN(indiceDestino)) return;
-
-        if (tipoDestino === 'tablero' &&
-            (dragState.tipoOrigen === 'tablero' || dragState.tipoOrigen === 'banquillo')) {
-            if (dragState.indiceHover !== indiceDestino) {
-                dragState.indiceHover = indiceDestino;
-                aplicarColoresDeSeleccion(
-                    dragState.tipoOrigen,
-                    dragState.indiceOrigen,
-                    dragState.unidad,
-                    indiceDestino
-                );
-            }
-        }
 
         if (tipoDestino === dragState.tipoOrigen && indiceDestino === dragState.indiceOrigen) {
             return;
         }
+
         if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
-            _marcarCasillaDestino(cell);
-            // El fantasma mantiene SIEMPRE su tamano (antes cambiaba al
-            // entrar en cada casilla y parecia que daba saltos).
-            if (dragState.fantasma) dragState.fantasma.classList.add('ghost-snap');
-            dragState.escalaFantasma = 1;
+            const ocupada = !!obtenerUnidadDe(tipoDestino, indiceDestino);
+            _marcarCasillaDestino(cell, ocupada ? 'intercambio' : 'valida');
         } else {
-            if (dragState.fantasma) dragState.fantasma.classList.remove('ghost-snap');
-            dragState.escalaFantasma = 1;
             cell.classList.add('drag-over-invalida');
             dragState.celdaInvalida = cell;
         }
-
-        // Aplicar la nueva escala en el mismo frame (snap inmediato).
-        _moverFantasma(dragState.punteroX - dragState.offsetX, dragState.punteroY - dragState.offsetY);
     }
 
     function onPointerDown(e, tipo, indice, cell) {
@@ -864,13 +876,21 @@
                 dragState.grabY = e.clientY - r.top;
                 dragState.origenW = r.width;
                 dragState.origenH = r.height;
+                dragState.origenRect = {
+                    left: r.left,
+                    top: r.top,
+                    width: r.width,
+                    height: r.height
+                };
             } else {
                 dragState.grabX = null;
                 dragState.grabY = null;
+                dragState.origenRect = null;
             }
         } catch (err) {
             dragState.grabX = null;
             dragState.grabY = null;
+            dragState.origenRect = null;
         }
         dragState.umbralSuperado = false;
         dragState.pointerId = e.pointerId;
@@ -882,6 +902,9 @@
         dragState.ultimoX = 0;
         dragState.ultimoT = 0;
         dragState.btnVenderRects = null;
+        dragState.ghostX = 0;
+        dragState.ghostY = 0;
+        dragState.ghostDesacoplado = false;
         if (dragState.rafPendiente) {
             cancelAnimationFrame(dragState.rafPendiente);
             dragState.rafPendiente = null;
@@ -917,6 +940,16 @@
                 typeof cerrarCarta === 'function') {
                 cerrarCarta();
             }
+            // 🛒 Si la tienda está abierta, se cierra automáticamente en cuanto
+            // empieza el arrastre real (superado el umbral; una simple pulsación
+            // no la cierra). Usa el cierre centralizado con su animación, sin
+            // repintar el tablero ni tocar el contenido/estado de la tienda, así
+            // que no interrumpe el arrastre.
+            if (dragState.tipoOrigen === 'tablero' || dragState.tipoOrigen === 'banquillo') {
+                if (typeof window.cerrarTiendaPorInteraccion === 'function') {
+                    try { window.cerrarTiendaPorInteraccion('drag'); } catch (err) { }
+                }
+            }
         } else if (e.cancelable) {
             e.preventDefault();
         }
@@ -939,7 +972,9 @@
         const x = dragState.punteroX;
         const y = dragState.punteroY;
 
-        if (!dragState.fantasma) {
+        if (!dragState.fantasma || !dragState.fantasma.isConnected) {
+            // Si un repintado destruyó el clon durante el arrastre, se recrea.
+            dragState.fantasma = null;
             crearFantasma(dragState.unidad, { clientX: x, clientY: y });
         } else if (dragState.fantasma.classList.contains('ghost-pendiente')) {
             // Ya se construyó en el pointerdown: solo hay que enseñarlo
@@ -949,27 +984,9 @@
         if (dragState.celdaOrigen && !dragState.coloresAplicados) {
             dragState.celdaOrigen.classList.add('drag-origen');
             dragState.coloresAplicados = true;
-            aplicarColoresDeSeleccion(
-                dragState.tipoOrigen,
-                dragState.indiceOrigen,
-                dragState.unidad,
-                null
-            );
         }
 
-        // 🃏 Inclinación según la velocidad horizontal (se suaviza y vuelve a 0
-        //    al detenerse). Máx. ±5º para que no parezca que la carta se cae.
-        const ahora = performance.now();
-        let vx = 0;
-        if (dragState.ultimoT) {
-            const dt = Math.max(8, ahora - dragState.ultimoT);
-            vx = (x - dragState.ultimoX) / dt;   // px/ms
-        }
-        dragState.ultimoX = x;
-        dragState.ultimoT = ahora;
-        const objetivoRot = Math.max(-5, Math.min(5, -vx * 3.5));
-        dragState.rot += (objetivoRot - dragState.rot) * 0.35;
-
+        // Sin rotación ni escala: la carta sigue al cursor tal cual.
         _moverFantasma(x - dragState.offsetX, y - dragState.offsetY);
 
         const btnVenderSobre = getBotonVenderSobre({ clientX: x, clientY: y });
@@ -978,17 +995,6 @@
             btnVenderSobre.classList.add('drag-hover');
             _limpiarMarcasDestino();
             dragState.hoverClave = null;
-            if (dragState.coloresAplicados && dragState.tipoOrigen === 'tablero') {
-                if (dragState.indiceHover !== null) {
-                    dragState.indiceHover = null;
-                    aplicarColoresDeSeleccion(
-                        dragState.tipoOrigen,
-                        dragState.indiceOrigen,
-                        dragState.unidad,
-                        null
-                    );
-                }
-            }
         } else {
             ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1075,10 +1081,14 @@
                 !(tipoDestino === tipoOrigen && indiceDestino === indiceOrigen)) {
 
                 const ghost = dragState.fantasma;
+                const esIntercambio = !!obtenerUnidadDe(tipoDestino, indiceDestino);
                 // 📐 Medir la casilla ANTES de repintar: renderizar() recrea
                 // las casillas y esta quedaría desconectada (rect = 0).
                 let rectDestino = null;
                 try { rectDestino = cellDestino.getBoundingClientRect(); } catch (e) { }
+                // 🧊 Congelar estilos del clon y sacarlo de la rejilla antes
+                // de que moverUnidad() repinte el tablero y lo destruya.
+                if (ghost) _desacoplarFantasma(ghost);
                 limpiarResaltados();
                 resetEstado();
 
@@ -1100,11 +1110,11 @@
                 let celdaFinal = null;
                 try {
                     celdaFinal = document.querySelector(
-                        '.board-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"], ' +
-                        '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]'
+                        '.board-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]:not(.drag-ghost), ' +
+                        '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]:not(.drag-ghost)'
                     );
                 } catch (e) { }
-                _encajarFantasma(celdaFinal || rectDestino, ghost);
+                _encajarFantasma(celdaFinal || rectDestino, ghost, esIntercambio ? 180 : 120);
 
                 const resto = document.querySelector('.drag-origen');
                 if (resto) resto.classList.remove('drag-origen');
@@ -1113,7 +1123,9 @@
         }
 
         // ---------- Fuera de una casilla o destino inválido ----------
-        quitarFantasma();
+        // La carta vuelve suavemente a su casilla de origen.
+        const ghostVuelta = dragState.fantasma;
+        if (ghostVuelta) _devolverFantasmaAlOrigen(ghostVuelta);
         if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
         limpiarResaltados();
         resetEstado();
@@ -1136,6 +1148,10 @@
         dragState.unidad = null;
         dragState.celdaOrigen = null;
         dragState.fantasma = null;
+        dragState.origenRect = null;
+        dragState.ghostX = 0;
+        dragState.ghostY = 0;
+        dragState.ghostDesacoplado = false;
         dragState.offsetX = 0;
         dragState.offsetY = 0;
         dragState.startX = 0;
@@ -1171,10 +1187,10 @@
     }
 
     function initDragDrop() {
-        // 🔎 Marca de versión: si en consola ves v22, el navegador ya cargó
-        //    las mejoras de fluidez (transform + rAF + encaje instantáneo).
-        window.__dragPerfV = 22;
-        console.log('🎴 DragDrop estilo Solitario inicializado (v22 - encaje instantáneo)');
+        // 🔎 Marca de versión: si en consola ves v23, el navegador ya cargó
+        //    el clon real de carta + encaje y retorno animados.
+        window.__dragPerfV = 23;
+        console.log('🎴 DragDrop estilo Solitario inicializado (v23 - clon de carta)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
@@ -1237,5 +1253,5 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    console.log('✅ dragDrop.js cargado (v19 - FIX drag de objetos)');
+    console.log('✅ dragDrop.js cargado (v23 - clon de carta + casillas suaves)');
 })();

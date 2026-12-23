@@ -134,7 +134,9 @@ function _tiendaTieneCartas() {
     } catch (e) { return false; }
 }
 
-function generarTienda() {
+// - `forzar = true` solo lo usa la renovación manual (CAMBIAR): cambia la
+//   tienda aunque el candado esté activo.
+function generarTienda(forzar) {
     // 🧪 En modo creativo la tienda está disponible desde el principio.
     if (fase <= 1 && window.modoCreativo !== true) {
         tienda = [];
@@ -144,22 +146,18 @@ function generarTienda() {
 
     let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
 
-    if (!tiendaBloqueada) {
-        tienda = [];
-        for (let i = 0; i < numPokemon; i++) {
-            tienda.push(getRandomPokemonPorNivel());
-        }
-    } else {
-        // 🔒 Bloqueada: se conservan las cartas actuales. Solo se genera de
-        // nuevo si no queda ninguna carta (p. ej. se compraron todas).
-        if (!_tiendaTieneCartas()) {
-            tienda = [];
-            for (let i = 0; i < numPokemon; i++) {
-                tienda.push(getRandomPokemonPorNivel());
-            }
-        }
+    // 🔒 Bloqueada: se conserva EXACTAMENTE la tienda actual, incluidos los
+    // huecos de los Pokémon ya comprados. No se renueva automáticamente
+    // (aunque esté vacía); solo la renovación manual con `forzar` la cambia.
+    if (tiendaBloqueada && forzar !== true) {
+        if (!Array.isArray(tienda)) tienda = [];
+        return tienda;
     }
 
+    tienda = [];
+    for (let i = 0; i < numPokemon; i++) {
+        tienda.push(getRandomPokemonPorNivel());
+    }
     return tienda;
 }
 
@@ -479,13 +477,16 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
     return true;
 }
 
+// Alterna el estado lógico del candado (visible en `tiendaBloqueada`).
+// No renueva la tienda, no consume oro y no toca el tablero: solo cambia el
+// estado y sincroniza su representación con actualizarBotonCandado().
 function toggleLockTienda() {
     // 🔒 El candado está disponible desde la ronda 2 (la primera con tienda).
     // En ronda 1 no hay tienda, así que no tiene sentido bloquear nada.
     // 🧪 En creativo la tienda siempre existe, así que el candado sí funciona.
     if (fase <= 1 && window.modoCreativo !== true) {
         addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
-        return;
+        return false;
     }
 
     tiendaBloqueada = !tiendaBloqueada;
@@ -494,24 +495,8 @@ function toggleLockTienda() {
         localStorage.setItem('tiendaBloqueada', JSON.stringify(tiendaBloqueada));
     } catch (e) {}
 
-    const btnLockTienda = document.getElementById('btnLockShopTienda');
-    if (btnLockTienda) {
-        if (tiendaBloqueada) {
-            btnLockTienda.classList.add('locked');
-            btnLockTienda.innerHTML = '<span class="lock-icon">🔒</span>';
-            btnLockTienda.title = '🔒 Tienda bloqueada - Los Pokémon se mantienen';
-        } else {
-            btnLockTienda.classList.remove('locked');
-            btnLockTienda.innerHTML = '<span class="lock-icon">🔓</span>';
-            btnLockTienda.title = '🔓 Tienda libre - Se regenera cada ronda';
-        }
-    }
-
-    const tituloTienda = document.querySelector('.tienda-header h2');
-    if (tituloTienda) {
-        const lockIcon = tiendaBloqueada ? '🔒' : '🔓';
-        tituloTienda.innerHTML = ((typeof tJuego === 'function') ? tJuego('🛒 TIENDA', '🛒 SHOP') : '🛒 TIENDA') + ` ${lockIcon} <small>⏱️ ` + ((typeof tJuego === 'function') ? tJuego('Ronda', 'Round') : 'Ronda') + ` ${ronda}</small>`;
-    }
+    // Representación visual (icono, color, resaltado y tooltip) en un solo sitio.
+    if (typeof actualizarBotonCandado === 'function') actualizarBotonCandado();
 
     if (tiendaBloqueada) {
         addConsoleMessage(`🔒 Tienda BLOQUEADA - Los Pokémon se mantendrán entre rondas`, 'info');
@@ -520,10 +505,7 @@ function toggleLockTienda() {
     }
 
     playButtonSound();
-    renderizar();
-    if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
-        renderizarTiendaIndependiente();
-    }
+    return tiendaBloqueada;
 }
 
 function calcularValorVenta(unidad) {

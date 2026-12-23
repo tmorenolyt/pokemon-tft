@@ -432,7 +432,20 @@ function verificarTodasLasFusiones() {
                             spriteId: spriteIdNuevo,
                             nombreOriginal: nombreOriginal,
                             spriteIdOriginal: spriteIdOrig,
-                            esShiny: eraShiny
+                            esShiny: eraShiny,
+                            nivelOriginal: nivelOriginal,
+                            copias: items.map(it => ({
+                                ubicacion: it.ubicacion,
+                                indice: it.indice,
+                                nombre: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.nombre : it.nombre,
+                                nivel: it.nivel,
+                                spriteId: (it.unidad && it.unidad.pokemon) ? (it.unidad.pokemon.spriteId || it.unidad.pokemon.id) : null,
+                                esShiny: it.esShiny === true,
+                                coste: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.coste : 1,
+                                tipos: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.tipos : [],
+                                clase: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.clase : ''
+                            })),
+                            destino: { ubicacion: primerUbicacion, indice: primerIndice }
                         });
                         _marcarHitoAnimado(especieHito, nuevoNivel);
                         console.log(`🎬 fusiones.js: ANIMACIÓN (nuevoNivel=${nuevoNivel}, hitoYaAnimado=${hitoYaAnimado}, esShiny=${eraShiny})`);
@@ -450,7 +463,20 @@ function verificarTodasLasFusiones() {
                             spriteId: spriteIdNuevo,
                             nombreOriginal: nombreOriginal,
                             spriteIdOriginal: spriteIdOrig,
-                            esShiny: eraShiny
+                            esShiny: eraShiny,
+                            nivelOriginal: nivelOriginal,
+                            copias: items.map(it => ({
+                                ubicacion: it.ubicacion,
+                                indice: it.indice,
+                                nombre: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.nombre : it.nombre,
+                                nivel: it.nivel,
+                                spriteId: (it.unidad && it.unidad.pokemon) ? (it.unidad.pokemon.spriteId || it.unidad.pokemon.id) : null,
+                                esShiny: it.esShiny === true,
+                                coste: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.coste : 1,
+                                tipos: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.tipos : [],
+                                clase: (it.unidad && it.unidad.pokemon) ? it.unidad.pokemon.clase : ''
+                            })),
+                            destino: { ubicacion: primerUbicacion, indice: primerIndice }
                         });
                         _marcarHitoAnimado(nombreOriginal, 3);
                         console.log(`🎬 fusiones.js: ANIMACIÓN MEJORA 3★ (${nombreOriginal})`);
@@ -550,53 +576,77 @@ function verificarTodasLasFusiones() {
             }
         } catch (e) { }
 
-        renderizar();
-
         if (animacionesFusion.length > 0) {
+            // 🎬 v2: la animación clona visualmente las 3 cartas antes de que
+            //     el tablero se repinte. Se bloquea el repintado de las cartas
+            //     del jugador hasta que la última animación aterrice (o se
+            //     salte), momento en el que la propia animación llama a
+            //     renderizar() con la casilla destino oculta.
+            window._evolucionFusionBloqueaRender = true;
+            window._evolucionSaltarRestantes = false;
+
             window._animacionEvolucionActiva = new Promise(async (resolveAnim) => {
                 await new Promise(r => setTimeout(r, 50));
 
-                for (let ev of animacionesFusion) {
-                    const selectorCelda = (ev.ubicacion === 'banquillo')
-                        ? `#banquilloGrid .bank-cell:nth-child(${ev.indice + 1})`
-                        : `#playerBoard .board-cell:nth-child(${ev.indice + 1})`;
-                    const cell = document.querySelector(selectorCelda);
+                try {
+                    for (let i = 0; i < animacionesFusion.length; i++) {
+                        const ev = animacionesFusion[i];
+                        const selectorCelda = (ev.ubicacion === 'banquillo')
+                            ? `#banquilloGrid .bank-cell:nth-child(${ev.indice + 1})`
+                            : `#playerBoard .board-cell:nth-child(${ev.indice + 1})`;
+                        const cell = document.querySelector(selectorCelda);
 
-                    if ((ev.tipo === 'evolucion' || ev.tipo === 'mejora3') && typeof animarEvolucionPokemon === 'function') {
-                        console.log('🎬 fusiones.js: LLAMANDO a animarEvolucionPokemon');
-                        console.log('   → ubicacion:', ev.ubicacion);
-                        console.log('   → indice:', ev.indice);
-                        console.log('   → pokemon:', ev.pokemon ? ev.pokemon.nombre : 'NULL');
-                        console.log('   → nivel:', ev.nivel);
-                        console.log('   → spriteId:', ev.spriteId);
-                        console.log('   → nombreOriginal:', ev.nombreOriginal);
-                        console.log('   → spriteIdOriginal:', ev.spriteIdOriginal);
-                        console.log('   → esShiny:', ev.esShiny);
+                        if ((ev.tipo === 'evolucion' || ev.tipo === 'mejora3') && typeof animarEvolucionPokemon === 'function') {
+                            console.log('🎬 fusiones.js: LLAMANDO a animarEvolucionPokemon');
+                            console.log('   → ubicacion:', ev.ubicacion);
+                            console.log('   → indice:', ev.indice);
+                            console.log('   → pokemon:', ev.pokemon ? ev.pokemon.nombre : 'NULL');
+                            console.log('   → nivel:', ev.nivel);
+                            console.log('   → spriteId:', ev.spriteId);
+                            console.log('   → nombreOriginal:', ev.nombreOriginal);
+                            console.log('   → spriteIdOriginal:', ev.spriteIdOriginal);
+                            console.log('   → esShiny:', ev.esShiny);
 
-                        if (ev.pokemon) {
-                            try {
-                                await animarEvolucionPokemon({
-                                    pokemon: ev.pokemon,
-                                    nivel: ev.nivel,
-                                    spriteId: ev.spriteId,
-                                    nombreOriginal: ev.nombreOriginal,
-                                    spriteIdOriginal: ev.spriteIdOriginal,
-                                    esShiny: ev.esShiny
-                                });
-                                console.log('✅ fusiones.js: animarEvolucionPokemon completado');
-                            } catch (err) {
-                                console.error('❌ fusiones.js: error en animarEvolucionPokemon:', err);
+                            if (ev.pokemon) {
+                                try {
+                                    await animarEvolucionPokemon({
+                                        pokemon: ev.pokemon,
+                                        nivel: ev.nivel,
+                                        spriteId: ev.spriteId,
+                                        nombreOriginal: ev.nombreOriginal,
+                                        spriteIdOriginal: ev.spriteIdOriginal,
+                                        esShiny: ev.esShiny,
+                                        nivelOriginal: ev.nivelOriginal,
+                                        copias: ev.copias,
+                                        destino: ev.destino,
+                                        esUltima: i === animacionesFusion.length - 1
+                                    });
+                                    console.log('✅ fusiones.js: animarEvolucionPokemon completado');
+                                } catch (err) {
+                                    console.error('❌ fusiones.js: error en animarEvolucionPokemon:', err);
+                                }
                             }
+                        } else if (cell && cell.querySelector('.unit-sprite') && typeof mostrarAnimacionSubidaEstrella === 'function') {
+                            console.log('⭐ fusiones.js: LLAMANDO a mostrarAnimacionSubidaEstrella');
+                            mostrarAnimacionSubidaEstrella(cell, ev.tipo);
                         }
-                    } else if (cell && cell.querySelector('.unit-sprite') && typeof mostrarAnimacionSubidaEstrella === 'function') {
-                        console.log('⭐ fusiones.js: LLAMANDO a mostrarAnimacionSubidaEstrella');
-                        mostrarAnimacionSubidaEstrella(cell, ev.tipo);
                     }
+                } finally {
+                    // Limpieza defensiva: si algo falla o se salta la animación,
+                    // el tablero debe quedar siempre en su estado real.
+                    window._evolucionFusionBloqueaRender = false;
+                    window._evolucionSaltarRestantes = false;
+                    try {
+                        document.querySelectorAll('.evo-merge-clon, .evo-trail, .evo-temp-final, .evo-arrival-ring').forEach(el => el.remove());
+                        document.querySelectorAll('.evo-origen-oculta').forEach(c => c.classList.remove('evo-origen-oculta'));
+                    } catch (e) {}
+                    try { renderizar(); } catch (e) {}
+                    window._animacionEvolucionActiva = null;
+                    resolveAnim();
                 }
-
-                window._animacionEvolucionActiva = null;
-                resolveAnim();
             });
+        } else {
+            renderizar();
         }
 
         if (typeof actualizarCartaSinergia === 'function') {

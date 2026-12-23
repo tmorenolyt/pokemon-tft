@@ -529,7 +529,9 @@ function renderizarCartaSinergia(panel, data) {
 
     for (let p of data.pokemons) {
         const coste = p.coste || 1;
-        const spriteUrl = getSpriteUrl(p.spriteId, p.nombre);
+        const spriteUrl = (typeof getSpriteUrlEstatico === 'function')
+            ? getSpriteUrlEstatico(p.spriteId, p.nombre)
+            : getSpriteUrl(p.spriteId, p.nombre);
 
         const indiceTablero = (p.indiceReal !== undefined) ? p.indiceReal : -1;
         const tipoEncontrado = p.tipoUbicacion || '';

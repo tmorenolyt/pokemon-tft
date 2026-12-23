@@ -19,7 +19,7 @@ test('la moneda cae sobre el oro del botón de la tienda', async ({ page }) => {
     await expect(page.locator('#miNav')).toBeVisible({ timeout: 15000 });
     await page.click('#miBtnJugar');
     await page.click('#jmRapida');
-    await page.locator('#btnJugar').click();
+    await page.locator('#prIniciar').click();
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
 
     // Ronda 2 con oro: el botón de la tienda ya está visible

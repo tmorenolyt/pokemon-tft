@@ -118,7 +118,7 @@ const CLASS_SYNERGIES = {
         3: { damagePercent: 0.10, damageReduction: 0.15, desc: "+10% Daño y -15% daño recibido" },
         4: { damagePercent: 0.20, damageReduction: 0.25, desc: "+20% Daño y -25% daño recibido" }
     },
-    "Atacante": {
+    "Ofensivo": {
         2: { attackPercent: 0.15, desc: "+15% Ataque" },
         3: { attackPercent: 0.25, desc: "+25% Ataque" },
         4: { attackPercent: 0.50, desc: "+50% Ataque" }
@@ -163,7 +163,7 @@ const COLORES_TIPO_CHIP = {
 };
 
 const COLORES_CLASE_CHIP = {
-    "Equilibrado": "#efdfaf", "Atacante": "#efdfaf", "At. Especial": "#efdfaf",
+    "Equilibrado": "#efdfaf", "Ofensivo": "#efdfaf", "At. Especial": "#efdfaf",
     "Movimiento": "#efdfaf", "Ágil": "#efdfaf", "Defensor": "#efdfaf",
     "Auxiliar": "#efdfaf"
 };
@@ -369,6 +369,11 @@ function mostrarSinergiasConChips(elementId) {
             if (typeof window.abrirPanelSinergias !== 'function') return;
             const lista = (window.sinergiasActuales && window.sinergiasActuales[lado]) || [];
             if (!lista.length) return;
+            // 🛒 Si la tienda está abierta, se cierra (animación incluida) para
+            // dejar ver el panel de sinergias; no altera el estado de la tienda.
+            if (lado === 'player' && typeof window.cerrarTiendaPorInteraccion === 'function') {
+                try { window.cerrarTiendaPorInteraccion('sinergia'); } catch (err) { }
+            }
             // Abrir la lista sin seleccionar ninguna sinergia
             window.abrirPanelSinergias(null, false, lado);
         });
@@ -395,6 +400,13 @@ function crearItemSinergiaGrid(s, lado = 'player') {
 
     item.addEventListener('click', function(e) {
         e.stopPropagation();
+
+        // 🛒 Si la tienda está abierta, se cierra en este mismo clic (con su
+        // animación de cierre) y la sinergia se abre normalmente: no hace
+        // falta pulsar dos veces. El cierre no toca el contenido ni el candado.
+        if (lado === 'player' && typeof window.cerrarTiendaPorInteraccion === 'function') {
+            try { window.cerrarTiendaPorInteraccion('sinergia'); } catch (err) { }
+        }
 
         // 🆕 Nuevo panel lista + detalle (también para sinergias inactivas)
         if (typeof window.abrirPanelSinergias === 'function') {
@@ -513,7 +525,7 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Equilibrado": "Los Pokémon Equilibrados ganan **daño aumentado** y **reducción de daño recibido**.\n\nA niveles altos, se convierten en luchadores muy resistentes que aguantan el frente mientras siguen haciendo daño.",
 
-    "Atacante": "Los Pokémon Atacantes ganan un gran **bonus de Ataque físico**.\n\nA niveles altos, sus ataques básicos pueden duplicar o incluso triplicar el daño base.",
+    "Ofensivo": "Los Pokémon Ofensivos ganan un gran **bonus de Ataque físico**.\n\nA niveles altos, sus ataques básicos pueden duplicar o incluso triplicar el daño base.",
 
     "At. Especial": "Los Pokémon de Ataque Especial ganan un gran **bonus de Ataque Especial**.\n\nA niveles altos, sus movimientos especiales se vuelven devastadores, ideales para eliminar enemigos a distancia.",
 

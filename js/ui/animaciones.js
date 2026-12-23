@@ -1482,55 +1482,266 @@ function _restaurarContenedoresVisibles(containerVis, juegoVis, menuVis) {
 }
 
 // ============================================================
-// 🎬 ANIMACIÓN DE EVOLUCIÓN - OVERLAY NEGRO + CARTA CENTRAL
-// v17.6
+// 🎬 ANIMACIÓN DE EVOLUCIÓN / FUSIÓN — v2
+// ------------------------------------------------------------
+// Secuencia continua:
+//   1) Unión de las 3 cartas (clones visuales temporales)   ~350 ms
+//   2) Aparición de la carta central (FLIP desde la principal) ~250 ms
+//   3) Carga de energía y transformación (siluetas + partículas) ~850 ms
+//   4) Destello + onda expansiva                              ~150 ms
+//   5) Revelación del Pokémon evolucionado                    ~800 ms
+//   6) Regreso a la casilla destino                           ~350 ms
+// Total ≈ 2,75 s (3★ ≈ 2,84 s). Todo con transform/opacity.
+// No modifica la lógica de fusión: solo presentación.
 // ============================================================
+
+// Multiplicador de tiempo opcional (1 en el juego; la demo lo usa para cámara lenta).
+function _evoK() {
+    const k = (typeof window !== 'undefined') ? window.__evoK : 1;
+    return (typeof k === 'number' && isFinite(k) && k > 0) ? k : 1;
+}
+
+function _evoMovimientoReducido() {
+    try {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { return false; }
+}
+
+// Paleta por nivel alcanzado (plateado en 2★, dorado en 3★).
+function _evoPaleta(nivelFinal) {
+    if (nivelFinal >= 3) {
+        return {
+            accent: '#FFD76A',
+            accentFuerte: '#DDA52C',
+            brillo: '#FFF0B5',
+            blanco: '#FFFAE8',
+            glow: 'rgba(255, 215, 106, 0.85)',
+            glowSoft: 'rgba(221, 165, 44, 0.5)',
+            particulas: ['#FFD76A', '#FFF0B5', '#FFFAE8', '#DDA52C']
+        };
+    }
+    return {
+        accent: '#C5D3DF',
+        accentFuerte: '#A8C7E8',
+        brillo: '#E8F0F7',
+        blanco: '#F4F8FF',
+        glow: 'rgba(232, 240, 247, 0.85)',
+        glowSoft: 'rgba(168, 199, 232, 0.5)',
+        particulas: ['#F4F8FF', '#E8F0F7', '#C5D3DF', '#A8C7E8']
+    };
+}
+
+// Fondos por coste (misma paleta de rareza que la tienda y la carta anterior).
+const _EVO_FONDOS_COSTE = {
+    1: { luz: 'rgba(200, 240, 246, 0.24)', a: '#4f6e76', b: '#354d55', c: '#1a282e' },
+    2: { luz: 'rgba(160, 215, 255, 0.28)', a: '#3f78b5', b: '#2a5588', c: '#132842' },
+    3: { luz: 'rgba(228, 178, 255, 0.30)', a: '#8f52b8', b: '#643689', c: '#2c173f' },
+    4: { luz: 'rgba(255, 214, 176, 0.32)', a: '#d67c46', b: '#a5552c', c: '#48210f' },
+    5: { luz: 'rgba(255, 242, 186, 0.38)', a: '#e3ae40', b: '#b8842a', c: '#553a0e' },
+    6: { luz: 'rgba(200, 240, 246, 0.24)', a: '#4f6e76', b: '#354d55', c: '#1a282e' },
+    7: { luz: 'rgba(160, 215, 255, 0.28)', a: '#3f78b5', b: '#2a5588', c: '#132842' },
+    8: { luz: 'rgba(228, 178, 255, 0.30)', a: '#8f52b8', b: '#643689', c: '#2c173f' }
+};
+
+// Color de rareza (mismo que las cartas de tablero/tienda).
+const _EVO_COLOR_COSTE = {
+    1: '#496368', 2: '#336292', 3: '#7B4595', 4: '#C5754A', 5: '#FBBF24',
+    6: '#496368', 7: '#336292', 8: '#7B4595'
+};
+
+function _evoFondoCoste(coste) {
+    const c = Math.max(1, Math.min(8, Math.round(Number(coste) || 1)));
+    const e = _EVO_FONDOS_COSTE[c] || _EVO_FONDOS_COSTE[1];
+    return `radial-gradient(100% 70% at 50% 0%, ${e.luz}, rgba(0, 0, 0, 0) 64%), ` +
+           `radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%), ` +
+           `linear-gradient(168deg, ${e.a} 0%, ${e.b} 48%, ${e.c} 100%)`;
+}
+
+function _evoBuscarCelda(ubicacion, indice) {
+    try {
+        if (indice === undefined || indice === null) return null;
+        const esBanco = (ubicacion === 'banquillo');
+        const grid = document.getElementById(esBanco ? 'banquilloGrid' : 'playerBoard');
+        if (!grid) return null;
+        const cls = esBanco ? '.bank-cell' : '.board-cell';
+        let celda = grid.querySelector(cls + '[data-indice="' + Number(indice) + '"]');
+        if (!celda) celda = grid.querySelector(cls + ':nth-child(' + (Number(indice) + 1) + ')');
+        return celda || null;
+    } catch (e) { return null; }
+}
+
+function _evoHtmlTraits(pokemon) {
+    try {
+        const html = [];
+        const tipos = Array.isArray(pokemon && pokemon.tipos) ? pokemon.tipos : [];
+        tipos.forEach(t => {
+            try { const h = (typeof getIconoTipo === 'function') ? getIconoTipo(t) : ''; if (h) html.push(h); } catch (e) {}
+        });
+        if (pokemon && pokemon.clase) {
+            try { const h = (typeof getIconoClase === 'function') ? getIconoClase(pokemon.clase) : ''; if (h) html.push(h); } catch (e) {}
+        }
+        return html.map(h => `<span class="evo-chip">${h}</span>`).join('');
+    } catch (e) { return ''; }
+}
+
+// Precarga de imágenes (con tope de espera para no retrasar la animación).
+function _evoPrecargar(urls) {
+    try {
+        const lista = (urls || []).filter(Boolean);
+        if (!lista.length) return Promise.resolve();
+        const cargas = lista.map(u => new Promise(res => {
+            const img = new Image();
+            img.onload = () => res();
+            img.onerror = () => res();
+            img.src = u;
+        }));
+        return Promise.race([
+            Promise.all(cargas),
+            new Promise(res => setTimeout(res, 550))
+        ]);
+    } catch (e) { return Promise.resolve(); }
+}
+
+// Crea una celda visual (tablero o banquillo) para una copia de la fusión.
+// Si la celda real muestra exactamente esa copia se clona tal cual; si no
+// (p. ej. ya se repintó el tablero o es una fusión consecutiva) se construye
+// con los mismos helpers de render.js para que tenga idéntico aspecto.
+function _evoCrearCeldaCopia(copia) {
+    try {
+        const celdaReal = _evoBuscarCelda(copia.ubicacion, copia.indice);
+        if (!celdaReal) return null;
+        let clon = null;
+        try {
+            const tieneUnidad = celdaReal.classList.contains('has-unit');
+            const nombreEl = celdaReal.querySelector('.unit-name');
+            const nombreDom = nombreEl ? String(nombreEl.textContent || '').trim() : '';
+            const estrellaImg = celdaReal.querySelector('.unit-stars-right img');
+            const altDom = estrellaImg ? String(estrellaImg.getAttribute('alt') || '') : '';
+            if (tieneUnidad && nombreDom === copia.nombre && altDom.indexOf(String(copia.nivel)) === 0) {
+                clon = celdaReal.cloneNode(true);
+            }
+        } catch (e) {}
+
+        if (!clon) {
+            const esBanco = (copia.ubicacion === 'banquillo');
+            let p = null;
+            try { p = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(copia.nombre) : null; } catch (e) {}
+            p = p || {};
+            const pOk = {
+                id: copia.spriteId || p.id || 0,
+                spriteId: copia.spriteId || p.spriteId || p.id || 0,
+                nombre: copia.nombre || p.nombre || '???',
+                tipos: Array.isArray(copia.tipos) ? copia.tipos : (p.tipos || []),
+                clase: copia.clase || p.clase || '',
+                coste: Number(copia.coste) || Number(p.coste) || 1,
+                energyGauge: Number(p.energyGauge) || 50
+            };
+            const unidad = {
+                pokemon: pOk,
+                nivel: Math.max(1, Math.min(3, Number(copia.nivel) || 1)),
+                esShiny: copia.esShiny === true,
+                costeOriginal: pOk.coste,
+                objetos: [],
+                equipo: 'player',
+                hp: 100, maxHp: 100, escudoActual: 0,
+                energy: 40, energyGauge: pOk.energyGauge,
+                tieneDiscoUlti: false, ultiCarga: 0, ultiLista: false,
+                spriteIdAlternativo: null
+            };
+            const sprite = (typeof renderSpriteHtml === 'function') ? renderSpriteHtml(unidad, '', 'player') : '';
+            const traits = (typeof renderTraitsHtml === 'function') ? renderTraitsHtml(pOk) : '';
+            const estrellas = (typeof renderEstrellasHtml === 'function') ? renderEstrellasHtml(unidad.nivel) : '';
+            const costeClase = Math.max(1, Math.min(5, Math.round(pOk.coste) || 1));
+            clon = document.createElement('div');
+            clon.className = (esBanco ? 'bank-cell' : 'board-cell') + ' has-unit team-player cost-' + costeClase;
+            clon.dataset.tipo = esBanco ? 'banquillo' : 'tablero';
+            clon.dataset.indice = String(copia.indice);
+            if (esBanco) {
+                clon.innerHTML = `${sprite}<span class="unit-name">${pOk.nombre}</span>${estrellas}<div class="unit-traits-left">${traits}</div>`;
+            } else {
+                const hp = (typeof renderHPBar === 'function') ? renderHPBar(unidad) : '';
+                const en = (typeof renderEnergyBar === 'function') ? renderEnergyBar(unidad) : '';
+                clon.innerHTML =
+                    `${sprite}<span class="unit-name">${pOk.nombre}</span>` +
+                    `<div class="unit-traits-left">${traits}</div>` +
+                    `<div class="hp-shock-wrap">${hp}</div>${en}` +
+                    `<div class="objetos-equipados" style="display:flex;gap:4px;justify-content:center;align-items:center;position:relative;width:100%;padding:2px 4px;z-index:3;min-height:26px;margin-top:6px;"></div>` +
+                    `${estrellas}`;
+            }
+        }
+
+        clon.classList.remove(
+            'selected', 'drag-origen', 'drag-over', 'drag-over-valida', 'drag-over-intercambio',
+            'drag-over-invalida', 'evolucionando', 'mejora', 'evolucion', 'drag-clon', 'drag-ghost',
+            'evo-origen-oculta', 'evo-merge-destacada', 'evo-temp-final'
+        );
+        clon.classList.add('evo-merge-clon');
+        clon.removeAttribute('id');
+        try { clon.querySelectorAll('[id]').forEach(el => el.removeAttribute('id')); } catch (e) {}
+        return { clon, celdaReal };
+    } catch (e) {
+        console.warn('⚠️ _evoCrearCeldaCopia:', e);
+        return null;
+    }
+}
+
+function _evoCrearCopiaVisual(copia, rect, paleta, K, zIndex) {
+    const res = _evoCrearCeldaCopia(copia);
+    if (!res || !res.celdaReal) return null;
+    const clon = res.clon;
+    const celdaReal = res.celdaReal;
+    const parent = celdaReal.parentNode;
+    if (!parent) return null;
+    try {
+        clon.style.setProperty('width', rect.width + 'px', 'important');
+        clon.style.setProperty('height', rect.height + 'px', 'important');
+        if (zIndex) clon.style.setProperty('z-index', String(zIndex), 'important');
+        clon.style.transform = 'translate3d(' + rect.left + 'px, ' + rect.top + 'px, 0) scale(1)';
+        clon.style.transformOrigin = 'center center';
+        clon.style.opacity = '1';
+        clon.style.setProperty('--evo-accent', paleta.accent);
+        clon.style.setProperty('--evo-glow-soft', paleta.glowSoft);
+        clon.style.transition =
+            'filter ' + Math.round(150 * K) + 'ms ease-out, ' +
+            'transform ' + Math.round(220 * K) + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), ' +
+            'opacity ' + Math.round(200 * K) + 'ms ease-in';
+        parent.appendChild(clon);
+        celdaReal.classList.add('evo-origen-oculta');
+        return { clon, celdaReal, rect, copia };
+    } catch (e) {
+        return null;
+    }
+}
 
 function animarEvolucionPokemon(datosPokemon) {
     return new Promise((resolve) => {
-        const pokemon = datosPokemon && datosPokemon.pokemon ? datosPokemon.pokemon : null;
-        // 🎬 Nivel final robusto: si el dato y la unidad discrepan, nos
-        // quedamos con el MAYOR (el resultado de la fusión), y lo limitamos
-        // a 1-3 para que el icono de estrellas siempre sea el correcto.
-        let nivelFinal = Number(datosPokemon && datosPokemon.nivel);
+        const datos = datosPokemon || {};
+        const pokemon = datos.pokemon || null;
+
+        // Nivel final robusto (igual que en la versión anterior)
+        let nivelFinal = Number(datos.nivel);
         const nivelUnidad = Number(pokemon && pokemon.nivel);
         if (!Number.isFinite(nivelFinal)) nivelFinal = nivelUnidad;
         if (Number.isFinite(nivelUnidad) && nivelUnidad > nivelFinal) nivelFinal = nivelUnidad;
         if (!Number.isFinite(nivelFinal)) nivelFinal = 2;
         nivelFinal = Math.max(1, Math.min(3, Math.round(nivelFinal)));
-        const spriteIdFinal = (datosPokemon && datosPokemon.spriteId)
-            ? datosPokemon.spriteId
+
+        const nivelOriginal = Math.max(1, Math.min(3, Math.round(Number(datos.nivelOriginal) || (nivelFinal - 1) || 1)));
+
+        const spriteIdFinal = datos.spriteId
+            ? datos.spriteId
             : (pokemon && (pokemon.spriteId || pokemon.id) ? (pokemon.spriteId || pokemon.id) : 0);
         const nombreFinal = (pokemon && pokemon.nombre) ? pokemon.nombre : '???';
 
-        let nombreOriginal = (datosPokemon && datosPokemon.nombreOriginal)
-            ? datosPokemon.nombreOriginal
-            : null;
-        let spriteIdOriginal = (datosPokemon && datosPokemon.spriteIdOriginal)
-            ? datosPokemon.spriteIdOriginal
-            : null;
+        const copias = Array.isArray(datos.copias) ? datos.copias.filter(Boolean) : null;
+        const esFusionCartas = !!(copias && copias.length >= 3);
+        const destino = (datos.destino && typeof datos.destino === 'object' && datos.destino.indice !== undefined && datos.destino.indice !== null)
+            ? datos.destino : null;
+        const esUltima = datos.esUltima !== false;
+        const esShiny = datos.esShiny === true;
 
-        // ⏭ Timers controlados: al pulsar SALTAR se cancelan todos para que
-        // la animación no siga sonando/renderizando por detrás.
-        const _timers = new Set();
-        const _later = (fn, ms) => {
-            const id = setTimeout(() => {
-                _timers.delete(id);
-                try { fn(); } catch (e) { console.warn('⚠️ animarEvolucionPokemon timer:', e); }
-            }, ms);
-            _timers.add(id);
-            return id;
-        };
-        const _every = (fn, ms) => {
-            const id = setInterval(fn, ms);
-            _timers.add(id);
-            return id;
-        };
-        const _clearTimers = () => {
-            _timers.forEach(id => { clearTimeout(id); clearInterval(id); });
-            _timers.clear();
-        };
-        let _finalizado = false;
+        let nombreOriginal = datos.nombreOriginal || (copias && copias[0] && copias[0].nombre) || null;
+        let spriteIdOriginal = datos.spriteIdOriginal || (copias && copias[0] && copias[0].spriteId) || null;
 
         if (!nombreOriginal || !spriteIdOriginal) {
             try {
@@ -1559,629 +1770,873 @@ function animarEvolucionPokemon(datosPokemon) {
                         break;
                     }
                 }
-            } catch (e) {
-                console.warn('🎬 No se pudo resolver sprite original:', e);
-            }
+            } catch (e) { console.warn('🎬 No se pudo resolver sprite original:', e); }
         }
-
         if (!nombreOriginal) nombreOriginal = nombreFinal;
         if (!spriteIdOriginal) spriteIdOriginal = spriteIdFinal;
 
-        try {
-            if (typeof pausarFondoPreparacion === 'function') {
-                pausarFondoPreparacion();
-            }
-        } catch (e) {}
+        const esNivel3 = nivelFinal >= 3;
+        const paleta = _evoPaleta(nivelFinal);
+        const reducido = _evoMovimientoReducido();
+        const K = _evoK();
 
-        const juegoContainer = document.getElementById('juegoContainer');
-        const containerEl = document.querySelector('.container');
-        const menuPrincipalEl = document.getElementById('menuPrincipal');
-
-        const containerDisplayAntes = containerEl ? (containerEl.style.visibility || '') : '';
-        const juegoVisibilityAntes  = juegoContainer ? (juegoContainer.style.visibility || '') : '';
-        const menuVisibilityAntes   = menuPrincipalEl ? (menuPrincipalEl.style.visibility || '') : '';
-
-        _limpiarEstilosCeldasTablero();
-        try {
-            if (typeof renderizar === 'function') {
-                renderizar();
-            }
-        } catch (e) {
-            console.warn('⚠️ renderizar() pre-overlay falló:', e);
+        // ⏭ Si el jugador pulsó «Saltar» en una animación anterior de la cola,
+        //    las restantes se cierran al instante.
+        if (window._evolucionSaltarRestantes === true) {
+            // Se mantiene la bandera hasta que fusiones.js cierre la cola.
+            window._evolucionFusionBloqueaRender = false;
+            try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+            resolve();
+            return;
         }
 
-                // ✨ SHINY: leer esShiny del datosPokemon
-        const esShinyAnim = (datosPokemon && datosPokemon.esShiny === true);
-
-        // 🃏 Sprites estáticos tipo TIENDA (WebP, como las cartas de la
-        //    tienda/colección). Si alguno faltara, se cae al GIF animado.
-        const _gifFallback = (id, nombre) => {
-            try {
-                if (typeof getSpriteUrl === 'function') return getSpriteUrl(id, nombre, esShinyAnim);
-            } catch (e) {}
-            return `assets/sprites/pokemon/${esShinyAnim ? 'shiny/' : ''}${id}.gif`;
-        };
-        const _webpTienda = (id, nombre) => {
-            try {
-                if (typeof getSpriteUrlWebp === 'function') return getSpriteUrlWebp(id, nombre, esShinyAnim);
-            } catch (e) {}
-            return _gifFallback(id, nombre);
-        };
-
-        const spriteUrl = _webpTienda(spriteIdFinal, nombreFinal);
-        const spriteUrlFallback = _gifFallback(spriteIdFinal, nombreFinal);
-
-        let spriteUrlOriginal = null;
-        let spriteUrlOriginalFallback = null;
-        if (spriteIdOriginal && spriteIdOriginal !== spriteIdFinal) {
-            spriteUrlOriginal = _webpTienda(spriteIdOriginal, nombreOriginal);
-            spriteUrlOriginalFallback = _gifFallback(spriteIdOriginal, nombreOriginal);
-        }
-
-        const tieneSpriteOriginalValido = !!spriteUrlOriginal;
-        if (!tieneSpriteOriginalValido) {
-            spriteUrlOriginal = spriteUrl;
-            spriteUrlOriginalFallback = spriteUrlFallback;
-            console.warn('⚠️ animarEvolucionPokemon: sin sprite original distinto, flicker no visible');
-        }
-
-        const esNivel3 = (nivelFinal >= 3);
-
-        // Marco: PLATA en 2 estrellas y DORADO BRILLANTE en 3 estrellas.
-        const COLOR_MARCO_SUAVE = esNivel3
-            ? '#ffe27a'
-            : 'rgba(203, 213, 225, 0.95)';
-        const COLOR_GLOW_1 = esNivel3
-            ? 'rgba(255, 215, 64, 0.95)'
-            : 'rgba(220, 230, 245, 0.9)';
-        const COLOR_GLOW_2 = esNivel3
-            ? 'rgba(255, 233, 140, 0.6)'
-            : 'rgba(180, 200, 235, 0.5)';
-        const COLOR_GLOW_3 = esNivel3
-            ? 'rgba(255, 215, 64, 0.35)'
-            : 'rgba(200, 220, 245, 0.35)';
-        const COLOR_GLOW_BOX_INICIAL = esNivel3
-            ? 'rgba(255, 215, 64, 0.65)'
-            : 'rgba(220, 230, 245, 0.6)';
-        const COLOR_SPRITE_GLOW_1 = esNivel3
-            ? 'rgba(255, 215, 64, 1)'
-            : 'rgba(220, 230, 245, 1)';
-        const COLOR_SPRITE_GLOW_2 = esNivel3
-            ? 'rgba(255, 233, 140, 0.6)'
-            : 'rgba(200, 220, 245, 0.6)';
-        const COLOR_GLOW_HALO_FONDO = esNivel3
-            ? 'rgba(255, 215, 64, 0.25)'
-            : 'rgba(180, 200, 235, 0.25)';
-        const COLOR_ESTRELLAS = esNivel3
-            ? 'rgba(255, 215, 64, 1)'
-            : 'rgba(220, 230, 245, 1)';
-
-        // 🎨 Fondo de la carta con el color del coste (igual que la tienda)
-        const COSTES_EVOL_CARD = {
-            1: { luz: 'rgba(200, 240, 246, 0.24)', a: '#4f6e76', b: '#354d55', c: '#1a282e' },
-            2: { luz: 'rgba(160, 215, 255, 0.28)', a: '#3f78b5', b: '#2a5588', c: '#132842' },
-            3: { luz: 'rgba(228, 178, 255, 0.30)', a: '#8f52b8', b: '#643689', c: '#2c173f' },
-            4: { luz: 'rgba(255, 214, 176, 0.32)', a: '#d67c46', b: '#a5552c', c: '#48210f' },
-            5: { luz: 'rgba(255, 242, 186, 0.38)', a: '#e3ae40', b: '#b8842a', c: '#553a0e' }
-        };
-        const costeEvol = Math.max(1, Math.min(5, Math.round(Number((pokemon && pokemon.coste) || (datosPokemon && datosPokemon.coste) || 1)) || 1));
-        const estiloCosteEvol = COSTES_EVOL_CARD[costeEvol] || COSTES_EVOL_CARD[1];
-        const fondoShopEvol = `radial-gradient(100% 70% at 50% 0%, ${estiloCosteEvol.luz}, rgba(0, 0, 0, 0) 64%), radial-gradient(95% 55% at 50% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 72%), linear-gradient(168deg, ${estiloCosteEvol.a} 0%, ${estiloCosteEvol.b} 48%, ${estiloCosteEvol.c} 100%)`;
-
-                try {
-            if (typeof playSonidoEvolucionCompleta === 'function') {
-                playSonidoEvolucionCompleta();
-            }
-        } catch (e) {}
-
-        // 🆕 FIX: grito del Pokémon ORIGINAL al empezar la animación
-        // (antes de la evolución). Suena una sola vez, junto con
-        // evolution.mp3. El grito del Pokémon NUEVO suena más tarde,
-        // cuando se revela (~5.6s).
-        if (spriteIdOriginal && typeof playPokemonCry === 'function') {
-            _later(() => {
-                try {
-                    playPokemonCry(spriteIdOriginal);
-                } catch (e) {
-                    console.warn('⚠️ No se pudo reproducir grito original:', e);
-                }
-            }, 500);
-        }
-
-        const overlay = document.createElement('div');
-        overlay.id = 'evolucionOverlay';
-        overlay.style.cssText = `
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 9999999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            /* Solo se atenua un poco el centro: el tablero sigue viendose */
-            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 45%, rgba(0, 0, 0, 0) 70%);
-            opacity: 0;
-            pointer-events: none;
-            animation: evolOverlayFadeIn 0.35s ease-out forwards;
-            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-            isolation: isolate;
-        `;
-        document.body.appendChild(overlay);
-
-        // 🃏 Carta con el estilo de la TIENDA: fondo del color del coste,
-        //    marco plata (2★) / dorado brillante (3★), iconos de tipo/clase
-        //    en círculos arriba a la izquierda, sprite estático de la tienda
-        //    y banda inferior oscura con nombre + coste + ¡EVOLUCIÓN!.
-        const carta = document.createElement('div');
-        carta.style.cssText = `
-            position: relative;
-            /* Tamano FIJO y proporcional; en movil se reduce con zoom
-               desde css/mobile.css para que quepa sin descuadrarse. */
-            width: 280px;
-            height: 350px;
-            max-width: 76vw;
-            box-sizing: border-box;
-            padding: 0;
-            border-radius: 18px;
-            border: 3px solid ${COLOR_MARCO_SUAVE};
-            background: ${fondoShopEvol};
-            box-shadow:
-                0 0 40px ${COLOR_GLOW_BOX_INICIAL},
-                0 0 80px ${COLOR_GLOW_2},
-                0 30px 80px rgba(0, 0, 0, 0.9),
-                inset 0 0 40px rgba(0, 0, 0, 0.25);
-            display: block;
-            opacity: 0;
-            transform: scale(0.3);
-            animation: evolCardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards;
-            overflow: visible;
-        `;
-        overlay.appendChild(carta);
-
-        const glowCarta = document.createElement('div');
-        glowCarta.style.cssText = `
-            position: absolute;
-            inset: -10px;
-            border-radius: 27px;
-            /* Marco exterior del mismo color que el borde de la carta:
-               plata en 2 estrellas y dorado en 3 estrellas. */
-            border: 3px solid ${COLOR_MARCO_SUAVE};
-            box-sizing: border-box;
-            /* Relleno opaco con el mismo fondo de coste que la carta. */
-            background: ${fondoShopEvol};
-            box-shadow:
-                0 0 60px ${COLOR_GLOW_1},
-                0 0 120px ${COLOR_GLOW_2};
-            animation: evolGlowPulse 1.2s ease-in-out infinite;
-            z-index: 0;
-            pointer-events: none;
-        `;
-        carta.appendChild(glowCarta);
-
-        // Iconos de tipo y clase: círculos oscuros arriba a la izquierda
-        // (igual que las cartas de la tienda).
-        const traitsEvol = document.createElement('div');
-        traitsEvol.style.cssText = `
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            display: flex;
-            gap: 5px;
-            z-index: 6;
-            pointer-events: none;
-        `;
-        try {
-            const ponerIconoEvol = (htmlIcono) => {
-                if (!htmlIcono) return;
-                const circulo = document.createElement('span');
-                circulo.style.cssText = 'width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(4,10,22,0.85);border:1px solid rgba(255,255,255,0.28);box-shadow:0 2px 6px rgba(0,0,0,0.5);overflow:hidden;box-sizing:border-box;flex-shrink:0;';
-                circulo.innerHTML = htmlIcono;
-                const im = circulo.querySelector('img');
-                if (im) {
-                    im.style.width = '20px';
-                    im.style.height = '20px';
-                    im.style.objectFit = 'contain';
-                    im.style.display = 'block';
-                }
-                traitsEvol.appendChild(circulo);
-            };
-            const tiposEvol = Array.isArray(pokemon && pokemon.tipos) ? pokemon.tipos : [];
-            tiposEvol.forEach(t => { try { ponerIconoEvol(getIconoTipo(t)); } catch (e) {} });
-            if (pokemon && pokemon.clase) { try { ponerIconoEvol(getIconoClase(pokemon.clase)); } catch (e) {} }
-        } catch (e) {}
-        if (traitsEvol.childNodes.length > 0) carta.appendChild(traitsEvol);
-
-        // Zona del sprite (parte alta de la carta, igual que en la tienda)
-        const spriteWrap = document.createElement('div');
-        spriteWrap.style.cssText = `
-            position: absolute;
-            left: 26px;
-            right: 26px;
-            top: 30px;
-            bottom: 118px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 3;
-        `;
-
-        const SPRITE_EVOL_ESTILO = `
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            filter: brightness(0) drop-shadow(0 0 18px ${COLOR_SPRITE_GLOW_1}) drop-shadow(0 0 35px ${COLOR_SPRITE_GLOW_2});
-            animation: evolSiluetaTemblor 0.25s ease-in-out infinite;
-            transition: opacity 0.05s ease, filter 0.4s ease;
-            z-index: 10;
-        `;
-
-        const spriteOriginal = document.createElement('img');
-        spriteOriginal.src = spriteUrlOriginal;
-        spriteOriginal.alt = nombreOriginal || nombreFinal;
-        spriteOriginal.draggable = false;
-        spriteOriginal.style.cssText = SPRITE_EVOL_ESTILO + '\n            opacity: 1;';
-        spriteOriginal.onerror = function() {
-            if (!this.dataset.fb && spriteUrlOriginalFallback && spriteUrlOriginalFallback !== this.src) {
-                this.dataset.fb = '1';
-                this.src = spriteUrlOriginalFallback;
-                return;
-            }
-            console.warn('⚠️ No se pudo cargar sprite ORIGINAL:', this.src);
-            this.style.opacity = '0';
-        };
-        spriteWrap.appendChild(spriteOriginal);
-
-        const spriteNuevo = document.createElement('img');
-        spriteNuevo.src = spriteUrl;
-        spriteNuevo.alt = nombreFinal;
-        spriteNuevo.draggable = false;
-        spriteNuevo.style.cssText = SPRITE_EVOL_ESTILO + '\n            opacity: 0;';
-        spriteNuevo.onerror = function() {
-            if (!this.dataset.fb && spriteUrlFallback && spriteUrlFallback !== this.src) {
-                this.dataset.fb = '1';
-                this.src = spriteUrlFallback;
-                return;
-            }
-            console.warn('⚠️ No se pudo cargar sprite NUEVO:', this.src);
-            this.style.opacity = '0';
-        };
-        spriteWrap.appendChild(spriteNuevo);
-
-        carta.appendChild(spriteWrap);
-
-        // Banda inferior oscura, como .card-pie de las cartas de la tienda
-        const bandaEvol = document.createElement('div');
-        bandaEvol.style.cssText = `
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 104px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            padding: 8px 12px 10px;
-            box-sizing: border-box;
-            background: linear-gradient(180deg, rgba(6, 12, 24, 0.55), rgba(6, 12, 24, 0.94) 42%, rgba(6, 12, 24, 0.98));
-            border-top: 1px solid rgba(160, 200, 255, 0.16);
-            border-radius: 0 0 15px 15px;
-            z-index: 5;
-        `;
-        carta.appendChild(bandaEvol);
-
-        let flickerActivo = true;
-        let flickerInterval = null;
-        let mostrandoOriginal = true;
-
-        function aplicarFlicker() {
-            if (!spriteOriginal || !spriteNuevo) return;
-            if (mostrandoOriginal) {
-                spriteOriginal.style.opacity = '1';
-                spriteNuevo.style.opacity = '0';
-            } else {
-                spriteOriginal.style.opacity = '0';
-                spriteNuevo.style.opacity = '1';
-            }
-            const offsetX = (Math.random() - 0.5) * 6;
-            const offsetY = (Math.random() - 0.5) * 6;
-            spriteOriginal.style.marginLeft = offsetX + 'px';
-            spriteOriginal.style.marginTop = offsetY + 'px';
-            spriteNuevo.style.marginLeft = offsetX + 'px';
-            spriteNuevo.style.marginTop = offsetY + 'px';
-        }
-
-        mostrandoOriginal = true;
-        aplicarFlicker();
-
-        flickerInterval = _every(() => {
-            if (!flickerActivo || !spriteOriginal || !spriteNuevo || !spriteOriginal.parentNode) {
-                clearInterval(flickerInterval);
-                return;
-            }
-            mostrandoOriginal = !mostrandoOriginal;
-            aplicarFlicker();
-        }, 250);
-
-        // ⏭ Saltar animación: la fusión/evolución YA está hecha; esto solo
-        // acelera la parte visual. Limpia timers y sonidos pendientes.
-        // Si queda poco tiempo de la cuenta atras de preparacion, no se
-        // reproduce la animacion (la fusion ya esta hecha): se salta sola.
+        // ⏭ Si queda muy poco de preparación, la fusión ya está hecha: no se
+        //    reproduce la animación.
         try {
             const _prep = (typeof _raPrepFin !== 'undefined' && _raPrepFin > 0)
                 ? Math.ceil((_raPrepFin - performance.now()) / 1000) : null;
             if (_prep !== null && _prep <= 3) {
-                _finalizarAnimacion();
+                window._evolucionFusionBloqueaRender = false;
+                try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+                resolve();
                 return;
             }
-        } catch (e) { }
+        } catch (e) {}
 
-        function _finalizarAnimacion() {
-            if (_finalizado) return;
-            _finalizado = true;
-            flickerActivo = false;
-            _clearTimers();
-            try { if (typeof pararSonidoEvolucionCompleta === 'function') pararSonidoEvolucionCompleta(); } catch (e) { }
-            try { if (typeof pararGritoPokemon === 'function') pararGritoPokemon(); } catch (e) { }
-            _limpiarEstilosCeldasTablero();
-            try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
-            _restaurarContenedoresVisibles('', '', '');
+        // ===== Timers, rAF y animaciones WAAPI controladas =====
+        const _timers = new Set();
+        const _rafs = new Set();
+        const _waapis = new Set();
+        const _later = (fn, ms) => {
+            const id = setTimeout(() => {
+                _timers.delete(id);
+                try { fn(); } catch (e) { console.warn('⚠️ animarEvolucionPokemon timer:', e); }
+            }, Math.max(0, Math.round(ms * K)));
+            _timers.add(id);
+            return id;
+        };
+        const _every = (fn, ms) => {
+            const id = setInterval(fn, Math.max(1, Math.round(ms * K)));
+            _timers.add(id);
+            return id;
+        };
+        const _anim = (el, keyframes, options) => {
+            try {
+                const opts = Object.assign({}, options || {});
+                if (typeof opts.duration === 'number') opts.duration = Math.max(1, Math.round(opts.duration * K));
+                if (typeof opts.delay === 'number') opts.delay = Math.max(0, Math.round(opts.delay * K));
+                const anim = el.animate(keyframes, opts);
+                _waapis.add(anim);
+                anim.onfinish = () => { _waapis.delete(anim); };
+                anim.oncancel = () => { _waapis.delete(anim); };
+                return anim;
+            } catch (e) { return null; }
+        };
+        const _pararAnimaciones = () => {
+            _timers.forEach(id => { clearTimeout(id); clearInterval(id); });
+            _timers.clear();
+            _rafs.forEach(id => { try { cancelAnimationFrame(id); } catch (e) {} });
+            _rafs.clear();
+            _waapis.forEach(a => { try { a.cancel(); } catch (e) {} });
+            _waapis.clear();
+        };
 
-            overlay.style.animation = 'evolOverlayFadeOut 0.2s ease-out forwards';
-            setTimeout(() => {
-                if (overlay.parentNode) overlay.remove();
-                _restaurarContenedoresVisibles('', '', '');
-                try { if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion(); } catch (e) { }
-                resolve();
-            }, 220);
+        // ===== Estado =====
+        let finalizado = false;
+        let overlay = null;
+        let refs = null;
+        let clonesMerge = [];
+        let mainClone = null;
+        let vibRaf = 0;
+        let ringAterrizaje = null;
+        let renderFinalHecho = false;
+        let cartaAterrizada = false;
+        let ultimaFase = 'inicio';
+
+        // ===== Entorno =====
+        try { if (typeof pausarFondoPreparacion === 'function') pausarFondoPreparacion(); } catch (e) {}
+        try { if (typeof _limpiarEstilosCeldasTablero === 'function') _limpiarEstilosCeldasTablero(); } catch (e) {}
+        if (esFusionCartas) {
+            // Durante la animación el tablero NO se repinta: las 3 cartas
+            // siguen visibles hasta que la secuencia las consume.
+            window._evolucionFusionBloqueaRender = true;
+        } else {
+            try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
         }
 
+        // ===== Sprites =====
+        const _gifFallback = (id, nombre) => {
+            try { if (typeof getSpriteUrl === 'function') return getSpriteUrl(id, nombre, esShiny); } catch (e) {}
+            return `assets/sprites/pokemon/${esShiny ? 'shiny/' : ''}${id}.gif`;
+        };
+        const _webp3d = (id, nombre) => {
+            try { if (typeof getSpriteUrlWebp === 'function') return getSpriteUrlWebp(id, nombre, esShiny); } catch (e) {}
+            return _gifFallback(id, nombre);
+        };
+        const _estatico2d = (id, nombre) => {
+            try { if (typeof getSpriteUrlEstatico === 'function') return getSpriteUrlEstatico(id, nombre, esShiny); } catch (e) {}
+            return _webp3d(id, nombre);
+        };
+        const sprite3dNuevo = _webp3d(spriteIdFinal, nombreFinal);
+        const sprite3dNuevoFb = _gifFallback(spriteIdFinal, nombreFinal);
+        const sprite2dNuevo = _estatico2d(spriteIdFinal, nombreFinal);
+        const sprite3dOrig = _webp3d(spriteIdOriginal, nombreOriginal);
+        const sprite3dOrigFb = _gifFallback(spriteIdOriginal, nombreOriginal);
 
-        // Nombre dentro de la banda inferior
-        const nombreEl = document.createElement('div');
-        nombreEl.textContent = nombreFinal;
-        nombreEl.style.cssText = `
-            font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
-            font-size: 1.45rem;
-            font-weight: 900;
-            line-height: 1.1;
-            color: #ffffff;
-            text-shadow:
-                0 0 18px ${COLOR_ESTRELLAS.replace('1)', '0.85)')},
-                0 2px 8px rgba(0, 0, 0, 0.9);
-            letter-spacing: 0.5px;
-            opacity: 0;
-            transform: scale(0.5);
-            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            z-index: 20;
-            text-align: center;
-            max-width: 100%;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        `;
-        bandaEvol.appendChild(nombreEl);
+        const estrellasOrigUrl = (typeof getEstrellasUrl === 'function') ? getEstrellasUrl(nivelOriginal) : '';
+        const estrellasFinUrl = (typeof getEstrellasUrl === 'function') ? getEstrellasUrl(nivelFinal) : '';
 
-        // Coste con moneda (como en la tienda)
-        const costeEl = document.createElement('div');
-        costeEl.style.cssText = `
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            height: 24px;
-            padding: 0 11px 0 5px;
-            border-radius: 999px;
-            background: rgba(0, 0, 0, 0.55);
-            border: 1px solid rgba(251, 191, 36, 0.35);
-            box-shadow: 0 0 10px rgba(251, 191, 36, 0.12);
-            opacity: 0;
-            transform: scale(0.5);
-            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            z-index: 20;
-        `;
-        costeEl.innerHTML = `<img src="assets/icons/moneda.webp" alt="💰" draggable="false" style="width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(251,191,36,0.3));display:block;flex-shrink:0;"><span style="font-size:0.95rem;font-weight:900;color:#ffffff;line-height:1;">${costeEvol}</span>`;
-        bandaEvol.appendChild(costeEl);
+        const pokemonFinal = pokemon || { nombre: nombreFinal, tipos: [], clase: '', coste: 1 };
+        let pokemonOriginal = null;
+        try { pokemonOriginal = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombreOriginal) : null; } catch (e) {}
+        if (!pokemonOriginal) pokemonOriginal = pokemonFinal;
 
-        // Estrellas arriba a la derecha (en el mismo sitio que en la tienda)
-        const estrellasEl = document.createElement('div');
-        estrellasEl.style.cssText = `
-            position: absolute;
-            top: 10px;
-            right: 12px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            opacity: 0;
-            transform: scale(0.3);
-            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            z-index: 7;
-            min-height: 34px;
-        `;
-        const estrellaImg = document.createElement('img');
-        estrellaImg.src = typeof getEstrellasUrl === 'function' ? getEstrellasUrl(nivelFinal) : '';
-        estrellaImg.alt = `${nivelFinal}★`;
-        estrellaImg.draggable = false;
-        estrellaImg.style.cssText = `
-            height: 34px;
-            width: auto;
-            max-width: 110px;
-            object-fit: contain;
-            display: block;
-            filter: drop-shadow(0 0 10px ${COLOR_ESTRELLAS});
-            animation: evolStarPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-        `;
-        estrellaImg.onerror = function() { this.style.display = 'none'; };
-        estrellasEl.appendChild(estrellaImg);
-        carta.appendChild(estrellasEl);
+        const costeEvol = Math.max(1, Math.min(8, Math.round(Number((pokemon && pokemon.coste) || datos.coste || (copias && copias[0] && copias[0].coste) || 1)) || 1));
+        const fondoShopEvol = _evoFondoCoste(costeEvol);
 
-        const bannerEvol = document.createElement('div');
-        // La carta mantiene siempre el texto "¡EVOLUCIÓN!"; lo único
-        // que cambia entre niveles es el número de estrellas.
-        bannerEvol.textContent = '✨ ¡EVOLUCIÓN! ✨';
-        bannerEvol.style.cssText = `
-            font-family: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
-            font-size: 0.7rem;
-            font-weight: 900;
-            color: #fbbf24;
-            letter-spacing: 2px;
-            line-height: 1;
-            text-shadow:
-                0 0 12px rgba(251, 191, 36, 0.95),
-                0 2px 6px rgba(0, 0, 0, 0.9);
-            opacity: 0;
-            transform: translateY(8px);
-            transition: opacity 0.4s ease, transform 0.4s ease;
-            z-index: 20;
-        `;
-        bandaEvol.appendChild(bannerEvol);
+        // ===== Duraciones (ms base; se multiplican por K) =====
+        const D = reducido
+            ? { merge: 140, appear: 150, charge: 380, flash: 90, reveal: 480, fly: 180 }
+            : {
+                merge: 350,
+                appear: 250,
+                charge: esNivel3 ? 900 : 850,
+                flash: 150,
+                reveal: esNivel3 ? 840 : 800,
+                fly: 350
+            };
+        const tAparicion = D.merge;
+        const tCarga = tAparicion + D.appear;
+        const tDestello = tCarga + D.charge;
+        const tRevelacion = tDestello + D.flash;
+        const tRegreso = tRevelacion + D.reveal;
+        const tFin = tRegreso + D.fly;
 
+        // ===== Audio =====
+        try { if (typeof playSonidoEvolucionCompleta === 'function') playSonidoEvolucionCompleta(); } catch (e) {}
         _later(() => {
-            flickerActivo = false;
-            clearInterval(flickerInterval);
+            try { if (typeof playPokemonCry === 'function') playPokemonCry(spriteIdOriginal); } catch (e) {}
+        }, tAparicion + (reducido ? 90 : 130));
 
-            if (spriteOriginal) {
-                spriteOriginal.style.opacity = '0';
-                spriteOriginal.style.marginLeft = '0px';
-                spriteOriginal.style.marginTop = '0px';
+        // ===== Limpieza de nodos temporales =====
+        function _limpiarClones() {
+            try { if (mainClone && mainClone.clon) mainClone.clon.remove(); } catch (e) {}
+            mainClone = null;
+            clonesMerge.forEach(rec => { try { if (rec && rec.clon) rec.clon.remove(); } catch (e) {} });
+            clonesMerge = [];
+            try { document.querySelectorAll('.evo-trail').forEach(el => el.remove()); } catch (e) {}
+        }
+
+        function _finalizar(skip) {
+            if (finalizado) return;
+            finalizado = true;
+            try { _pararAnimaciones(); } catch (e) {}
+            try { document.removeEventListener('keydown', _onKeydown, true); } catch (e) {}
+            try { if (typeof pararSonidoEvolucionCompleta === 'function') pararSonidoEvolucionCompleta(); } catch (e) {}
+            try { if (typeof pararGritoPokemon === 'function') pararGritoPokemon(); } catch (e) {}
+            _limpiarClones();
+            try { if (overlay && overlay.parentNode) overlay.remove(); } catch (e) {}
+            overlay = null; refs = null;
+            if (ringAterrizaje) { try { ringAterrizaje.remove(); } catch (e) {} ringAterrizaje = null; }
+
+            if (skip) {
+                // Saltar = ir directamente al estado final de este evento.
+                if (esFusionCartas && !esUltima) {
+                    window._evolucionSaltarRestantes = true;
+                    _dejarCartaAterrizada();
+                } else {
+                    try { document.querySelectorAll('.evo-temp-final').forEach(el => el.remove()); } catch (e) {}
+                    try { document.querySelectorAll('.evo-origen-oculta').forEach(c => c.classList.remove('evo-origen-oculta')); } catch (e) {}
+                    window._evolucionFusionBloqueaRender = false;
+                    try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+                }
+            } else if (esFusionCartas && !esUltima) {
+                // Fusión consecutiva: la carta aterrizada queda como visual
+                // temporal hasta que la siguiente animación la consuma.
+                _dejarCartaAterrizada();
+                window._evolucionFusionBloqueaRender = true;
+            } else {
+                // Estado final normal: el tablero ya está renderizado y la
+                // casilla destino visible.
+                window._evolucionFusionBloqueaRender = false;
+                if (!renderFinalHecho) {
+                    try { document.querySelectorAll('.evo-temp-final').forEach(el => el.remove()); } catch (e) {}
+                    try { document.querySelectorAll('.evo-origen-oculta').forEach(c => c.classList.remove('evo-origen-oculta')); } catch (e) {}
+                    try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+                }
             }
-            if (spriteNuevo) {
-                spriteNuevo.style.opacity = '1';
-                spriteNuevo.style.marginLeft = '0px';
-                spriteNuevo.style.marginTop = '0px';
-                spriteNuevo.style.filter = 'brightness(3) saturate(0) drop-shadow(0 0 30px rgba(255, 255, 255, 1)) drop-shadow(0 0 60px rgba(255, 255, 255, 0.7))';
-                spriteNuevo.style.animation = 'evolSiluetaTemblor 0.15s ease-in-out infinite';
+
+            try { if (typeof _limpiarEstilosCeldasTablero === 'function') _limpiarEstilosCeldasTablero(); } catch (e) {}
+            try { if (typeof _restaurarContenedoresVisibles === 'function') _restaurarContenedoresVisibles('', '', ''); } catch (e) {}
+            try { if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion(); } catch (e) {}
+            resolve();
+        }
+
+        // ===== Clave para saltar =====
+        function _onKeydown(e) {
+            if (!e) return;
+            const k = e.key;
+            if (k === 'Escape' || k === ' ' || k === 'Spacebar' || k === 'Enter') {
+                try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+                _finalizar(true);
             }
+        }
 
-            // Estilo evolución de Pokémon: el Pokémon se envuelve en una luz
-            // blanca (sin humo).
-            const humoWrap = document.createElement('div');
-            humoWrap.style.cssText = `
-                position: absolute;
-                left: 50%;
-                top: 37%;
-                width: 0;
-                height: 0;
-                pointer-events: none;
-                z-index: 26;
-            `;
+        // ===== Deja una tarjeta visual en la casilla destino (fusiones consecutivas) =====
+        function _dejarCartaAterrizada() {
+            try {
+                if (cartaAterrizada) return;
+                if (!destino) { cartaAterrizada = true; return; }
+                const celdaDest = _evoBuscarCelda(destino.ubicacion, destino.indice);
+                if (!celdaDest || !celdaDest.parentNode) return;
+                const r = celdaDest.getBoundingClientRect();
+                if (!(r.width > 0 && r.height > 0)) return;
+                celdaDest.classList.add('evo-origen-oculta');
+                const copiaDest = {
+                    ubicacion: destino.ubicacion,
+                    indice: destino.indice,
+                    nombre: nombreFinal,
+                    nivel: nivelFinal,
+                    spriteId: spriteIdFinal,
+                    esShiny: esShiny,
+                    coste: (pokemonFinal && pokemonFinal.coste) || costeEvol,
+                    tipos: (pokemonFinal && pokemonFinal.tipos) || [],
+                    clase: (pokemonFinal && pokemonFinal.clase) || ''
+                };
+                const rec = _evoCrearCopiaVisual(copiaDest, r, paleta, K, 100000);
+                if (rec) {
+                    rec.clon.classList.add('evo-temp-final');
+                    rec.clon.classList.remove('evo-merge-destacada');
+                    rec.clon.dataset.evoUbic = destino.ubicacion;
+                    rec.clon.dataset.evoIdx = String(destino.indice);
+                    rec.clon.style.opacity = '1';
+                    rec.clon.style.transform = 'translate3d(' + r.left + 'px, ' + r.top + 'px, 0) scale(1)';
+                }
+                cartaAterrizada = true;
+            } catch (e) {}
+        }
 
-            // Halo blanco que envuelve al Pokémon
-            const halo = document.createElement('div');
-            halo.style.cssText = `
-                position: absolute;
-                left: -130px;
-                top: -130px;
-                width: 260px;
-                height: 260px;
-                border-radius: 50%;
-                background: radial-gradient(circle,
-                    rgba(255, 255, 255, 0.95) 0%,
-                    rgba(255, 255, 255, 0.55) 35%,
-                    rgba(255, 255, 255, 0.18) 60%,
-                    transparent 78%);
-                filter: blur(6px);
-                animation: evolHalo 0.9s ease-out forwards;
-            `;
-            humoWrap.appendChild(halo);
+        // ===== Construcción del overlay y la carta =====
+        function _crearOverlay() {
+            overlay = document.createElement('div');
+            overlay.id = 'evolucionOverlay';
+            overlay.className = 'evo-overlay' + (reducido ? ' reducido' : '');
+            overlay.style.setProperty('--evo-accent', paleta.accent);
+            overlay.style.setProperty('--evo-accent-fuerte', paleta.accentFuerte);
+            overlay.style.setProperty('--evo-brillo', paleta.brillo);
+            overlay.style.setProperty('--evo-blanco', paleta.blanco);
+            overlay.style.setProperty('--evo-glow', paleta.glow);
+            overlay.style.setProperty('--evo-glow-soft', paleta.glowSoft);
+            overlay.style.setProperty('--evo-cost', _EVO_COLOR_COSTE[costeEvol] || _EVO_COLOR_COSTE[1]);
+            if (esNivel3) overlay.style.setProperty('--evo-ring-end', '2.35');
+            else overlay.style.setProperty('--evo-ring-end', '1.9');
 
+            const starX = (nivelFinal >= 3) ? '50%' : '68%';
+            const starY = (nivelFinal >= 3) ? '73%' : '50%';
 
-            carta.appendChild(humoWrap);
+            overlay.innerHTML =
+                `<div class="evo-dim"></div>` +
+                `<div class="evo-fx" aria-hidden="true">` +
+                    `<div class="evo-ring evo-ring-1"></div>` +
+                    `<div class="evo-ring evo-ring-2"></div>` +
+                    `<div class="evo-flash"></div>` +
+                `</div>` +
+                `<div class="evo-card-scaler">` +
+                    `<div class="evo-card" style="background:${fondoShopEvol};">` +
+                        `<div class="evo-card-glow" aria-hidden="true"></div>` +
+                        `<div class="evo-card-aura" aria-hidden="true"></div>` +
+                        `<div class="evo-traits">${_evoHtmlTraits(pokemonOriginal)}</div>` +
+                        `<div class="evo-stars" style="--evo-star-x:${starX};--evo-star-y:${starY};">` +
+                            `<img class="evo-stars-old" src="${estrellasOrigUrl}" alt="${nivelOriginal}★" draggable="false">` +
+                            `<span class="evo-stars-new-wrap"><img class="evo-stars-new" src="${estrellasFinUrl}" alt="${nivelFinal}★" draggable="false"></span>` +
+                            `<span class="evo-star-flash" aria-hidden="true"></span>` +
+                        `</div>` +
+                        `<div class="evo-sprite-area">` +
+                            `<div class="evo-energy-pulse" aria-hidden="true"></div>` +
+                            `<div class="evo-vib">` +
+                                `<img class="evo-sil evo-sil-orig" src="${sprite3dOrig}" alt="" draggable="false">` +
+                                `<img class="evo-sil evo-sil-new" src="${sprite3dNuevo}" alt="" draggable="false">` +
+                                `<img class="evo-img evo-img-3d" src="${sprite3dNuevo}" alt="${nombreFinal}" draggable="false">` +
+                                `<img class="evo-img evo-img-2d" src="${sprite2dNuevo}" alt="" draggable="false">` +
+                            `</div>` +
+                            `<div class="evo-particles" aria-hidden="true"></div>` +
+                        `</div>` +
+                        `<div class="evo-band">` +
+                            `<div class="evo-name">${nombreOriginal}</div>` +
+                            `<div class="evo-label">EVOLUCIÓN</div>` +
+                        `</div>` +
+                    `</div>` +
+                `</div>` +
+                `<div class="evo-skip" role="button" tabindex="0" aria-label="Saltar animación">Saltar ›</div>`;
+
+            document.body.appendChild(overlay);
+
+            const q = (sel) => overlay.querySelector(sel);
+
+            // fallbacks de carga de sprites (mantener visible el anterior si falla)
+            const imgOrig = q('.evo-sil-orig');
+            const imgNuevo = q('.evo-sil-new');
+            const img3d = q('.evo-img-3d');
+            const img2d = q('.evo-img-2d');
+            try {
+                imgOrig.onerror = function () {
+                    if (!this.dataset.fb && sprite3dOrigFb && sprite3dOrigFb !== this.src) { this.dataset.fb = '1'; this.src = sprite3dOrigFb; }
+                };
+                imgNuevo.onerror = function () {
+                    if (!this.dataset.fb && sprite3dNuevoFb && sprite3dNuevoFb !== this.src) { this.dataset.fb = '1'; this.src = sprite3dNuevoFb; }
+                };
+                img3d.onerror = function () {
+                    if (!this.dataset.fb && sprite3dNuevoFb && sprite3dNuevoFb !== this.src) { this.dataset.fb = '1'; this.src = sprite3dNuevoFb; }
+                };
+                img2d.onerror = function () { this.style.opacity = '0'; };
+            } catch (e) {}
+
+            refs = {
+                dim: q('.evo-dim'),
+                fx: q('.evo-fx'),
+                ring1: q('.evo-ring-1'),
+                ring2: q('.evo-ring-2'),
+                flash: q('.evo-flash'),
+                scaler: q('.evo-card-scaler'),
+                carta: q('.evo-card'),
+                traits: q('.evo-traits'),
+                stars: q('.evo-stars'),
+                starsOld: q('.evo-stars-old'),
+                starsNew: q('.evo-stars-new'),
+                starFlash: q('.evo-star-flash'),
+                spriteArea: q('.evo-sprite-area'),
+                vib: q('.evo-vib'),
+                silOrig: imgOrig,
+                silNuevo: imgNuevo,
+                img3d: img3d,
+                img2d: img2d,
+                energyPulse: q('.evo-energy-pulse'),
+                particles: q('.evo-particles'),
+                band: q('.evo-band'),
+                nombre: q('.evo-name'),
+                label: q('.evo-label'),
+                skip: q('.evo-skip')
+            };
+
+            // Transiciones de las siluetas (escaladas con K)
+            try {
+                const trSil = 'opacity ' + Math.max(30, Math.round(58 * K)) + 'ms linear';
+                refs.silOrig.style.transition = trSil;
+                refs.silNuevo.style.transition = trSil;
+                refs.silOrig.style.opacity = '1';
+                refs.silNuevo.style.opacity = '0';
+                refs.img3d.style.opacity = '0';
+                refs.img2d.style.opacity = '0';
+                refs.img3d.style.transition = 'opacity ' + Math.max(60, Math.round(120 * K)) + 'ms ease-out';
+                refs.img2d.style.transition = 'opacity ' + Math.max(60, Math.round(140 * K)) + 'ms ease-out';
+            } catch (e) {}
+
+            try {
+                refs.skip.addEventListener('click', function (ev) {
+                    try { ev.stopPropagation(); } catch (e) {}
+                    _finalizar(true);
+                });
+                refs.skip.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter' || ev.key === ' ') { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} _finalizar(true); }
+                });
+            } catch (e) {}
+            document.addEventListener('keydown', _onKeydown, true);
+        }
+
+        // ===== 1) Unión de las tres cartas =====
+        function _iniciarUnion() {
+            if (!esFusionCartas) return false;
+            clonesMerge = [];
+            copias.forEach((copia, idx) => {
+                const celda = _evoBuscarCelda(copia.ubicacion, copia.indice);
+                if (!celda) return;
+                const r = celda.getBoundingClientRect();
+                if (!(r.width > 0 && r.height > 0)) return;
+                // Si había una tarjeta temporal de una fusión consecutiva en
+                // esta misma celda, la sustituimos por la nueva copia.
+                try {
+                    document.querySelectorAll('.evo-temp-final[data-evo-ubic="' + copia.ubicacion + '"][data-evo-idx="' + copia.indice + '"]')
+                        .forEach(n => n.remove());
+                } catch (e) {}
+                const rec = _evoCrearCopiaVisual(copia, r, paleta, K, 100000 - idx);
+                if (rec) clonesMerge.push(rec);
+            });
+            if (clonesMerge.length < 2) {
+                // No hay suficientes casillas visibles: se limpia y la carta
+                // aparecerá directamente en el centro.
+                clonesMerge.forEach(rec => {
+                    try { rec.clon.remove(); } catch (e) {}
+                    try { if (rec.celdaReal) rec.celdaReal.classList.remove('evo-origen-oculta'); } catch (e) {}
+                });
+                clonesMerge = [];
+                return false;
+            }
+            mainClone = clonesMerge[0];
+
+            // Resaltado suave de las tres cartas
+            clonesMerge.forEach(rec => { try { rec.clon.classList.add('evo-merge-destacada'); } catch (e) {} });
+
+            const mainRect = mainClone.rect;
+            const mainCx = mainRect.left + mainRect.width / 2;
+            const mainCy = mainRect.top + mainRect.height / 2;
+            const retraso = reducido ? 20 : Math.min(110, Math.round(D.merge * 0.28));
+            const durMov = Math.max(60, D.merge - retraso);
 
             _later(() => {
-                if (humoWrap.parentNode) humoWrap.remove();
-            }, 1200);
-        }, 800);
+                if (finalizado) return;
+                clonesMerge.forEach((rec, i) => {
+                    if (rec === mainClone) return;
+                    const r = rec.rect;
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const dx = mainCx - cx;
+                    const dy = mainCy - cy;
+                    try {
+                        rec.clon.style.transition =
+                            'transform ' + Math.round(durMov * K) + 'ms cubic-bezier(0.5, 0, 0.3, 1), ' +
+                            'opacity ' + Math.round(durMov * 0.72 * K) + 'ms ease-in ' + Math.round(durMov * 0.28 * K) + 'ms, ' +
+                            'filter ' + Math.round(durMov * K) + 'ms ease-out';
+                        rec.clon.style.transform = 'translate3d(' + (r.left + dx) + 'px, ' + (r.top + dy) + 'px, 0) scale(0.55)';
+                        rec.clon.style.opacity = '0';
+                    } catch (e) {}
+                    // Pequeña estela de energía hacia la carta principal
+                    if (!reducido) _crearEstela(r, cx, cy, mainCx, mainCy, durMov, document.body);
+                });
+            }, retraso);
+            return true;
+        }
 
-                _later(() => {
+        function _crearEstela(r, cx, cy, tx, ty, durMs, parent) {
             try {
-                if (typeof pararSonidoEvolucionCompleta === 'function') {
-                    pararSonidoEvolucionCompleta();
+                const el = document.createElement('div');
+                el.className = 'evo-trail';
+                el.style.setProperty('--evo-accent', paleta.accent);
+                el.style.setProperty('--evo-glow-soft', paleta.glowSoft);
+                const ang = Math.atan2(ty - cy, tx - cx) * 180 / Math.PI;
+                const dx = (tx - cx) * 0.55;
+                const dy = (ty - cy) * 0.55;
+                el.style.left = cx + 'px';
+                el.style.top = cy + 'px';
+                el.style.transform = 'translate(-100%, -50%) rotate(' + ang.toFixed(2) + 'deg) scaleX(0.5)';
+                el.style.opacity = '0';
+                (parent || document.body).appendChild(el);
+                const anim = _anim(el, [
+                    { opacity: 0, transform: 'translate(-100%, -50%) rotate(' + ang.toFixed(2) + 'deg) scaleX(0.45)' },
+                    { opacity: 0.85, offset: 0.35, transform: 'translate(-100%, -50%) translate(' + (dx * 0.35).toFixed(1) + 'px,' + (dy * 0.35).toFixed(1) + 'px) rotate(' + ang.toFixed(2) + 'deg) scaleX(1)' },
+                    { opacity: 0, transform: 'translate(-100%, -50%) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + ang.toFixed(2) + 'deg) scaleX(1.15)' }
+                ], { duration: durMs, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' });
+                if (anim) anim.addEventListener('finish', () => { try { el.remove(); } catch (e) {} });
+                else setTimeout(() => { try { el.remove(); } catch (e) {} }, durMs * K + 50);
+            } catch (e) {}
+        }
+
+        // ===== 2) Aparición de la carta central =====
+        function _iniciarAparicion() {
+            ultimaFase = 'aparicion';
+            // Quitar clones secundarios; la copia principal se funde con la carta
+            clonesMerge.forEach((rec, i) => {
+                if (rec === mainClone) return;
+                try { rec.clon.remove(); } catch (e) {}
+            });
+            clonesMerge = mainClone ? [mainClone] : [];
+
+            const card = refs && refs.carta;
+            if (!card) return;
+
+            // Tamaño visual real de la carta (incluye el escalado responsive)
+            const baseRect = card.getBoundingClientRect();
+            const visualScale = (baseRect.width > 0) ? (baseRect.width / 280) : 1;
+
+            let x0 = 0, y0 = 0, s0 = 0.86;
+            const tieneMain = !!(mainClone && mainClone.clon && mainClone.clon.isConnected);
+            if (tieneMain) {
+                const r = mainClone.rect;
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                x0 = (cx - window.innerWidth / 2) / visualScale;
+                y0 = (cy - window.innerHeight / 2) / visualScale;
+                s0 = (Math.min(r.width / 280, r.height / 350)) / visualScale;
+            }
+
+            try {
+                card.style.transition = 'none';
+                card.style.opacity = tieneMain ? '0.5' : '0';
+                card.style.transform = 'translate(' + x0.toFixed(2) + 'px,' + y0.toFixed(2) + 'px) scale(' + s0.toFixed(4) + ')';
+            } catch (e) {}
+
+            // Oscurecer ligeramente el escenario
+            try { if (refs.dim) refs.dim.classList.add('activo'); } catch (e) {}
+
+            // Forzar un frame antes de lanzar la transición al centro
+            void card.offsetWidth;
+            const dur = Math.round(D.appear * K);
+            try {
+                card.style.transition =
+                    'transform ' + dur + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ' + dur + 'ms ease-out';
+                card.style.opacity = '1';
+                card.style.transform = 'translate(0px, 0px) scale(1)';
+            } catch (e) {}
+
+            if (tieneMain) {
+                const durFund = Math.min(150, D.appear);
+                try {
+                    mainClone.clon.style.transition =
+                        'opacity ' + Math.round(durFund * K) + 'ms ease-out, filter ' + Math.round(durFund * K) + 'ms ease-out';
+                    mainClone.clon.style.opacity = '0';
+                } catch (e) {}
+                const recMain = mainClone;
+                _later(() => { try { recMain.clon.remove(); } catch (e) {} if (mainClone === recMain) mainClone = null; }, durFund + 20);
+            }
+        }
+
+        // ===== 3) Carga de energía y transformación =====
+        function _aplicarSilueta(mostrandoOrig) {
+            if (!refs) return;
+            try {
+                refs.silOrig.style.opacity = mostrandoOrig ? '1' : '0';
+                refs.silNuevo.style.opacity = mostrandoOrig ? '0' : '1';
+            } catch (e) {}
+        }
+
+        function _iniciarVibracion() {
+            if (!refs || reducido) return;
+            const t0 = performance.now();
+            const durMs = Math.max(1, D.charge * K);
+            const paso = (now) => {
+                if (finalizado || !refs || !refs.vib) return;
+                const p = Math.min(1, Math.max(0, (now - t0) / durMs));
+                // Vibración controlada y progresiva (amplitud y frecuencia crecientes)
+                const amp = 0.5 + 1.7 * p;
+                const t = ((now - t0) / 1000) / K;
+                const f = 7 + 11 * p;
+                const x = Math.sin(2 * Math.PI * f * t) * amp;
+                const y = Math.cos(2 * Math.PI * f * 1.27 * t) * amp * 0.7;
+                refs.vib.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+                if (p < 1) {
+                    const id = requestAnimationFrame(paso);
+                    vibRaf = id;
+                    _rafs.add(id);
+                } else {
+                    refs.vib.style.transform = 'translate3d(0,0,0)';
+                }
+            };
+            const id = requestAnimationFrame(paso);
+            vibRaf = id;
+            _rafs.add(id);
+        }
+
+        function _lanzarParticulas() {
+            if (!refs || !refs.particles || reducido) return;
+            const wrap = refs.particles;
+            const total = esNivel3 ? 18 : 11;
+            const colores = paleta.particulas;
+            for (let i = 0; i < total; i++) {
+                try {
+                    const p = document.createElement('span');
+                    p.className = 'evo-particle';
+                    const c = colores[i % colores.length];
+                    const size = (i % 3 === 0) ? 6 : ((i % 3 === 1) ? 4.5 : 3.5);
+                    p.style.width = size + 'px';
+                    p.style.height = size + 'px';
+                    p.style.marginLeft = (-size / 2) + 'px';
+                    p.style.marginTop = (-size / 2) + 'px';
+                    p.style.background = c;
+                    p.style.boxShadow = '0 0 ' + (size * 1.8).toFixed(1) + 'px ' + c;
+                    const ang = (Math.PI * 2 * (i / total)) + (Math.random() - 0.5) * 0.7;
+                    const rad = 92 + Math.random() * 56;
+                    const x0 = Math.cos(ang) * rad;
+                    const y0 = Math.sin(ang) * rad * 0.85;
+                    wrap.appendChild(p);
+                    const delay = Math.max(0, Math.round(D.charge * 0.06 + D.charge * 0.42 * Math.random()));
+                    const dur = 520 + Math.round(Math.random() * 140);
+                    const anim = _anim(p, [
+                        { transform: 'translate3d(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px,0) scale(1.1)', opacity: 0 },
+                        { opacity: 0.95, offset: 0.22 },
+                        { transform: 'translate3d(' + (x0 * 0.35).toFixed(1) + 'px,' + (y0 * 0.35).toFixed(1) + 'px,0) scale(0.85)', opacity: 0.85, offset: 0.65 },
+                        { transform: 'translate3d(0px,0px,0) scale(0.25)', opacity: 0 }
+                    ], { duration: dur, delay: delay, easing: 'cubic-bezier(0.4, 0, 0.25, 1)', fill: 'both' });
+                    if (anim) anim.addEventListener('finish', () => { try { p.remove(); } catch (e) {} });
+                    else setTimeout(() => { try { p.remove(); } catch (e) {} }, (dur + delay) * K + 50);
+                } catch (e) {}
+            }
+        }
+
+        function _iniciarCarga() {
+            ultimaFase = 'carga';
+            if (!refs) return;
+            _aplicarSilueta(true);
+            try { refs.img3d.style.opacity = '0'; refs.img2d.style.opacity = '0'; } catch (e) {}
+            try { refs.carta.classList.add('energia'); } catch (e) {}
+
+            if (!reducido) {
+                // Alternancia progresiva: cada vez más rápida
+                const intervalos = [190, 165, 140, 120, 100, 85, 70, 60, 50];
+                let acum = 0;
+                let idx = 0;
+                let mostrandoOrig = true;
+                const paso = () => {
+                    if (finalizado || !refs) return;
+                    if (idx >= intervalos.length) return;
+                    const ms = intervalos[idx++];
+                    if (acum + ms > D.charge - 45) return;
+                    acum += ms;
+                    _later(() => {
+                        if (finalizado || !refs) return;
+                        mostrandoOrig = !mostrandoOrig;
+                        _aplicarSilueta(mostrandoOrig);
+                        paso();
+                    }, ms);
+                };
+                paso();
+                _iniciarVibracion();
+                _lanzarParticulas();
+            } else {
+                // Movimiento reducido: un único cambio suave de silueta
+                _later(() => _aplicarSilueta(false), Math.round(D.charge * 0.45));
+            }
+        }
+
+        // ===== 4) Destello final + onda expansiva =====
+        function _iniciarDestello() {
+            ultimaFase = 'destello';
+            if (!refs) return;
+            if (vibRaf) { try { cancelAnimationFrame(vibRaf); } catch (e) {} _rafs.delete(vibRaf); vibRaf = 0; }
+            try { refs.vib.style.transform = 'translate3d(0,0,0)'; } catch (e) {}
+            try {
+                refs.silOrig.style.opacity = '0';
+                refs.silNuevo.style.opacity = '0';
+                refs.img3d.style.opacity = '1';
+                refs.img3d.style.transform = 'scale(1.1)';
+                refs.img2d.style.opacity = '0';
+                refs.carta.classList.remove('energia');
+                refs.carta.classList.add('revelado');
+                refs.flash.classList.add('activo');
+                refs.ring1.classList.add('activo');
+                if (esNivel3 && refs.ring2) refs.ring2.classList.add('activo');
+            } catch (e) {}
+        }
+
+        // ===== 5) Revelación =====
+        function _entrarEl(el, durMs) {
+            if (!el) return;
+            try {
+                el.style.transition = 'none';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(5px)';
+                void el.offsetWidth;
+                el.style.transition = 'opacity ' + Math.round(durMs * K) + 'ms ease-out, transform ' + Math.round(durMs * K) + 'ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+                el.style.opacity = '1';
+                el.style.transform = 'translateY(0)';
+            } catch (e) {}
+        }
+
+        function _iniciarRevelacion() {
+            ultimaFase = 'revelacion';
+            if (!refs) return;
+
+            // Grito del Pokémon evolucionado y fin de la música de evolución
+            try { if (typeof pararSonidoEvolucionCompleta === 'function') pararSonidoEvolucionCompleta(); } catch (e) {}
+            try { if (typeof playGritoEvolucion === 'function') playGritoEvolucion(spriteIdFinal); } catch (e) {}
+
+            // Asentamiento del modelo 3D
+            if (!reducido) {
+                try {
+                    refs.img3d.style.transform = 'scale(1)';
+                    const a = _anim(refs.img3d, [
+                        { transform: 'scale(1.1)' },
+                        { transform: 'scale(0.975)', offset: 0.55 },
+                        { transform: 'scale(1)' }
+                    ], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
+                    if (a) a.addEventListener('finish', () => { try { refs && (refs.img3d.style.transform = 'scale(1)'); } catch (e) {} });
+                } catch (e) {
+                    try { refs.img3d.style.transform = 'scale(1)'; } catch (e2) {}
+                }
+            } else {
+                try { refs.img3d.style.transform = 'scale(1)'; } catch (e) {}
+            }
+
+            // Nombre
+            try {
+                refs.nombre.textContent = nombreFinal;
+                _entrarEl(refs.nombre, 320);
+            } catch (e) {}
+
+            // Iconos de tipos / clase
+            try {
+                const htmlNuevo = _evoHtmlTraits(pokemonFinal);
+                if (htmlNuevo && refs.traits) {
+                    refs.traits.innerHTML = htmlNuevo;
+                    refs.traits.style.transition = 'none';
+                    refs.traits.style.opacity = '0';
+                    void refs.traits.offsetWidth;
+                    refs.traits.style.transition = 'opacity ' + Math.round(280 * K) + 'ms ease-out';
+                    refs.traits.style.opacity = '1';
                 }
             } catch (e) {}
 
-            // 🆕 FIX doble grito: aquí suena el grito del Pokémon NUEVO
-            // (el evolucionado). El grito del Pokémon ORIGINAL ya sonó
-            // al principio de la animación (ver más abajo, ~1.5s).
+            // Estrella nueva (solo se anima su aparición si sube de nivel)
             try {
-                if (typeof playGritoEvolucion === 'function') {
-                    playGritoEvolucion(spriteIdFinal);
+                if (nivelFinal > nivelOriginal) refs.stars.classList.add('revelar');
+                else refs.stars.classList.add('sin-cambio');
+            } catch (e) {}
+
+        }
+
+        // ===== 6) Regreso a la casilla =====
+        function _iniciarRegreso() {
+            ultimaFase = 'regreso';
+            if (!refs) return;
+            const card = refs.carta;
+            if (!card) return;
+
+            // El escenario recupera su iluminación normal
+            try { if (refs.dim) refs.dim.classList.remove('activo'); } catch (e) {}
+
+            // Transición visual 3D → pixel art de partida
+            try {
+                refs.img3d.style.opacity = '0';
+                refs.img2d.style.opacity = '1';
+                refs.img2d.style.imageRendering = 'pixelated';
+            } catch (e) {}
+
+            // Si es la última animación, el tablero ya muestra la unidad
+            // evolucionada (oculta hasta que llegue la carta).
+            if (esFusionCartas && esUltima) {
+                window._evolucionFusionBloqueaRender = false;
+                try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+                renderFinalHecho = true;
+            } else if (!esFusionCartas) {
+                // Evolución por objeto: asegurar el estado actual del tablero
+                try { if (typeof renderizar === 'function') renderizar(); } catch (e) {}
+                renderFinalHecho = true;
+            }
+
+            let celdaDest = null;
+            let destRect = null;
+            if (destino) {
+                celdaDest = _evoBuscarCelda(destino.ubicacion, destino.indice);
+                if (celdaDest) {
+                    try { celdaDest.classList.add('evo-origen-oculta'); } catch (e) {}
+                    try { destRect = celdaDest.getBoundingClientRect(); } catch (e) {}
                 }
-            } catch (e) {
-                console.error('❌ Error al reproducir grito:', e);
             }
 
-            _later(() => {
+            const baseRect = card.getBoundingClientRect();
+            const visualScale = (baseRect.width > 0) ? (baseRect.width / 280) : 1;
+
+            if (destRect && destRect.width > 0 && destRect.height > 0) {
+                const cx = destRect.left + destRect.width / 2;
+                const cy = destRect.top + destRect.height / 2;
+                const dx = (cx - window.innerWidth / 2) / visualScale;
+                const dy = (cy - window.innerHeight / 2) / visualScale;
+                const sEnd = (Math.min(destRect.width / 280, destRect.height / 350)) / visualScale;
+                void card.offsetWidth;
+                const dur = Math.max(80, Math.round(D.fly * K));
                 try {
-                    if (typeof pararGritoPokemon === 'function') {
-                        pararGritoPokemon();
-                    }
+                    card.style.transition =
+                        'transform ' + dur + 'ms cubic-bezier(0.3, 0.05, 0.25, 1), opacity ' + Math.round(dur * 0.35 * K) + 'ms ease-in ' + Math.round(dur * 0.65 * K) + 'ms';
+                    card.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px) scale(' + sEnd.toFixed(4) + ')';
+                    card.style.opacity = '0.92';
                 } catch (e) {}
-                // (el sonido "evolve-completed" ya no se reproduce)
-            }, 1200);
 
-            if (spriteNuevo) {
-                spriteNuevo.style.filter = `drop-shadow(0 0 25px ${COLOR_SPRITE_GLOW_1}) drop-shadow(0 0 50px ${COLOR_SPRITE_GLOW_2})`;
-                spriteNuevo.style.animation = 'evolRevealPop 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards';
+                _later(() => {
+                    // Aterrizaje: si es una fusión consecutiva, la carta queda
+                    // como visual temporal en la casilla destino.
+                    if (esFusionCartas && !esUltima) {
+                        try { _dejarCartaAterrizada(); } catch (e) {}
+                    }
+                    try { if (overlay && overlay.parentNode) overlay.remove(); } catch (e) {}
+                    overlay = null; refs = null;
+                    if (renderFinalHecho) {
+                        try { if (celdaDest) celdaDest.classList.remove('evo-origen-oculta'); } catch (e) {}
+                        _destelloAterrizaje(celdaDest, cx, cy, destRect);
+                    }
+                }, D.fly);
+            } else {
+                // Sin casilla destino (o no visible): desvanecer la carta
+                const dur = Math.max(100, Math.round(D.fly * K));
+                try {
+                    card.style.transition = 'transform ' + dur + 'ms ease-in, opacity ' + dur + 'ms ease-in';
+                    card.style.transform = 'translate(0px, 0px) scale(0.92)';
+                    card.style.opacity = '0';
+                } catch (e) {}
+                _later(() => { try { if (overlay && overlay.parentNode) overlay.remove(); } catch (e) {} overlay = null; refs = null; }, D.fly);
             }
 
-            nombreEl.style.opacity = '1';
-            nombreEl.style.transform = 'scale(1)';
+            _later(() => { _finalizar(false); }, D.fly + 10);
+        }
 
-            if (costeEl) {
-                costeEl.style.opacity = '1';
-                costeEl.style.transform = 'scale(1)';
-            }
+        function _destelloAterrizaje(celda, cx, cy, r) {
+            try {
+                ringAterrizaje = document.createElement('div');
+                ringAterrizaje.className = 'evo-arrival-ring' + (esNivel3 ? ' oro' : ' plata');
+                ringAterrizaje.style.setProperty('--evo-accent', paleta.accent);
+                ringAterrizaje.style.setProperty('--evo-glow', paleta.glow);
+                ringAterrizaje.style.setProperty('--evo-glow-soft', paleta.glowSoft);
+                ringAterrizaje.style.left = cx + 'px';
+                ringAterrizaje.style.top = cy + 'px';
+                document.body.appendChild(ringAterrizaje);
+                const elRing = ringAterrizaje;
+                setTimeout(() => { try { elRing.remove(); } catch (e) {} if (ringAterrizaje === elRing) ringAterrizaje = null; }, Math.round(600 * K));
+                // Pequeño pop de la carta real al aparecer
+                if (celda && !reducido) {
+                    try {
+                        celda.animate([
+                            { transform: 'scale(1.07)', filter: 'brightness(1.32)' },
+                            { transform: 'scale(1)', filter: 'brightness(1)' }
+                        ], { duration: Math.round(280 * K), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+                    } catch (e) {}
+                }
+            } catch (e) {}
+        }
 
-            estrellasEl.style.opacity = '1';
-            estrellasEl.style.transform = 'scale(1)';
-
-            bannerEvol.style.opacity = '1';
-            bannerEvol.style.transform = 'translateY(0)';
-        }, 1500);
-
-        _later(() => {
-            carta.style.transition = 'box-shadow 0.8s ease';
-            carta.style.boxShadow =
-                `0 0 60px ${COLOR_GLOW_1}, ` +
-                `0 0 120px rgba(139, 92, 246, 0.6), ` +
-                `0 30px 80px rgba(0, 0, 0, 0.9), ` +
-                `inset 0 0 80px ${COLOR_GLOW_3}`;
-
-            if (glowCarta) {
-                glowCarta.style.transition = 'opacity 0.6s ease';
-                glowCarta.style.opacity = '1';
-            }
-
-            if (spriteNuevo) spriteNuevo.style.transition = 'transform 0.6s ease';
-            let bounce = 0;
-            const bounceInterval = _every(() => {
-                if (!spriteNuevo || !spriteNuevo.parentNode) {
-                    clearInterval(bounceInterval);
+        // ===== Arranque =====
+        const _arrancar = () => {
+            if (finalizado) return;
+            // Si tras la precarga ya no queda tiempo suficiente antes de que
+            // acabe la preparación, se salta la animación (la fusión ya está
+            // hecha) para no solaparse con el inicio del combate.
+            try {
+                const _prepFin = (typeof _raPrepFin !== 'undefined' && _raPrepFin > 0) ? _raPrepFin : 0;
+                if (_prepFin && (_prepFin - performance.now()) < (tFin + 200) * K) {
+                    _finalizar(true);
                     return;
                 }
-                bounce++;
-                if (bounce % 2 === 1) {
-                    spriteNuevo.style.transform = 'scale(1.06)';
+            } catch (e) {}
+            try {
+                _crearOverlay();
+                // Ocultar la casilla destino si no es una de las copias de la
+                // fusión (por si el tablero ya se había repintado antes de
+                // empezar, o en evoluciones por piedra).
+                if (destino) {
+                    const esOrigen = esFusionCartas && copias.some(c => c.ubicacion === destino.ubicacion && Number(c.indice) === Number(destino.indice));
+                    if (!esOrigen) {
+                        const cD = _evoBuscarCelda(destino.ubicacion, destino.indice);
+                        if (cD) cD.classList.add('evo-origen-oculta');
+                    }
+                }
+                const hayUnion = _iniciarUnion();
+                if (!hayUnion) {
+                    // Sin unión visual: la carta ya está centrada; se muestra con
+                    // una entrada suave.
+                    _later(() => { _iniciarAparicion(); }, 10);
                 } else {
-                    spriteNuevo.style.transform = 'scale(1)';
+                    _later(() => { _iniciarAparicion(); }, D.merge);
                 }
-                if (bounce >= 4) {
-                    clearInterval(bounceInterval);
-                    if (spriteNuevo) spriteNuevo.style.transform = 'scale(1)';
-                }
-            }, 1200);
-        }, 1900);
+                _later(() => { _iniciarCarga(); }, tCarga);
+                _later(() => { _iniciarDestello(); }, tDestello);
+                _later(() => { _iniciarRevelacion(); }, tRevelacion);
+                _later(() => { _iniciarRegreso(); }, tRegreso);
+                // Red de seguridad (por si algún callback fallara)
+                _later(() => { if (!finalizado) _finalizar(false); }, tFin + 900);
+            } catch (e) {
+                console.error('❌ animarEvolucionPokemon:', e);
+                _finalizar(true);
+            }
+        };
 
-        _later(() => {
-            _finalizarAnimacion();
-        }, 3300);
-
+        // Precargar los sprites que se van a mostrar (original/nuevo 3D y pixel art)
+        _evoPrecargar([sprite3dOrig, sprite3dNuevo, sprite2dNuevo]).then(_arrancar);
     });
 }
 
@@ -2217,7 +2672,7 @@ function invocarZacian() {
     const stats = ZACIAN_STATS[starLevel];
     const hadaCount = contarHadasEnTablero();
     const zacianPokemon = {
-        id: 999, nombre: "Zacian", spriteId: 888, tipos: ["Hada"], clase: "Atacante",
+        id: 999, nombre: "Zacian", spriteId: 888, tipos: ["Hada"], clase: "Ofensivo",
         hp: stats.hp, ataque: stats.ataque, spAttack: stats.spAttack,
         defense: stats.defense, spDefense: stats.spDefense, attackSpeed: stats.attackSpeed,
         critRate: 0, critDamage: 2.0, startingEnergy: 0, energyGauge: 50, coste: 0, evolucion: null

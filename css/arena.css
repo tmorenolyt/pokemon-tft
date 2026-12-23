@@ -543,14 +543,14 @@ body.evolucion-en-curso .board-grid:has(.bank-cell.evolucionando) {
     margin-top: -4px;
     flex-shrink: 0;
     filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(var(--sprite-scale, 1));
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(var(--sprite-escala, 1));
     transform-origin: center bottom;
 }
 
 .board-cell:hover .unit-sprite {
     /* Zoom de hover muy sutil: antes 10 %, que se notaba como un salto. */
     transition: transform 0.25s ease-out;
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(var(--sprite-scale, 1) * 1.04));
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(var(--sprite-escala, 1) * 1.04));
 }
 
 .board-cell .unit-name {
@@ -830,14 +830,14 @@ body.evolucion-en-curso .board-grid:has(.bank-cell.evolucionando) {
     margin-top: -2px;
     flex-shrink: 0;
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(min(var(--sprite-scale, 1), 1.15));
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(min(var(--sprite-escala, 1), 1.15));
     transform-origin: center center;
 }
 
 .bank-cell:hover .unit-sprite {
     /* Zoom de hover muy sutil: antes 8 %, ahora 3 %. */
     transition: transform 0.25s ease-out;
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(min(var(--sprite-scale, 1), 1.15) * 1.03));
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(calc(min(var(--sprite-escala, 1), 1.15) * 1.03));
 }
 
 .bank-cell .unit-name {

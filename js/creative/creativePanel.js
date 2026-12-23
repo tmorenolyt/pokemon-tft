@@ -13,6 +13,31 @@ let filtroCreative = {
 // ⬅️ NUEVO: lado activo para objetos ('jugador' o 'enemigo')
 let ladoObjetosActivo = 'jugador';
 
+// 🎒 Banco enemigo visible en el laboratorio (se puede ocultar)
+const CREATIVE_BANCO_ENEMIGO_KEY = 'pktft_creativo_banco_enemigo';
+let bancoEnemigoCreativoVisible = (function () {
+    try { return localStorage.getItem(CREATIVE_BANCO_ENEMIGO_KEY) !== '0'; } catch (e) { return true; }
+})();
+
+function _creativeAplicarBancoEnemigo() {
+    const ocultar = (window.modoCreativo === true) && !bancoEnemigoCreativoVisible;
+    document.body.classList.toggle('creativo-sin-banco-enemigo', ocultar);
+    const btn = document.getElementById('creativeBtnBancoEnemigo');
+    if (btn) {
+        btn.textContent = bancoEnemigoCreativoVisible ? '🎒 Banco enemigo: ON' : '🚫 Banco enemigo: OFF';
+        btn.classList.toggle('activo', bancoEnemigoCreativoVisible);
+    }
+}
+
+window.creativeToggleBancoEnemigo = function () {
+    bancoEnemigoCreativoVisible = !bancoEnemigoCreativoVisible;
+    try { localStorage.setItem(CREATIVE_BANCO_ENEMIGO_KEY, bancoEnemigoCreativoVisible ? '1' : '0'); } catch (e) { }
+    _creativeAplicarBancoEnemigo();
+    if (typeof addConsoleMessage === 'function') {
+        addConsoleMessage(bancoEnemigoCreativoVisible ? '🎒 Banco enemigo visible' : '🚫 Banco enemigo oculto', 'info');
+    }
+};
+
 // ============================================================
 // ABRIR / CERRAR PANEL
 // ============================================================
@@ -35,6 +60,7 @@ function abrirPanelCreativo() {
     
     panel.style.display = 'flex';
     panelCreativoAbierto = true;
+    _creativeAplicarBancoEnemigo();
     renderizarContenidoPanel();
 }
 
@@ -77,6 +103,11 @@ function construirHtmlPanel() {
                     <option value="">👾 Ronda PvE: ninguna (rival normal)</option>
                     ${htmlOpcionesRondasPve()}
                 </select>
+            </div>
+
+            <!-- 🎒 Mostrar / ocultar el banco enemigo en el laboratorio -->
+            <div class="creative-tabs" style="margin-top: 8px;">
+                <button type="button" class="creative-btn" id="creativeBtnBancoEnemigo" style="max-width: 300px; margin: 0 auto;">🎒 Banco enemigo: ON</button>
             </div>
 
             <div class="creative-tabs">
@@ -129,6 +160,7 @@ function conectarEventosPanel() {
     document.getElementById('creativeBtnOro')?.addEventListener('click', accionDarOro);
     document.getElementById('creativeBtnNivelMax')?.addEventListener('click', accionNivelMaximo);
     document.getElementById('creativeBtnRonda')?.addEventListener('click', accionAvanzarRonda);
+    document.getElementById('creativeBtnBancoEnemigo')?.addEventListener('click', window.creativeToggleBancoEnemigo);
     document.getElementById('creativeBtnReset')?.addEventListener('click', () => accionResetCompleto(false));
     document.getElementById('creativeBtnCombatir')?.addEventListener('click', accionCombatir);
     
@@ -160,6 +192,8 @@ function conectarEventosPanel() {
             if (window._creativoPveActivo === true) { try { creativeLimpiarPve(true); } catch (ePrevPve) { } }
             if (!nombreRival) {
                 window._rivalForzado = null;
+                // Volver al terreno creativo al quitar el rival seleccionado
+                if (typeof cambiarTerrenoPorRival === 'function') cambiarTerrenoPorRival(window.rivalActual);
                 if (typeof addConsoleMessage === 'function') addConsoleMessage(`🎲 Rival aleatorio para el próximo combate`, 'info');
                 return;
             }
@@ -308,7 +342,7 @@ function construirCatalogoPokemon(destino) {
         .slice()
         .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     
-    const CLASES_ORDENADAS = ['Equilibrado','Atacante','At. Especial','Movimiento','Ágil','Defensor','Auxiliar']
+    const CLASES_ORDENADAS = ['Equilibrado','Ofensivo','At. Especial','Movimiento','Ágil','Defensor','Auxiliar']
         .slice()
         .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     
@@ -780,6 +814,9 @@ function accionAvanzarRonda() {
     
     renderizar();
     renderizarContenidoPanel();
+    // 🧪 HUD en pausa: actualizar ronda/tracker y ranking sin avanzar reloj
+    try { if (typeof window.actualizarTipoRonda === 'function') window.actualizarTipoRonda(); } catch (e) { }
+    try { if (typeof window.actualizarRankingTorneo === 'function') window.actualizarRankingTorneo(); } catch (e) { }
     addConsoleMessage(`🎲 Ronda avanzada a ${fase}`, 'success');
 }
 
@@ -885,6 +922,8 @@ function accionResetCompleto(forzar = false) {
     if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador();
     if (typeof actualizarInfoEnemigo === 'function') actualizarInfoEnemigo();
     if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
+    try { if (typeof window.actualizarTipoRonda === 'function') window.actualizarTipoRonda(); } catch (e) { }
+    try { if (typeof window.actualizarRankingTorneo === 'function') window.actualizarRankingTorneo(); } catch (e) { }
     addConsoleMessage('🗑️ Sandbox reiniciado: tableros, oro, objetos y nivel a cero.', 'success');
 }
 
@@ -1087,9 +1126,16 @@ function initModoCreativo() {
         };
     }
 
-    // 🧪 En creativo el ranking del torneo no pinta nada
-    const rankingCreativo = document.getElementById('rankingTorneo');
-    if (rankingCreativo) rankingCreativo.style.display = 'none';
+    // 🧪 En creativo se muestra el HUD normal (ranking a la izquierda,
+    //    tiempo/ronda arriba y tracker central) pero en pausa.
+    try {
+        if (typeof window.detenerCronometroPartida === 'function') window.detenerCronometroPartida();
+        const relojTxt = document.getElementById('partidaTimerValue');
+        if (relojTxt) relojTxt.textContent = '00:00';
+        if (typeof window.actualizarTipoRonda === 'function') window.actualizarTipoRonda();
+        if (typeof window.actualizarRankingTorneo === 'function') window.actualizarRankingTorneo();
+    } catch (eHud) { }
+    _creativeAplicarBancoEnemigo();
 
             // 🆕 FIX: forzar el terreno creativo al entrar en Modo Creativo.
     // Usamos la función centralizada para que quede coherente.
@@ -1114,6 +1160,7 @@ function initModoCreativo() {
                 window.monstruoActual = null;
                 if (typeof renderizar === 'function') renderizar();
                 if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+                _creativeAplicarBancoEnemigo();
                 const nomRef = document.getElementById('enemyName');
                 if (nomRef) nomRef.textContent = 'Rival (creativo)';
             } catch (eReforzar) { }

@@ -606,3 +606,9 @@
     }
     .creative-card-sprite { width: 38px !important; height: 38px !important; }
 }
+
+/* 🧪 Modo creativo: ocultar el banco enemigo si se desactiva en el laboratorio */
+html body.tft-layout.modo-creativo.creativo-sin-banco-enemigo #juegoContainer .side-column-enemy .bank-container-enemy,
+html body.tft-layout.modo-creativo.creativo-sin-banco-enemigo #juegoContainer #enemyBanquilloGrid {
+    display: none !important;
+}

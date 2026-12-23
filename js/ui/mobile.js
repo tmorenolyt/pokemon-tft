@@ -355,6 +355,10 @@
 
             // 🆕 El botón ⚔️ abre el panel de sinergias (lista + detalle)
             if (typeof window.abrirPanelSinergias === 'function') {
+                // Si la tienda está abierta, se cierra (con su animación) en este clic.
+                if (typeof window.cerrarTiendaPorInteraccion === 'function') {
+                    try { window.cerrarTiendaPorInteraccion('sinergia'); } catch (err) { }
+                }
                 const lista = (window.sinergiasActuales && window.sinergiasActuales.player) || [];
                 const primera = lista.find(s => s.activa) || lista[0];
                 window.abrirPanelSinergias(

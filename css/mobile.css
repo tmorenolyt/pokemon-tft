@@ -2367,9 +2367,9 @@ body.graficos-ligeros .character-image {
         max-height: 88% !important;
         margin: -1px 0 0 0 !important;
         object-fit: contain;
-        /* El --sprite-scale de cada Pokémon podía dejarlo diminuto (0.6).
+        /* El --sprite-escala de cada Pokémon podía dejarlo diminuto (0.6).
            En el banco se acota entre 0.9 y 1.15. */
-        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(clamp(0.95, var(--sprite-scale, 1), 1.2)) !important;
+        transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)) scale(clamp(0.95, var(--sprite-escala, 1), 1.2)) !important;
     }
     /* Con casillas pequeñas el nombre no cabe: solo se muestra si hay
        altura de sobra (ver media query al final del archivo). */
@@ -3454,15 +3454,16 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
    EVOLUCION EN MOVIL
    El boton SALTAR no debe tapar la barra superior: pasa abajo.
    ============================================================ */
-/* Carta de evolucion: se escala entera para que quepa y no se descuadre */
+/* Carta de evolucion: se escala el escalador central para que quepa y no se descuadre.
+   (Solo la carta; el fondo, las ondas y el boton Saltar no se escalan.) */
 @media (max-width: 1100px), (max-height: 700px) {
-    #evolucionOverlay > div {
-        zoom: 0.82;
+    #evolucionOverlay .evo-card-scaler {
+        transform: scale(0.82);
     }
 }
 @media (orientation: landscape) and (max-height: 560px) {
-    #evolucionOverlay > div {
-        zoom: 0.66;
+    #evolucionOverlay .evo-card-scaler {
+        transform: scale(0.66);
     }
 }
 

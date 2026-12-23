@@ -423,7 +423,7 @@ function aplicarSinergias() {
                 // 🆕 3★ usa el sprite de Zacian Coronado (10188.gif)
                 spriteId: starLevel >= 3 ? 10188 : 888,
                 tipos: ["Hada", "Acero"],
-                clase: "Atacante",
+                clase: "Ofensivo",
                 rol: "frontline",
                 hp: hpFinalZacian,
                 ataque: stats.ataque,
@@ -1560,7 +1560,7 @@ function aplicarSinergiasEnemigo() {
                     // 🆕 3★ usa el sprite de Zacian Coronado (10188.gif)
                     spriteId: starLevel >= 3 ? 10188 : 888,
                     tipos: ["Hada", "Acero"],
-                    clase: "Atacante",
+                    clase: "Ofensivo",
                     rol: "frontline",
                     hp: hpFinalZacian,
                     ataque: stats.ataque,

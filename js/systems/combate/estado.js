@@ -45,6 +45,8 @@ function puedeCombatir() {
 function bloquearEstadoCombate() {
     combatiendo = true;
     enemyCombatiendo = true;
+    // 🎞️ Fase de combate: los sprites del tablero pasan a GIF animado.
+    window._spritesEnCombate = true;
     document.getElementById("btnCombatirFijo").disabled = true;
     document.body.classList.add('combatiendo');
     // ❄️ Reset de Articuno: sin esto, `_articunoYaUsoVentisca` se quedaba en
@@ -75,6 +77,8 @@ function bloquearEstadoCombate() {
 function liberarEstadoCombate() {
     combatiendo = false;
     enemyCombatiendo = false;
+    // 🎞️ Fin del combate: vuelven los WebP estáticos pixel art.
+    window._spritesEnCombate = false;
     document.getElementById('btnCombatirFijo').disabled = false;
     document.body.classList.remove('combatiendo');
     if (window.spritesCombate) window.spritesCombate.restaurar();
@@ -97,6 +101,8 @@ function liberarEstadoCombate() {
 
 function restaurarPosicionesOriginales() {
     debugLogCombate("🔄 Restaurando posiciones originales de las unidades...");
+    // El combate ya ha terminado: el tablero vuelve a los sprites estáticos.
+    window._spritesEnCombate = false;
     for (let i = 0; i < tablero.length; i++) {
         if (tablero[i]) {
             if (tablero[i].esArticuno) continue;

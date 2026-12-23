@@ -371,13 +371,22 @@ function generarEquipoPlaceholderRival(rival) {
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
 function aplicarTerrenoActual(rival) {
-    // 🆕 MODO CREATIVO: siempre el mismo fondo, sin cambios
-    // (salvo al previsualizar un monstruo PvE concreto desde el panel creativo)
+    // 🆕 MODO CREATIVO: terreno creativo por defecto.
+    // Si en el laboratorio se ha elegido un rival concreto en el selector,
+    // se aplica el terreno correspondiente a ese rival (y al volver a
+    // "Rival Aleatorio" se restaura el creativo).
+    let rivalForzadoCreativo = false;
     if (window.modoCreativo === true && window._creativoPveActivo !== true) {
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
-        const arena = document.querySelector('.arena-row');
-        if (arena) arena.style.backgroundImage = 'none';
-        return;
+        const nombreForzado = window._rivalForzado;
+        if (!nombreForzado) {
+            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
+            const arena = document.querySelector('.arena-row');
+            if (arena) arena.style.backgroundImage = 'none';
+            return;
+        }
+        rivalForzadoCreativo = true;
+        const rivalElegido = (window.RIVALES_INFO || []).find(function (r) { return r && r.nombre === nombreForzado; });
+        if (rivalElegido) rival = rivalElegido;
     }
 
     // 👾 TERRENO PROPIO DE JEFES PvE
@@ -402,7 +411,9 @@ function aplicarTerrenoActual(rival) {
     // FONDO DE CASA / RIVAL ALTERNADO:
     //    rondas impares -> tu fondo (o terreno.webp si no has elegido mapa),
     //    rondas pares   -> el fondo del rival segun su tipo.
-    if (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') {
+    // En creativo con un rival seleccionado se salta la alternancia y se
+    // muestra siempre el terreno propio de ese rival.
+    if (!rivalForzadoCreativo && typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') {
         const mapaElegido = Logros.mapaActual();
         let rondaActual = 1;
         try {
@@ -548,6 +559,7 @@ function actualizarSpriteJugador() {
 
     if (cont.dataset.clave === clave) return;
     cont.dataset.clave = clave;
-    img.src = `assets/avatars/entrenador-${clave}.webp?v=1`;
+    // v=2: nuevo sprite animado de Rojo (hoja 4×3 → WebP animado de 12 fotogramas)
+    img.src = `assets/avatars/entrenador-${clave}.webp?v=2`;
 }
 window.actualizarSpriteJugador = actualizarSpriteJugador;

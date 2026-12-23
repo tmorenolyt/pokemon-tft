@@ -255,7 +255,7 @@ function esPokemonFrontline(unidad) {
     if (pokemon.rol) return pokemon.rol === 'frontline';
     const clasesFrontline = ['Defensor', 'Equilibrado', 'Lucha'];
     if (clasesFrontline.includes(clase)) return true;
-    const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Atacante'];
+    const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Ofensivo'];
     if (clasesBackline.includes(clase)) return false;
     const hp = unidad.maxHp || pokemon.hp || 0;
     const defensa = unidad.defensa || pokemon.defense || 0;

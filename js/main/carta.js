@@ -616,10 +616,12 @@ function renderMoverObjeto() {
     const itemsHtml = candidatos.map(c => {
         const cu = c.u;
         const sid = cu.pokemon.spriteId || cu.pokemon.id;
-        const spr = (typeof getSpriteUrlWebp === 'function')
-            ? getSpriteUrlWebp(sid, cu.pokemon.nombre, false)
+        const spr = (typeof getSpriteUrlEstatico === 'function')
+            ? getSpriteUrlEstatico(sid, cu.pokemon.nombre, false)
+            : getSpriteUrlWebp(sid, cu.pokemon.nombre, false);
+        const sprFallback = (typeof getSpriteUrlAnimado === 'function')
+            ? getSpriteUrlAnimado(sid, cu.pokemon.nombre, false)
             : getSpriteUrl(sid, cu.pokemon.nombre, false);
-        const sprFallback = getSpriteUrl(sid, cu.pokemon.nombre, false);
         const estrellas = '★'.repeat(Math.max(1, Math.min(3, cu.nivel || 1)));
         const zona = (c.tipo === 'tablero' || c.tipo === 'enemigo') ? 'Tablero' : 'Banco';
         return `<button type="button" class="cmo-item" onclick="moverObjetoAUnidad('${c.tipo}', ${c.indice})" title="${cu.pokemon.nombre} (${zona})">

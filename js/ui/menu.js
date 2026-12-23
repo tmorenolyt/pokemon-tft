@@ -81,25 +81,25 @@ const RIVALES_INFO = [
     {
         nombre: "Misty",
         avatar: "misty",
-        estrategia: { tipos: ["Agua"], clases: ["Auxiliar", "At. Especial", "Atacante"], prioridad: ["Squirtle", "Wartortle", "Blastoise", "Marill", "Azumarill", "Cramorant", "Sobble", "Drizzile", "Inteleon", "Lapras", "Gyarados", "Vaporeon"], estilo: "defensivo", dificultad: 4, descripcion: "Agua pura - La líder del gimnasio de Celeste" },
+        estrategia: { tipos: ["Agua"], clases: ["Auxiliar", "At. Especial", "Ofensivo"], prioridad: ["Squirtle", "Wartortle", "Blastoise", "Marill", "Azumarill", "Cramorant", "Sobble", "Drizzile", "Inteleon", "Lapras", "Gyarados", "Vaporeon"], estilo: "defensivo", dificultad: 4, descripcion: "Agua pura - La líder del gimnasio de Celeste" },
         frases: { lose: ["¡Mis Pokémon de Agua...!", "¡No puede ser!", "¡Esto no queda así!", "¡El agua... ha fallado!", "¡Maldición!"], win: ["¡El agua siempre gana!", "¡Mis Pokémon son los mejores!", "¡Nadie derrota a Misty!", "¡Aprende de los mejores!", "¡El agua fluye con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El agua fluye, no se rompe!"], lastStand: ["¡Como líder de gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El agua me da fuerzas!"], start: ["¡Mis Pokémon de Agua te ahogarán!", "¡No subestimes el poder del agua!", "¡Que empiece la marea!"], thinking: ["🤔 El agua fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Misty!", "Mis Pokémon me guían..."] }
     },
     {
         nombre: "Rojo",
         avatar: "rojo",
-        estrategia: { tipos: ["Fuego", "Agua", "Planta"], clases: ["Atacante", "Equilibrado", "Auxiliar"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Squirtle", "Wartortle", "Blastoise", "Bulbasaur", "Ivysaur", "Venusaur", "Pikachu", "Snorlax", "Lapras"], estilo: "equilibrado", dificultad: 5, descripcion: "Campeón de Kanto - Equipo mixto y versátil" },
+        estrategia: { tipos: ["Fuego", "Agua", "Planta"], clases: ["Ofensivo", "Equilibrado", "Auxiliar"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Squirtle", "Wartortle", "Blastoise", "Bulbasaur", "Ivysaur", "Venusaur", "Pikachu", "Snorlax", "Lapras"], estilo: "equilibrado", dificultad: 5, descripcion: "Campeón de Kanto - Equipo mixto y versátil" },
         frases: { lose: ["...", "Bien jugado.", "Hmph.", "Tienes talento.", "Buen combate."], win: ["Así se hace.", "El fuego lo quema todo.", "Sigue entrenando.", "...", "Eres fuerte, pero no lo suficiente."], lowHp: ["Interesante...", "Buen ataque.", "No está mal."], lastStand: ["...", "Aún puedo luchar.", "No me rendiré."], start: ["...", "Demuéstrame tu valía."], thinking: ["...", "🤔", "Hmm...", "..."] }
     },
     {
         nombre: "Bruno",
         avatar: "bruno",
-        estrategia: { tipos: ["Lucha"], clases: ["Equilibrado", "Atacante", "Defensor"], prioridad: ["Machop", "Machoke", "Machamp", "Lucario", "Kubfu", "Urshifu", "Tyranitar", "Ceruledge", "Dragonite"], estilo: "defensivo", dificultad: 3, descripcion: "Lucha pura - Frontline brutal y aguante" },
+        estrategia: { tipos: ["Lucha"], clases: ["Equilibrado", "Ofensivo", "Defensor"], prioridad: ["Machop", "Machoke", "Machamp", "Lucario", "Kubfu", "Urshifu", "Tyranitar", "Ceruledge", "Dragonite"], estilo: "defensivo", dificultad: 3, descripcion: "Lucha pura - Frontline brutal y aguante" },
         frases: { lose: ["¡Buena pelea!", "¡Tu fuerza es admirable!", "¡Has ganado con honor!", "¡Eres fuerte, entrenador!", "¡Buen combate!"], win: ["¡La fuerza lo es todo!", "¡Entrena más tu cuerpo!", "¡Así se lucha!", "¡Buena batalla!", "¡Mis Pokémon son pura fuerza!"], lowHp: ["¡Uf! ¡Buena fuerza!", "¡Casi me tumbas!", "¡Eres fuerte!"], lastStand: ["¡No me rendiré!", "¡Por la fuerza de mis Pokémon!", "¡Mi cuerpo aguanta todo!"], start: ["¡Que gane el más fuerte!", "¡Demuéstrame tu poder!", "¡A luchar!"], thinking: ["🤔 ¡Fuerza!", "Hmm...", "¡Concéntrate, Bruno!", "¿Y si...?"] }
     },
     {
         nombre: "Lance",
         avatar: "lance",
-        estrategia: { tipos: ["Dragón", "Volador", "Movimiento"], clases: ["Movimiento", "Atacante", "Ágil"], prioridad: ["Dragonite", "Miraidon", "Zapdos", "Gyarados", "Hoopa", "Charizard"], estilo: "agresivo", dificultad: 4, descripcion: "Dragón/Volador - El Campeón de Kanto/Johto" },
+        estrategia: { tipos: ["Dragón", "Volador", "Movimiento"], clases: ["Movimiento", "Ofensivo", "Ágil"], prioridad: ["Dragonite", "Miraidon", "Zapdos", "Gyarados", "Hoopa", "Charizard"], estilo: "agresivo", dificultad: 4, descripcion: "Dragón/Volador - El Campeón de Kanto/Johto" },
         frases: { lose: ["¡Increíble!", "¡Nunca había visto algo así!", "¡Tienes el espíritu de un dragón!", "¡Me has sorprendido!", "¡Buen combate, entrenador!"], win: ["¡Los dragones son superiores!", "¡Arrodíllate ante el campeón!", "¡Nadie vence a Lance!", "¡Los dragones lo dominan todo!", "¡Aprende del campeón!"], lowHp: ["¡Increíble! ¡Casi me derrotas!", "¡Tu fuerza es la de un campeón!", "¡Me has pillado!"], lastStand: ["¡El campeón no se rinde!", "¡Mi dragón interior arde!", "¡Mis Pokémon lucharán hasta el final!"], start: ["¡Prepárate para el poder de los dragones!", "¡Nadie escapa del campeón!", "¡Que empiece el combate!"], thinking: ["🤔 El dragón despierta...", "Hmm...", "Los dragones... me guían.", "¡Concéntrate, Lance!"] }
     },
     {
@@ -141,7 +141,7 @@ const RIVALES_INFO = [
     {
         nombre: "Erika",
         avatar: "erika",
-        estrategia: { tipos: ["Planta"], clases: ["Movimiento", "Auxiliar", "Atacante"], prioridad: ["Bulbasaur", "Ivysaur", "Venusaur", "Phantump", "Trevenant", "Leafeon", "Rowlet", "Dartrix", "Decidueye", "Gossifleur", "Eldegoss", "Mewtwo"], estilo: "defensivo", dificultad: 4, descripcion: "Planta puro - Regeneración, semillas y campo de hierba" },
+        estrategia: { tipos: ["Planta"], clases: ["Movimiento", "Auxiliar", "Ofensivo"], prioridad: ["Bulbasaur", "Ivysaur", "Venusaur", "Phantump", "Trevenant", "Leafeon", "Rowlet", "Dartrix", "Decidueye", "Gossifleur", "Eldegoss", "Mewtwo"], estilo: "defensivo", dificultad: 4, descripcion: "Planta puro - Regeneración, semillas y campo de hierba" },
         frases: { lose: ["¡Mis flores...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi jardín ha sido pisoteado!", "¡Buen combate, entrenador!"], win: ["¡La naturaleza siempre gana!", "¡Nadie derrota a Erika!", "¡Mis flores te han vencido!", "¡Aprende de la naturaleza!", "¡Mis Pokémon florecen con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡La naturaleza se regenera!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡La naturaleza me da fuerzas!"], start: ["¡Mis Pokémon de Planta te envolverán!", "¡Siente el poder de la naturaleza!", "¡Que empiece el combate!"], thinking: ["🤔 La naturaleza es paciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Erika!", "Mis flores me guían..."] }
     },
     {
@@ -153,7 +153,7 @@ const RIVALES_INFO = [
     {
         nombre: "Blaine",
         avatar: "blaine",
-        estrategia: { tipos: ["Fuego"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Fennekin", "Braixen", "Delphox", "Scorbunny", "Raboot", "Cinderace", "Ceruledge", "Flareon", "Ho-Oh"], estilo: "agresivo", dificultad: 4, descripcion: "Fuego puro - Quemaduras y daño masivo" },
+        estrategia: { tipos: ["Fuego"], clases: ["Ofensivo", "Ágil", "Movimiento"], prioridad: ["Charmander", "Charmeleon", "Charizard", "Fennekin", "Braixen", "Delphox", "Scorbunny", "Raboot", "Cinderace", "Ceruledge", "Flareon", "Ho-Oh"], estilo: "agresivo", dificultad: 4, descripcion: "Fuego puro - Quemaduras y daño masivo" },
         frases: { lose: ["¡Mis llamas...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi fuego ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El fuego lo quema todo!", "¡Nadie derrota a Blaine!", "¡Chamuscado!", "¡Aprende del fuego!", "¡Mis Pokémon arden con fuerza!"], lowHp: ["¡Casi me tienes!", "¡Mis llamas aguantan todo!", "¡El fuego no se apaga fácilmente!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El fuego me da fuerzas!"], start: ["¡Mis Pokémon de Fuego te quemarán!", "¡Siente el poder de las llamas!", "¡Que empiece el incendio!"], thinking: ["🤔 El fuego es impaciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Blaine!", "Mis llamas me guían..."] }
     },
     {
@@ -171,7 +171,7 @@ const RIVALES_INFO = [
     {
         nombre: "Alana",
         avatar: "alana",
-        estrategia: { tipos: ["Volador"], clases: ["Atacante", "Ágil", "Movimiento"], prioridad: ["Zapdos", "Gyarados", "Dragonite", "Ho-Oh", "Mewtwo", "Miraidon"], estilo: "agresivo", dificultad: 4, descripcion: "Volador puro - Dominio aéreo y golpes desde el cielo" },
+        estrategia: { tipos: ["Volador"], clases: ["Ofensivo", "Ágil", "Movimiento"], prioridad: ["Zapdos", "Gyarados", "Dragonite", "Ho-Oh", "Mewtwo", "Miraidon"], estilo: "agresivo", dificultad: 4, descripcion: "Volador puro - Dominio aéreo y golpes desde el cielo" },
         frases: { lose: ["¡Mis Pokémon Voladores...!", "¡No puede ser!", "¡Esto no queda así!", "¡El viento ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El cielo es mío!", "¡Nadie derrota a Alana!", "¡Dominio aéreo total!", "¡Aprende a volar!", "¡Mis Pokémon surcan los cielos!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El viento me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El cielo me da fuerzas!"], start: ["¡Mis Pokémon Voladores te dominarán!", "¡Siente el poder del viento!", "¡Que empiece el vuelo!"], thinking: ["🤔 El viento cambia...", "Hmm...", "¿Y si...?", "¡Concéntrate, Alana!", "Mis Pokémon me guían..."] }
     }
 ];
@@ -1209,7 +1209,10 @@ function renderizarPokedex() {
             && typeof Pokedex.tieneShiny === 'function'
             && Pokedex.tieneShiny(p.nombre);
 
-        const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(p.spriteId, p.nombre, esShinyP) : '';
+        // Listado de Pokédex: sprite pixel art estático (WebP).
+        const spriteUrl = (typeof getSpriteUrlEstatico === 'function')
+            ? getSpriteUrlEstatico(p.spriteId, p.nombre, esShinyP)
+            : (typeof getSpriteUrl === 'function' ? getSpriteUrl(p.spriteId, p.nombre, esShinyP) : '');
         const escalaSprite = typeof getSpriteScale === 'function' ? getSpriteScale(p.spriteId) : 1;
         const offsetXSprite = typeof getSpriteOffsetX === 'function' ? getSpriteOffsetX(p.spriteId) : '0px';
 
@@ -1272,7 +1275,7 @@ function construirPokedexDetalleBloqueado(pokemon, estado) {
     const visto = estado === 'visto';
     const nombre = visto ? pokemon.nombre : '???';
     const spriteUrl = (visto && typeof getSpriteUrl === 'function')
-        ? getSpriteUrl(pokemon.spriteId, pokemon.nombre)
+        ? (typeof getSpriteUrlAnimado === 'function' ? getSpriteUrlAnimado(pokemon.spriteId, pokemon.nombre) : getSpriteUrl(pokemon.spriteId, pokemon.nombre))
         : '';
     return `
         <div class="pokedex-detalle-bloqueado ${estado}">
@@ -1382,7 +1385,10 @@ function construirPokedexDetalleHtml(p, nivelSeleccionado = 1) {
         : true;
     const esShiny = pokedexModoShiny && shinyRegistrado && shinyDisponible;
 
-    const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(spriteId, formaMostrada.nombre, esShiny) : '';
+    // Detalle de Pokédex: sprite pixel art animado (GIF).
+    const spriteUrl = (typeof getSpriteUrlAnimado === 'function')
+        ? getSpriteUrlAnimado(spriteId, formaMostrada.nombre, esShiny)
+        : (typeof getSpriteUrl === 'function' ? getSpriteUrl(spriteId, formaMostrada.nombre, esShiny) : '');
 
     function getStatValue(stat, nivel) {
         if (stat === null || stat === undefined) return 0;

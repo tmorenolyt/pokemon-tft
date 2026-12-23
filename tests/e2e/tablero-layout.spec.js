@@ -17,7 +17,7 @@ test('el tablero no se sube al renderizar el combate', async ({ page }) => {
     await page.goto('/');
     await page.click('#miBtnJugar');
     await page.click('#jmRapida');
-    await page.locator('#btnJugar').click();
+    await page.locator('#prIniciar').click();
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(700);
 
@@ -51,7 +51,7 @@ test('el tablero no se sube al renderizar el combate', async ({ page }) => {
     expect(res.huecoCentro).toBeLessThanOrEqual(1);
 });
 
-test('cartas del tablero: fondo por coste (color original) y borde por coste', async ({ page }) => {
+test('cartas del tablero: fondo azul marino y borde por coste', async ({ page }) => {
     test.setTimeout(60000);
     await page.addInitScript(() => {
         localStorage.setItem('tutorial1jVisto', '1');
@@ -64,7 +64,7 @@ test('cartas del tablero: fondo por coste (color original) y borde por coste', a
     await page.goto('/');
     await page.click('#miBtnJugar');
     await page.click('#jmRapida');
-    await page.locator('#btnJugar').click();
+    await page.locator('#prIniciar').click();
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(800);
 
@@ -78,13 +78,17 @@ test('cartas del tablero: fondo por coste (color original) y borde por coste', a
         renderizar();
         const cell = document.querySelector('#playerBoard .board-cell[data-indice="0"]');
         const cs = getComputedStyle(cell);
-        return { bg: cs.backgroundImage, border: cs.borderColor, radio: cs.borderRadius };
+        const coste4 = getComputedStyle(document.documentElement).getPropertyValue('--carta-coste-4').trim();
+        return { bg: cs.backgroundImage, border: cs.borderColor, borderWidth: cs.borderTopWidth, radio: cs.borderRadius, coste4 };
     });
 
-    // Machamp es coste 4 → gradiente naranja original (#b86338 → #8f4a28).
+    // Paleta original por rareza: Machamp es coste 4 → naranja #C5754A.
+    // El fondo es el azul marino común con un ligero matiz del color del coste.
+    expect(res.coste4.toUpperCase()).toBe('#C5754A');
     expect(res.bg).toContain('linear-gradient');
-    expect(res.bg).toContain('rgb(184, 99, 56)');
-    expect(res.border).not.toBe('rgba(0, 0, 0, 0)');
+    expect(res.bg).not.toContain('rgb(184, 99, 56)');
+    expect(res.border).toBe('rgb(197, 117, 74)');
+    expect(res.borderWidth).toBe('2px');
     expect(res.radio).not.toBe('0px');
 });
 
@@ -103,7 +107,7 @@ test('el tablero nunca se mete debajo de la barra de acciones', async ({ browser
         await page.goto('/');
         await page.click('#miBtnJugar');
         await page.click('#jmRapida');
-        await page.locator('#btnJugar').click();
+        await page.locator('#prIniciar').click();
         await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(500);
         const r = await page.evaluate(() => {

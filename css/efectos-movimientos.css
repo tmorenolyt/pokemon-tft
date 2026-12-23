@@ -1199,3 +1199,517 @@
         100% { opacity: 1; transform: scale(0.6); }
     }
 }
+
+
+/* ============================================================
+   🎬 EVOLUCIÓN / FUSIÓN v2
+   ------------------------------------------------------------
+   Secuencia continua: unión de 3 cartas → carta central FLIP →
+   carga/transformación → destello + onda → revelación → regreso.
+   Todo lo que se mueve usa transform/opacity. Las duraciones CSS
+   se escalan con --k (1 en el juego; la demo usa cámara lenta).
+   ============================================================ */
+
+/* Celda real oculta mientras su copia visual participa en la animación.
+   Sin transición: las celdas base tienen `transition: all .3s` y visibility
+   es una propiedad discreta (tardaría 150 ms en ocultarse). */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).evo-origen-oculta {
+    visibility: hidden !important;
+    transition: none !important;
+}
+
+/* Copia visual temporal de una carta (hereda el diseño exacto de la celda) */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).evo-merge-clon {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    z-index: 100000 !important;
+    pointer-events: none !important;
+    visibility: visible !important;
+    transform-origin: center center !important;
+    will-change: transform, opacity;
+    box-shadow: 0 12px 28px rgba(3, 7, 16, 0.5) !important;
+}
+html body.tft-layout #juegoContainer .evo-merge-clon,
+html body.tft-layout #juegoContainer .evo-merge-clon * {
+    pointer-events: none !important;
+}
+html body.tft-layout #juegoContainer .evo-merge-clon .unit-sprite {
+    transition: none !important;
+}
+
+/* Resaltado suave de las cartas que se unen */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).evo-merge-clon.evo-merge-destacada {
+    filter: brightness(1.08) drop-shadow(0 0 6px var(--evo-accent, #C5D3DF)) drop-shadow(0 0 14px var(--evo-glow-soft, rgba(200, 220, 240, 0.5))) !important;
+    box-shadow: 0 0 0 2px var(--evo-accent, #C5D3DF), 0 0 20px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)), 0 14px 30px rgba(3, 7, 16, 0.55) !important;
+}
+
+/* Estela de energía de las cartas secundarias hacia la principal */
+.evo-trail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 110px;
+    height: 24px;
+    margin: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 100001;
+    transform-origin: 100% 50%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--evo-accent, #C5D3DF) 58%, rgba(255, 255, 255, 0.95) 100%);
+    filter: blur(1px);
+    box-shadow: 0 0 14px var(--evo-glow-soft, rgba(200, 220, 240, 0.5));
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+/* ---------- Overlay de la carta central ---------- */
+#evolucionOverlay.evo-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999999;
+    pointer-events: none;
+    overflow: hidden;
+    isolation: isolate;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    --k: var(--evo-k, 1);
+}
+
+#evolucionOverlay .evo-dim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(4, 10, 22, 0.34) 0%, rgba(4, 10, 22, 0.5) 48%, rgba(4, 10, 22, 0.62) 100%);
+    opacity: 0;
+    transition: opacity calc(220ms * var(--k, 1)) ease;
+    pointer-events: none;
+}
+#evolucionOverlay .evo-dim.activo { opacity: 1; }
+
+/* Ondas y destello concentrados alrededor de la carta */
+#evolucionOverlay .evo-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+#evolucionOverlay .evo-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 280px;
+    height: 280px;
+    margin: -140px 0 0 -140px;
+    border-radius: 50%;
+    border: 3px solid var(--evo-accent, #C5D3DF);
+    box-shadow: 0 0 22px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)),
+                inset 0 0 22px var(--evo-glow-soft, rgba(200, 220, 240, 0.5));
+    opacity: 0;
+    transform: scale(0.2);
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-ring.activo {
+    animation: evoRingExpand calc(600ms * var(--k, 1)) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+#evolucionOverlay .evo-ring-2 { border-width: 2px; }
+#evolucionOverlay .evo-ring-2.activo { animation-delay: calc(110ms * var(--k, 1)); }
+
+@keyframes evoRingExpand {
+    0%   { opacity: 0.85; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(var(--evo-ring-end, 1.9)); }
+}
+
+#evolucionOverlay .evo-flash {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 420px;
+    height: 480px;
+    margin: -240px 0 0 -210px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side,
+        var(--evo-blanco, #F4F8FF) 0%,
+        var(--evo-brillo, #E8F0F7) 28%,
+        rgba(255, 255, 255, 0.35) 52%,
+        rgba(255, 255, 255, 0) 74%);
+    opacity: 0;
+    transform: scale(0.6);
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-flash.activo {
+    animation: evoFlash calc(340ms * var(--k, 1)) ease-out forwards;
+}
+@keyframes evoFlash {
+    0%   { opacity: 0; transform: scale(0.6); }
+    22%  { opacity: 0.95; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.22); }
+}
+
+/* Escalador responsive: centra la carta y permite escalarla en móvil */
+#evolucionOverlay .evo-card-scaler {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 280px;
+    height: 350px;
+    margin-left: -140px;
+    margin-top: -175px;
+    transform-origin: center center;
+    will-change: transform;
+}
+
+#evolucionOverlay .evo-card {
+    position: relative;
+    width: 280px;
+    height: 350px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 3px solid var(--evo-accent, #C5D3DF);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55),
+                0 0 22px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)),
+                inset 0 0 36px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    background: #16233c;
+    opacity: 0; /* oculta durante la unión; _iniciarAparicion la revela */
+}
+#evolucionOverlay .evo-card.energia {
+    animation: evoGlowBreath calc(900ms * var(--k, 1)) ease-in-out infinite alternate;
+}
+#evolucionOverlay .evo-card.revelado {
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55),
+                0 0 34px 4px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)),
+                inset 0 0 36px rgba(0, 0, 0, 0.25);
+}
+@keyframes evoGlowBreath {
+    0%   { box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 16px 2px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)), inset 0 0 36px rgba(0, 0, 0, 0.25); }
+    100% { box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 38px 6px var(--evo-glow, rgba(232, 240, 247, 0.85)), inset 0 0 36px rgba(0, 0, 0, 0.25); }
+}
+
+#evolucionOverlay .evo-card-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 5;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 24%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.25) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+#evolucionOverlay .evo-card-aura {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    width: 210px;
+    height: 210px;
+    margin-left: -105px;
+    margin-top: -105px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(circle, var(--evo-glow-soft, rgba(200, 220, 240, 0.5)) 0%, rgba(255, 255, 255, 0) 68%);
+    opacity: 0.3;
+    transition: opacity calc(280ms * var(--k, 1)) ease;
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-card.energia .evo-card-aura,
+#evolucionOverlay .evo-card.revelado .evo-card-aura {
+    opacity: 0.85;
+}
+#evolucionOverlay .evo-card.energia .evo-card-aura {
+    animation: evoAuraPulse calc(750ms * var(--k, 1)) ease-in-out infinite alternate;
+}
+@keyframes evoAuraPulse {
+    0%   { transform: scale(0.9); opacity: 0.55; }
+    100% { transform: scale(1.08); opacity: 0.9; }
+}
+
+/* Iconos de tipo/clase (esquina superior izquierda) */
+#evolucionOverlay .evo-traits {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 5px;
+    z-index: 7;
+    pointer-events: none;
+}
+#evolucionOverlay .evo-chip {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(4, 10, 22, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+#evolucionOverlay .evo-chip img {
+    width: 20px !important;
+    height: 20px !important;
+    object-fit: contain;
+    display: block;
+}
+
+/* Estrellas (esquina superior derecha). Solo se revela la nueva estrella */
+#evolucionOverlay .evo-stars {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    z-index: 7;
+    pointer-events: none;
+}
+#evolucionOverlay .evo-stars img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+#evolucionOverlay .evo-stars-old {
+    opacity: 1;
+    transition: opacity calc(240ms * var(--k, 1)) ease;
+}
+#evolucionOverlay .evo-stars-new-wrap {
+    position: absolute;
+    inset: 0;
+    display: block;
+    opacity: 0;
+    clip-path: circle(0% at var(--evo-star-x, 68%) var(--evo-star-y, 50%));
+    transition: clip-path calc(440ms * var(--k, 1)) cubic-bezier(0.2, 0.8, 0.2, 1),
+                opacity calc(160ms * var(--k, 1)) ease;
+}
+#evolucionOverlay .evo-stars.revelar .evo-stars-new-wrap {
+    opacity: 1;
+    clip-path: circle(100% at var(--evo-star-x, 68%) var(--evo-star-y, 50%));
+}
+#evolucionOverlay .evo-stars.revelar .evo-stars-old { opacity: 0; }
+#evolucionOverlay .evo-stars.sin-cambio .evo-stars-new-wrap { display: none; }
+#evolucionOverlay .evo-stars.sin-cambio .evo-stars-old { opacity: 1; }
+#evolucionOverlay .evo-star-flash {
+    position: absolute;
+    left: var(--evo-star-x, 68%);
+    top: var(--evo-star-y, 50%);
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 2;
+    background: radial-gradient(circle, var(--evo-blanco, #F4F8FF) 0%, var(--evo-accent, #C5D3DF) 34%, rgba(255, 255, 255, 0) 70%);
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-stars.revelar .evo-star-flash {
+    animation: evoStarFlash calc(540ms * var(--k, 1)) ease-out both;
+}
+@keyframes evoStarFlash {
+    0%   { opacity: 0; transform: scale(0.2); }
+    30%  { opacity: 1; transform: scale(1.05); }
+    100% { opacity: 0; transform: scale(1.75); }
+}
+
+/* Zona del Pokémon */
+#evolucionOverlay .evo-sprite-area {
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    top: 30px;
+    bottom: 118px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    pointer-events: none;
+}
+#evolucionOverlay .evo-vib {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+}
+#evolucionOverlay .evo-vib img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+#evolucionOverlay .evo-sil {
+    filter: brightness(0) invert(1) drop-shadow(0 0 10px var(--evo-glow, rgba(232, 240, 247, 0.85))) drop-shadow(0 0 20px var(--evo-glow-soft, rgba(168, 199, 232, 0.5)));
+    will-change: opacity;
+}
+#evolucionOverlay .evo-img-3d {
+    opacity: 0;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 14px var(--evo-glow-soft, rgba(168, 199, 232, 0.5)));
+    will-change: opacity, transform;
+}
+#evolucionOverlay .evo-img-2d {
+    opacity: 0;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.42));
+    will-change: opacity;
+}
+#evolucionOverlay .evo-energy-pulse {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150px;
+    height: 150px;
+    margin: -75px 0 0 -75px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    border: 2px solid var(--evo-accent, #C5D3DF);
+    box-shadow: 0 0 18px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)),
+                inset 0 0 18px var(--evo-glow-soft, rgba(200, 220, 240, 0.5));
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-card.energia .evo-energy-pulse {
+    opacity: 0.8;
+    animation: evoEnergyPulse calc(520ms * var(--k, 1)) ease-out infinite;
+}
+@keyframes evoEnergyPulse {
+    0%   { transform: scale(0.72); opacity: 0.85; }
+    70%  { transform: scale(1.18); opacity: 0.15; }
+    100% { transform: scale(1.22); opacity: 0; }
+}
+#evolucionOverlay .evo-particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    overflow: visible;
+}
+#evolucionOverlay .evo-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: block;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* Banda inferior con nombre y etiqueta EVOLUCIÓN (sin precio) */
+#evolucionOverlay .evo-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 104px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 14px 12px;
+    box-sizing: border-box;
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.35) 0%, rgba(6, 12, 24, 0.92) 40%, rgba(6, 12, 24, 0.98) 100%);
+    border-top: 1px solid rgba(160, 200, 255, 0.16);
+    border-radius: 0 0 15px 15px;
+    z-index: 6;
+}
+#evolucionOverlay .evo-name {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 1.45rem;
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+    text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 0 16px var(--evo-glow, rgba(232, 240, 247, 0.85)), 0 2px 8px rgba(0, 0, 0, 0.9);
+    will-change: transform, opacity;
+}
+#evolucionOverlay .evo-label {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--evo-accent, #C5D3DF);
+    text-shadow: 0 0 10px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)), 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+/* Botón discreto para saltar la animación */
+#evolucionOverlay .evo-skip {
+    position: absolute;
+    right: 22px;
+    bottom: 20px;
+    z-index: 2;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(8, 14, 26, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #dbe7fb;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+    user-select: none;
+    transition: background calc(120ms * var(--k, 1)) ease, transform calc(90ms * var(--k, 1)) ease;
+}
+#evolucionOverlay .evo-skip:hover { background: rgba(20, 34, 58, 0.9); }
+#evolucionOverlay .evo-skip:active { transform: scale(0.97); }
+
+/* Destello y anillo al aterrizar en la casilla */
+.evo-arrival-ring {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 150px;
+    height: 150px;
+    margin: -75px 0 0 -75px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 100002;
+    border: 2px solid var(--evo-accent, #C5D3DF);
+    box-shadow: 0 0 16px var(--evo-glow-soft, rgba(200, 220, 240, 0.5)),
+                inset 0 0 14px var(--evo-glow-soft, rgba(200, 220, 240, 0.5));
+    animation: evoArrivalRing calc(560ms * var(--k, 1)) ease-out forwards;
+    will-change: transform, opacity;
+}
+@keyframes evoArrivalRing {
+    0%   { opacity: 0.9; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* Movimiento reducido: sin animaciones infinitas ni pulsos */
+@media (prefers-reduced-motion: reduce) {
+    #evolucionOverlay .evo-card.energia,
+    #evolucionOverlay .evo-card.energia .evo-card-aura,
+    #evolucionOverlay .evo-card.energia .evo-energy-pulse {
+        animation: none !important;
+    }
+    #evolucionOverlay .evo-card.energia .evo-card-aura { opacity: 0.75; }
+    #evolucionOverlay .evo-ring.activo { animation-duration: calc(200ms * var(--k, 1)); }
+    #evolucionOverlay .evo-flash.activo { animation-duration: calc(160ms * var(--k, 1)); }
+}

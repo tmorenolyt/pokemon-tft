@@ -667,6 +667,13 @@
     }
 
     function seleccionar(nombre, esClase) {
+        // 🛒 Si la tienda está abierta, se cierra en este mismo clic (con su
+        // animación) mientras la sinergia se selecciona y abre su detalle.
+        // No altera el contenido, el oro ni el candado de la tienda.
+        if (typeof window.cerrarTiendaPorInteraccion === 'function') {
+            try { window.cerrarTiendaPorInteraccion('sinergia'); } catch (e) { }
+        }
+
         // Si ya estaba seleccionada, el segundo clic cierra el detalle
         // (pero deja el panel de la lista abierto).
         if (ESTADO.seleccion &&
@@ -872,6 +879,11 @@
         // Abre la lista completa SIN seleccionar ninguna sinergia.
         // Si estaba abierto el baúl, ⚔️ lo cambia otra vez por sinergias.
         if (baulAbierto()) cerrarBaul();
+        // 🛒 Si la tienda está abierta, se cierra (con su animación) al pulsar
+        // el botón de sinergias; el panel se abre igualmente en este clic.
+        if (typeof window.cerrarTiendaPorInteraccion === 'function') {
+            try { window.cerrarTiendaPorInteraccion('sinergia'); } catch (err) { }
+        }
         abrir(null, false, 'player');
     }
 

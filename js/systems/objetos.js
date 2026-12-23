@@ -125,13 +125,27 @@ function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
     // el tablero/baúl ya reflejen el cambio de especie antes de la carta.
     try {
         if (typeof animarEvolucionPokemon === 'function' && typeof document !== 'undefined' && document.body) {
+            // 🎬 Posición real de la unidad para que la carta regrese a su casilla.
+            let destinoPiedra = null;
+            try {
+                if (typeof tablero !== 'undefined' && Array.isArray(tablero)) {
+                    const iT = tablero.indexOf(unidad);
+                    if (iT !== -1) destinoPiedra = { ubicacion: 'tablero', indice: iT };
+                }
+                if (!destinoPiedra && typeof banquillo !== 'undefined' && Array.isArray(banquillo)) {
+                    const iB = banquillo.indexOf(unidad);
+                    if (iB !== -1) destinoPiedra = { ubicacion: 'banquillo', indice: iB };
+                }
+            } catch (e) { }
             const datosAnim = {
                 pokemon: evolucionData,
                 nivel,
                 spriteId: evolucionData.spriteId || evolucionData.id,
                 nombreOriginal,
                 spriteIdOriginal,
-                esShiny: eraShiny
+                esShiny: eraShiny,
+                nivelOriginal: nivel,
+                destino: destinoPiedra
             };
             setTimeout(() => {
                 try {

@@ -1,9 +1,11 @@
 // ============================================================
 // TESTS DEL CANDADO DE LA TIENDA
-// - Con la tienda bloqueada, las cartas que quedan se conservan.
+// - Con la tienda bloqueada, las cartas que quedan se conservan y los
+//   huecos de las compradas siguen vacíos.
 // - La recompensa PvE (ronda 6/12/18) NO debe regenerar la tienda si
 //   el candado está activo (antes la reemplazaba y parecía desbloquearse).
-// - Si no queda ninguna carta (se compraron todas), sí se genera una nueva.
+// - Bloqueada NO se renueva sola ni aunque esté vacía; solo la renovación
+//   manual (generarTienda(true), usada por CAMBIAR) cambia las cartas.
 // ============================================================
 const test = require('node:test');
 const assert = require('node:assert');
@@ -62,18 +64,17 @@ test('candado desactivado + PvE: la recompensa PvE regenera la tienda', () => {
     assert.ok(m.tienda.every(p => p && p.nombre), 'debería tener 4 cartas reales');
 });
 
-test('candado + PvE: si no queda ninguna carta se rellena la tienda', () => {
+test('candado + PvE: si no queda ninguna carta NO se rellena mientras esté bloqueada', () => {
     const m = mundoCandado();
     m.tienda = [null, null, null, null];
     m.tiendaBloqueada = true;
 
     m.aplicarRecompensasPvE(6, true);
 
-    assert.equal(m.tienda.length, 4);
-    assert.ok(m.tienda.every(p => p && p.nombre), 'debería rellenarse con 4 cartas');
+    assert.deepEqual(nombres(m), [null, null, null, null]);
 });
 
-test('generarTienda: bloqueada conserva las cartas; bloqueada y vacía genera', () => {
+test('generarTienda: bloqueada conserva las cartas (también si está vacía); forzar y desbloqueada renuevan', () => {
     const m = mundoCandado();
     m.tienda = [{ nombre: 'Eevee' }, null];
     m.tiendaBloqueada = true;
@@ -81,10 +82,16 @@ test('generarTienda: bloqueada conserva las cartas; bloqueada y vacía genera', 
     m.generarTienda();
     assert.deepEqual(nombres(m), ['Eevee', null]);
 
+    // Bloqueada y vacía: no se renueva sola
     m.tienda = [null, null];
     m.generarTienda();
+    assert.deepEqual(nombres(m), [null, null]);
+
+    // Renovación manual (CAMBIAR): sí cambia la tienda aunque esté bloqueada
+    m.generarTienda(true);
     assert.equal(m.tienda.length, 4);
     assert.ok(m.tienda.every(p => p && p.nombre), 'debería generar 4 cartas');
+    assert.equal(m.tiendaBloqueada, true, 'el candado no se modifica al renovar a mano');
 
     // Desbloqueada: siempre regenera
     m.tiendaBloqueada = false;

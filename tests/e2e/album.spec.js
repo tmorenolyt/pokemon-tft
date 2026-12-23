@@ -37,8 +37,8 @@ test('álbum: registrados, vistos y huecos; detalle bloqueado', async ({ page })
     await expect(page.locator('#colMainSub')).toContainText('registrados');
     // Los comprados también cuentan como vistos
     await expect(page.locator('#colMainSub')).toContainText('vistos');
-    // Total real del catálogo: 75 formas (base + evoluciones)
-    await expect(page.locator('#colMainSub')).toContainText('/ 75');
+    // Total real del catálogo: 78 formas (base + evoluciones)
+    await expect(page.locator('#colMainSub')).toContainText('/ 78');
 
     // Hay cartas normales, una vista y huecos de álbum
     expect(await page.locator('#vistaColeccion .card-poke').count()).toBe(10);
@@ -84,12 +84,11 @@ test('álbum: registrados, vistos y huecos; detalle bloqueado', async ({ page })
     await expect(page.locator('#colDetalle')).toContainText('Movimientos');
     await expect(page.locator('#colDetalle')).not.toContainText('Carta sin descubrir');
 
-    // ✨ Shiny registrado: sprite shiny estático en carta y ficha
+    // ✨ Shiny registrado: listado con WebP estático pixel art y ficha con GIF animado
     const shinyCard = page.locator('#vistaColeccion .card-poke.card-shiny').first();
     await expect(shinyCard).toBeVisible();
     const srcShiny = await shinyCard.locator('.card-sprite img').getAttribute('src');
-    expect(String(srcShiny)).toContain('/shiny/');
-    expect(String(srcShiny)).not.toContain('/static/shiny/');
+    expect(String(srcShiny)).toContain('/static/shiny/');
     // La imagen carga de verdad (no 404)
     const naturalShiny = await shinyCard.locator('.card-sprite img').evaluate(img => img.naturalWidth);
     expect(naturalShiny).toBeGreaterThan(0);
@@ -97,12 +96,14 @@ test('álbum: registrados, vistos y huecos; detalle bloqueado', async ({ page })
     await expect(page.locator('#colDetalle .det-shiny-tag')).toContainText('Shiny');
     const srcDetalle = await page.locator('#colDetalle .det-sprite img').getAttribute('src');
     expect(String(srcDetalle)).toContain('/shiny/');
+    expect(String(srcDetalle)).toContain('.gif');
     expect(String(srcDetalle)).not.toContain('/static/shiny/');
 
-    // Una carta registrada normal sigue usando el sprite normal
+    // Una carta registrada normal: listado con WebP estático pixel art
     const normalCard = page.locator('#vistaColeccion .card-poke:not(.album-hueco):not(.album-visto):not(.card-shiny)').first();
     await expect(normalCard).toBeVisible();
     const srcNormal = await normalCard.locator('.card-sprite img').getAttribute('src');
+    expect(String(srcNormal)).toContain('/static/');
     expect(String(srcNormal)).not.toContain('/static/shiny/');
 
     // 🔎 Filtros del álbum

@@ -412,13 +412,9 @@ function aplicarRecompensasPvE(ronda, victoria) {
         const cantidad = recompensas.cantidadPokemon || 4;
         if (typeof tienda !== 'undefined') {
             // 🔒 Si el jugador ha bloqueado la tienda, la recompensa NO la
-            // regenera: se conservan las cartas que queden (solo se genera
-            // si no queda ninguna). Antes se reemplazaba siempre y parecía
-            // que el candado se desactivaba al terminar la ronda PvE.
-            const hayCartas = (typeof _tiendaTieneCartas === 'function')
-                ? _tiendaTieneCartas()
-                : (Array.isArray(tienda) && tienda.some(p => p !== null && p !== undefined));
-            if (!tiendaBloqueada || !hayCartas) {
+            // regenera: se conservan exactamente las cartas que queden y sus
+            // huecos vacíos. Nunca se renueva con el candado activo.
+            if (!tiendaBloqueada) {
                 tienda = [];
                 for (let i = 0; i < cantidad; i++) {
                     tienda.push(getRandomPokemonPorNivel());

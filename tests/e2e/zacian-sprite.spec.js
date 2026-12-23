@@ -16,7 +16,7 @@ test('Zacian: 2★ usa 888.gif y 3★ usa 10188.gif', async ({ page }) => {
     await page.goto('/');
     await page.click('#miBtnJugar');
     await page.click('#jmRapida');
-    await page.locator('#btnJugar').click();
+    await page.locator('#prIniciar').click();
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
 
     const res = await page.evaluate(() => {
@@ -57,12 +57,14 @@ test('Zacian: 2★ usa 888.gif y 3★ usa 10188.gif', async ({ page }) => {
 
     expect(res.dosEstrellas.nivel).toBe(2);
     expect(res.dosEstrellas.spriteId).toBe(888);
-    expect(res.dosEstrellas.renderizado).toContain('888.gif');
+    // En preparación el tablero usa el WebP estático pixel art del sprite coronado
+    expect(res.dosEstrellas.url).toContain('888.gif');
+    expect(res.dosEstrellas.renderizado).toContain('888.webp');
 
     expect(res.tresEstrellas.nivel).toBe(3);
     expect(res.tresEstrellas.spriteId).toBe(10188);
     expect(res.tresEstrellas.escala).toBe(1.4);
     expect(res.tresEstrellas.offsetX).toBe('-7%');
     expect(res.tresEstrellas.url).toContain('10188.gif');
-    expect(res.tresEstrellas.renderizado).toContain('10188.gif');
+    expect(res.tresEstrellas.renderizado).toContain('10188.webp');
 });

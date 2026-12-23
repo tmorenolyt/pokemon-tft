@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=ca37281598" />
+    <link rel="stylesheet" href="css/bundle.css?v=040aced69f" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -783,7 +783,7 @@
                         <optgroup label="Clases" data-es-label="Clases" data-en-label="Classes">
                             <option value="Ágil" data-es="💫 Ágil" data-en="💫 Agile">💫 Ágil</option>
                             <option value="At. Especial" data-es="🎯 At. Especial" data-en="🎯 Sp. Attacker">🎯 At. Especial</option>
-                            <option value="Atacante" data-es="🥊 Atacante" data-en="🥊 Attacker">🥊 Atacante</option>
+                            <option value="Ofensivo" data-es="🥊 Ofensivo" data-en="🥊 Attacker">🥊 Ofensivo</option>
                             <option value="Auxiliar" data-es="💛 Auxiliar" data-en="💛 Support">💛 Auxiliar</option>
                             <option value="Defensor" data-es="🛡️ Defensor" data-en="🛡️ Defender">🛡️ Defensor</option>
                             <option value="Equilibrado" data-es="💪 Equilibrado" data-en="💪 Balanced">💪 Equilibrado</option>
@@ -1024,7 +1024,7 @@
 
                     <div class="board-wrapper board-wrapper-player">
                         <div class="entrenador-sprite entrenador-sprite-player" id="entrenadorSpritePlayer" data-clave="rojo" aria-hidden="true">
-                            <img src="assets/avatars/entrenador-rojo.webp?v=1" alt="" draggable="false">
+                            <img src="assets/avatars/entrenador-rojo.webp?v=2" alt="" draggable="false">
                         </div>
                         <div class="board-label" data-es="🛡️ TU TABLERO" data-en="🛡️ YOUR BOARD">🛡️ TU TABLERO</div>
                         <div class="board-grid" id="playerBoard"></div>
@@ -1443,6 +1443,17 @@
 
     <div id="tiendaOverlay" class="tienda-overlay" style="display:none;">
         <div class="tienda-modal">
+            <!-- Silueta asimétrica de la tienda (fondo + borde); el trazo se
+                 recalcula en posicionarTienda() según el tamaño real. -->
+            <svg class="tienda-silueta" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="tiendaSiluetaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#101b30" stop-opacity="0.90"/>
+                        <stop offset="100%" stop-color="#09101d" stop-opacity="0.92"/>
+                    </linearGradient>
+                </defs>
+                <path class="tienda-silueta-path" d=""/>
+            </svg>
             <!-- Cabecera de la tienda: solo cerrar (el oro ya se ve en el HUD) -->
             <div class="tienda-header">
                 <button class="tienda-cerrar" id="btnCerrarTienda" type="button" title="Cerrar tienda (Esc)">✕</button>
@@ -1474,7 +1485,7 @@
                 </div>
             </div>
             <div class="tienda-grid" id="tiendaGridTienda"></div>
-            <div class="tienda-acciones" style="display: flex; gap: 14px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap;">
+            <div class="tienda-acciones">
                 <button id="btnRerollObjetos" class="btn btn-reroll-tienda" type="button" title="Cambiar los objetos ofrecidos (GRATIS, una vez)">🔄 CAMBIAR OBJETOS</button>
                 <button id="btnLockShopTienda" type="button" title="Bloquear/Desbloquear tienda">
                     <span class="lock-icon">🔓</span>
@@ -1751,7 +1762,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=ca37281598"></script>
+    <script defer src="js/bundle.js?v=040aced69f"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

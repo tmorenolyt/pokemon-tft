@@ -16,7 +16,7 @@ test('tienda de objetos: la nota del banner es texto, no código', async ({ page
     await page.goto('/');
     await page.click('#miBtnJugar');
     await page.click('#jmRapida');
-    await page.locator('#btnJugar').click();
+    await page.locator('#prIniciar').click();
     await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(900);
 

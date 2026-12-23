@@ -42,7 +42,7 @@ function crear(m, nombre, nivel) {
 test('IA: cada estrategia elige su piedra evolutiva correspondiente', () => {
     const m = mundoIA();
 
-    const fuego = { tipos: ['Fuego'], clases: ['Atacante'], prioridad: ['Flareon'] };
+    const fuego = { tipos: ['Fuego'], clases: ['Ofensivo'], prioridad: ['Flareon'] };
     assert.equal(m._piedraAptaParaEstrategia('Piedra Fuego', fuego), true);
     assert.equal(m._piedraAptaParaEstrategia('Piedra Agua', fuego), false);
     assert.equal(m._piedraAptaParaEstrategia('Piedra Trueno', fuego), false);
@@ -62,14 +62,14 @@ test('IA: cada estrategia elige su piedra evolutiva correspondiente', () => {
     assert.equal(m._piedraAptaParaEstrategia('Piedra Agua', eevee), true);
     assert.equal(m._piedraAptaParaEstrategia('Piedra Trueno', eevee), true);
 
-    const lucha = { tipos: ['Lucha'], clases: ['Atacante'], prioridad: ['Machop'] };
+    const lucha = { tipos: ['Lucha'], clases: ['Ofensivo'], prioridad: ['Machop'] };
     assert.equal(m._piedraAptaParaEstrategia('Piedra Fuego', lucha), false);
     assert.equal(m._piedraAptaParaEstrategia('Piedra Agua', lucha), false);
     assert.equal(m._piedraAptaParaEstrategia('Piedra Trueno', lucha), false);
 });
 
 test('IA: el rival Fuego usa Piedra Fuego en su Eevee 2★ y la consume', () => {
-    const m = mundoIA({ enemyEstrategia: { tipos: ['Fuego'], clases: ['Atacante'], prioridad: ['Flareon'] } });
+    const m = mundoIA({ enemyEstrategia: { tipos: ['Fuego'], clases: ['Ofensivo'], prioridad: ['Flareon'] } });
     const eevee = crear(m, 'Eevee', 2);
     eevee.equipo = 'enemy';
     m.enemyBoard = [eevee];
@@ -87,7 +87,7 @@ test('IA: el rival Fuego usa Piedra Fuego en su Eevee 2★ y la consume', () => 
 });
 
 test('IA: no usa la piedra en Eevee 1★ y la conserva en el baúl', () => {
-    const m = mundoIA({ enemyEstrategia: { tipos: ['Fuego'], clases: ['Atacante'], prioridad: ['Flareon'] } });
+    const m = mundoIA({ enemyEstrategia: { tipos: ['Fuego'], clases: ['Ofensivo'], prioridad: ['Flareon'] } });
     const eevee = crear(m, 'Eevee', 1);
     eevee.equipo = 'enemy';
     m.enemyBoard = [eevee];

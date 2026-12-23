@@ -6,6 +6,14 @@
 window.DEFENSA_K = 300;
 
 // ============================================================
+// BARRAS DE VIDA · SEGMENTOS
+// Un segmento por cada X PS. Si la vida máxima no es múltiplo,
+// el último segmento se dibuja proporcionalmente a los PS que
+// sobran. Cambia este valor para ajustar todas las barras.
+// ============================================================
+window.HP_SEGMENTO_PS = 200;
+
+// ============================================================
 // CONFIGURACIÓN GLOBAL DEL JUEGO - v3 (POOL RESTA AL COMPRAR)
 // ============================================================
 
@@ -141,7 +149,7 @@ function getIconoTipo(tipo) {
 function getIconoClase(clase) {
     const iconos = {
         "Equilibrado": "clases/equilibrado.webp",
-        "Atacante": "clases/atacante.webp",
+        "Ofensivo": "clases/atacante.webp",
         "At. Especial": "clases/at_especial.webp",
         "Movimiento": "clases/movimiento.webp",
         "Ágil": "clases/agil.webp",
@@ -154,7 +162,7 @@ function getIconoClase(clase) {
     }
 
     const emojis = {
-        "Equilibrado":"💪", "Atacante":"🥊", "At. Especial":"🎯",
+        "Equilibrado":"💪", "Ofensivo":"🥊", "At. Especial":"🎯",
         "Movimiento":"💥", "Ágil":"💫", "Defensor":"🛡️", "Auxiliar":"💛"
     };
     return emojis[clase] || "⭐";
@@ -195,17 +203,85 @@ function _extensionSprite(spriteId, esShiny) {
 // en móvil; el PNG se decodifica una vez y no consume CPU por frame.
 window.SPRITES_ESTATICOS = false;
 
-function getSpriteUrl(spriteId, nombre, esShiny = false) {
-    let idFinal = spriteId;
-    if (nombre === "Vulpix") idFinal = 10103;
-    else if (nombre === "Ninetales") idFinal = 10104;
-
-    const carpeta = esShiny ? 'shiny/' : '';
-    if (window.SPRITES_ESTATICOS) {
-        return `${CONFIG.SPRITE_BASE_URL}static/${carpeta}${idFinal}.webp`;
-    }
-    return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.${_extensionSprite(idFinal, esShiny)}`;
+// ID real del archivo de sprite (Vulpix/Ninetales alola usan IDs propios).
+function _spriteIdArchivo(spriteId, nombre) {
+    if (nombre === "Vulpix") return 10103;
+    if (nombre === "Ninetales") return 10104;
+    return spriteId;
 }
+
+// ============================================================
+// 🖼️ SISTEMA CENTRALIZADO DE SPRITES (pixel art)
+// ------------------------------------------------------------
+// Hay dos recursos pixel art por Pokémon:
+//   · static/[shiny/]<id>.webp  → sprite ESTÁTICO (preparación, banco,
+//                                 tienda, listados, arrastre)
+//   · [shiny/]<id>.gif          → sprite ANIMADO (combate, hover, detalle)
+// El <id>.webp de la raíz es un render 3D y se conserva como recurso
+// alternativo (historiales/resúmenes); NO es el pixel art animado.
+// Ambos formatos tienen las mismas dimensiones, así que el cambio
+// entre ellos nunca desplaza ni redimensiona nada.
+// ============================================================
+
+// Sprite pixel art ESTÁTICO (WebP de assets/sprites/pokemon/static/).
+function getSpriteUrlEstatico(spriteId, nombre, esShiny = false) {
+    const idFinal = _spriteIdArchivo(spriteId, nombre);
+    const carpeta = esShiny ? 'shiny/' : '';
+    return `${CONFIG.SPRITE_BASE_URL}static/${carpeta}${idFinal}.webp`;
+}
+window.getSpriteUrlEstatico = getSpriteUrlEstatico;
+
+// Sprite pixel art ANIMADO (GIF). Si el Pokémon no tiene GIF (p. ej. 24a
+// solo existe como WebP) se usa automáticamente su estático pixel art.
+// Con el modo rendimiento activado también devuelve el estático.
+function getSpriteUrlAnimado(spriteId, nombre, esShiny = false) {
+    if (window.SPRITES_ESTATICOS) return getSpriteUrlEstatico(spriteId, nombre, esShiny);
+    const idFinal = _spriteIdArchivo(spriteId, nombre);
+    const ext = _extensionSprite(idFinal, esShiny);
+    if (ext !== 'gif') return getSpriteUrlEstatico(spriteId, nombre, esShiny);
+    const carpeta = esShiny ? 'shiny/' : '';
+    return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.gif`;
+}
+window.getSpriteUrlAnimado = getSpriteUrlAnimado;
+
+// Devuelve el estático a partir de una URL animada (para el clon de
+// arrastre, que siempre debe mostrar el sprite estático).
+function getSpriteUrlEstaticoDesdeUrl(url) {
+    if (!url) return url;
+    if (url.indexOf('/pokemon/static/') !== -1) return url;
+    return url.replace('/pokemon/', '/pokemon/static/').replace(/\.gif(\?|$)/, '.webp').replace(/\.webp(\?|$)/, '.webp');
+}
+window.getSpriteUrlEstaticoDesdeUrl = getSpriteUrlEstaticoDesdeUrl;
+
+// Compatibilidad: comportamiento histórico. Usa el estático si el modo
+// rendimiento está activo; si no, el formato animado disponible.
+function getSpriteUrl(spriteId, nombre, esShiny = false) {
+    if (window.SPRITES_ESTATICOS) return getSpriteUrlEstatico(spriteId, nombre, esShiny);
+    const idFinal = _spriteIdArchivo(spriteId, nombre);
+    const ext = _extensionSprite(idFinal, esShiny);
+    const carpeta = esShiny ? 'shiny/' : '';
+    if (ext === 'gif') return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.gif`;
+    return `${CONFIG.SPRITE_BASE_URL}${carpeta}${idFinal}.${ext}`;
+}
+window.getSpriteUrl = getSpriteUrl;
+
+// Precarga de GIFs animados (solo los necesarios). Se guarda en un Set
+// para no pedir dos veces la misma imagen.
+const SPRITES_ANIMADOS_PRECARGADOS = new Set();
+function precargarSpriteAnimado(spriteId, nombre, esShiny = false) {
+    try {
+        const url = getSpriteUrlAnimado(spriteId, nombre, esShiny);
+        if (!url || SPRITES_ANIMADOS_PRECARGADOS.has(url)) return url;
+        SPRITES_ANIMADOS_PRECARGADOS.add(url);
+        if (typeof Image !== 'undefined') {
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = url;
+        }
+        return url;
+    } catch (e) { return ''; }
+}
+window.precargarSpriteAnimado = precargarSpriteAnimado;
 
 // Sprite WebP de la carpeta principal de Pokémon (no la de static)
 // para historiales y resúmenes: no anima y pesa menos.
@@ -828,7 +904,7 @@ function rolColocacionDesdePokemonData(pokemon) {
     const clasesFrontline = ['Defensor', 'Equilibrado', 'Lucha'];
     if (clasesFrontline.includes(clase)) return 'melee';
 
-    const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Atacante'];
+    const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Ofensivo'];
     if (clasesBackline.includes(clase)) return 'backline';
 
     return 'melee';

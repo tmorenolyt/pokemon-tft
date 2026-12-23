@@ -65,8 +65,21 @@ function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unid
                 if (hpBar && hpBar.classList) hpBar.classList.remove('damage-flash');
             }, 300);
         }
+        const barraHP = elemento.querySelector('.unit-hp-bar');
+        // Recalcular las divisiones si cambió la vida máxima (evoluciones,
+        // objetos, sinergias, efectos...) o el tamaño configurable del segmento.
+        if (barraHP && typeof renderHpSegmentsHtml === 'function') {
+            const segments = barraHP.querySelector('.hp-segments');
+            if (segments) {
+                const psSeg = (typeof getHpSegmentoPs === 'function') ? getHpSegmentoPs() : 200;
+                const sig = String(Math.max(0, Number(maxHp) || 0)) + '|' + String(psSeg);
+                if (segments.dataset.segSig !== sig) {
+                    segments.innerHTML = renderHpSegmentsHtml(maxHp);
+                    segments.dataset.segSig = sig;
+                }
+            }
+        }
         if (unidad) {
-            const barraHP = elemento.querySelector('.unit-hp-bar');
             if (barraHP) {
                 const escudoExistente = barraHP.querySelector('.hp-shield');
                 let escudoActualizado = false;

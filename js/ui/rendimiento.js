@@ -105,33 +105,28 @@
         img.src = src.replace('/pokemon/', '/pokemon/static/').replace(/\.gif(\?|$)/, '.webp');
     }
 
+    // 🎞️ La fase de combate usa GIF animados (los estáticos son para la
+    // preparación). Solo el modo rendimiento (SPRITES_ESTATICOS) fuerza
+    // estáticos también en combate, y en ese caso ya los pinta render.js.
     window.spritesCombate = {
-        estaticos: function () {
-            if (!esMovil() || window.SPRITES_ESTATICOS) return;
-            try {
-                // Todos los sprites del documento: incluye tablero, banco y los
-                // que quedan ocultos en la tienda/carta (también consumen CPU).
-                document.querySelectorAll('.unit-sprite').forEach(convertirASpriteEstatico);
-            } catch (e) { }
-        },
+        estaticos: function () { /* no-op: el combate usa GIF animado */ },
         restaurar: function () {
             try {
-                const estatico = window.SPRITES_ESTATICOS;
                 document.querySelectorAll('.unit-sprite[data-src-animado]').forEach(function (img) {
                     img.onerror = null;
-                    // Si el modo rendimiento está ON, se queda el PNG estático.
-                    if (!estatico) img.src = img.dataset.srcAnimado;
+                    if (!window.SPRITES_ESTATICOS) img.src = img.dataset.srcAnimado;
                     delete img.dataset.srcAnimado;
                 });
             } catch (e) { }
         }
     };
 
-    // Si el combate vuelve a pintar el tablero, convertir los sprites nuevos.
+    // Si el combate vuelve a pintar el tablero y el modo rendimiento está
+    // activo, asegurar que los sprites nuevos sean estáticos.
     try {
         new MutationObserver(function (muts) {
             if (!document.body.classList.contains('combatiendo')) return;
-            if (!esMovil() || window.SPRITES_ESTATICOS) return;
+            if (!window.SPRITES_ESTATICOS) return;
             muts.forEach(function (m) {
                 m.addedNodes.forEach(function (n) {
                     if (n.nodeType !== 1) return;

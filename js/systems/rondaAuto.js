@@ -218,13 +218,13 @@ function actualizarBotonCombatir() {
         const mostrar = (creativo || window.modoHistoria === true);
         btn.style.display = mostrar ? '' : 'none';
     }
-    // En creativo no hay rondas ni cuentas atras: se oculta el tracker y el reloj.
+    // En creativo se mantiene el HUD visible (ranking, tiempo/ronda y tracker)
+    // pero en pausa: sin cuenta atrás ni reloj avanzando.
     const tracker = document.getElementById('rondasTracker');
-    if (tracker) tracker.style.display = creativo ? 'none' : '';
+    if (tracker) tracker.style.display = '';
     const reloj = document.getElementById('combateTimerHeader');
-    // En creativo/tutorial tampoco se muestra el HUD (tiempo + ronda + cuenta atras).
     const hudReloj = document.getElementById('hudReloj');
-    if (hudReloj) hudReloj.style.display = (creativo || tutorial) ? 'none' : '';
+    if (hudReloj) hudReloj.style.display = tutorial ? 'none' : '';
     if (reloj && (creativo || tutorial)) reloj.style.display = 'none';
 }
 
@@ -252,7 +252,10 @@ window.lanzarCombateAuto = lanzarCombateAuto;
                 if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
             }
             const t = window.getComputedStyle(document.body).getPropertyValue('--terreno-actual') || '';
-            if (window._creativoPveActivo !== true && t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
+            // El terreno del rival elegido en el selector (y el de la vista
+            // previa PvE) son fondos válidos del modo creativo: no se revierten.
+            const rivalElegidoCreativo = !!(window._rivalForzado && (window.RIVALES_INFO || []).some(function (r) { return r && r.nombre === window._rivalForzado; }));
+            if (window._creativoPveActivo !== true && !rivalElegidoCreativo && t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
                 window.aplicarTerrenoActual(window.rivalActual);
             }
             if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();

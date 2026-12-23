@@ -373,7 +373,7 @@ const TIPOS_EN = {
 };
 
 const CLASES_EN = {
-    'At. Especial': 'Sp. Attacker', 'Atacante': 'Attacker', 'Auxiliar': 'Support',
+    'At. Especial': 'Sp. Attacker', 'Ofensivo': 'Attacker', 'Auxiliar': 'Support',
     'Defensor': 'Defender', 'Equilibrado': 'Balanced', 'Movimiento': 'Mobility', 'Ágil': 'Agile'
 };
 

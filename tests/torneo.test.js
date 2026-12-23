@@ -14,7 +14,7 @@ function rivalesInfo() {
         arr.push({
             nombre: 'Rival ' + i,
             avatar: 'rojo',
-            estrategia: { tipos: ['Fuego'], clases: ['Atacante'], prioridad: [] },
+            estrategia: { tipos: ['Fuego'], clases: ['Ofensivo'], prioridad: [] },
             frases: {}
         });
     }

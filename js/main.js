@@ -387,6 +387,14 @@ function actualizarTipoRonda() {
 
 function iniciarCronometroPartida() {
     detenerCronometroPartida();
+    // 🧪 En modo creativo el reloj queda congelado (solo para comprobar cosas)
+    if (window.modoCreativo === true) {
+        const elCreativo = document.getElementById('partidaTimerValue');
+        if (elCreativo) elCreativo.textContent = '00:00';
+        actualizarTipoRonda();
+        if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();
+        return;
+    }
     partidaTimerInicio = performance.now();
     // 🆕 Nueva partida: se borra el historial de rondas del tracker
     window.historialRondas = {};
@@ -399,6 +407,7 @@ function iniciarCronometroPartida() {
     // 🕒 Ronda automática: arranca la cuenta atrás de preparación (29 s)
     if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
     partidaTimerInterval = setInterval(() => {
+        if (window.modoCreativo === true) return;
         const el = document.getElementById('partidaTimerValue');
         if (!el) return;
         el.textContent = formatearTiempoPartida(performance.now() - partidaTimerInicio);
@@ -538,7 +547,7 @@ function reiniciarJuego(opts) {
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     window.modoCreativo = false;
     modoCreativo = false;
-    document.body.classList.remove('modo-creativo');
+    document.body.classList.remove('modo-creativo', 'creativo-sin-banco-enemigo');
     const btnResetSandboxReinicio = document.getElementById('btnResetSandbox');
     if (btnResetSandboxReinicio) btnResetSandboxReinicio.style.display = 'none';
     const btnPanelCreativeReinicio = document.getElementById('btnPanelCreative');
@@ -781,7 +790,7 @@ function init() {
     // nunca debe heredar el sandbox de una sesión creativa anterior.
     window.modoCreativo = false;
     modoCreativo = false;
-    document.body.classList.remove('modo-creativo');
+    document.body.classList.remove('modo-creativo', 'creativo-sin-banco-enemigo');
     const btnResetSandboxInit = document.getElementById('btnResetSandbox');
     if (btnResetSandboxInit) btnResetSandboxInit.style.display = 'none';
     const btnPanelCreativeInit = document.getElementById('btnPanelCreative');
@@ -1096,6 +1105,7 @@ window.renderizarListasPostCombate = renderizarListasPostCombate;
 window.asignarRivalAleatorio = asignarRivalAleatorio;
 window.iniciarCronometroPartida = iniciarCronometroPartida;
 window.detenerCronometroPartida = detenerCronometroPartida;
+window.actualizarTipoRonda = actualizarTipoRonda;
 window.formatearTiempoPartida = formatearTiempoPartida;
 
 // ============================================================

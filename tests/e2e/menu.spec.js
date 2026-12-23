@@ -143,7 +143,7 @@ test('colección: pestaña Sinergias con tipos y clases', async ({ page }) => {
     const cards = page.locator('#vistaColeccion .col-sin-card');
     expect(await cards.count()).toBeGreaterThanOrEqual(20);
     await expect(page.locator('#vistaColeccion .col-sin-card', { hasText: 'Fuego' })).toHaveCount(1);
-    await expect(page.locator('#vistaColeccion .col-sin-card', { hasText: 'Atacante' })).toHaveCount(1);
+    await expect(page.locator('#vistaColeccion .col-sin-card', { hasText: 'Ofensivo' })).toHaveCount(1);
 
     // Orden: primero tipos (A-Z) y después clases (A-Z)
     const grupos = await cards.evaluateAll(list => list.map(c => c.dataset.colSinClase));
@@ -165,8 +165,8 @@ test('colección: pestaña Sinergias con tipos y clases', async ({ page }) => {
     await expect(umbralNivel2).toContainText('+5% Atk/AtqEsp/Vel');
 
     // Ficha de una clase
-    await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Atacante' }).first().click();
-    await expect(page.locator('#vistaColeccion .sin-det-nombre')).toHaveText('Atacante');
+    await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Ofensivo' }).first().click();
+    await expect(page.locator('#vistaColeccion .sin-det-nombre')).toHaveText('Ofensivo');
     await expect(page.locator('#vistaColeccion .sin-det-badge')).toContainText('CLASE');
     const umbralClase2 = page.locator('#vistaColeccion .sin-umbral', { has: page.locator('.sin-umbral-num', { hasText: /^2$/ }) }).first();
     await expect(umbralClase2).toContainText('+15% Ataque');

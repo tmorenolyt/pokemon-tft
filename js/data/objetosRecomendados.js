@@ -33,7 +33,7 @@ const OBJETOS_RECOMENDADOS = {
     // ===== COSTE 1 =====
     // ============================================================
 
-    // Charmander → Charizard (Fuego, Atacante, frontline)
+    // Charmander → Charizard (Fuego, Ofensivo, frontline)
     "Charmander":   ["Restos", "Incienso Condena", "Casco Dentado", "Barrera Auxiliar"],
     "Charmeleon":   ["Restos", "Incienso Condena", "Casco Dentado", "Barrera Auxiliar"],
     "Charizard":    ["Restos", "Incienso Condena", "Casco Dentado", "Barrera Auxiliar"],
@@ -107,16 +107,16 @@ const OBJETOS_RECOMENDADOS = {
     "Braixen":      ["Cuchara Peculiar", "Gafas Especiales", "Gafas de Elección", "Pañuelo Elección"],
     "Delphox":      ["Cuchara Peculiar", "Gafas Especiales", "Gafas de Elección", "Pañuelo Elección"],
 
-    // Leafeon (Planta/Eevee, Atacante, frontline)
+    // Leafeon (Planta/Eevee, Ofensivo, frontline)
     "Leafeon":      ["Restos", "Incienso Condena", "Casco Dentado", "Barrera Auxiliar"],
 
-    // Lucario (Lucha/Acero, Atacante, frontline)
+    // Lucario (Lucha/Acero, Ofensivo, frontline)
     "Lucario":      ["Brazalete Condena", "Colgante Carga", "Seguro Debilidad", "Roca del Rey"],
 
     // Mr. Mime (Psíquico/Hada, Defensa, frontline)
     "Mr. Mime":     ["Restos", "Capucha Rescate", "Incienso Condena", "Casco Dentado"],
 
-    // Rowlet → Decidueye (Planta, Atacante, backline)
+    // Rowlet → Decidueye (Planta, Ofensivo, backline)
     "Rowlet":       ["Colgante Carga", "Cinta Fuerte", "Brazalete Condena", "Pañuelo Combo"],
     "Dartrix":      ["Colgante Carga", "Cinta Fuerte", "Brazalete Condena", "Pañuelo Combo"],
     "Decidueye":    ["Colgante Carga", "Cinta Fuerte", "Brazalete Condena", "Pañuelo Combo"],
@@ -126,7 +126,7 @@ const OBJETOS_RECOMENDADOS = {
     "Raboot":       ["Roca del Rey", "Cinta Fuerte", "Pañuelo Combo", "Colgante Carga"],
     "Cinderace":    ["Roca del Rey", "Cinta Fuerte", "Pañuelo Combo", "Colgante Carga"],
 
-    // Tinkatuff → Tinkaton (Hada/Acero, Atacante, frontline)
+    // Tinkatuff → Tinkaton (Hada/Acero, Ofensivo, frontline)
     "Tinkatuff":    ["Roca del Rey", "Cinta Fuerte", "Brazalete Condena", "Capa Furtiva"],
     "Tinkaton":     ["Roca del Rey", "Cinta Fuerte", "Brazalete Condena", "Capa Furtiva"],
 
@@ -140,7 +140,7 @@ const OBJETOS_RECOMENDADOS = {
     // Umbreon (Siniestro/Eevee, Auxiliar, frontline)
     "Umbreon":      ["Restos", "Capucha Rescate", "Incienso Condena", "Casco Dentado"],
 
-    // Flareon (Fuego/Eevee, Atacante, frontline)
+    // Flareon (Fuego/Eevee, Ofensivo, frontline)
     "Flareon":      ["Restos", "Incienso Condena", "Casco Dentado", "Corona Drenaje"],
 
     // Vaporeon (Agua/Eevee, Auxiliar, frontline)
@@ -198,7 +198,7 @@ const OBJETOS_RECOMENDADOS = {
     // Dragonite (Dragón/Volador, Ágil, backline)
     "Dragonite":    ["Colgante Carga", "Brazalete Condena", "Pañuelo Combo", "Roca del Rey"],
 
-    // Gyarados (Agua/Volador, Atacante, frontline)
+    // Gyarados (Agua/Volador, Ofensivo, frontline)
     "Gyarados":     ["Corona Drenaje", "Capa Furtiva", "Colgante Carga", "Seguro Debilidad"],
 
     // Hoopa (Psíquico/Fantasma, Movimiento, backline)
@@ -217,7 +217,7 @@ const OBJETOS_RECOMENDADOS = {
     // Ho-Oh (Fuego/Volador, Auxiliar, frontline)
     "Ho-Oh":        ["Restos", "Pañuelo Elección", "Capucha Rescate", "Incienso Condena"],
 
-    // Mewtwo (Psíquico, Atacante, frontline)
+    // Mewtwo (Psíquico, Ofensivo, frontline)
     "Mewtwo":       ["Corona Drenaje", "Barrera Auxiliar", "Colgante Carga", "Seguro Debilidad"],
 
     // Miraidon (Eléctrico/Dragón, Movimiento, backline)

@@ -35,6 +35,12 @@ let rerollObjetosRonda3Usado = false;
 // 🔊 SHINY: flag para que la animación/sonido solo ocurra 1 vez por tienda
 let _shinyYaSonadoEstaTienda = false;
 
+// 🎞️ Tienda: aparición escalonada al renovar (≈40 ms entre cartas)
+let _tiendaStaggerPendiente = false;
+
+// ⏱️ Timer de la animación de cierre (≈180 ms) para ocultar el overlay
+let _tiendaCierreTimer = null;
+
 // ============================================================
 // 🆕 FIX TIENDA DE OBJETOS: asegurar objetos de la ronda actual
 // ============================================================
@@ -78,6 +84,15 @@ async function abrirTienda(mostrarObjetos = false) {
         return;
     }
 
+    // Si había un cierre animado pendiente, se cancela y se reabre al instante.
+    if (_tiendaCierreTimer) {
+        clearTimeout(_tiendaCierreTimer);
+        _tiendaCierreTimer = null;
+    }
+    overlay.classList.remove('tienda-cerrando');
+    // Al repintar la tienda se limpia cualquier resaltado de hover anterior.
+    if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
+
     if (typeof panelDatosCombateAbierto !== 'undefined' && panelDatosCombateAbierto) {
         if (typeof cerrarPanelDatosCombate === 'function') cerrarPanelDatosCombate();
     }
@@ -102,13 +117,10 @@ async function abrirTienda(mostrarObjetos = false) {
             generarTienda();
             _shinyYaSonadoEstaTienda = false;
         }
-    } else if (!tienda || tienda.length === 0) {
+    } else if (!Array.isArray(tienda)) {
+        // 🔒 Bloqueada: se conserva EXACTAMENTE la tienda actual (también
+        // sus huecos vacíos). Nunca se renueva sola.
         tienda = [];
-        let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
-        for (let i = 0; i < numPokemon; i++) {
-            tienda.push(getRandomPokemonPorNivel());
-        }
-        _shinyYaSonadoEstaTienda = false;
     }
 
     // ============================================================
@@ -195,7 +207,45 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
     // ============================================================
     // PINTAR DIRECTAMENTE
     // ============================================================
-    grid.innerHTML = '';
+    // 🔄 Renovación con cruce suave (150 ms): se clona la carta antigua en su
+    //    sitio para desvanecerla mientras las nuevas aparecen. Solo visual:
+    //    la tienda ya está actualizada (no retrasa la lógica).
+    const _cartasSalientes = [];
+    if (!usarModoObjetos && _tiendaStaggerPendiente) {
+        const _gr = grid.getBoundingClientRect();
+        if (_gr.width > 0) {
+            grid.querySelectorAll('.shop-card:not(.shop-card-empty):not(.shop-card-vuelo):not(.shop-card-saliendo)').forEach(function (c) {
+                const rr = c.getBoundingClientRect();
+                if (!(rr.width > 0 && rr.height > 0)) return;
+                const cl = c.cloneNode(true);
+                cl.classList.add('shop-card-saliendo');
+                cl.classList.remove('shop-card-entrada');
+                cl.removeAttribute('data-index');
+                cl.setAttribute('aria-hidden', 'true');
+                // !important: las reglas de la carta fijan width/height con
+                // !important (100% / auto). Sin prioridad, el clon saliente
+                // colapsaba a una tira del ancho de la rejilla (la «línea»
+                // que aparecía encima de las cartas al pulsar CAMBIAR).
+                cl.style.setProperty('left', (rr.left - _gr.left) + 'px', 'important');
+                cl.style.setProperty('top', (rr.top - _gr.top) + 'px', 'important');
+                cl.style.setProperty('width', rr.width + 'px', 'important');
+                cl.style.setProperty('height', rr.height + 'px', 'important');
+                _cartasSalientes.push(cl);
+            });
+        }
+    }
+
+    // Limpiar el grid conservando los fundidos en curso (compra / renovación)
+    Array.from(grid.children).forEach(function (ch) {
+        if (!ch.classList) { ch.remove(); return; }
+        const conservar = ch.classList.contains('shop-card-vuelo') ||
+            (_tiendaStaggerPendiente && ch.classList.contains('shop-card-saliendo'));
+        if (!conservar) ch.remove();
+    });
+    _cartasSalientes.forEach(function (cl) {
+        grid.appendChild(cl);
+        setTimeout(function () { try { cl.remove(); } catch (e) { } }, 200);
+    });
     grid.style.display = 'grid';
     grid.style.gap = '0';
     grid.style.margin = '14px 0 16px';
@@ -281,37 +331,33 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
 
         const disponibles = tienda.filter(p => p !== null).length;
 
-        const esTiendaRonda2 = (fase === 2 && !tiendaRonda2Comprada);
+        grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+        grid.style.gap = '16px';
 
-        if (esTiendaRonda2) {
-            grid.style.gridTemplateColumns = '1fr';
+        // Ronda 2: la tienda inicial tiene 3 cartas → rejilla de 3 centrada
+        // con el mismo tamaño de carta que la tienda de 4. Con huecos de
+        // compras (4 entradas con null) se mantiene la rejilla de 4.
+        const _tresCartas = Array.isArray(tienda) && tienda.length === 3 && tienda.every(p => p !== null);
+        grid.dataset.cartas = _tresCartas ? '3' : '4';
 
-            const wrapper = document.createElement('div');
-            wrapper.id = 'tiendaWrapper';
-            wrapper.style.cssText = `
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 20px;
-                width: 100%;
-                justify-items: center;
-            `;
-
-            for (let idx = 0; idx < tienda.length; idx++) {
-                const card = crearCartaTienda(tienda[idx], idx);
-                wrapper.appendChild(card);
-            }
-
-            grid.appendChild(wrapper);
-        } else {
-            grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
-            grid.style.gap = '16px';
-
-            for (let idx = 0; idx < tienda.length; idx++) {
-                const card = crearCartaTienda(tienda[idx], idx);
-                grid.appendChild(card);
-            }
+        for (let idx = 0; idx < tienda.length; idx++) {
+            const card = crearCartaTienda(tienda[idx], idx);
+            grid.appendChild(card);
         }
     }
+
+    // 🎞️ Aparición escalonada de las cartas al renovar la tienda (~40 ms)
+    if (!usarModoObjetos && _tiendaStaggerPendiente) {
+        _tiendaStaggerPendiente = false;
+        const _cartasEntrada = grid.querySelectorAll('.shop-card:not(.shop-card-empty):not(.shop-card-saliendo):not(.shop-card-vuelo)');
+        _cartasEntrada.forEach((c, i) => {
+            c.style.setProperty('--shop-enter-delay', (i * 40) + 'ms');
+            c.classList.add('shop-card-entrada');
+        });
+    }
+
+    // 📐 Recolocar con el contenido ya pintado (ancho real de la tienda).
+    posicionarTienda();
 
     actualizarBotonReroll();
     actualizarBotonCandado();
@@ -373,53 +419,250 @@ function posicionarTienda() {
     const right = Math.max(pRect.right, eRect.right);
     const width = right - left;
 
-    // 📏 Panel un poco más estrecho que el tablero y con tope de ancho,
-    // para que no quede tan ancho (sobre todo a pantalla completa).
-    const widthTienda = Math.min(Math.round(width * 0.88), 880);
+    // 📦 La tienda de OBJETOS conserva su presentación (arriba al centro).
+    if (modoTiendaObjetos) {
+        modal.style.removeProperty('--shop-left');
+        modal.style.removeProperty('--shop-bottom');
+        modal.style.removeProperty('--shop-max-h');
+        modal.style.removeProperty('--shop-w');
+        modal.style.position = 'relative';
+        modal.style.left = '';
+        modal.style.top = '';
+        modal.style.bottom = '';
+        modal.style.width = Math.min(Math.round(width * 0.96), 880) + 'px';
+        modal.style.maxWidth = 'none';
+        modal.style.maxHeight = '';
+        modal.style.margin = '0';
+        modal.style.transform = '';
+        return;
+    }
 
-    modal.style.position = 'relative';
-    modal.style.width = widthTienda + 'px';
-    modal.style.maxWidth = 'none';
-    modal.style.margin = '0';
+    // ============================================================
+    // 🛒 TIENDA DE POKÉMON: centrada bajo el tablero, justo encima
+    //    del banquillo (extensión natural de la interfaz inferior).
+    // ============================================================
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
 
-    // 📐 Alto disponible real: desde el padding superior del overlay (100 px)
-    // hasta justo encima de la barra de acciones. Antes era 56vh fijo y en
-    // ventanas de 900-950 px (100 % de zoom) la tienda de objetos no cabía:
-    // la fila del botón Reroll se salía por debajo del panel y se cortaba.
-    const barraAcciones = document.querySelector('.action-bar');
-    const barraTop = barraAcciones && barraAcciones.getBoundingClientRect().height > 0
-        ? barraAcciones.getBoundingClientRect().top
-        : window.innerHeight - 90;
-    const altoDisponible = Math.floor(barraTop - 100 - 24);
-    modal.style.maxHeight = Math.max(360, altoDisponible) + 'px';
+    // 1) Borde superior real del bloque del banquillo (incluye su
+    //    cabecera de racha/nombre si está visible).
+    const partesBanco = [
+        document.getElementById('bankRachaPlayer'),
+        document.getElementById('bankHeaderPlayer'),
+        document.querySelector('.side-column-player .bank-container-player'),
+        document.getElementById('banquilloGrid')
+    ];
+    let bancoTop = Infinity;
+    partesBanco.forEach(function (el) {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.top < bancoTop) bancoTop = r.top;
+    });
+    if (!isFinite(bancoTop)) bancoTop = vh - 90;
+
+    // En layouts compactos (p. ej. 1024×768) el banquillo es una columna
+    // lateral y no está bajo el tablero. En ese caso la tienda se ancla
+    // abajo, justo encima de la barra de acciones (XP / TIENDA), para no
+    // tapar esos botones ni quedar flotando arriba.
+    const bancoEl = document.querySelector('.side-column-player .bank-container-player');
+    const bancoRect = bancoEl ? bancoEl.getBoundingClientRect() : null;
+    const bancoLateral = !!(bancoRect && bancoRect.width > 0 && bancoRect.right <= left + 12);
+    if (bancoLateral) {
+        const barra = document.querySelector('.action-bar');
+        const barraRect = barra ? barra.getBoundingClientRect() : null;
+        if (barraRect && barraRect.height > 0) bancoTop = barraRect.top;
+    }
+
+    const gap = vw <= 1100 ? 4 : 6;
+    const bottomPx = Math.max(6, Math.round(vh - bancoTop + gap));
+
+    // 2) Silueta asimétrica: el borde izquierdo se conserva (tienda centrada
+    //    sobre el área de combate) y el derecho se amplía hasta el borde del
+    //    botón principal TIENDA. Las 4 cartas se reparten uniformemente.
+    const ejeX = (left + right) / 2;
+    const clampN = (min, val, max) => Math.min(Math.max(val, min), max);
+    // Mismos valores que las variables CSS de la tienda (para anclar el borde
+    // izquierdo antes de que exista contenido pintado).
+    const padX = clampN(9, vw * 0.007, 12);
+    const gapX = clampN(6, vw * 0.0075, 14);
+    const baseCardW = clampN(76, Math.min(vw * 0.104, vh * 0.245), 176);
+    const anchoBase = 4 * baseCardW + 3 * gapX + 2 * padX + 2;
+    let leftPx = Math.round(ejeX - anchoBase / 2);
+    let anchoPx = anchoBase;
+
+    // El botón CAMBIAR usa el mismo ancho que el botón dorado TIENDA y su
+    // borde derecho coincide con él: el contenido termina en TIENDA.right y
+    // el panel añade a la derecha su padding interior.
+    const btnTienda = document.getElementById('btnAbrirTiendaAccion');
+    if (btnTienda) {
+        const tRect = btnTienda.getBoundingClientRect();
+        if (tRect.width > 0 && tRect.height > 0) {
+            modal.style.setProperty('--shop-reroll-w', Math.round(tRect.width) + 'px');
+            const anchoHastaBtn = Math.round(tRect.right + padX - leftPx);
+            if (anchoHastaBtn > anchoPx) anchoPx = anchoHastaBtn;
+        }
+    }
+
+    const margen = 6;
+    leftPx = Math.min(Math.max(leftPx, margen), Math.max(margen, Math.round(vw - anchoPx - margen)));
+    anchoPx = Math.min(anchoPx, Math.max(120, Math.round(vw - margen - leftPx)));
+
+    // Se pasan como variables CSS para que las reglas del rediseño
+    // (con !important) ganen a los overrides heredados de móvil.
+    modal.style.position = 'fixed';
+    modal.style.left = '';
+    modal.style.top = '';
+    modal.style.bottom = '';
+    modal.style.right = '';
+    modal.style.width = '';
+    modal.style.maxWidth = '';
+    modal.style.maxHeight = '';
+    modal.style.margin = '';
+    modal.style.transform = '';
+    modal.style.setProperty('--shop-left', leftPx + 'px');
+    modal.style.setProperty('--shop-bottom', bottomPx + 'px');
+    modal.style.setProperty('--shop-max-h', Math.max(120, Math.round(bancoTop - gap - 8)) + 'px');
+    modal.style.setProperty('--shop-w', anchoPx + 'px');
+    actualizarSiluetaTienda();
+}
+
+// ============================================================
+// ===== SILUETA ASIMÉTRICA DE LA TIENDA =====
+// ------------------------------------------------------------
+// Dibuja en un SVG interior la silueta del panel: rectángulo
+// principal hasta la base de las cartas (sin hueco inferior) y una
+// prolongación inferior derecha, unida con una curva diagonal
+// suave, que aloja el candado y el botón CAMBIAR.
+// ============================================================
+function actualizarSiluetaTienda() {
+    const modal = document.querySelector('#tiendaOverlay .tienda-modal');
+    if (!modal) return;
+    if (document.body.classList.contains('modo-objetos')) return;
+    const path = modal.querySelector('.tienda-silueta-path');
+    const grid = modal.querySelector('#tiendaGridTienda');
+    const acciones = modal.querySelector('.tienda-acciones');
+    if (!path || !grid || !acciones) return;
+
+    const W = modal.offsetWidth;
+    const H = modal.offsetHeight;
+    if (W <= 0 || H <= 0) return;
+
+    const cs = getComputedStyle(modal);
+    const padBottom = parseFloat(cs.paddingBottom) || 9;
+    const radioVar = parseFloat(cs.getPropertyValue('--shop-panel-radio'));
+    const r = Math.min((Number.isFinite(radioVar) && radioVar > 0 ? radioVar : 14), Math.floor(H / 3));
+
+    const mr = modal.getBoundingClientRect();
+    const gr = grid.getBoundingClientRect();
+    // Borde inferior del cuerpo principal: justo debajo de las cartas
+    const yMain = Math.min(H - 10, Math.max(r * 2, (gr.bottom - mr.top) + padBottom));
+
+    // Primer control visible (candado) para situar la prolongación
+    const lock = acciones.querySelector('#btnLockShopTienda');
+    const reroll = acciones.querySelector('#btnRefrescarTienda');
+    const primero = [lock, reroll].find(function (el) { return el && el.offsetWidth > 0; }) || acciones;
+    const pr = primero.getBoundingClientRect();
+    const accLeft = pr.left - mr.left;
+
+    // La prolongación empieza un poco a la izquierda del candado y su
+    // curva diagonal enlaza con el borde inferior del cuerpo principal.
+    const tabPad = Math.max(8, Math.round(padBottom));
+    const xTab = Math.max(r + 16, Math.min(W - r - 2, accLeft - tabPad));
+    const drop = Math.max(1, H - yMain);
+    const D = Math.min(72, Math.max(26, Math.round(drop * 1.5)));
+    const xEnd = Math.max(r + 1, xTab - D);
+    const c1x = xTab - D * 0.42;
+    const c2x = xEnd + D * 0.42;
+
+    const d = [
+        'M ' + r + ' 0',
+        'H ' + (W - r),
+        'A ' + r + ' ' + r + ' 0 0 1 ' + W + ' ' + r,
+        'V ' + (H - r),
+        'A ' + r + ' ' + r + ' 0 0 1 ' + (W - r) + ' ' + H,
+        'H ' + xTab,
+        'C ' + c1x + ' ' + H + ', ' + c2x + ' ' + yMain + ', ' + xEnd + ' ' + yMain,
+        'H ' + r,
+        'A ' + r + ' ' + r + ' 0 0 1 0 ' + (yMain - r),
+        'V ' + r,
+        'A ' + r + ' ' + r + ' 0 0 1 ' + r + ' 0',
+        'Z'
+    ].join(' ');
+    path.setAttribute('d', d);
 }
 
 // ============================================================
 // ===== CERRAR TIENDA =====
 // ============================================================
 
-function cerrarTienda() {
+// Cierre centralizado de la tienda.
+//  · `opciones.auto = true` → cierre automático (arrastrar un Pokémon, pulsar
+//    una sinergia): misma animación de cierre, sin repintar el tablero ni
+//    tocar el contenido, el bloqueo, el oro o los Pokémon disponibles.
+//  · El cierre NUNCA renueva la tienda, no la desbloquea ni modifica el oro.
+function cerrarTienda(opciones) {
+    const auto = !!(opciones && opciones.auto);
     const overlay = document.getElementById('tiendaOverlay');
     if (!overlay) return;
 
+    const estabaVisible = overlay.style.display !== 'none' && overlay.classList.contains('visible');
+    const cerrando = overlay.classList.contains('tienda-cerrando');
+    // Idempotente: si ya está cerrada (o cerrándose) no repetir timers ni renders.
+    if (!estabaVisible && !tiendaAbierta && !cerrando) return;
+
+    const eraTiendaObjetos = modoTiendaObjetos;
     tiendaAbierta = false;
     modoTiendaObjetos = false;
+    if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
     overlay.classList.remove('visible');
-    overlay.style.display = 'none';
     document.body.style.overflow = '';
     document.body.classList.remove('modo-objetos');
     document.body.classList.remove('tienda-abierta');
+    if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
 
-    renderizar();
+    // 🎬 Cierre animado (≈120 ms, animación inversa a la apertura).
+    //    Si no estaba visible (o el usuario prefiere menos movimiento) se
+    //    oculta al instante.
+    let reducirMovimiento = false;
+    try {
+        reducirMovimiento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { }
+    if (_tiendaCierreTimer) { clearTimeout(_tiendaCierreTimer); _tiendaCierreTimer = null; }
+    if (estabaVisible && !reducirMovimiento && !eraTiendaObjetos) {
+        overlay.classList.add('tienda-cerrando');
+        _tiendaCierreTimer = setTimeout(function () {
+            overlay.classList.remove('tienda-cerrando');
+            if (!tiendaAbierta) overlay.style.display = 'none';
+            _tiendaCierreTimer = null;
+        }, 130);
+    } else {
+        overlay.classList.remove('tienda-cerrando');
+        overlay.style.display = 'none';
+    }
 
-    // 💬 Si la ronda es PvE y su diálogo estaba esperando a que cerraras
-    //    la tienda, sale ahora mismo.
-    if (typeof window.mostrarDialogoPvEPendiente === 'function') {
-        setTimeout(() => {
-            try { window.mostrarDialogoPvEPendiente(); } catch (e) { }
-        }, 400);
+    // El cierre automático no repinta el tablero (no interrumpe arrastres ni
+    // provoca renders innecesarios). El cierre manual conserva su refresco.
+    if (!auto) {
+        renderizar();
+
+        // 💬 Si la ronda es PvE y su diálogo estaba esperando a que cerraras
+        //    la tienda, sale ahora mismo.
+        if (typeof window.mostrarDialogoPvEPendiente === 'function') {
+            setTimeout(() => {
+                try { window.mostrarDialogoPvEPendiente(); } catch (e) { }
+            }, 400);
+        }
     }
 }
+
+// Punto de entrada único para los cierres automáticos de la tienda
+// (arrastrar un Pokémon del tablero/banquillo, pulsar una sinergia...).
+// Reutiliza el cierre animado existente y no altera ningún estado de la tienda.
+window.cerrarTiendaPorInteraccion = function (motivo) {
+    if (!tiendaAbierta) return false;
+    cerrarTienda({ auto: true, motivo: motivo || 'auto' });
+    return true;
+};
 
 function toggleTienda() {
     // 👀 En modo espía el botón de la tienda se convierte en "MI EQUIPO":
@@ -492,8 +735,160 @@ function actualizarPorcentajesTienda() {
 }
 
 // ============================================================
-// ===== CARTAS DE POKÉMON (CON SHINY MINIMALISTA) =====
+// ===== ANIMACIONES DE LA TIENDA =====
 // ============================================================
+
+// 🃏 Fundido de la carta comprada en su propio hueco (~120 ms).
+// Es puramente decorativo: la compra real ya se ha resuelto y nunca se
+// bloquea ni se retrasa por esta animación. El hueco queda vacío hasta la
+// siguiente renovación y las demás cartas no se mueven.
+function animarCompraTienda(idx) {
+    try {
+        if (!tiendaAbierta || modoTiendaObjetos) return;
+        const grid = document.getElementById('tiendaGridTienda');
+        if (!grid) return;
+        const card = grid.querySelector(`.shop-card[data-index="${idx}"]`);
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        const gr = grid.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return;
+
+        const ghost = card.cloneNode(true);
+        ghost.classList.add('shop-card-vuelo');
+        ghost.classList.remove('shop-card-hover');
+        ghost.classList.remove('shop-card-entrada');
+        ghost.classList.remove('shop-card-saliendo');
+        ghost.removeAttribute('data-index');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.setProperty('--shop-vuelo-w', r.width + 'px');
+        ghost.style.setProperty('--shop-vuelo-h', r.height + 'px');
+        // Posición relativa al grid (soporta el transform de entrada del panel)
+        ghost.style.left = (r.left - gr.left) + 'px';
+        ghost.style.top = (r.top - gr.top) + 'px';
+        ghost.style.width = r.width + 'px';
+        ghost.style.height = r.height + 'px';
+
+        // Se cuelga del propio grid para heredar exactamente el diseño de carta
+        grid.appendChild(ghost);
+
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                ghost.classList.add('shop-card-vuelo-activo');
+            });
+        });
+        setTimeout(function () { try { ghost.remove(); } catch (e) { } }, 160);
+    } catch (e) { }
+}
+
+// ============================================================
+// ===== CARTAS DE POKÉMON =====
+// ============================================================
+
+// Limpia el resaltado de copias/fusión en tablero y banquillo (hover de la
+// tienda). Se llama al salir de la carta, al repintar y al cerrar la tienda.
+window.limpiarResaltadoCopiasTienda = function () {
+    try {
+        document.querySelectorAll('.tienda-copia-resaltada, .tienda-fusion-resaltada').forEach(function (el) {
+            el.classList.remove('tienda-copia-resaltada', 'tienda-fusion-resaltada');
+        });
+    } catch (e) { }
+};
+
+// Estado visual de una carta de la tienda según las copias reales del
+// jugador (tablero + banquillo) y la lógica real de fusiones de fusiones.js:
+//   · fusionReady  → la compra completa una fusión (borde dorado animado).
+//   · copiaPrevia  → ya tiene copias de la familia (borde plateado estático).
+//   · ninguno      → se conserva el borde original de rareza.
+// Devuelve además las copias que participarán en la fusión (para el hover).
+function _calcularEstadoCartaTienda(p) {
+    const familiaCarta = (typeof getFamiliaEvolutiva === 'function')
+        ? getFamiliaEvolutiva(p)
+        : p.nombre;
+
+    const copias = [];
+    const _recoger = function (lista, ubicacion) {
+        if (!Array.isArray(lista)) return;
+        for (let i = 0; i < lista.length; i++) {
+            const u = lista[i];
+            if (!u || !u.pokemon || u.esZacian) continue;
+            const fam = (typeof getFamiliaEvolutiva === 'function')
+                ? getFamiliaEvolutiva(u.pokemon)
+                : u.pokemon.nombre;
+            if (fam !== familiaCarta) continue;
+            copias.push({ ubicacion: ubicacion, indice: i, nivel: u.nivel || 1 });
+        }
+    };
+    _recoger(tablero, 'tablero');
+    _recoger(banquillo, 'banquillo');
+    const copiaPrevia = copias.length > 0;
+
+    // La copia comprada se coloca en el primer hueco libre del banquillo (o
+    // del tablero si el banco está lleno), igual que en la compra real.
+    let libreBanco = -1;
+    let libreTablero = -1;
+    if (Array.isArray(banquillo)) libreBanco = banquillo.findIndex(function (x) { return x === null; });
+    if (Array.isArray(tablero)) libreTablero = tablero.findIndex(function (x) { return x === null; });
+    const fakeUbicacion = libreBanco !== -1 ? 'banquillo' : (libreTablero !== -1 ? 'tablero' : 'banquillo');
+    const fakeIndice = libreBanco !== -1 ? libreBanco : (libreTablero !== -1 ? libreTablero : 0);
+
+    const items = copias.map(function (c) {
+        return { nivel: c.nivel, ubicacion: c.ubicacion, indice: c.indice, real: true };
+    });
+    items.push({ nivel: 1, ubicacion: fakeUbicacion, indice: fakeIndice, real: false });
+    // Orden real de fusiones.js: primero tablero (ascendente), luego banquillo.
+    const _orden = function (it) {
+        return (it.ubicacion === 'tablero' ? 0 : 100000) + (Number(it.indice) || 0);
+    };
+    items.sort(function (a, b) { return _orden(a) - _orden(b); });
+
+    const participantes = [];
+    let nivelResultante = 1;
+    for (let iter = 0; iter < 20; iter++) {
+        const grupos = {};
+        for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            (grupos[it.nivel] = grupos[it.nivel] || []).push(it);
+        }
+        let fusionHecha = false;
+        const niveles = Object.keys(grupos).map(Number).sort(function (a, b) { return a - b; });
+        for (let k = 0; k < niveles.length; k++) {
+            const nv = niveles[k];
+            if (nv >= 3) continue; // 3★ ya es el nivel máximo
+            const g = grupos[nv];
+            if (g.length < 3) continue;
+            const usados = g.slice(0, 3);
+            // Las cartas reales consumidas son las que participan en la fusión.
+            usados.forEach(function (it) {
+                if (!it.real) return;
+                const ya = participantes.some(function (x) {
+                    return x.ubicacion === it.ubicacion && x.indice === it.indice;
+                });
+                if (!ya) participantes.push({ ubicacion: it.ubicacion, indice: it.indice });
+            });
+            const primero = usados[0];
+            usados.forEach(function (it) {
+                const ix = items.indexOf(it);
+                if (ix >= 0) items.splice(ix, 1);
+            });
+            // El resultado queda en la casilla del primero de los tres.
+            items.push({ nivel: nv + 1, ubicacion: primero.ubicacion, indice: primero.indice, real: false });
+            nivelResultante = Math.max(nivelResultante, nv + 1);
+            fusionHecha = true;
+            // Como fusiones.js: tras una fusión se vuelven a agrupar las unidades.
+            break;
+        }
+        if (!fusionHecha) break;
+    }
+
+    return {
+        familiaCarta: familiaCarta,
+        copias: copias,
+        copiaPrevia: copiaPrevia,
+        fusionReady: nivelResultante >= 2,
+        nivelResultante: nivelResultante,
+        participantes: participantes
+    };
+}
 
 function crearCartaTienda(p, idx) {
     const card = document.createElement('div');
@@ -505,15 +900,22 @@ function crearCartaTienda(p, idx) {
         if (p.shiny) card.classList.add('shiny-card');
 
         const esShiny = p.shiny === true;
-        // 🖼️ Tienda: sprites ESTÁTICOS (.webp, los mismos que Colección),
-        // no el GIF animado. Si algún Pokémon no tuviera WebP, se cae al
-        // sprite normal (gif) sin dejar el hueco roto.
+        // 🧊 Tienda: modelos 3D originales (assets/sprites/pokemon/{id}.webp).
+        //    El pixel art queda para tablero, banquillo, preparación y combate.
+        //    Si el modelo 3D faltara, se usa el sprite pixel art estático.
         const spriteUrl = (typeof getSpriteUrlWebp === 'function')
             ? getSpriteUrlWebp(p.spriteId, p.nombre, esShiny)
-            : getSpriteUrl(p.spriteId, p.nombre, esShiny);
-        const spriteUrlFallback = getSpriteUrl(p.spriteId, p.nombre, esShiny);
-        const escalaSprite = typeof getSpriteScale === 'function' ? getSpriteScale(p.spriteId) : 1;
-        const offsetXSprite = typeof getSpriteOffsetX === 'function' ? getSpriteOffsetX(p.spriteId) : '0px';
+            : getSpriteUrlEstatico(p.spriteId, p.nombre, esShiny);
+        const spriteUrlNormal = esShiny
+            ? ((typeof getSpriteUrlWebp === 'function') ? getSpriteUrlWebp(p.spriteId, p.nombre, false) : spriteUrl)
+            : spriteUrl;
+        const spriteFallbackPixel = (typeof getSpriteUrlEstatico === 'function')
+            ? getSpriteUrlEstatico(p.spriteId, p.nombre, esShiny)
+            : spriteUrlNormal;
+        // Normalización visual de los modelos 3D (márgenes transparentes).
+        const t3d = (typeof getSprite3DTransform === 'function')
+            ? getSprite3DTransform(p.spriteId, p.nombre)
+            : { s: 1, dx: 0, dy: 0 };
 
         let starsHtml = '';
         let traitsHtml = '';
@@ -524,81 +926,51 @@ function crearCartaTienda(p, idx) {
             traitsHtml += `<span class="trait-icon">${getIconoClase(p.clase)}</span>`;
         }
 
-        // 🔥 FUSIÓN (por FAMILIA evolutiva): se simula qué pasaría al
-        //    comprar esta copia 1★, encadenando fusiones (3 copias → +1★).
-        //    - Si completa una fusión a 2★        → marco dorado + 2★.
-        //    - Si encadena fusiones hasta 3★      → marco diamante + 3★.
-        //    - Si no fusiona pero ya tienes alguna unidad de la familia
-        //      (p. ej. un Charmeleon)             → marco plateado (misma animación).
-        //    Antes solo contaba copias exactas de nivel 1 con el mismo nombre.
-        const familiaCarta = (typeof getFamiliaEvolutiva === 'function')
-            ? getFamiliaEvolutiva(p)
-            : p.nombre;
-        const copiasPorNivel = {};
-        const _contarFamilia = (lista) => {
-            if (!lista) return;
-            for (let i = 0; i < lista.length; i++) {
-                const u = lista[i];
-                if (!u || !u.pokemon || u.esZacian) continue;
-                const fam = (typeof getFamiliaEvolutiva === 'function')
-                    ? getFamiliaEvolutiva(u.pokemon)
-                    : u.pokemon.nombre;
-                if (fam !== familiaCarta) continue;
-                copiasPorNivel[u.nivel] = (copiasPorNivel[u.nivel] || 0) + 1;
-            }
-        };
-        _contarFamilia(tablero);
-        _contarFamilia(banquillo);
-
-        const copiaPrevia = Object.keys(copiasPorNivel).some(nev => copiasPorNivel[nev] > 0);
-
-        // Simulación de la cadena de fusiones al añadir la copia de la tienda (1★)
-        const sim = Object.assign({}, copiasPorNivel);
-        sim[1] = (sim[1] || 0) + 1;
-        let nivelResultante = 1;
-        let _nivel = 1;
-        while (_nivel < 3 && (sim[_nivel] || 0) >= 3) {
-            sim[_nivel] -= 3;
-            sim[_nivel + 1] = (sim[_nivel + 1] || 0) + 1;
-            nivelResultante = _nivel + 1;
-            _nivel++;
-        }
-
-        const fusionReady = (nivelResultante >= 2);
-        const fusionDiamante = (nivelResultante >= 3);
-
-        if (fusionDiamante) {
-            card.classList.add('fusion-diamond-ready');
-        } else if (fusionReady) {
+        // 🔥 ESTADO VISUAL DE LA CARTA (solo bordes/efectos luminosos):
+        //    · Fusion disponible → borde dorado animado.
+        //    · Ya tengo copias   → borde plateado estático.
+        //    · No tengo copias   → borde original de rareza.
+        //    Se usa la lógica real de fusiones y nunca se combinan ambos.
+        const estadoCarta = _calcularEstadoCartaTienda(p);
+        if (estadoCarta.fusionReady) {
             card.classList.add('fusion-ready');
-        } else if (copiaPrevia) {
+        } else if (estadoCarta.copiaPrevia) {
             card.classList.add('fusion-pair-ready');
         }
 
-        // ⭐ Las estrellas de la carta reflejan el resultado de la compra
-        const estrellasCarta = fusionReady ? nivelResultante : 1;
-        starsHtml = `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(estrellasCarta)}" alt="${estrellasCarta}★" draggable="false"></span>`;
+        // ⭐ Las estrellas muestran el nivel real del Pokémon disponible para
+        //    comprar (1★); nunca anticipan el nivel resultante de una fusión.
+        const nivelCarta = Math.min(3, Math.max(1, Math.round(Number(p.nivel) || 1)));
+        starsHtml = `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(nivelCarta)}" alt="${nivelCarta}★" draggable="false"></span>`;
 
         let copiasDisponibles = getCopiasDisponibles(p);
         let sinCopias = copiasDisponibles <= 0;
-        if (sinCopias) {
-            card.style.opacity = '0.5';
-            card.style.cursor = 'not-allowed';
-        }
+        // 🪙 Sin oro suficiente: la carta se oscurece ligeramente pero sigue
+        // mostrando sprite, nombre, sinergias y precio.
+        const sinOro = !sinCopias && (typeof oro !== 'undefined') && oro < p.coste;
+        if (sinCopias) card.classList.add('shop-card-sin-copias');
+        if (sinOro) card.classList.add('shop-card-sin-oro');
+        card.dataset.pokemon = p.nombre;
+        card.dataset.coste = p.coste;
 
-        const monedaImg = `<img src="assets/icons/moneda.webp" alt="💰" style="width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3)); flex-shrink: 0; display: inline-block; vertical-align: middle;">`;
+        const monedaImg = `<img class="cost-coin" src="assets/icons/moneda.webp" alt="" draggable="false">`;
+
+        // Fallback encadenado: 3D → 3D normal (si es shiny) → pixel art estático.
+        const onerrorSprite = `if(!this.dataset.fb){this.dataset.fb='1';this.src='${spriteUrlNormal}';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='${spriteFallbackPixel}';}else{this.style.display='none';}`;
 
         card.innerHTML = `
             <div class="shop-card-key" title="Atajo: ${idx + 1}">${idx + 1}</div>
             <div class="unit-traits-left">${traitsHtml}</div>
             ${starsHtml}
-            <img decoding="async" class="unit-sprite ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" style="--sprite-scale: ${escalaSprite}; --sprite-offset-x: ${offsetXSprite}" onerror="if(this.dataset.fb){this.onerror=null;this.style.display='none';}else{this.dataset.fb='1';this.src='${spriteUrlFallback}';}">
+            <div class="shop-sprite-stage" style="--sprite-3d-s: ${t3d.s}; --sprite-3d-dx: ${t3d.dx}; --sprite-3d-dy: ${t3d.dy};">
+                <img decoding="async" class="unit-sprite shop-sprite shop-sprite-static shop-sprite-3d ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" draggable="false" onerror="${onerrorSprite}">
+            </div>
             <div class="unit-cost">
                 ${monedaImg}
                 <span class="cost-value">${p.coste}</span>
             </div>
-            <div class="unit-name ${esShiny ? 'shiny-name' : ''}">${p.nombre}${sinCopias ? ' ❌' : ''}</div>
-            ${sinCopias ? '<div style="font-size:0.5rem;color:#ef4444;margin-top:4px;position:relative;z-index:1;">Sin copias</div>' : ''}
+            <div class="unit-name ${esShiny ? 'shiny-name' : ''}">${p.nombre}</div>
+            ${sinCopias ? '<div class="shop-card-sin-copias-txt">Sin copias</div>' : ''}
         `;
 
         card.addEventListener('click', function(e) {
@@ -609,6 +981,27 @@ function crearCartaTienda(p, idx) {
             }
             comprarDesdeTiendaIndependiente(p, idx);
         });
+
+        // 🖱️ Hover: resalta en tablero/banquillo las copias correspondientes
+        //    (dorado si participan en la fusión; plateado si solo son copias
+        //    que ya tienes). Se limpia al salir de la carta.
+        if (estadoCarta.fusionReady || estadoCarta.copiaPrevia) {
+            const _listaResalte = estadoCarta.fusionReady ? estadoCarta.participantes : estadoCarta.copias;
+            const _claseResalte = estadoCarta.fusionReady ? 'tienda-fusion-resaltada' : 'tienda-copia-resaltada';
+            card.addEventListener('mouseenter', function () {
+                if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
+                _listaResalte.forEach(function (c) {
+                    const sel = c.ubicacion === 'tablero'
+                        ? '#playerBoard .board-cell[data-indice="' + c.indice + '"]'
+                        : '#banquilloGrid .bank-cell[data-indice="' + c.indice + '"]';
+                    const el = document.querySelector(sel);
+                    if (el && el.classList.contains('has-unit')) el.classList.add(_claseResalte);
+                });
+            });
+            card.addEventListener('mouseleave', function () {
+                if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
+            });
+        }
     } else {
         // Slot comprado: se queda vacío en su sitio (el resto NO se mueve).
         // Oculto (no "VACÍO") para que se vea como un hueco limpio.
@@ -646,35 +1039,38 @@ function actualizarBotonReroll() {
     }
 }
 
+// Única fuente de verdad de la REPRESENTACIÓN del candado: icono, clase
+// visual (color + resaltado), estado accesible y tooltip. Siempre refleja
+// el estado lógico real `tiendaBloqueada`.
 function actualizarBotonCandado() {
     const btn = document.getElementById('btnLockShopTienda');
     if (!btn) return;
 
     // 🔒 Disponible desde la ronda 2 (la primera con tienda).
     // 🧪 En creativo la tienda existe desde el principio.
-    if (fase <= 1 && window.modoCreativo !== true) {
-        btn.disabled = true;
-        btn.style.opacity = '0.4';
-        btn.style.cursor = 'not-allowed';
-        btn.style.filter = 'grayscale(1)';
-    } else {
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        btn.style.cursor = 'pointer';
-        btn.style.filter = 'none';
-    }
+    const deshabilitado = (fase <= 1 && window.modoCreativo !== true);
+    btn.disabled = deshabilitado;
+    btn.style.opacity = deshabilitado ? '0.4' : '1';
+    btn.style.cursor = deshabilitado ? 'not-allowed' : 'pointer';
+    btn.style.filter = deshabilitado ? 'grayscale(1)' : 'none';
 
-    // 🆕 Actualizar el icono según el estado
-    const icono = btn.querySelector('.lock-icon');
-    if (icono) {
-        if (tiendaBloqueada) {
-            icono.textContent = '🔒';
-            btn.classList.add('locked');
-        } else {
-            icono.textContent = '🔓';
-            btn.classList.remove('locked');
-        }
+    const bloqueada = !!tiendaBloqueada;
+    let icono = btn.querySelector('.lock-icon');
+    if (!icono) {
+        btn.innerHTML = '<span class="lock-icon"></span>';
+        icono = btn.querySelector('.lock-icon');
     }
+    if (icono) icono.textContent = bloqueada ? '🔒' : '🔓';
+    btn.classList.toggle('locked', bloqueada);
+    btn.setAttribute('aria-pressed', bloqueada ? 'true' : 'false');
+
+    // Tooltip discreto según el estado (y accesible con aria-label)
+    const esEn = (window.idiomaJuego === 'en');
+    const titulo = bloqueada
+        ? (esEn ? 'Unlock shop' : 'Desbloquear tienda')
+        : (esEn ? 'Lock shop' : 'Bloquear tienda');
+    btn.title = titulo;
+    btn.setAttribute('aria-label', titulo);
 }
 
 // ============================================================
@@ -822,6 +1218,10 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         addConsoleMessage(`❌ No quedan copias de ${pokemon.nombre}!`, 'error');
         return;
     }
+
+    // 🃏 Animación visual no bloqueante hacia el banquillo (la compra sigue
+    // su curso normal sin esperar a que termine).
+    animarCompraTienda(idx);
 
     const esShinyCompra = pokemon.shiny === true;
 
@@ -1061,6 +1461,22 @@ window._autoComprarPokemonRonda2SiToca = _autoComprarPokemonRonda2SiToca;
 // ===== REFRESCAR TIENDA =====
 // ============================================================
 
+// Precarga en segundo plano los modelos de la tienda recién generada
+// (no bloquea ni retrasa la actualización lógica).
+function precargarRecursosTienda() {
+    try {
+        if (!Array.isArray(tienda) || typeof getSpriteUrlWebp !== 'function') return;
+        tienda.forEach(function (p) {
+            if (!p) return;
+            const url = getSpriteUrlWebp(p.spriteId, p.nombre, p.shiny === true);
+            if (!url) return;
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = url;
+        });
+    } catch (e) { }
+}
+
 function refrescarTiendaIndependiente() {
     // Durante el combate se permite cambiar la tienda.
     if (!combatiendo && !puedeInteractuar()) return;
@@ -1077,16 +1493,16 @@ function refrescarTiendaIndependiente() {
         addConsoleMessage(`🔒 Compra primero tu Pokémon para poder cambiar la tienda`, 'info');
         return;
     }
-    if (tiendaBloqueada) {
-        addConsoleMessage(`🔒 Tienda bloqueada`, 'info');
-        return;
-    }
 
     if (oro >= 2) {
         oro -= 2;
-        generarTienda();
+        // Renovación manual: cambia la tienda aunque esté bloqueada (el
+        // bloqueo solo evita la renovación automática entre rondas).
+        generarTienda(true);
+        precargarRecursosTienda();
         tiendaActualizada = true;
         _shinyYaSonadoEstaTienda = false;
+        _tiendaStaggerPendiente = true;
         playButtonSound();
         addConsoleMessage(`🔄 Tienda actualizada! -2💰`, 'shop');
         abrirTienda(false);
@@ -1135,16 +1551,17 @@ function mostrarTiendaPostRonda() {
         }
     } catch (e) { }
 
+    // Si la tienda quedó abierta al terminar la ronda:
+    //  · si la ronda nueva toca tienda de OBJETOS, se cierra para reabrirla
+    //    en el modo correcto;
+    //  · si sigue siendo la tienda de Pokémon, se conserva abierta y al
+    //    final se refresca su contenido con las cartas de la nueva ronda.
     if (tiendaAbierta) {
-        // 🆕 FIX: si la tienda que quedó abierta NO es la que toca en esta
-        // ronda (p. ej. sigue abierta la tienda de Pokémon de la ronda
-        // anterior y ahora toca la de OBJETOS), se cierra para reabrirla
-        // en el modo correcto. Antes se salía aquí y la tienda de objetos
-        // no aparecía nunca si el jugador había dejado la tienda abierta.
         try {
             const _tocaObjetos = (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(ronda));
-            if (!(_tocaObjetos && !objetoCompradoEstaRonda && !modoTiendaObjetos)) return;
-            if (typeof cerrarTienda === 'function') cerrarTienda();
+            if (_tocaObjetos && !objetoCompradoEstaRonda && !modoTiendaObjetos) {
+                if (typeof cerrarTienda === 'function') cerrarTienda();
+            }
         } catch (e) { return; }
     }
     if (fase <= 1) return;
@@ -1155,20 +1572,15 @@ function mostrarTiendaPostRonda() {
     console.log("🛒 mostrarTiendaPostRonda()");
 
     if (!tiendaBloqueada) {
+        // 🛒 Tienda desbloqueada: se renueva automáticamente cada ronda.
         generarTienda();
         tiendaActualizada = false;
         _shinyYaSonadoEstaTienda = false;
+        _tiendaStaggerPendiente = true;
         addConsoleMessage('🔄 Tienda regenerada (nueva ronda)', 'shop');
-    } else if (!tienda || tienda.length === 0 || (typeof _tiendaTieneCartas === 'function' && !_tiendaTieneCartas())) {
-        // 🔒 Bloqueada pero sin ninguna carta (se compraron todas): se
-        // rellena con una tienda nueva para no quedarse la ronda vacía.
-        tienda = [];
-        let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
-        for (let i = 0; i < numPokemon; i++) {
-            tienda.push(getRandomPokemonPorNivel());
-        }
-        _shinyYaSonadoEstaTienda = false;
     }
+    // 🔒 Tienda bloqueada: NO se renueva. Se conservan exactamente los
+    // Pokémon disponibles y los huecos de los ya comprados.
 
         const esRondaObjetos = debeAparecerTiendaObjetos(ronda);
     const yaCompro = objetoCompradoEstaRonda;
@@ -1182,7 +1594,14 @@ function mostrarTiendaPostRonda() {
 
     const _abrirTiendaDeLaRonda = function () {
         if (combatiendo) return;
-        if (tiendaAbierta) return;
+        if (tiendaAbierta) {
+            // Ya estaba abierta (modo Pokémon): refrescar su contenido con la
+            // tienda de la nueva ronda, sin cerrarla ni reiniciar la animación.
+            if (!modoTiendaObjetos && !mostrarObjetos && typeof renderizarTiendaIndependiente === 'function') {
+                renderizarTiendaIndependiente(true);
+            }
+            return;
+        }
         abrirTienda(mostrarObjetos);
     };
     if (_animFusionPendiente && typeof _animFusionPendiente.then === 'function') {
@@ -1422,8 +1841,8 @@ function _actualizarVisibilidadBotonTienda() {
 function initTiendaIndependiente() {
     console.log('🛒 Inicializando tienda independiente...');
 
-    tiendaBloqueada = false;
-    try { localStorage.setItem('tiendaBloqueada', JSON.stringify(false)); } catch (e) {}
+    // El estado de bloqueo es independiente de la visibilidad de la tienda.
+    // Se reinicia al empezar partida (main.js) — no al abrir/cerrar la tienda.
 
     const btnAbrir = document.getElementById('btnAbrirTienda');
     if (btnAbrir) {
@@ -1464,18 +1883,18 @@ function initTiendaIndependiente() {
             e.stopPropagation();
             e.preventDefault();
 
-            console.log(`🔒 Click en candado. fase=${fase}, tiendaBloqueada=${tiendaBloqueada}`);
-
-            if (fase <= 1) {
+            if (fase <= 1 && window.modoCreativo !== true) {
                 if (typeof addConsoleMessage === 'function') {
                     addConsoleMessage(`🔒 No hay tienda que bloquear en la ronda 1`, 'info');
                 }
                 return;
             }
 
+            // toggleLockTienda() alterna el estado lógico y llama a
+            // actualizarBotonCandado(), que sincroniza icono, color y tooltip.
+            // No renueva la tienda, no consume oro y no repinta el tablero.
             if (typeof toggleLockTienda === 'function') {
                 toggleLockTienda();
-                actualizarBotonCandado();
             } else {
                 console.error('❌ toggleLockTienda no está definida. ¿tienda.js cargó bien?');
                 if (typeof addConsoleMessage === 'function') {
@@ -1483,6 +1902,8 @@ function initTiendaIndependiente() {
                 }
             }
         });
+        // Estado inicial sincronizado con el estado real
+        actualizarBotonCandado();
     }
 
     // 🆕 Reroll de objetos: cablear el botón fijo (junto al avatar).
@@ -1507,6 +1928,12 @@ function initTiendaIndependiente() {
                 return;
             }
             if (e.target.closest('#btnAdelantarNivel') || e.target.closest('.action-bar')) return;
+
+            // Una simple pulsación/click sobre una carta del tablero o del
+            // banquillo (sin arrastre) NO cierra la tienda: el cierre por
+            // interacción llega cuando el arrastre empieza de verdad
+            // (ver dragDrop.js → cerrarTiendaPorInteraccion).
+            if (e.target.closest && e.target.closest('#playerBoard, #banquilloGrid')) return;
 
             const clickEnTienda = modal && modal.contains(e.target);
             const clickEnBotonTienda = e.target.closest('#btnAbrirTienda') ||
@@ -1616,6 +2043,17 @@ function initTiendaIndependiente() {
     window.addEventListener('resize', () => {
         if (tiendaAbierta) posicionarTienda();
     });
+
+    // La silueta asimétrica se redibuja si cambia el tamaño del panel
+    // (repintado de cartas, cambio de resolución, etc.).
+    if (window.ResizeObserver) {
+        const modalObs = document.querySelector('#tiendaOverlay .tienda-modal');
+        if (modalObs) {
+            new ResizeObserver(function () {
+                if (tiendaAbierta) actualizarSiluetaTienda();
+            }).observe(modalObs);
+        }
+    }
 
     setTimeout(() => {
         if (!tienda || tienda.length === 0) generarTienda();

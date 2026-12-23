@@ -30,28 +30,45 @@
         });
     }
 
-    // Sprite ESTÁTICO (PNG) para la colección: nunca GIF animado.
+    // Sprite pixel art ESTÁTICO para listados de la colección.
+    // Se centraliza en config.js (static/[shiny/]<id>.webp).
     function spriteEstatico(p) {
-        let idFinal = p.spriteId || p.id;
+        const sid = p.spriteId || p.id;
+        if (typeof window.getSpriteUrlEstatico === 'function') {
+            return window.getSpriteUrlEstatico(sid, p.nombre, false);
+        }
+        let idFinal = sid;
         if (p.nombre === 'Vulpix') idFinal = 10103;
         else if (p.nombre === 'Ninetales') idFinal = 10104;
         const base = (typeof CONFIG !== 'undefined' && CONFIG.SPRITE_BASE_URL)
             ? CONFIG.SPRITE_BASE_URL
             : 'assets/sprites/pokemon/';
-        return base + idFinal + '.webp';
+        return base + 'static/' + idFinal + '.webp';
     }
 
-    // ✨ Shiny estático (PNG/WebP) para la colección
+    // ✨ Shiny estático pixel art para la colección
     function spriteShinyEstatico(p) {
-        let idFinal = p.spriteId || p.id;
+        const sid = p.spriteId || p.id;
+        if (typeof window.getSpriteUrlEstatico === 'function') {
+            return window.getSpriteUrlEstatico(sid, p.nombre, true);
+        }
+        let idFinal = sid;
         if (p.nombre === 'Vulpix') idFinal = 10103;
         else if (p.nombre === 'Ninetales') idFinal = 10104;
         const base = (typeof CONFIG !== 'undefined' && CONFIG.SPRITE_BASE_URL)
             ? CONFIG.SPRITE_BASE_URL
             : 'assets/sprites/pokemon/';
-        // WebP shiny nuevos (convertidos desde los PNG), no los estáticos
-        // que se extrajeron del primer frame del GIF.
-        return base + 'shiny/' + idFinal + '.webp';
+        return base + 'static/shiny/' + idFinal + '.webp';
+    }
+
+    // Sprite pixel art ANIMADO (GIF) para la vista detallada.
+    // Si el Pokémon no tiene GIF, cae automáticamente a su estático.
+    function spriteAnimado(p, shiny) {
+        const sid = p.spriteId || p.id;
+        if (typeof window.getSpriteUrlAnimado === 'function') {
+            return window.getSpriteUrlAnimado(sid, p.nombre, !!shiny);
+        }
+        return sprite(p, shiny);
     }
 
     function esShinyColeccion(p) {
@@ -65,11 +82,8 @@
     }
 
     // Respaldo por si algún Pokémon no tuviera PNG
-    function spriteRespaldo(p) {
-        if (typeof window.getSpriteUrl === 'function') {
-            try { return window.getSpriteUrl(p.spriteId || p.id, p.nombre); } catch (e) { }
-        }
-        return spriteEstatico(p);
+    function spriteRespaldo(p, shiny) {
+        return sprite(p, !!shiny);
     }
 
     function iconoTipo(t) {
@@ -486,8 +500,8 @@
             }).join('') + (p.clase ? '<span class="col-chip col-chip-clase">' + iconoClase(p.clase) + ' ' + esc(p.clase) + '</span>' : ''))
             : '';
         const spriteHtml = visto
-            ? '<div class="det-sprite"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" ' +
-              'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>'
+            ? '<div class="det-sprite"><img src="' + spriteAnimado(p, false) + '" alt="' + esc(p.nombre) + '" ' +
+              'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p, false)) + '"></div>'
             : '<div class="det-sprite album-hueco-detalle"><span>?</span></div>';
 
         return '' +
@@ -530,8 +544,8 @@
         return '' +
             '<div class="det-rareza ' + r.clase + '">★ ' + r.nombre +
             (shiny ? ' <span class="det-shiny-tag">✨ Shiny</span>' : '') + '</div>' +
-            '<div class="det-sprite"><img src="' + sprite(p, shiny) + '" alt="' + esc(p.nombre) + '" ' +
-            'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></div>' +
+            '<div class="det-sprite"><img src="' + spriteAnimado(p, shiny) + '" alt="' + esc(p.nombre) + '" ' +
+            'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p, shiny)) + '"></div>' +
             '<div class="det-nombre">' + (shiny ? '✨ ' : '') + esc(p.nombre) + '</div>' +
             '<div class="det-chips">' + chips + '</div>' +
             '<div class="det-bloque"><div class="det-sub">Movimientos</div>' +
