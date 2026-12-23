@@ -642,12 +642,6 @@ function renderizarCartaSinergia(panel, data) {
 function initCartaSinergia() {
     verificarSinergiasDisponibles();
 
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && cartaSinergiaAbierta) {
-            cerrarCartaSinergia();
-            e.preventDefault();
-        }
-    });
 }
 
 window.abrirCartaSinergia = abrirCartaSinergia;

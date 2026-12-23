@@ -139,6 +139,15 @@
     // ============================================================
     // Deshabilitar +4 XP al llegar a nivel máximo
     // ============================================================
+    function teclaXpBonita() {
+        try {
+            if (typeof window.teclaBonita === 'function' && typeof window.teclaAtajo === 'function') {
+                return window.teclaBonita(window.teclaAtajo('xp'));
+            }
+        } catch (e) { }
+        return 'E';
+    }
+
     function actualizarBotonExpNivelMaximo() {
         const btn = document.getElementById('btnAdelantarNivel');
         if (!btn) return;
@@ -152,7 +161,7 @@
             btn.disabled = false;
             btn.classList.remove('btn-exp-max');
             btn.title = btn.classList.contains('exp-disco-siguiente')
-                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · ${teclaXpBonita()})`
                 : '+4 EXP';
             return;
         }
@@ -166,7 +175,7 @@
             btn.classList.remove('btn-exp-max');
             // Si toca Disco Definitivo, el tooltip lo anuncia
             btn.title = btn.classList.contains('exp-disco-siguiente')
-                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · E)`
+                ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · ${teclaXpBonita()})`
                 : '+4 EXP';
         }
     }
@@ -281,6 +290,7 @@
 
     window.initPreviewSubirNivel = initPreviewSubirNivel;
     window.actualizarBotonPreviewSubirNivel = actualizarBotonPreview;
+    window.actualizarBotonExpNivelMaximo = actualizarBotonExpNivelMaximo;
     window.calcularRecompensaSubida = calcularRecompensaSubida;
 
     if (document.readyState === 'complete' || document.readyState === 'interactive') {

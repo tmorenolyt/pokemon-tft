@@ -10,6 +10,8 @@ const RONDA_AUTO_COMBATE = 44;
 
 let _raTimerPrep = null;   // interval de la cuenta atras de preparacion
 let _raPrepFin = 0;        // instante (performance.now) en que acaba
+let _raPausado = false;    // cuenta atras congelada (Ajustes abierto)
+let _raRestantePausaMs = 0; // ms que quedaban al pausar
 
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
@@ -64,12 +66,44 @@ function _raPintarPrep(restante) {
 }
 
 function pararPrepAuto() {
+    _raPausado = false;
+    _raRestantePausaMs = 0;
     _raUltimoSegSonado = -1;
     if (_raTimerPrep) {
         clearInterval(_raTimerPrep);
         _raTimerPrep = null;
     }
     _raPrepFin = 0;
+}
+
+function _raArrancarPrep() {
+    const tick = function () {
+        const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
+        _raPintarPrep(restante);
+        if (restante <= 0) {
+            pararPrepAuto();
+            lanzarCombateAuto();
+        }
+    };
+    tick();
+    _raTimerPrep = setInterval(tick, 250);
+}
+
+// ⏸️ Pausar / reanudar la cuenta atras de preparacion (al abrir Ajustes)
+function pausarPrepAuto() {
+    if (!_raTimerPrep || _raPausado) return;
+    clearInterval(_raTimerPrep);
+    _raTimerPrep = null;
+    _raRestantePausaMs = Math.max(0, _raPrepFin - performance.now());
+    _raPausado = true;
+}
+
+function reanudarPrepAuto() {
+    if (!_raPausado) return;
+    _raPausado = false;
+    _raPrepFin = performance.now() + Math.max(0, _raRestantePausaMs);
+    _raRestantePausaMs = 0;
+    _raArrancarPrep();
 }
 
 function lanzarCombateAuto() {
@@ -156,18 +190,18 @@ function iniciarPrepAuto(segundosOverride) {
         ? segundosOverride
         : (esRonda1 ? 10 : RONDA_AUTO_PREP);
     _raPrepFin = performance.now() + total * 1000;
+    _raPausado = false;
+    _raRestantePausaMs = 0;
     _raUltimoSegSonado = -1;
     window._raFinSonado = false;
-    const tick = function () {
-        const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
-        _raPintarPrep(restante);
-        if (restante <= 0) {
-            pararPrepAuto();
-            lanzarCombateAuto();
-        }
-    };
-    tick();
-    _raTimerPrep = setInterval(tick, 250);
+    // ⏸️ Si Ajustes está abierto con pausa activa, la cuenta atrás empieza congelada
+    if (window._pausaJuego && window._pausaJuego.activa) {
+        _raPausado = true;
+        _raRestantePausaMs = total * 1000;
+        _raPintarPrep(total);
+        return;
+    }
+    _raArrancarPrep();
 }
 
 // ?? El boton COMBATIR solo se usa en creativo y en el futuro modo historia:
@@ -197,6 +231,8 @@ function actualizarBotonCombatir() {
 window.actualizarBotonCombatir = actualizarBotonCombatir;
 window.iniciarPrepAuto = iniciarPrepAuto;
 window.pararPrepAuto = pararPrepAuto;
+window.pausarPrepAuto = pausarPrepAuto;
+window.reanudarPrepAuto = reanudarPrepAuto;
 window.lanzarCombateAuto = lanzarCombateAuto;
 
 // ============================================================

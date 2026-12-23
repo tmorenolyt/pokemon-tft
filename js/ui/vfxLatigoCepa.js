@@ -74,7 +74,7 @@
 
         inyectarEstilo();
 
-        var dpr = window.devicePixelRatio || 1;
+        var dpr = Math.max(0.5, (window.devicePixelRatio || 1) * (window._resolucionRenderFactor || 1));
         var fIni = opts.frameInicio != null ? opts.frameInicio : F_INI;
         var fFin = opts.frameFin != null ? opts.frameFin : F_FIN;
         var fImpacto = opts.impactoFrame != null ? opts.impactoFrame : F_IMPACTO;

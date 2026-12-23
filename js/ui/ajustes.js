@@ -21,6 +21,188 @@ const VOLUMEN_EFECTOS_DEFAULT = 50;
 const VOLUMEN_POKEMON_DEFAULT = 50;
 
 // ============================================================
+// PREFERENCIAS DE LA PESTAÑA JUEGO
+// ============================================================
+const AJ_PREF_PAUSAR = 'pktft_pausarAjustes';
+const AJ_PREF_COORDENADAS = 'pktft_mostrarCoordenadas';
+const AJ_PREF_CONFIRMAR = 'pktft_confirmarAbandonar';
+const AJ_PREF_CALIDAD = 'pktft_calidadGrafica';
+const AJ_PREF_RESOLUCION = 'pktft_resolucion';
+const AJ_PREF_FPS = 'pktft_mostrarFps';
+const AJ_PREF_PARTICULAS = 'pktft_efectosParticulas';
+
+function _ajLeerBool(key, def) {
+    try {
+        const v = localStorage.getItem(key);
+        return v === null ? def : v === '1';
+    } catch (e) { return def; }
+}
+function _ajGuardarBool(key, on) {
+    try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) { }
+}
+function _ajLeerTexto(key, def) {
+    try {
+        const v = localStorage.getItem(key);
+        return v === null ? def : v;
+    } catch (e) { return def; }
+}
+function _ajGuardarTexto(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { }
+}
+
+// Estado global de pausa (lo consultan rondaAuto.js y combatir.js)
+window._pausaJuego = window._pausaJuego || { activa: false, inicio: 0, total: 0 };
+window.pausaJuegoTotal = function () {
+    const p = window._pausaJuego;
+    if (!p) return 0;
+    return (p.total || 0) + (p.activa ? (performance.now() - p.inicio) : 0);
+};
+function activarPausaJuego() {
+    if (window._ajustesPausarPartida === false) return;
+    // 🌐 En partidas online no es posible pausar (el rival sigue jugando)
+    if (window._modoOnline === true) return;
+    const p = window._pausaJuego;
+    if (!p || p.activa) return;
+    p.activa = true;
+    p.inicio = performance.now();
+    try { if (typeof window.pausarPrepAuto === 'function') window.pausarPrepAuto(); } catch (e) { }
+}
+function desactivarPausaJuego() {
+    const p = window._pausaJuego;
+    if (!p || !p.activa) return;
+    p.total = (p.total || 0) + (performance.now() - p.inicio);
+    p.activa = false;
+    p.inicio = 0;
+    try { if (typeof window.reanudarPrepAuto === 'function') window.reanudarPrepAuto(); } catch (e) { }
+}
+window.activarPausaJuego = activarPausaJuego;
+window.desactivarPausaJuego = desactivarPausaJuego;
+
+function _ajAplicarCoordenadas(mostrar) {
+    try { document.body.classList.toggle('sin-coordenadas', !mostrar); } catch (e) { }
+}
+
+// 🎨 Gráficos: calidad (Alta / Media / Baja) — Baja equivale a Modo rendimiento
+function _ajAplicarCalidad(nivel, guardar) {
+    nivel = (nivel === 'media' || nivel === 'baja') ? nivel : 'alta';
+    const bajarRendimiento = (nivel === 'baja');
+    try {
+        if (window.modoRendimiento && typeof window.modoRendimiento.activar === 'function' && typeof window.modoRendimiento.estado === 'function') {
+            if (window.modoRendimiento.estado() !== bajarRendimiento) {
+                window.modoRendimiento.activar(bajarRendimiento);
+            }
+        }
+    } catch (e) { }
+    try { document.body.classList.toggle('calidad-media', nivel === 'media'); } catch (e) { }
+    try {
+        const sel = document.getElementById('ajCalidadGrafica');
+        if (sel && sel.value !== nivel) sel.value = nivel;
+    } catch (e) { }
+    if (guardar !== false) _ajGuardarTexto(AJ_PREF_CALIDAD, nivel);
+    window._ajCalidadGrafica = nivel;
+}
+
+// 🖥️ Resolución: escala el renderizado de los efectos (canvas) a la resolución
+//    elegida, sin cambiar el tamaño de la interfaz (evita romper el layout).
+function _ajAplicarResolucion(valor) {
+    let factor = 1;
+    try {
+        if (valor && valor !== 'auto') {
+            const w = parseFloat(String(valor).split('x')[0]);
+            const nativa = (window.screen && window.screen.width) || window.innerWidth || 1920;
+            if (w && nativa) factor = Math.max(0.5, Math.min(1, w / nativa));
+        }
+    } catch (e) { factor = 1; }
+    window._resolucionRenderFactor = factor;
+    // Avisar a los canvas de efectos para que recalculen su tamaño interno
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+}
+
+// 📈 Contador de FPS
+function _ajAplicarFps(mostrar) {
+    let el = document.getElementById('ajFpsContador');
+    if (!mostrar) {
+        if (window._ajFpsRaf) {
+            try { cancelAnimationFrame(window._ajFpsRaf); } catch (e) { }
+            window._ajFpsRaf = 0;
+        }
+        if (el) el.remove();
+        return;
+    }
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'ajFpsContador';
+        el.setAttribute('aria-hidden', 'true');
+        el.textContent = '-- FPS';
+        document.body.appendChild(el);
+    }
+    if (window._ajFpsRaf) return;
+    let frames = 0;
+    let ultimo = performance.now();
+    const loop = function (now) {
+        frames++;
+        if (now - ultimo >= 500) {
+            const fps = Math.round(frames * 1000 / (now - ultimo));
+            const e = document.getElementById('ajFpsContador');
+            if (e) {
+                e.textContent = fps + ' FPS';
+                e.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#fbbf24' : '#f87171');
+            }
+            frames = 0;
+            ultimo = now;
+        }
+        if (document.getElementById('ajFpsContador')) {
+            window._ajFpsRaf = requestAnimationFrame(loop);
+        } else {
+            window._ajFpsRaf = 0;
+        }
+    };
+    window._ajFpsRaf = requestAnimationFrame(loop);
+}
+
+// ✨ Efectos de partículas
+function _ajAplicarParticulas(activar) {
+    try { document.body.classList.toggle('sin-particulas', !activar); } catch (e) { }
+}
+
+// 🌐 En partidas online el interruptor de pausa queda deshabilitado
+function _ajActualizarPausaOnlineUI() {
+    const enOnline = (window._modoOnline === true);
+    const esEn = (window.idiomaJuego === 'en');
+    const btn = document.getElementById('btnPausarAjustes');
+    const desc = document.getElementById('ajPausarDesc');
+    if (btn) {
+        btn.disabled = enOnline;
+        btn.classList.toggle('aj-switch-disabled', enOnline);
+        btn.title = enOnline
+            ? (esEn ? 'Not available in online matches' : 'No disponible en partidas online')
+            : (esEn ? 'Pause when opening settings' : 'Pausar al abrir ajustes');
+    }
+    if (desc) {
+        if (enOnline) {
+            desc.setAttribute('data-es', 'No disponible en partidas online.');
+            desc.setAttribute('data-en', 'Not available in online matches.');
+            desc.textContent = esEn ? 'Not available in online matches.' : 'No disponible en partidas online.';
+        } else {
+            desc.setAttribute('data-es', 'Pausa la partida automáticamente al abrir este menú.');
+            desc.setAttribute('data-en', 'Automatically pauses the match when opening this menu.');
+            desc.textContent = esEn ? 'Automatically pauses the match when opening this menu.' : 'Pausa la partida automáticamente al abrir este menú.';
+        }
+    }
+}
+window._ajActualizarPausaOnlineUI = _ajActualizarPausaOnlineUI;
+
+if (typeof window._ajustesPausarPartida === 'undefined') {
+    window._ajustesPausarPartida = _ajLeerBool(AJ_PREF_PAUSAR, true);
+}
+if (typeof window._ajustesConfirmarAbandonar === 'undefined') {
+    window._ajustesConfirmarAbandonar = _ajLeerBool(AJ_PREF_CONFIRMAR, true);
+}
+_ajAplicarCoordenadas(_ajLeerBool(AJ_PREF_COORDENADAS, false));
+_ajAplicarParticulas(_ajLeerBool(AJ_PREF_PARTICULAS, true));
+_ajAplicarResolucion(_ajLeerTexto(AJ_PREF_RESOLUCION, 'auto'));
+
+// ============================================================
 // INICIALIZAR
 // ============================================================
 function initAjustes() {
@@ -92,11 +274,25 @@ function initAjustes() {
         }
     });
 
-    // ESC cierra
+    // Atajo configurable: abrir / cerrar Ajustes (Escape por defecto)
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && ajustesAbiertos) {
-            cerrarAjustes();
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        // No interferir mientras se está capturando una tecla en Controles
+        if (document.querySelector('#ajListaControles .aj-tecla.esperando')) return;
+        // Tampoco durante la pantalla de bienvenida
+        if (document.querySelector('.bienvenida-overlay')) return;
+        const coincide = (typeof window.atajoCoincide === 'function')
+            ? window.atajoCoincide(e, 'ajustes')
+            : (e.key === 'Escape');
+        if (!coincide) return;
+        if (ajustesAbiertos) {
             e.preventDefault();
+            cerrarAjustes();
+        } else {
+            e.preventDefault();
+            abrirAjustes();
         }
     });
 
@@ -127,6 +323,157 @@ function initAjustes() {
     }
 
     // ============================================================
+    // Sliders: relleno dorado + botones - / +
+    // ============================================================
+    const paresSlider = [
+        { slider: sliderMusica, valor: valorMusica },
+        { slider: sliderEfectos, valor: valorEfectos },
+        { slider: sliderPokemon, valor: valorPokemon }
+    ].filter(function (p) { return !!p.slider; });
+
+    function sincronizarSlider(slider) {
+        const val = Math.max(0, Math.min(100, parseInt(slider.value, 10) || 0));
+        slider.style.setProperty('--aj-pct', val + '%');
+        const ctrl = slider.closest('.aj-slider-ctrl');
+        if (!ctrl) return;
+        ctrl.querySelectorAll('.aj-step-btn').forEach(function (b) {
+            const step = parseInt(b.getAttribute('data-step'), 10) || 0;
+            b.disabled = (step < 0 && val <= 0) || (step > 0 && val >= 100);
+        });
+    }
+
+    paresSlider.forEach(function (par) {
+        par.slider.addEventListener('input', function () { sincronizarSlider(par.slider); });
+        sincronizarSlider(par.slider);
+    });
+
+    document.querySelectorAll('#ajustesOverlay .aj-step-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const slider = document.getElementById(btn.getAttribute('data-slider'));
+            if (!slider) return;
+            const step = parseInt(btn.getAttribute('data-step'), 10) || 0;
+            const actual = parseInt(slider.value, 10) || 0;
+            const nuevo = Math.max(0, Math.min(100, actual + step));
+            if (nuevo === actual) return;
+            slider.value = nuevo;
+            // Reutiliza los listeners de 'input' para aplicar y guardar el volumen
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            if (typeof playButtonSound === 'function') playButtonSound();
+        });
+    });
+
+    // ============================================================
+    // Interruptores de la pestaña Juego
+    // ============================================================
+    function conectarSwitchJuego(id, valorInicial, alCambiar) {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const pintar = function (on) {
+            btn.classList.toggle('on', !!on);
+            btn.setAttribute('aria-checked', on ? 'true' : 'false');
+        };
+        pintar(valorInicial);
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const on = !btn.classList.contains('on');
+            pintar(on);
+            if (typeof playButtonSound === 'function') playButtonSound();
+            try { alCambiar(on); } catch (err) { }
+        });
+    }
+
+    conectarSwitchJuego('btnPausarAjustes', _ajLeerBool(AJ_PREF_PAUSAR, true), function (on) {
+        _ajGuardarBool(AJ_PREF_PAUSAR, on);
+        window._ajustesPausarPartida = on;
+        if (!on) desactivarPausaJuego();
+    });
+
+    const mostrarCoordInicial = _ajLeerBool(AJ_PREF_COORDENADAS, false);
+    _ajAplicarCoordenadas(mostrarCoordInicial);
+    conectarSwitchJuego('btnMostrarCoordenadas', mostrarCoordInicial, function (on) {
+        _ajGuardarBool(AJ_PREF_COORDENADAS, on);
+        _ajAplicarCoordenadas(on);
+    });
+
+    conectarSwitchJuego('btnConfirmarAbandonar', _ajLeerBool(AJ_PREF_CONFIRMAR, true), function (on) {
+        _ajGuardarBool(AJ_PREF_CONFIRMAR, on);
+        window._ajustesConfirmarAbandonar = on;
+    });
+
+    // ============================================================
+    // Gráficos: calidad, resolución, FPS y partículas
+    // ============================================================
+    const selCalidad = document.getElementById('ajCalidadGrafica');
+    const selResolucion = document.getElementById('ajResolucion');
+
+    let calidadInicial = _ajLeerTexto(AJ_PREF_CALIDAD, null);
+    if (!calidadInicial) {
+        calidadInicial = (window.modoRendimiento && typeof window.modoRendimiento.estado === 'function' && window.modoRendimiento.estado()) ? 'baja' : 'alta';
+    }
+    if (selCalidad) {
+        selCalidad.value = calidadInicial;
+        selCalidad.addEventListener('change', function () {
+            _ajAplicarCalidad(selCalidad.value, true);
+            if (typeof playButtonSound === 'function') playButtonSound();
+        });
+    }
+    _ajAplicarCalidad(calidadInicial, false);
+
+    // Mantener sincronizados Calidad gráfica y Modo rendimiento
+    const btnRendimiento = document.getElementById('btnGraficosLigeros');
+    if (btnRendimiento) {
+        btnRendimiento.addEventListener('click', function () {
+            setTimeout(function () {
+                const on = document.body.classList.contains('graficos-ligeros');
+                if (on) {
+                    _ajAplicarCalidad('baja', true);
+                } else if (window._ajCalidadGrafica === 'baja') {
+                    _ajAplicarCalidad('alta', true);
+                }
+            }, 0);
+        });
+    }
+
+    if (selResolucion) {
+        const resInicial = _ajLeerTexto(AJ_PREF_RESOLUCION, 'auto');
+        selResolucion.value = resInicial;
+        _ajAplicarResolucion(resInicial);
+        selResolucion.addEventListener('change', function () {
+            _ajGuardarTexto(AJ_PREF_RESOLUCION, selResolucion.value);
+            _ajAplicarResolucion(selResolucion.value);
+            if (typeof playButtonSound === 'function') playButtonSound();
+        });
+    }
+
+    const fpsInicial = _ajLeerBool(AJ_PREF_FPS, false);
+    _ajAplicarFps(fpsInicial);
+    conectarSwitchJuego('btnMostrarFps', fpsInicial, function (on) {
+        _ajGuardarBool(AJ_PREF_FPS, on);
+        _ajAplicarFps(on);
+    });
+
+    const particulasInicial = _ajLeerBool(AJ_PREF_PARTICULAS, true);
+    _ajAplicarParticulas(particulasInicial);
+    conectarSwitchJuego('btnEfectosParticulas', particulasInicial, function (on) {
+        _ajGuardarBool(AJ_PREF_PARTICULAS, on);
+        _ajAplicarParticulas(on);
+    });
+
+    // Versión real del servidor si está disponible (si no, queda la del HTML)
+    const ajVersion = document.getElementById('ajVersion');
+    if (ajVersion && location.protocol !== 'file:') {
+        try {
+            fetch('/api/version', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d && d.version) ajVersion.textContent = 'Versión ' + d.version + ' · ALPHA';
+                })
+                .catch(function () { });
+        } catch (e) { }
+    }
+
+    // ============================================================
     // Volver al menú principal
     // ============================================================
     if (btnVolverMenu) {
@@ -135,6 +482,8 @@ function initAjustes() {
             volverAlMenuDesdeAjustes();
         });
     }
+
+    _ajActualizarPausaOnlineUI();
 
     console.log('✅ Ajustes inicializados');
 }
@@ -163,6 +512,11 @@ function abrirAjustes() {
     ajustesAbiertos = true;
     overlay.style.display = 'flex';
 
+    // ⏸️ Pausar la partida mientras Ajustes está abierto (si está activado)
+    //    (en online no se pausa y el interruptor se muestra deshabilitado)
+    _ajActualizarPausaOnlineUI();
+    activarPausaJuego();
+
     // 🔊 Al abrir Ajustes se muestra primero la pestaña de Sonido
     if (typeof window.ajustesActivarPestana === 'function') {
         window.ajustesActivarPestana('sonido');
@@ -176,6 +530,8 @@ function cerrarAjustes() {
     if (!overlay) return;
     ajustesAbiertos = false;
     overlay.style.display = 'none';
+    // ▶️ Reanudar la partida si estaba pausada por Ajustes
+    desactivarPausaJuego();
 }
 
 // ============================================================
@@ -297,8 +653,10 @@ function aplicarVolumenEfectos(porcentaje) {
 // VOLVER AL MENÚ PRINCIPAL (Vista de Tarjetas)
 // ============================================================
 function volverAlMenuDesdeAjustes() {
-    if (!confirm('¿Seguro que quieres volver al menú principal? Perderás el progreso de la partida actual.')) {
-        return;
+    if (window._ajustesConfirmarAbandonar !== false) {
+        if (!confirm('¿Seguro que quieres volver al menú principal? Perderás el progreso de la partida actual.')) {
+            return;
+        }
     }
 
     cerrarAjustes();
@@ -382,6 +740,9 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
             const activar = function (id) {
                 tabs.forEach(t => t.classList.toggle('activo', t.getAttribute('data-aj') === id));
                 paneles.forEach(p => p.classList.toggle('activo', p.getAttribute('data-aj-panel') === id));
+                // El botón de restablecer controles solo se muestra en la pestaña Controles
+                const btnReset = document.getElementById('btnResetAtajos');
+                if (btnReset) btnReset.style.display = (id === 'controles') ? '' : 'none';
             };
             // Exponer para poder abrir siempre en Sonido
             window.ajustesActivarPestana = activar;

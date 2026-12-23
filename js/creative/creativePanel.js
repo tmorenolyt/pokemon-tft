@@ -308,7 +308,7 @@ function construirCatalogoPokemon(destino) {
         .slice()
         .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     
-    const CLASES_ORDENADAS = ['Equilibrado','Atacante','At. Especial','Movimiento','Ágil','Defensa','Auxiliar']
+    const CLASES_ORDENADAS = ['Equilibrado','Atacante','At. Especial','Movimiento','Ágil','Defensor','Auxiliar']
         .slice()
         .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     

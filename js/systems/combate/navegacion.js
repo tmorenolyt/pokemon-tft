@@ -243,7 +243,7 @@ function esPokemonMelee(unidad) {
             if (info && info.alcance && info.alcance === "1 casilla") return true;
         }
     }
-    const clasesMelee = ['Lucha', 'Equilibrado', 'Defensa'];
+    const clasesMelee = ['Lucha', 'Equilibrado', 'Defensor'];
     if (unidad.pokemon.clase && clasesMelee.includes(unidad.pokemon.clase)) return true;
     return false;
 }
@@ -253,7 +253,7 @@ function esPokemonFrontline(unidad) {
     const pokemon = unidad.pokemon;
     const clase = pokemon.clase || '';
     if (pokemon.rol) return pokemon.rol === 'frontline';
-    const clasesFrontline = ['Defensa', 'Equilibrado', 'Lucha'];
+    const clasesFrontline = ['Defensor', 'Equilibrado', 'Lucha'];
     if (clasesFrontline.includes(clase)) return true;
     const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Atacante'];
     if (clasesBackline.includes(clase)) return false;

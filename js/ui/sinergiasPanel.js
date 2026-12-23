@@ -325,10 +325,6 @@
         });
         overlay.querySelector('.spl-close').addEventListener('click', cerrar);
 
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && ESTADO.abierto && !autoPanel()) cerrar();
-        });
-
         // Un clic fuera del panel (tablero, banco, tienda...) cierra la
         // sinergia abierta: en PC se oculta solo el detalle y la lista sigue
         // abierta como el ranking; en móvil (panel desplegable) se cierra

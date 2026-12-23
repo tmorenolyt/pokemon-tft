@@ -194,9 +194,6 @@
         if (help && help.contains(e.target)) return;
         cerrar();
     }, true);
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && abierto) cerrar();
-    });
     window.addEventListener('resize', function () { if (abierto) posicionar(); });
     window.addEventListener('orientationchange', function () {
         setTimeout(function () { if (abierto) posicionar(); }, 200);

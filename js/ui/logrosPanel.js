@@ -559,11 +559,6 @@
         bind('btnLogrosSeleccion', abrirLogrosPanel);
         bind('btnLogrosPerfil', abrirLogrosPanel);
 
-        document.addEventListener('keydown', e => {
-            if (e.key !== 'Escape') return;
-            if (overlayMapas) cerrar(overlayMapas);
-            else if (overlayLogros) cerrar(overlayLogros);
-        });
     }
 
     window.LogrosUI = {

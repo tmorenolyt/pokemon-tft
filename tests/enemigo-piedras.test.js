@@ -114,7 +114,7 @@ test('IA: _enemigoQuierePiedraEvolutiva exige Eevee 2★ y estrategia compatible
 });
 
 test('IA: estrategia Eevee puro acepta cualquiera de las 3 piedras', () => {
-    const m = mundoIA({ enemyEstrategia: { tipos: ['Eevee'], clases: ['Auxiliar'], prioridad: ['Eevee'] } });
+    const m = mundoIA({ enemyEstrategia: { tipos: ['Eevee'], clases: ['Defensor'], prioridad: ['Eevee'] } });
     const eevee = crear(m, 'Eevee', 2);
     eevee.equipo = 'enemy';
     m.enemyBoard = [eevee];
@@ -122,7 +122,7 @@ test('IA: estrategia Eevee puro acepta cualquiera de las 3 piedras', () => {
     assert.equal(m._enemigoQuierePiedraEvolutiva('Piedra Fuego'), true);
     assert.equal(m._enemigoQuierePiedraEvolutiva('Piedra Agua'), true);
     assert.equal(m._enemigoQuierePiedraEvolutiva('Piedra Trueno'), true);
-    // Si hay varias, prefiere la que encaja por clase (Vaporeon Auxiliar)
+    // Si hay varias, prefiere la que encaja por clase (Vaporeon Defensor)
     m.enemyBaulObjetos = ['Piedra Fuego', 'Piedra Agua'];
     const idx = m._elegirPiedraEvolutivaParaUnidad(m.enemyBaulObjetos, eevee, m.enemyEstrategia);
     assert.equal(m.enemyBaulObjetos[idx], 'Piedra Agua');

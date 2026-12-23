@@ -2414,16 +2414,6 @@ function volverAMiEquipoDesdeEspia() {
 }
 window.volverAMiEquipoDesdeEspia = volverAMiEquipoDesdeEspia;
 
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && document.body.classList.contains('modo-espia')) {
-        if (window._modoOnline === true && typeof window.cerrarEspiaOnline === 'function') {
-            window.cerrarEspiaOnline();
-        } else {
-            cerrarEspia();
-        }
-    }
-});
-
 window.abrirInspeccionRival = abrirInspeccionRival;
 window.cerrarEspia = cerrarEspia;
 

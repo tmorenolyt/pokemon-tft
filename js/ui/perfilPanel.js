@@ -369,14 +369,6 @@
         overlay.addEventListener('click', onClick);
         overlay.addEventListener('input', onInput);
         overlay.addEventListener('change', onChange);
-        document.addEventListener('keydown', onKey);
-    }
-
-    function onKey(e) {
-        if (e.key === 'Escape' && overlay) {
-            e.preventDefault();
-            cerrar();
-        }
     }
 
     function onClick(e) {

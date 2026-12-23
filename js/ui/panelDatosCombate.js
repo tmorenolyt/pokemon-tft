@@ -554,12 +554,6 @@ function initPanelDatosCombate() {
             });
         }
 
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && panelDatosCombateAbierto) {
-                cerrarPanelDatosCombate();
-            }
-        });
-
         console.log('✅ panelDatosCombate.js inicializado correctamente');
     } catch (e) {
         console.error('❌ Error en initPanelDatosCombate:', e);

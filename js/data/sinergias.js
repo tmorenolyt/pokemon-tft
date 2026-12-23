@@ -138,7 +138,7 @@ const CLASS_SYNERGIES = {
         3: { attackSpeedPercent: 0.30, desc: "+30% Velocidad de Ataque" },
         4: { attackSpeedPercent: 0.60, desc: "+60% Velocidad de Ataque" }
     },
-    "Defensa": {
+    "Defensor": {
         2: { defense: 160, spDefense: 160, desc: "+160 Defensa y Defensa Especial" },
         3: { defense: 320, spDefense: 320, desc: "+320 Defensa y Defensa Especial" },
         4: { defense: 640, spDefense: 640, desc: "+640 Defensa y Defensa Especial" }
@@ -164,7 +164,7 @@ const COLORES_TIPO_CHIP = {
 
 const COLORES_CLASE_CHIP = {
     "Equilibrado": "#efdfaf", "Atacante": "#efdfaf", "At. Especial": "#efdfaf",
-    "Movimiento": "#efdfaf", "Ágil": "#efdfaf", "Defensa": "#efdfaf",
+    "Movimiento": "#efdfaf", "Ágil": "#efdfaf", "Defensor": "#efdfaf",
     "Auxiliar": "#efdfaf"
 };
 
@@ -521,7 +521,7 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Ágil": "Los Pokémon Ágiles ganan un gran **bonus de Velocidad de Ataque**.\n\nA niveles altos, atacan tan rápido que pueden encadenar varios ataques básicos antes de que el enemigo responda una vez.",
 
-    "Defensa": "Los Pokémon Defensivos ganan un gran **bonus de Defensa y Defensa Especial**.\n\nA niveles altos, se convierten en auténticos muros que absorben grandes cantidades de daño por ronda.",
+    "Defensor": "Los Pokémon Defensores ganan un gran **bonus de Defensa y Defensa Especial**.\n\nA niveles altos, se convierten en auténticos muros que absorben grandes cantidades de daño por ronda.",
 
     "Auxiliar": "Los Pokémon Auxiliares ganan un gran **bonus de HP máximo**.\n\nA niveles altos, pueden superar los **50% de HP extra**, convirtiéndose en las unidades más resistentes del equipo."
 };

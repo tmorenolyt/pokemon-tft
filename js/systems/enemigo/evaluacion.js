@@ -203,7 +203,7 @@ function esPokemonFrontlineEnemigo(pokemon) {
     const clase = pokemon.clase || '';
     if (pokemon.rol) return pokemon.rol === 'frontline';
 
-    const clasesFrontline = ['Defensa', 'Equilibrado', 'Lucha'];
+    const clasesFrontline = ['Defensor', 'Equilibrado', 'Lucha'];
     if (clasesFrontline.includes(clase)) return true;
 
     const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Atacante'];
@@ -511,18 +511,18 @@ function enemyElegirEstrategia() {
 function elegirEstrategiaAleatoria() {
     const estrategias = [
         { nombre: 'Planta', tipos: ['Planta'], clases: ['Movimiento', 'Auxiliar', 'Atacante'], prioridad: ['Bulbasaur', 'Ivysaur', 'Venusaur', 'Rowlet', 'Dartrix', 'Decidueye', 'Phantump', 'Trevenant', 'Gossifleur', 'Eldegoss', 'Leafeon'] },
-        { nombre: 'Agua', tipos: ['Agua'], clases: ['Auxiliar', 'Defensa', 'Atacante'], prioridad: ['Squirtle', 'Wartortle', 'Blastoise', 'Marill', 'Azumarill', 'Sobble', 'Drizzile', 'Inteleon', 'Lapras', 'Gyarados', 'Cramorant', 'Vaporeon'] },
+        { nombre: 'Agua', tipos: ['Agua'], clases: ['Auxiliar', 'Defensor', 'Atacante'], prioridad: ['Squirtle', 'Wartortle', 'Blastoise', 'Marill', 'Azumarill', 'Sobble', 'Drizzile', 'Inteleon', 'Lapras', 'Gyarados', 'Cramorant', 'Vaporeon'] },
         { nombre: 'Fuego', tipos: ['Fuego'], clases: ['Atacante', 'Ágil', 'Movimiento'], prioridad: ['Charmander', 'Charmeleon', 'Charizard', 'Fennekin', 'Braixen', 'Delphox', 'Scorbunny', 'Raboot', 'Cinderace', 'Ceruledge', 'Flareon'] },
         { nombre: 'Lucha', tipos: ['Lucha'], clases: ['Equilibrado', 'Atacante'], prioridad: ['Machop', 'Machoke', 'Machamp', 'Lucario', 'Kubfu', 'Urshifu'] },
         { nombre: 'Hada', tipos: ['Hada'], clases: ['Auxiliar', 'At. Especial'], prioridad: ['Marill', 'Azumarill', 'Tinkatuff', 'Tinkaton', 'Clefable', 'Mr. Mime', 'Sylveon'] },
         { nombre: 'Siniestro', tipos: ['Siniestro'], clases: ['Ágil', 'Auxiliar'], prioridad: ['Zorua', 'Zoroark', 'Umbreon', 'Absol', 'Tyranitar'] },
         { nombre: 'Psíquico', tipos: ['Psíquico'], clases: ['At. Especial', 'Movimiento'], prioridad: ['Ralts', 'Kirlia', 'Gardevoir', 'Espeon', 'Mr. Mime', 'Hoopa'] },
-        { nombre: 'Hielo', tipos: ['Hielo'], clases: ['Defensa', 'Auxiliar'], prioridad: ['Swinub', 'Piloswine', 'Mamoswine', 'Cubchoo', 'Beartic', 'Vulpix', 'Ninetales', 'Glaceon', 'Lapras'] },
+        { nombre: 'Hielo', tipos: ['Hielo'], clases: ['Defensor', 'Auxiliar'], prioridad: ['Swinub', 'Piloswine', 'Mamoswine', 'Cubchoo', 'Beartic', 'Vulpix', 'Ninetales', 'Glaceon', 'Lapras'] },
         { nombre: 'Eléctrico', tipos: ['Eléctrico'], clases: ['At. Especial', 'Ágil'], prioridad: ['Pikachu', 'Zeraora', 'Zapdos', 'Miraidon', 'Jolteon'] },
         { nombre: 'Fantasma', tipos: ['Fantasma'], clases: ['Movimiento', 'At. Especial'], prioridad: ['Phantump', 'Trevenant', 'Haunter', 'Gengar', 'Ceruledge', 'Hoopa'] },
-        { nombre: 'Roca', tipos: ['Roca'], clases: ['Defensa', 'Equilibrado'], prioridad: ['Dwebble', 'Crustle', 'Tyranitar'] },
-        { nombre: 'Acero', tipos: ['Acero'], clases: ['Defensa', 'Atacante'], prioridad: ['Lucario', 'Tinkatuff', 'Tinkaton'] },
-        { nombre: 'Veneno', tipos: ['Veneno'], clases: ['Movimiento', 'Defensa'], prioridad: ['Arbok', 'Ivysaur', 'Venusaur', 'Haunter', 'Gengar'] }
+        { nombre: 'Roca', tipos: ['Roca'], clases: ['Defensor', 'Equilibrado'], prioridad: ['Dwebble', 'Crustle', 'Tyranitar'] },
+        { nombre: 'Acero', tipos: ['Acero'], clases: ['Defensor', 'Atacante'], prioridad: ['Lucario', 'Tinkatuff', 'Tinkaton'] },
+        { nombre: 'Veneno', tipos: ['Veneno'], clases: ['Movimiento', 'Defensor'], prioridad: ['Arbok', 'Ivysaur', 'Venusaur', 'Haunter', 'Gengar'] }
     ];
 
     return estrategias[Math.floor(Math.random() * estrategias.length)];

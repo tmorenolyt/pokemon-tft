@@ -1532,17 +1532,6 @@ function initTiendaIndependiente() {
     }
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && tiendaAbierta) {
-            cerrarTienda();
-            e.preventDefault();
-        }
-        if (e.key === 'Escape' && baulPanelAbierto) {
-            cerrarBaulPanel();
-            e.preventDefault();
-        }
-    });
-
-    document.addEventListener('keydown', (e) => {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
 
         const tag = (e.target && e.target.tagName) || '';
@@ -1570,7 +1559,7 @@ function initTiendaIndependiente() {
         }
 
         // +4 XP (tecla configurable en Ajustes > Controles)
-        if (key === 'e' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'xp'))) {
+        if (typeof atajoCoincide === 'function' && atajoCoincide(e, 'xp')) {
             if (typeof adelantarNivel === 'function') {
                 adelantarNivel();
                 e.preventDefault();
@@ -1579,7 +1568,7 @@ function initTiendaIndependiente() {
         }
 
         // Tienda (tecla configurable; T sigue funcionando)
-        if (key === 'b' || key === 't' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'tienda'))) {
+        if (key === 't' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'tienda'))) {
             if (!combatiendo) {
                 toggleTienda();
                 e.preventDefault();
@@ -1588,7 +1577,7 @@ function initTiendaIndependiente() {
         }
 
         // Reroll (tecla configurable)
-        if (key === 'r' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'reroll'))) {
+        if (typeof atajoCoincide === 'function' && atajoCoincide(e, 'reroll')) {
             if (!tiendaAbierta) return;
             refrescarTiendaIndependiente();
             e.preventDefault();
@@ -1596,7 +1585,7 @@ function initTiendaIndependiente() {
         }
 
         // Panel de datos (tecla configurable)
-        if (key === 'd' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'datos'))) {
+        if (typeof atajoCoincide === 'function' && atajoCoincide(e, 'datos')) {
             if (tiendaAbierta) return;
             if (typeof cartaAbierta !== 'undefined' && cartaAbierta) return;
             if (typeof window.togglePanelDatosCombate === 'function') {
@@ -1607,7 +1596,7 @@ function initTiendaIndependiente() {
         }
 
         // C combate; si la tienda está abierta, la cierra y combate
-        if (key === 'c' || (typeof atajoCoincide === 'function' && atajoCoincide(e, 'combatir'))) {
+        if (typeof atajoCoincide === 'function' && atajoCoincide(e, 'combatir')) {
         // ?? El combate es automatico: la tecla C solo vale en creativo / historia.
         if (window.modoCreativo !== true && window.modoHistoria !== true) return;
             if (combatiendo) return;

@@ -1014,12 +1014,6 @@ function init() {
     if (typeof renderizarTiendaIndependiente === 'function') renderizarTiendaIndependiente(true);
     if (typeof initDragObjetos === 'function') initDragObjetos();
 
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && typeof cartaAbierta !== 'undefined' && cartaAbierta) {
-            if (typeof cerrarCarta === 'function') cerrarCarta();
-        }
-    });
-
     // Cerrar la carta al pulsar fuera de ella. Va en fase de captura porque
     // el fondo del panel ya no recibe eventos (pointer-events: none) y porque
     // algunas casillas hacen stopPropagation en el clic.

@@ -585,6 +585,30 @@ async function combatir() {
             }
         } catch (e) { }
         const tiempoInicioCombate = performance.now();
+        // ⏸️ Pausa (Ajustes): el reloj del combate no avanza mientras está pausado
+        const _pausaBaseCombate = (typeof window.pausaJuegoTotal === 'function') ? window.pausaJuegoTotal() : 0;
+        const _tiempoCombateTranscurrido = function () {
+            let pausado = 0;
+            try {
+                if (typeof window.pausaJuegoTotal === 'function') {
+                    pausado = Math.max(0, window.pausaJuegoTotal() - _pausaBaseCombate);
+                }
+            } catch (e) { }
+            return (performance.now() - tiempoInicioCombate - pausado) / 1000;
+        };
+        // ⏸️ Espera que respeta la pausa (ataques, movimiento, ticks y transiciones)
+        const _esperarCombate = async function (ms) {
+            let restante = Math.max(0, ms);
+            while (restante > 0) {
+                while (window._pausaJuego && window._pausaJuego.activa) {
+                    await new Promise(r => setTimeout(r, 100));
+                }
+                const inicio = performance.now();
+                const trozo = Math.min(restante, 100);
+                await new Promise(r => setTimeout(r, trozo));
+                restante -= Math.min(trozo, performance.now() - inicio);
+            }
+        };
         // 🕒 Ronda automática: el combate dura 44 s (cuenta atrás en el header).
         const LIMITE_COMBATE_SEG = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
         const TIEMPO_OVERTIME = Math.max(1, LIMITE_COMBATE_SEG - 11);
@@ -604,7 +628,7 @@ async function combatir() {
         // así que si el contador dependía solo de él se congelaba y luego saltaba.
         const _combatTimerInterval = setInterval(() => {
             if (_sinLimiteTiempo) return;
-            const t = (performance.now() - tiempoInicioCombate) / 1000;
+            const t = _tiempoCombateTranscurrido();
             const v = document.getElementById('combateTimerValor');
             if (v) v.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t)) + 's';
             const h = document.getElementById('combateTimerHeader');
@@ -612,7 +636,11 @@ async function combatir() {
         }, 250);
 
         while (jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
-            const tiempoTranscurrido = (performance.now() - tiempoInicioCombate) / 1000;
+            // ⏸️ Si Ajustes está abierto con la pausa activada, esperar sin avanzar ticks
+            while (window._pausaJuego && window._pausaJuego.activa) {
+                await new Promise(r => setTimeout(r, 100));
+            }
+            const tiempoTranscurrido = _tiempoCombateTranscurrido();
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
             // En creativo no hay limite de tiempo de combate.
@@ -1006,7 +1034,7 @@ async function combatir() {
             }
             if (huboMovimiento) {
                 renderizarCombate();
-                await new Promise(r => setTimeout(r, MOVEMENT_DELAY_ACTUAL));
+                await _esperarCombate(MOVEMENT_DELAY_ACTUAL);
             }
 
             // --- Ataques ---
@@ -1036,6 +1064,10 @@ async function combatir() {
             todos.sort((a, b) => (b.vel * 0.6) - (a.vel * 0.6));
 
             for (let at of todos) {
+                // ⏸️ Si Ajustes pausa la partida, no procesar más ataques hasta reanudar
+                while (window._pausaJuego && window._pausaJuego.activa) {
+                    await new Promise(r => setTimeout(r, 100));
+                }
                 if (at.unidad.hp <= 0 || at.unidad.muerto) continue;
                 const ahora = performance.now();
                 if (typeof at.unidad._ultimoAtaque === 'undefined') at.unidad._ultimoAtaque = 0;
@@ -1775,7 +1807,7 @@ async function combatir() {
                 // 🆕 Hit-stop: los críticos o golpes muy fuertes hacen una pausa breve
                 // para que el impacto "pese" visualmente.
                 const hitStopMs = (crit || daño >= 180) ? 45 : 0;
-                await new Promise(r => setTimeout(r, (ATTACK_DELAY_ACTUAL * 1000) + hitStopMs));
+                await _esperarCombate((ATTACK_DELAY_ACTUAL * 1000) + hitStopMs);
 
                 let jugadoresVivosCheck = jugadores.filter(j => j.hp > 0 && !j.muerto);
                 let rivalesVivosCheck = rivales.filter(r => r.hp > 0 && !r.muerto);
@@ -1844,11 +1876,11 @@ async function combatir() {
             if (jugadoresVivos.length === 0 || rivalesVivos.length === 0) {
                 break;
             }
-            await new Promise(r => setTimeout(r, TICK_INTERVAL * 1000));
+            await _esperarCombate(TICK_INTERVAL * 1000);
         }
 
                 // ==== Fin del combate ====
-        const duracionReal = (performance.now() - tiempoInicioCombate) / 1000;
+        const duracionReal = _tiempoCombateTranscurrido();
         addConsoleMessage(`⏱️ Combate terminado en ${duracionReal.toFixed(1)}s (tick=${tickCounter})`, 'battle');
         if (typeof ocultarTimerCombate === 'function') ocultarTimerCombate();
         clearInterval(_combatTimerInterval);
@@ -2093,7 +2125,7 @@ async function combatir() {
         // tienda y no se toca el torneo. Se restaura el estado y se deja
         // el mismo tablero para poder repetir el combate.
         if (_esSandbox) {
-            await new Promise(r => setTimeout(r, 2200));
+            await _esperarCombate(2200);
 
             // 🧪 Rondas ficticias: cada combate en creativo cuenta para la
             // racha igual que en una partida normal (victoria → suma o pasa a
@@ -2373,11 +2405,11 @@ ronda = fase;
             // Pausa breve para ver la victoria; la música de preparación la
             // reanuda el orquestador de fin de ronda (así no se pisa con la
             // fanfarria de victoria).
-            await new Promise(r => setTimeout(r, 1800));
+            await _esperarCombate(1800);
         } else {
             // Si el torneo ha terminado se mantiene la celebración completa
             // para ver al rival y a los Pokémon celebrando antes del resumen.
-            await new Promise(r => setTimeout(r, 5500));
+            await _esperarCombate(5500);
         }
 
         document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });

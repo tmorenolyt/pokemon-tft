@@ -29,7 +29,23 @@ function mostrarContadorRonda() {
 }
 
 function esperar(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    // ⏸️ Respeta la pausa de Ajustes: el tiempo de espera no corre mientras está pausado
+    return new Promise(function (resolve) {
+        let restante = ms;
+        const paso = function () {
+            if (window._pausaJuego && window._pausaJuego.activa) {
+                setTimeout(paso, 100);
+                return;
+            }
+            const inicio = performance.now();
+            const trozo = Math.min(restante, 100);
+            setTimeout(function () {
+                restante -= Math.min(trozo, performance.now() - inicio);
+                if (restante > 0) paso(); else resolve();
+            }, trozo);
+        };
+        paso();
+    });
 }
 
 async function ejecutarFinDeRonda(victoria, esPvE) {

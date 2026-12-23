@@ -11,7 +11,7 @@ const ATAJOS_DEFECTO = {
     reroll: 'r',    // refrescar tienda
     datos: 'd',     // panel de datos
     combatir: 'c',  // combatir (creativo/historia)
-    cerrar: 'escape'
+    ajustes: 'escape' // abrir / cerrar Ajustes
 };
 
 const ATAJOS_INFO = [
@@ -37,13 +37,13 @@ const ATAJOS_INFO = [
     },
     {
         id: 'combatir', icono: '⚔️',
-        es: { nombre: 'Combatir', desc: 'Modo creativo / historia' },
-        en: { nombre: 'Fight', desc: 'Creative / story mode' }
+        es: { nombre: 'Combatir', desc: 'Modo creativo' },
+        en: { nombre: 'Fight', desc: 'Creative mode' }
     },
     {
-        id: 'cerrar', icono: '✖️',
-        es: { nombre: 'Cerrar carta / panel', desc: 'Escape' },
-        en: { nombre: 'Close card / panel', desc: 'Escape' }
+        id: 'ajustes', icono: '⚙️',
+        es: { nombre: 'Abrir / cerrar ajustes', desc: 'Pausa la partida al abrirse' },
+        en: { nombre: 'Open / close settings', desc: 'Pauses the match when opened' }
     }
 ];
 
@@ -61,6 +61,10 @@ function _atajosCargar() {
             Object.keys(out).forEach(k => {
                 if (obj && typeof obj[k] === 'string' && obj[k]) out[k] = obj[k];
             });
+            // Migración: el antiguo atajo 'cerrar' pasa a ser 'ajustes'
+            if (obj && !obj.ajustes && typeof obj.cerrar === 'string' && obj.cerrar) {
+                out.ajustes = obj.cerrar;
+            }
         }
     } catch (e) { }
     return out;
@@ -98,12 +102,14 @@ window.cambiarAtajo = function (accion, tecla) {
     if (repetida) return false;
     window.atajos[accion] = t;
     _atajosGuardar(window.atajos);
+    if (typeof window.actualizarTeclasEnPantalla === 'function') window.actualizarTeclasEnPantalla();
     return true;
 };
 
 window.restablecerAtajos = function () {
     window.atajos = Object.assign({}, ATAJOS_DEFECTO);
     _atajosGuardar(window.atajos);
+    if (typeof window.actualizarTeclasEnPantalla === 'function') window.actualizarTeclasEnPantalla();
 };
 
 // Tecla legible ("escape" -> "ESC", " " -> "ESPACIO")
@@ -113,6 +119,88 @@ window.teclaBonita = function (t) {
     if (mapa[t]) return mapa[t];
     return t.length === 1 ? t.toUpperCase() : t.toUpperCase();
 };
+
+// ============================================================
+// ACTUALIZAR LAS PISTAS DE TECLA EN LOS BOTONES DE PARTIDA
+// ============================================================
+// Los botones del HUD y la tienda muestran la tecla en .key-hint
+// y en su title. Al cambiar un atajo en Ajustes se refrescan aquí.
+window.actualizarTeclasEnPantalla = function () {
+    const esEn = (window.idiomaJuego === 'en');
+
+    // 1) Pistas visibles (.key-hint con data-atajo)
+    document.querySelectorAll('.key-hint[data-atajo]').forEach(function (el) {
+        const accion = el.getAttribute('data-atajo');
+        const bonita = window.teclaBonita(window.teclaAtajo(accion));
+        el.textContent = bonita;
+        el.title = (esEn ? 'Shortcut: ' : 'Atajo: ') + bonita;
+    });
+
+    // 2) Títulos de los botones que mencionan la tecla
+    const tkXp = window.teclaBonita(window.teclaAtajo('xp'));
+    const tkTienda = window.teclaBonita(window.teclaAtajo('tienda'));
+    const tkReroll = window.teclaBonita(window.teclaAtajo('reroll'));
+    const tkDatos = window.teclaBonita(window.teclaAtajo('datos'));
+    const tkCombatir = window.teclaBonita(window.teclaAtajo('combatir'));
+
+    const btnExp = document.getElementById('btnAdelantarNivel');
+    if (btnExp) {
+        btnExp.title = esEn
+            ? ('Add +4 EXP for 4 gold (' + tkXp + ')')
+            : ('Añadir +4 EXP por 4 de oro (' + tkXp + ')');
+    }
+    // El tooltip del botón de XP lo gestiona previewSubirNivel.js: refrescarlo
+    // para que su texto use la tecla nueva.
+    if (typeof window.actualizarBotonExpNivelMaximo === 'function') {
+        try { window.actualizarBotonExpNivelMaximo(); } catch (e) { }
+    }
+
+    const btnTienda = document.getElementById('btnAbrirTiendaAccion');
+    if (btnTienda) {
+        const tituloTienda = esEn
+            ? ('Open/close shop (' + tkTienda + ')')
+            : ('Abrir/cerrar tienda (' + tkTienda + ')');
+        btnTienda.dataset.titleBase = tituloTienda;
+        // Si está en modo objetos o espía, su título lo gestiona tiendaOverlay.js;
+        // actualizamos la base para que al volver a la tienda normal use la tecla nueva.
+        if (!btnTienda.classList.contains('btn-modo-objetos') && !document.body.classList.contains('modo-espia')) {
+            btnTienda.title = tituloTienda;
+        }
+    }
+
+    const btnCombatir = document.getElementById('btnCombatirFijo');
+    if (btnCombatir) {
+        btnCombatir.title = esEn
+            ? ('Fight (' + tkCombatir + ')')
+            : ('Combatir (' + tkCombatir + ')');
+    }
+
+    const btnReroll = document.getElementById('btnRefrescarTienda');
+    if (btnReroll) {
+        const esTitulo = 'Cambiar la tienda (' + tkReroll + ') - 2 oro';
+        const enTitulo = 'Reroll shop (' + tkReroll + ') - 2 gold';
+        btnReroll.setAttribute('data-es-titulo', esTitulo);
+        btnReroll.setAttribute('data-en-titulo', enTitulo);
+        btnReroll.title = esEn ? enTitulo : esTitulo;
+    }
+
+    const btnDatos = document.getElementById('btnPostCombate');
+    if (btnDatos) {
+        btnDatos.title = esEn
+            ? ('Combat data (' + tkDatos + ')')
+            : ('Datos de combate (' + tkDatos + ')');
+    }
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof window.actualizarTeclasEnPantalla === 'function') window.actualizarTeclasEnPantalla();
+    });
+} else {
+    setTimeout(function () {
+        if (typeof window.actualizarTeclasEnPantalla === 'function') window.actualizarTeclasEnPantalla();
+    }, 0);
+}
 
 // ============================================================
 // PINTAR LA LISTA DE CONTROLES EN AJUSTES
@@ -155,6 +243,7 @@ document.addEventListener('keydown', function (e) {
     if (!_teclaEsperando) return;
     e.preventDefault();
     e.stopPropagation();
+    e.stopImmediatePropagation();
     const accion = _teclaEsperando.getAttribute('data-accion');
     const tecla = (e.key || '').toLowerCase();
     if (tecla === 'escape') {
@@ -212,6 +301,7 @@ window.aplicarIdiomaGlobal = function () {
     const sel = document.getElementById('ajIdioma');
     if (sel && sel.value !== lang) sel.value = lang;
     if (typeof renderizarControlesAjustes === 'function') renderizarControlesAjustes();
+    if (typeof window.actualizarTeclasEnPantalla === 'function') window.actualizarTeclasEnPantalla();
     // Textos dinamicos del menu (vista de seleccion de modo) y aviso de rotacion
     if (typeof window._refrescarTextosMenu === 'function') {
         try { window._refrescarTextosMenu(); } catch (e) { }
@@ -284,7 +374,7 @@ const TIPOS_EN = {
 
 const CLASES_EN = {
     'At. Especial': 'Sp. Attacker', 'Atacante': 'Attacker', 'Auxiliar': 'Support',
-    'Defensa': 'Defender', 'Equilibrado': 'Balanced', 'Movimiento': 'Mobility', 'Ágil': 'Agile'
+    'Defensor': 'Defender', 'Equilibrado': 'Balanced', 'Movimiento': 'Mobility', 'Ágil': 'Agile'
 };
 
 window.tTipo = function (n) {

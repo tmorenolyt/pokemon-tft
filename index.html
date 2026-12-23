@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=6691724273" />
+    <link rel="stylesheet" href="css/bundle.css?v=ca37281598" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -785,7 +785,7 @@
                             <option value="At. Especial" data-es="🎯 At. Especial" data-en="🎯 Sp. Attacker">🎯 At. Especial</option>
                             <option value="Atacante" data-es="🥊 Atacante" data-en="🥊 Attacker">🥊 Atacante</option>
                             <option value="Auxiliar" data-es="💛 Auxiliar" data-en="💛 Support">💛 Auxiliar</option>
-                            <option value="Defensa" data-es="🛡️ Defensa" data-en="🛡️ Defender">🛡️ Defensa</option>
+                            <option value="Defensor" data-es="🛡️ Defensor" data-en="🛡️ Defender">🛡️ Defensor</option>
                             <option value="Equilibrado" data-es="💪 Equilibrado" data-en="💪 Balanced">💪 Equilibrado</option>
                             <option value="Movimiento" data-es="💥 Movimiento" data-en="💥 Mobility">💥 Movimiento</option>
                         </optgroup>
@@ -1172,7 +1172,7 @@
                             </span>
                             <!-- ⌨️ Atajo E: en el hueco libre bajo COMPRAR XP,
                                  dentro del propio círculo. -->
-                            <span class="key-hint" title="Atajo: E">E</span>
+                            <span class="key-hint" data-atajo="xp" title="Atajo: E">E</span>
                         </span>
                         <span class="nivel-exp-wrapper">
                             <span class="nivel-pill">
@@ -1248,7 +1248,7 @@
                             <span class="btn-objetos-texto btn-objetos-texto-abrir" data-es="OBJETOS" data-en="ITEMS">OBJETOS</span>
                             <span class="btn-objetos-texto btn-objetos-texto-cerrar" data-es="CERRAR" data-en="CLOSE">CERRAR</span>
                         </span>
-                        <span class="key-hint" title="Atajo: B">B</span>
+                        <span class="key-hint" data-atajo="tienda" title="Atajo: B">B</span>
                         <!-- 👀 MODO ESPÍA: este mismo botón pasa a ser "MI EQUIPO"
                              (volver a tu equipo). Se ve solo con body.modo-espia. -->
                         <span class="btn-mi-equipo-cont" aria-hidden="true">
@@ -1276,7 +1276,7 @@
                     <button id="btnCombatirFijo" class="btn-action btn-combatir" title="Combatir (C)">
                         <span class="icon">⚔️</span>
                         <span data-es="COMBATIR" data-en="FIGHT">COMBATIR</span>
-                        <span class="key-hint" title="Atajo: C">C</span>
+                        <span class="key-hint" data-atajo="combatir" title="Atajo: C">C</span>
                     </button>
 
                     <button id="btnPasarTurno" class="btn-action btn-pasar-turno" style="display:none;">
@@ -1482,7 +1482,7 @@
                 <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Cambiar la tienda (R) - 2 oro" data-es-titulo="Cambiar la tienda (R) - 2 oro" data-en-titulo="Reroll shop (R) - 2 gold">
                     <span class="reroll-coste"><img src="assets/icons/moneda.webp" alt="" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">2</span>
                     <span data-es="CAMBIAR" data-en="REROLL">CAMBIAR</span>
-                    <span class="key-hint" title="Atajo: R">R</span>
+                    <span class="key-hint" data-atajo="reroll" title="Atajo: R">R</span>
                 </button>
             </div>
         </div>
@@ -1501,8 +1501,10 @@
     <div id="ajustesOverlay" class="ajustes-overlay" style="display:none;">
         <div class="ajustes-modal aj-modal">
             <div class="aj-header">
-                <button class="aj-back" id="btnCerrarAjustes" title="Cerrar" aria-label="Cerrar ajustes">←</button>
-                <span class="aj-titulo">AJUSTES</span>
+                <div class="aj-titulo-wrap">
+                    <span class="aj-titulo" data-es="AJUSTES" data-en="SETTINGS">AJUSTES</span>
+                </div>
+                <button type="button" class="aj-cerrar" id="btnCerrarAjustes" title="Cerrar" aria-label="Cerrar ajustes" data-es-titulo="Cerrar" data-en-titulo="Close">✕</button>
             </div>
 
             <div class="aj-cuerpo">
@@ -1510,23 +1512,34 @@
                     <button type="button" class="aj-tab" data-aj="juego">
                         <span class="aj-tab-ico">🎮</span><span data-es="Juego" data-en="Game">Juego</span>
                     </button>
-                    <button type="button" class="aj-tab" data-aj="graficos">
-                        <span class="aj-tab-ico">🖥️</span><span data-es="Gráficos" data-en="Graphics">Gráficos</span>
-                    </button>
                     <button type="button" class="aj-tab activo" data-aj="sonido">
                         <span class="aj-tab-ico">🔊</span><span data-es="Sonido" data-en="Sound">Sonido</span>
+                    </button>
+                    <button type="button" class="aj-tab" data-aj="graficos">
+                        <span class="aj-tab-ico">🖥️</span><span data-es="Gráficos" data-en="Graphics">Gráficos</span>
                     </button>
                     <button type="button" class="aj-tab" data-aj="controles">
                         <span class="aj-tab-ico">⌨️</span><span data-es="Controles" data-en="Controls">Controles</span>
                     </button>
+                    <div class="aj-side-pie">
+                        <div class="aj-version" id="ajVersion">Versión 0.2.0 · ALPHA</div>
+                        <div class="aj-esc"><kbd class="aj-esc-tecla">ESC</kbd><span data-es="Cerrar" data-en="Close">Cerrar</span></div>
+                    </div>
                 </nav>
 
                 <div class="aj-main">
                     <!-- JUEGO -->
                     <div class="aj-panel" data-aj-panel="juego">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Juego" data-en="Game">Juego</h2>
+                            <p class="aj-sec-sub" data-es="Opciones generales de la partida." data-en="General match options.">Opciones generales de la partida.</p>
+                        </div>
+
                         <div class="aj-row">
-                            <span class="aj-row-ico">🌐</span>
-                            <span class="aj-row-txt" data-es="Idioma" data-en="Language">Idioma</span>
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Idioma" data-en="Language">Idioma</span>
+                                <span class="aj-row-desc" data-es="Elige el idioma de la interfaz del juego." data-en="Choose the game interface language.">Elige el idioma de la interfaz del juego.</span>
+                            </div>
                             <select id="ajIdioma" class="aj-select">
                                 <option value="es">Español</option>
                                 <option value="en">English</option>
@@ -1534,93 +1547,200 @@
                         </div>
 
                         <div class="aj-row">
-                            <span class="aj-row-ico">⛶</span>
-                            <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
-                            <button type="button" id="btnPantallaCompleta" class="aj-switch-btn" title="Pantalla completa">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Pausar al abrir ajustes" data-en="Pause when opening settings">Pausar al abrir ajustes</span>
+                                <span class="aj-row-desc" id="ajPausarDesc" data-es="Pausa la partida automáticamente al abrir este menú." data-en="Automatically pauses the match when opening this menu.">Pausa la partida automáticamente al abrir este menú.</span>
+                            </div>
+                            <button type="button" id="btnPausarAjustes" class="aj-switch-btn on" title="Pausar al abrir ajustes" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
 
                         <div class="aj-row">
-                            <span class="aj-row-ico">⚡</span>
-                            <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
-                            <button type="button" id="btnGraficosLigeros" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras. Actívalo si notas tirones.">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar coordenadas del tablero" data-en="Show board coordinates">Mostrar coordenadas del tablero</span>
+                                <span class="aj-row-desc" data-es="Muestra las letras y números en los bordes del tablero." data-en="Show letters and numbers on the board edges.">Muestra las letras y números en los bordes del tablero.</span>
+                            </div>
+                            <button type="button" id="btnMostrarCoordenadas" class="aj-switch-btn" title="Mostrar coordenadas del tablero" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
-                        <div class="aj-nota" data-es="El modo rendimiento quita animaciones y sombras. Actívalo si notas tirones."
-                             data-en="Performance mode removes animations and shadows. Turn it on if the game stutters.">El modo rendimiento quita animaciones y sombras. Actívalo si notas tirones.</div>
 
-                        <button type="button" class="aj-peligro" id="btnVolverMenuAjustes">
-                            <span>🏠</span><span data-es="Volver al menú principal" data-en="Back to main menu">Volver al menú principal</span>
-                        </button>
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Confirmar al abandonar" data-en="Confirm when leaving">Confirmar al abandonar</span>
+                                <span class="aj-row-desc" data-es="Pide confirmación antes de salir de la partida actual." data-en="Ask for confirmation before leaving the current match.">Pide confirmación antes de salir de la partida actual.</span>
+                            </div>
+                            <button type="button" id="btnConfirmarAbandonar" class="aj-switch-btn on" title="Confirmar al abandonar" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- GRAFICOS -->
                     <div class="aj-panel" data-aj-panel="graficos">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Gráficos" data-en="Graphics">Gráficos</h2>
+                            <p class="aj-sec-sub" data-es="Ajusta la calidad visual del juego." data-en="Adjust the visual quality of the game.">Ajusta la calidad visual del juego.</p>
+                        </div>
+
                         <div class="aj-row">
-                            <span class="aj-row-ico">⚡</span>
-                            <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
-                            <button type="button" id="btnGraficosLigeros2" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Calidad gráfica" data-en="Graphics quality">Calidad gráfica</span>
+                                <span class="aj-row-desc" data-es="Nivel de detalle y sombreado de la escena." data-en="Scene detail and shading level.">Nivel de detalle y sombreado de la escena.</span>
+                            </div>
+                            <select id="ajCalidadGrafica" class="aj-select">
+                                <option value="alta" data-es="Alta" data-en="High">Alta</option>
+                                <option value="media" data-es="Media" data-en="Medium">Media</option>
+                                <option value="baja" data-es="Baja" data-en="Low">Baja</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Resolución" data-en="Resolution">Resolución</span>
+                                <span class="aj-row-desc" data-es="Resolución de renderizado de la ventana." data-en="Render resolution of the window.">Resolución de renderizado de la ventana.</span>
+                            </div>
+                            <select id="ajResolucion" class="aj-select">
+                                <option value="auto" data-es="Automática" data-en="Automatic">Automática</option>
+                                <option value="1920x1080">1920 × 1080</option>
+                                <option value="1600x900">1600 × 900</option>
+                                <option value="1366x768">1366 × 768</option>
+                                <option value="1280x720">1280 × 720</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
+                                <span class="aj-row-desc" data-es="Juega a pantalla completa en lugar de en ventana." data-en="Play in fullscreen instead of a window.">Juega a pantalla completa en lugar de en ventana.</span>
+                            </div>
+                            <button type="button" id="btnPantallaCompleta" class="aj-switch-btn" title="Pantalla completa" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
 
                         <div class="aj-row">
-                            <span class="aj-row-ico">⛶</span>
-                            <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
-                            <button type="button" id="btnPantallaCompleta2" class="aj-switch-btn" title="Pantalla completa">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar FPS" data-en="Show FPS">Mostrar FPS</span>
+                                <span class="aj-row-desc" data-es="Muestra el contador de fotogramas por segundo." data-en="Show the frames per second counter.">Muestra el contador de fotogramas por segundo.</span>
+                            </div>
+                            <button type="button" id="btnMostrarFps" class="aj-switch-btn" title="Mostrar FPS" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
                                 <span class="aj-switch"></span>
                             </button>
                         </div>
 
-                        <div class="aj-nota" data-es="Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados."
-                             data-en="Performance mode uses static sprites (PNG) instead of animated GIFs.">Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados.</div>
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Efectos de partículas" data-en="Particle effects">Efectos de partículas</span>
+                                <span class="aj-row-desc" data-es="Activa los efectos visuales de partículas en el tablero." data-en="Enable visual particle effects on the board.">Activa los efectos visuales de partículas en el tablero.</span>
+                            </div>
+                            <button type="button" id="btnEfectosParticulas" class="aj-switch-btn on" title="Efectos de partículas" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
+                                <span class="aj-row-desc" data-es="Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados y se quitan sombras y desenfoques." data-en="Performance mode uses static sprites (PNG) instead of animated GIFs and removes shadows and blur.">Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados y se quitan sombras y desenfoques.</span>
+                            </div>
+                            <button type="button" id="btnGraficosLigeros" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- SONIDO -->
                     <div class="aj-panel activo" data-aj-panel="sonido">
-                        <div class="aj-grupo">
-                            <label class="aj-row aj-row-slider" for="sliderVolumenMusica">
-                                <span class="aj-row-ico">🎵</span>
-                                <span class="aj-row-txt" data-es="Música" data-en="Music">Música</span>
-                                <span class="aj-valor" id="valorVolumenMusica">15%</span>
-                            </label>
-                            <input type="range" id="sliderVolumenMusica" class="aj-slider" min="0" max="100" value="15" step="1">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Sonido" data-en="Sound">Sonido</h2>
+                            <p class="aj-sec-sub" data-es="Ajusta el volumen del juego." data-en="Adjust the game volume.">Ajusta el volumen del juego.</p>
                         </div>
 
                         <div class="aj-grupo">
-                            <label class="aj-row aj-row-slider" for="sliderVolumenEfectos">
-                                <span class="aj-row-ico">🔊</span>
-                                <span class="aj-row-txt" data-es="Efectos" data-en="Effects">Efectos</span>
-                                <span class="aj-valor" id="valorVolumenEfectos">50%</span>
-                            </label>
-                            <input type="range" id="sliderVolumenEfectos" class="aj-slider" min="0" max="100" value="50" step="1">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenMusica" data-es="Música" data-en="Music">Música</label>
+                                    <span class="aj-row-desc" data-es="Ajusta el volumen de la música de fondo." data-en="Adjust the background music volume.">Ajusta el volumen de la música de fondo.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenMusica" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenMusica" class="aj-slider" min="0" max="100" value="15" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenMusica" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenMusica">15%</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="aj-grupo">
-                            <label class="aj-row aj-row-slider" for="sliderVolumenPokemon">
-                                <span class="aj-row-ico">🐾</span>
-                                <span class="aj-row-txt" data-es="Sonidos Pokémon" data-en="Pokémon sounds">Sonidos Pokémon</span>
-                                <span class="aj-valor" id="valorVolumenPokemon">50%</span>
-                            </label>
-                            <input type="range" id="sliderVolumenPokemon" class="aj-slider" min="0" max="100" value="50" step="1">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenEfectos" data-es="Efectos" data-en="Effects">Efectos</label>
+                                    <span class="aj-row-desc" data-es="Volumen de los efectos de sonido durante la partida." data-en="Volume of sound effects during the match.">Volumen de los efectos de sonido durante la partida.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenEfectos" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenEfectos" class="aj-slider" min="0" max="100" value="50" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenEfectos" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenEfectos">50%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="aj-grupo">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenPokemon" data-es="Sonidos Pokémon" data-en="Pokémon sounds">Sonidos Pokémon</label>
+                                    <span class="aj-row-desc" data-es="Volumen de las voces de los Pokémon." data-en="Volume of the Pokémon cries.">Volumen de las voces de los Pokémon.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenPokemon" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenPokemon" class="aj-slider" min="0" max="100" value="50" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenPokemon" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenPokemon">50%</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- CONTROLES -->
                     <div class="aj-panel" data-aj-panel="controles">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Controles" data-en="Controls">Controles</h2>
+                            <p class="aj-sec-sub" data-es="Atajos de teclado y ratón." data-en="Keyboard and mouse shortcuts.">Atajos de teclado y ratón.</p>
+                        </div>
                         <div class="aj-nota aj-nota-top" data-es="Estos son los controles del juego. Pulsa una tecla para cambiarla."
                              data-en="These are the game controls. Click a key to change it.">Estos son los controles del juego. Pulsa una tecla para cambiarla.</div>
 
                         <div id="ajListaControles" class="aj-lista-controles"></div>
+                    </div>
 
-                        <button type="button" class="aj-reset-ctrl" id="btnResetAtajos">
-                            <span>↺</span><span data-es="Restablecer controles" data-en="Reset controls">Restablecer controles</span>
-                        </button>
-
-                        <div class="aj-nota" data-es="Ratón: arrastra Pokémon del banco al tablero. En móvil usa el dedo. Las cartas se compran con los números 1-4."
-                             data-en="Mouse: drag Pokémon from the bench to the board. On mobile use your finger. Buy cards with keys 1-4.">Ratón: arrastra Pokémon del banco al tablero. En móvil usa el dedo. Las cartas se compran con los números 1-4.</div>
+                    <div class="aj-pie-main">
+                        <div class="aj-pie-botones">
+                            <button type="button" class="aj-reset-ctrl" id="btnResetAtajos">
+                                <span>↺</span><span data-es="Restablecer controles" data-en="Reset controls">Restablecer controles</span>
+                            </button>
+                            <button type="button" class="aj-peligro" id="btnVolverMenuAjustes">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                <span data-es="Volver al menú principal" data-en="Back to main menu">Volver al menú principal</span>
+                            </button>
+                        </div>
+                        <div class="aj-nota aj-pie-nota" data-es="Se cerrará la partida actual y se perderá el progreso no guardado." data-en="The current match will be closed and unsaved progress will be lost.">Se cerrará la partida actual y se perderá el progreso no guardado.</div>
                     </div>
                 </div>
             </div>
@@ -1631,7 +1751,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=6691724273"></script>
+    <script defer src="js/bundle.js?v=ca37281598"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

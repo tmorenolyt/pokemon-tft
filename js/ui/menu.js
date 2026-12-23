@@ -93,7 +93,7 @@ const RIVALES_INFO = [
     {
         nombre: "Bruno",
         avatar: "bruno",
-        estrategia: { tipos: ["Lucha"], clases: ["Equilibrado", "Atacante", "Defensa"], prioridad: ["Machop", "Machoke", "Machamp", "Lucario", "Kubfu", "Urshifu", "Tyranitar", "Ceruledge", "Dragonite"], estilo: "defensivo", dificultad: 3, descripcion: "Lucha pura - Frontline brutal y aguante" },
+        estrategia: { tipos: ["Lucha"], clases: ["Equilibrado", "Atacante", "Defensor"], prioridad: ["Machop", "Machoke", "Machamp", "Lucario", "Kubfu", "Urshifu", "Tyranitar", "Ceruledge", "Dragonite"], estilo: "defensivo", dificultad: 3, descripcion: "Lucha pura - Frontline brutal y aguante" },
         frases: { lose: ["¡Buena pelea!", "¡Tu fuerza es admirable!", "¡Has ganado con honor!", "¡Eres fuerte, entrenador!", "¡Buen combate!"], win: ["¡La fuerza lo es todo!", "¡Entrena más tu cuerpo!", "¡Así se lucha!", "¡Buena batalla!", "¡Mis Pokémon son pura fuerza!"], lowHp: ["¡Uf! ¡Buena fuerza!", "¡Casi me tumbas!", "¡Eres fuerte!"], lastStand: ["¡No me rendiré!", "¡Por la fuerza de mis Pokémon!", "¡Mi cuerpo aguanta todo!"], start: ["¡Que gane el más fuerte!", "¡Demuéstrame tu poder!", "¡A luchar!"], thinking: ["🤔 ¡Fuerza!", "Hmm...", "¡Concéntrate, Bruno!", "¿Y si...?"] }
     },
     {
@@ -123,7 +123,7 @@ const RIVALES_INFO = [
     {
         nombre: "Lorelei",
         avatar: "lorelei",
-        estrategia: { tipos: ["Hielo"], clases: ["Defensa", "Auxiliar", "At. Especial"], prioridad: ["Swinub", "Piloswine", "Mamoswine", "Cubchoo", "Beartic", "Vulpix", "Ninetales", "Glaceon", "Lapras", "Snorlax"], estilo: "defensivo", dificultad: 4, descripcion: "Hielo puro - Escarcha, congelación y muros inamovibles" },
+        estrategia: { tipos: ["Hielo"], clases: ["Defensor", "Auxiliar", "At. Especial"], prioridad: ["Swinub", "Piloswine", "Mamoswine", "Cubchoo", "Beartic", "Vulpix", "Ninetales", "Glaceon", "Lapras", "Snorlax"], estilo: "defensivo", dificultad: 4, descripcion: "Hielo puro - Escarcha, congelación y muros inamovibles" },
         frases: { lose: ["¡Mis Pokémon de Hielo...!", "¡No puede ser!", "¡Esto no queda así!", "¡Mi escarcha ha fallado!", "¡Buen combate, entrenador!"], win: ["¡El hielo siempre gana!", "¡Nadie derrota a Lorelei!", "¡Congelado!", "¡Aprende de los mejores!", "¡Mis Pokémon brillan con el frío!"], lowHp: ["¡Casi me tienes!", "¡Mis Pokémon aguantan todo!", "¡El hielo no se rompe fácilmente!"], lastStand: ["¡Como miembro del Alto Mando, no me rindo!", "¡Mis Pokémon lucharán hasta el final!", "¡El frío me da fuerzas!"], start: ["¡Mis Pokémon de Hielo te congelarán!", "¡Siente el poder de la escarcha!", "¡Que empiece la ventisca!"], thinking: ["🤔 El hielo es paciente...", "Hmm...", "¿Y si...?", "¡Concéntrate, Lorelei!", "Mis Pokémon me guían..."] }
     },
     {
@@ -135,7 +135,7 @@ const RIVALES_INFO = [
     {
         nombre: "Koga",
         avatar: "koga",
-        estrategia: { tipos: ["Veneno"], clases: ["Movimiento", "Defensa", "At. Especial"], prioridad: ["Bulbasaur", "Ivysaur", "Venusaur", "Arbok", "Haunter", "Gengar", "Swinub", "Piloswine", "Mamoswine", "Lapras", "Snorlax"], estilo: "agresivo", dificultad: 4, descripcion: "Veneno puro - Veneno infinito y daño prolongado" },
+        estrategia: { tipos: ["Veneno"], clases: ["Movimiento", "Defensor", "At. Especial"], prioridad: ["Bulbasaur", "Ivysaur", "Venusaur", "Arbok", "Haunter", "Gengar", "Swinub", "Piloswine", "Mamoswine", "Lapras", "Snorlax"], estilo: "agresivo", dificultad: 4, descripcion: "Veneno puro - Veneno infinito y daño prolongado" },
         frases: { lose: ["¡Mi veneno... ha fallado!", "¡No me lo puedo creer!", "¡Esto no es el final!", "¡Mis Pokémon...!", "¡Buen combate, entrenador!"], win: ["¡El veneno lo consume todo!", "¡Nadie escapa del veneno!", "¡Patético!", "¡Aprende de los ninjas!", "¡Mis Pokémon son letales!"], lowHp: ["¡El veneno aún corre por mis venas!", "¡Esto no ha acabado!", "¡La niebla me protege!"], lastStand: ["¡Como miembro del Alto Mando, no me rindo!", "¡El veneno me da fuerzas!", "¡Mis Pokémon lucharán hasta el final!"], start: ["¡Siente el poder del veneno!", "¡La niebla te consumirá!", "¡Que empiece el combate!"], thinking: ["🤔 El veneno actúa lento...", "Hmm...", "¿Y si...?", "¡Concéntrate, Koga!", "La niebla me guía..."] }
     },
     {
@@ -147,7 +147,7 @@ const RIVALES_INFO = [
     {
         nombre: "Valeria",
         avatar: "valeria",
-        estrategia: { tipos: ["Hada"], clases: ["Auxiliar", "At. Especial", "Defensa"], prioridad: ["Marill", "Azumarill", "Mr. Mime", "Tinkatuff", "Tinkaton", "Clefable", "Sylveon", "Miraidon"], estilo: "equilibrado", dificultad: 4, descripcion: "Hada puro - Invoca a Zacian y domina con magia feérica" },
+        estrategia: { tipos: ["Hada"], clases: ["Auxiliar", "At. Especial", "Defensor"], prioridad: ["Marill", "Azumarill", "Mr. Mime", "Tinkatuff", "Tinkaton", "Clefable", "Sylveon", "Miraidon"], estilo: "equilibrado", dificultad: 4, descripcion: "Hada puro - Invoca a Zacian y domina con magia feérica" },
         frases: { lose: ["¡Mis hadas...!", "¡No puede ser!", "¡Esto no queda así!", "¡La magia ha fallado!", "¡Buen combate, entrenador!"], win: ["¡La magia feérica siempre gana!", "¡Nadie derrota a Valeria!", "¡Mis hadas te han hechizado!", "¡Aprende de la magia!", "¡Mis Pokémon brillan con luz feérica!"], lowHp: ["¡Casi me tienes!", "¡Mis hadas aguantan todo!", "¡La magia me protege!"], lastStand: ["¡Como Líder de Gimnasio, no me rindo!", "¡Mis hadas lucharán hasta el final!", "¡La magia me da fuerzas!"], start: ["¡Mis hadas te hechizarán!", "¡Siente el poder de la magia feérica!", "¡Que empiece el hechizo!"], thinking: ["🤔 La magia fluye...", "Hmm...", "¿Y si...?", "¡Concéntrate, Valeria!", "Mis hadas me guían..."] }
     },
     {
@@ -1532,7 +1532,7 @@ function construirPokedexDetalleHtml(p, nivelSeleccionado = 1) {
             <div class="pokedex-detalle-stat"><span class="stat-label">❤️ HP</span><span class="stat-value">${Math.round(hp || 0)}</span></div>
             <div class="pokedex-detalle-stat"><span class="stat-label">⚔️ Ataque</span><span class="stat-value">${Math.round(ataque || 0)}</span></div>
             <div class="pokedex-detalle-stat"><span class="stat-label">🔮 Atq. Esp</span><span class="stat-value">${Math.round(spAttack || 0)}</span></div>
-            <div class="pokedex-detalle-stat"><span class="stat-label">🛡️ Defensa</span><span class="stat-value">${Math.round(defensa)}</span></div>
+            <div class="pokedex-detalle-stat"><span class="stat-label">🛡️ Defensor</span><span class="stat-value">${Math.round(defensa)}</span></div>
             <div class="pokedex-detalle-stat"><span class="stat-label">🛡️ Def. Esp</span><span class="stat-value">${Math.round(spDefensa)}</span></div>
             <div class="pokedex-detalle-stat"><span class="stat-label">💨 Vel. Ataque</span><span class="stat-value">${Math.round(velocidad * 10) / 10}</span></div>
         </div>

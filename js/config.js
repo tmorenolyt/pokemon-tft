@@ -145,7 +145,7 @@ function getIconoClase(clase) {
         "At. Especial": "clases/at_especial.webp",
         "Movimiento": "clases/movimiento.webp",
         "Ágil": "clases/agil.webp",
-        "Defensa": "clases/defensa.webp",
+        "Defensor": "clases/defensa.webp",
         "Auxiliar": "clases/auxiliar.webp"
     };
 
@@ -155,7 +155,7 @@ function getIconoClase(clase) {
 
     const emojis = {
         "Equilibrado":"💪", "Atacante":"🥊", "At. Especial":"🎯",
-        "Movimiento":"💥", "Ágil":"💫", "Defensa":"🛡️", "Auxiliar":"💛"
+        "Movimiento":"💥", "Ágil":"💫", "Defensor":"🛡️", "Auxiliar":"💛"
     };
     return emojis[clase] || "⭐";
 }
@@ -825,7 +825,7 @@ function rolColocacionDesdePokemonData(pokemon) {
     if (pokemon.rol === 'backline') return 'backline';
 
     const clase = pokemon.clase || '';
-    const clasesFrontline = ['Defensa', 'Equilibrado', 'Lucha'];
+    const clasesFrontline = ['Defensor', 'Equilibrado', 'Lucha'];
     if (clasesFrontline.includes(clase)) return 'melee';
 
     const clasesBackline = ['At. Especial', 'Ágil', 'Auxiliar', 'Movimiento', 'Atacante'];
