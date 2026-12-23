@@ -1,0 +1,579 @@
+/* ============================================================
+   PANTALLA: JUGAR (selección de modo de juego)
+   Rediseño: cabecera con barra dorada, botones azules con
+   marca de agua de pokébola y panel derecho de Información
+   + Tutorial.
+   ============================================================ */
+
+/* ---------- Cabecera ---------- */
+.jm-cab {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.jm-back {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid rgba(147, 197, 253, 0.8);
+    background: linear-gradient(180deg, #2257b0 0%, #123a80 55%, #0c2a5e 100%);
+    color: #ffffff;
+    font-size: 1.5rem;
+    font-weight: 900;
+    box-shadow:
+        0 0 20px rgba(37, 99, 235, 0.45),
+        0 8px 18px rgba(2, 6, 23, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+.jm-back:hover {
+    background: linear-gradient(180deg, #2f6fe0 0%, #1b4a9c 55%, #123a80 100%);
+    transform: translateX(-3px);
+    box-shadow:
+        0 0 26px rgba(77, 163, 255, 0.65),
+        0 8px 18px rgba(2, 6, 23, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Barra dorada vertical junto al título */
+.jm-sep {
+    flex: 0 0 5px;
+    width: 5px;
+    height: 54px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #fff0a8 0%, #ffcf3f 45%, #e99a10 100%);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+}
+
+.jm-titulos h1 {
+    margin: 0;
+    font-size: 2.6rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 3px 0 rgba(4, 12, 32, 0.45), 0 0 22px rgba(96, 165, 250, 0.5);
+}
+.jm-titulos p {
+    margin: 7px 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #cfe3ff;
+    text-shadow: 0 2px 6px rgba(2, 6, 23, 0.5);
+}
+
+/* ---------- Botones de modo ---------- */
+.jm-btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border: 2px solid rgba(96, 165, 250, 0.65);
+    background: linear-gradient(180deg, #1e4fa6 0%, #163d84 50%, #0f2c63 100%);
+    color: #ffffff;
+    box-shadow:
+        0 14px 30px rgba(2, 8, 24, 0.45),
+        0 0 18px rgba(37, 99, 235, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.22);
+}
+.jm-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    border-color: rgba(147, 197, 253, 0.9);
+}
+.jm-btn:active {
+    transform: translateY(0);
+    filter: brightness(0.98);
+}
+
+.jm-btn > .jm-ico,
+.jm-btn > .jm-txt,
+.jm-btn > .jm-flecha { position: relative; z-index: 2; }
+
+.jm-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
+}
+
+.jm-txt b {
+    color: #ffffff;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-shadow: 0 2px 6px rgba(2, 8, 24, 0.45);
+}
+.jm-txt small {
+    font-weight: 600;
+    color: #d7e8ff;
+    opacity: 1;
+    text-shadow: 0 1px 4px rgba(2, 8, 24, 0.45);
+}
+
+.jm-flecha {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-right: 6px;
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    opacity: 0.95;
+    text-shadow: 0 2px 8px rgba(2, 8, 24, 0.5);
+}
+
+/* Los otros dos modos comparten la misma familia azul */
+.jm-btn.jm-crear,
+.jm-btn.jm-unir {
+    background: linear-gradient(180deg, #1e4fa6 0%, #163d84 50%, #0f2c63 100%);
+    border-color: rgba(96, 165, 250, 0.65);
+    box-shadow:
+        0 14px 30px rgba(2, 8, 24, 0.45),
+        0 0 18px rgba(37, 99, 235, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* Modo destacado (Partida Rápida): azul más claro + borde dorado */
+.jm-btn.jm-rapida {
+    background: linear-gradient(180deg, #4a97ff 0%, #2f78ee 45%, #1f5ccb 100%);
+    border-color: #ffd85e;
+    box-shadow:
+        0 0 0 3px rgba(255, 216, 94, 0.22),
+        0 0 36px rgba(255, 196, 40, 0.42),
+        0 0 46px rgba(59, 130, 246, 0.5),
+        0 18px 38px rgba(2, 8, 24, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -4px 12px rgba(0, 24, 70, 0.32);
+}
+.jm-btn.jm-rapida:hover {
+    border-color: #ffe88a;
+    box-shadow:
+        0 0 0 3px rgba(255, 225, 130, 0.32),
+        0 0 44px rgba(255, 200, 50, 0.55),
+        0 0 52px rgba(59, 130, 246, 0.6),
+        0 20px 42px rgba(2, 8, 24, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -4px 12px rgba(0, 24, 70, 0.32);
+}
+
+/* Marca de agua de pokébola (solo escritorio) */
+.jm-watermark { display: none; }
+
+/* Botón pequeño Modo Creativo */
+.jm-mini {
+    align-self: flex-start;
+    margin-top: 4px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(120, 175, 255, 0.55);
+    background: linear-gradient(180deg, rgba(19, 52, 112, 0.9), rgba(9, 28, 64, 0.94));
+    color: #dbe9ff;
+    font-weight: 800;
+    box-shadow: 0 10px 22px rgba(2, 8, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: background 0.15s, border-color 0.15s, transform 0.12s, color 0.15s;
+}
+.jm-mini:hover {
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.75), rgba(29, 78, 216, 0.8));
+    border-color: rgba(191, 219, 254, 0.9);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+/* ---------- Columna derecha: paneles ---------- */
+.jm-info-panel,
+.jm-tutorial {
+    border-radius: 22px;
+    border: 2px solid rgba(92, 160, 250, 0.72);
+    background: linear-gradient(180deg, rgba(13, 40, 90, 0.88) 0%, rgba(8, 23, 56, 0.94) 100%);
+    box-shadow:
+        0 0 26px rgba(37, 99, 235, 0.32),
+        0 18px 40px rgba(2, 6, 23, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    padding: 14px 16px 16px;
+    margin: 0;
+}
+.jm-info-panel { display: flex; flex-direction: column; }
+
+.jm-panel-tit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.jm-panel-tit-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.jm-panel-tit-main {
+    font-size: 1.25rem;
+    line-height: 1.1;
+}
+.jm-panel-tit-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #8fc7ff;
+    text-shadow: none;
+}
+.jm-info-ico {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 50%;
+    background: #38bdf8;
+    color: #06263a;
+    font-weight: 900;
+    font-size: 1.05rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.jm-img {
+    border-radius: 14px;
+    border: 1.5px solid rgba(120, 170, 255, 0.45);
+    background-image: url('../assets/backgrounds/arena2.webp');
+    background-size: cover;
+    background-position: center;
+    box-shadow: inset 0 0 24px rgba(2, 8, 24, 0.35), 0 8px 18px rgba(2, 8, 24, 0.35);
+}
+
+.jm-lado-txt {
+    margin: 10px 2px 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: #e3efff;
+}
+
+.jm-ventajas {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid rgba(140, 180, 255, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.jm-ventajas {
+    gap: 9px;
+}
+.jm-ventajas li {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #e9f2ff;
+}
+.jm-vent-ico {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 190, 255, 0.35);
+    background: linear-gradient(180deg, rgba(56, 132, 235, 0.28), rgba(16, 44, 96, 0.5));
+    font-size: 1.02rem;
+    line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.jm-vent-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.jm-vent-txt b {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+}
+.jm-vent-txt small {
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.32;
+    color: #b9d4f5;
+}
+
+/* Panel de Tutorial (debajo del de Información) */
+.jm-tutorial {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.jm-tutorial-tit {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.jm-tutorial-txt {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #cfe3ff;
+}
+.jm-btn-tutorial {
+    width: 100%;
+    margin-top: 4px;
+    padding: 11px 16px;
+    border-radius: 13px;
+    border: 0;
+    background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(124, 58, 237, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: filter 0.15s ease, transform 0.12s ease;
+}
+.jm-btn-tutorial:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+/* El pill inferior antiguo no existe en el rediseño */
+.jm-info { display: none !important; }
+
+/* El bloque JUGAR no debe desbordar en pantallas estrechas:
+   la regla base le pone width:100% además del inset lateral. */
+body.mi-modos #vistaMenu .main-content { width: auto !important; }
+
+/* ============================================================
+   ESCRITORIO
+   ============================================================ */
+@media (min-width: 1101px) and (min-height: 561px) {
+    .jm-wrap {
+        width: 100%;
+        max-width: 1560px !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        gap: 20px;
+    }
+    .jm-cab { max-width: none; gap: 18px; }
+    .jm-back { width: 58px !important; height: 58px !important; font-size: 1.5rem !important; }
+    .jm-sep { height: 54px; }
+    .jm-titulos h1 { font-size: 2.6rem !important; letter-spacing: 2px !important; }
+    .jm-titulos p { font-size: 1rem !important; margin-top: 6px; }
+
+    .jm-cuerpo {
+        grid-template-columns: minmax(0, 1fr) 520px !important;
+        gap: 34px !important;
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        align-items: start;
+    }
+    .jm-botones {
+        gap: 15px !important;
+        margin-top: 4px;
+        max-width: none !important;
+    }
+
+    .jm-btn {
+        padding: 20px 26px !important;
+        gap: 22px !important;
+        border-radius: 22px !important;
+        border-width: 2px !important;
+    }
+    .jm-btn.jm-rapida {
+        padding: 24px 26px !important;
+        border-width: 3px !important;
+        border-color: #ffd85e !important;
+        box-shadow:
+            0 0 0 3px rgba(255, 216, 94, 0.22),
+            0 0 36px rgba(255, 196, 40, 0.42),
+            0 0 46px rgba(59, 130, 246, 0.5),
+            0 18px 38px rgba(2, 8, 24, 0.5),
+            inset 0 1px 0 rgba(255, 255, 255, 0.38),
+            inset 0 -4px 12px rgba(0, 24, 70, 0.32) !important;
+    }
+    .jm-btn.jm-rapida:hover {
+        border-color: #ffe88a !important;
+        box-shadow:
+            0 0 0 3px rgba(255, 225, 130, 0.32),
+            0 0 44px rgba(255, 200, 50, 0.55),
+            0 0 52px rgba(59, 130, 246, 0.6),
+            0 20px 42px rgba(2, 8, 24, 0.52),
+            inset 0 1px 0 rgba(255, 255, 255, 0.42),
+            inset 0 -4px 12px rgba(0, 24, 70, 0.32) !important;
+    }
+
+    .jm-ico { width: 64px; height: 64px; flex: 0 0 64px; font-size: 2.7rem !important; }
+    .jm-txt b { font-size: 1.6rem !important; letter-spacing: 0.4px; }
+    .jm-txt small { font-size: 0.98rem !important; }
+    .jm-flecha { font-size: 2.7rem !important; }
+    .jm-mini { font-size: 0.92rem !important; padding: 10px 20px !important; margin-top: 4px !important; }
+
+    /* Marca de agua de pokébola dentro de cada botón */
+    .jm-watermark {
+        display: block;
+        position: absolute;
+        z-index: 1;
+        right: 62px;
+        top: 50%;
+        width: 150px;
+        height: 150px;
+        margin-top: -75px;
+        border-radius: 50%;
+        border: 15px solid rgba(255, 255, 255, 0.075);
+        pointer-events: none;
+    }
+    .jm-watermark::before {
+        content: '';
+        position: absolute;
+        left: -30px;
+        right: -30px;
+        top: 50%;
+        height: 22px;
+        transform: translateY(-50%);
+        background: rgba(255, 255, 255, 0.075);
+    }
+    .jm-watermark::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 50px;
+        height: 50px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 14px solid rgba(255, 255, 255, 0.085);
+        box-sizing: border-box;
+    }
+
+    /* Columna derecha */
+    .jm-lado {
+        display: flex !important;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 4px;
+        align-self: start !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+    }
+    .jm-img { height: 150px !important; }
+    .jm-panel-tit { font-size: 1.25rem; margin-bottom: 10px; }
+    .jm-lado-txt { font-size: 0.95rem !important; line-height: 1.45 !important; margin: 10px 2px 0 !important; }
+    .jm-ventajas li { font-size: 0.95rem; }
+    .jm-tutorial { padding: 14px 16px 16px !important; margin-top: 0 !important; border-top: 2px solid rgba(92, 160, 250, 0.72) !important; }
+    .jm-tutorial-tit { font-size: 1.15rem; }
+    .jm-tutorial-txt { font-size: 0.9rem; }
+    .jm-btn-tutorial { font-size: 0.95rem; padding: 11px 16px; }
+}
+
+/* Pantallas de menor altura (p. ej. 1366x768): versión compacta */
+@media (min-width: 1101px) and (min-height: 561px) and (max-height: 800px) {
+    .jm-wrap { gap: 14px; }
+    .jm-titulos h1 { font-size: 2.2rem !important; }
+    .jm-titulos p { font-size: 0.92rem !important; margin-top: 4px; }
+    .jm-sep { height: 44px; }
+    .jm-back { width: 50px !important; height: 50px !important; font-size: 1.3rem !important; }
+
+    .jm-botones { gap: 11px !important; }
+    .jm-btn { padding: 14px 20px !important; gap: 16px !important; border-radius: 18px !important; }
+    .jm-btn.jm-rapida { padding: 17px 20px !important; }
+    .jm-ico { width: 48px; height: 48px; flex-basis: 48px; font-size: 2.1rem !important; }
+    .jm-txt b { font-size: 1.3rem !important; }
+    .jm-txt small { font-size: 0.85rem !important; }
+    .jm-flecha { font-size: 2.1rem !important; }
+    .jm-mini { font-size: 0.82rem !important; padding: 8px 16px !important; }
+    .jm-watermark { width: 116px; height: 116px; margin-top: -58px; right: 50px; border-width: 12px; }
+    .jm-watermark::before { height: 16px; }
+    .jm-watermark::after { width: 38px; height: 38px; border-width: 11px; }
+
+    .jm-cuerpo { grid-template-columns: minmax(0, 1fr) 460px !important; gap: 26px !important; }
+    .jm-lado { gap: 10px; }
+    .jm-info-panel, .jm-tutorial { padding: 11px 13px 12px !important; border-radius: 18px; }
+    .jm-panel-tit { font-size: 1.08rem; margin-bottom: 7px; gap: 8px; }
+    .jm-panel-tit-main { font-size: 1.08rem; }
+    .jm-panel-tit-sub { font-size: 0.58rem; }
+    .jm-info-ico { width: 24px; height: 24px; flex-basis: 24px; font-size: 0.86rem; }
+    .jm-img { height: 84px !important; border-radius: 11px; }
+    .jm-lado-txt { font-size: 0.88rem !important; margin: 7px 1px 0 !important; }
+    .jm-ventajas { margin-top: 7px; padding-top: 7px; gap: 5px; }
+    .jm-ventajas li { font-size: 0.87rem; gap: 9px; }
+    .jm-vent-ico { width: 26px; height: 26px; flex-basis: 26px; font-size: 0.88rem; border-radius: 8px; }
+    .jm-vent-txt b { font-size: 0.82rem; }
+    .jm-vent-txt small { font-size: 0.69rem; line-height: 1.28; }
+    .jm-tutorial { gap: 5px; }
+    .jm-tutorial-tit { font-size: 1rem; }
+    .jm-tutorial-txt { font-size: 0.82rem; }
+    .jm-btn-tutorial { font-size: 0.88rem; padding: 9px 14px; margin-top: 2px; }
+}
+
+/* Pantallas grandes (p. ej. 1920x1080): tamaños cercanos a la referencia */
+@media (min-width: 1601px) and (min-height: 951px) {
+    .jm-wrap { max-width: 1640px !important; gap: 22px; }
+    .jm-back { width: 62px !important; height: 62px !important; font-size: 1.6rem !important; }
+    .jm-sep { height: 58px; }
+    .jm-titulos h1 { font-size: 3rem !important; }
+    .jm-titulos p { font-size: 1.08rem !important; }
+
+    .jm-cuerpo { grid-template-columns: minmax(0, 1fr) 560px !important; gap: 40px !important; }
+    .jm-botones { gap: 20px !important; margin-top: 8px; }
+    .jm-lado { margin-top: 8px; }
+    .jm-btn { padding: 28px 32px !important; gap: 26px !important; border-radius: 24px !important; }
+    .jm-btn.jm-rapida { padding: 32px 32px !important; }
+    .jm-ico { width: 72px; height: 72px; flex-basis: 72px; font-size: 3rem !important; }
+    .jm-txt b { font-size: 1.8rem !important; }
+    .jm-txt small { font-size: 1.05rem !important; }
+    .jm-flecha { font-size: 2.9rem !important; }
+    .jm-mini { font-size: 1rem !important; padding: 11px 24px !important; }
+    .jm-watermark { width: 172px; height: 172px; margin-top: -86px; right: 70px; border-width: 18px; }
+    .jm-watermark::before { height: 26px; }
+    .jm-watermark::after { width: 58px; height: 58px; border-width: 16px; }
+
+    .jm-lado { gap: 16px; }
+    .jm-info-panel, .jm-tutorial { padding: 16px 18px 18px !important; }
+    .jm-panel-tit { font-size: 1.45rem; margin-bottom: 12px; }
+    .jm-panel-tit-main { font-size: 1.45rem; }
+    .jm-panel-tit-sub { font-size: 0.76rem; }
+    .jm-img { height: 250px !important; }
+    .jm-lado-txt { font-size: 1.04rem !important; margin: 12px 2px 0 !important; }
+    .jm-ventajas { margin-top: 12px; padding-top: 12px; gap: 10px; }
+    .jm-ventajas li { font-size: 1.02rem; }
+    .jm-vent-ico { width: 36px; height: 36px; flex-basis: 36px; font-size: 1.15rem; }
+    .jm-vent-txt b { font-size: 1rem; }
+    .jm-vent-txt small { font-size: 0.86rem; }
+    .jm-tutorial-tit { font-size: 1.3rem; }
+    .jm-tutorial-txt { font-size: 0.98rem; }
+    .jm-btn-tutorial { font-size: 1.02rem; padding: 13px 18px; }
+}
+
+/* En pantallas estrechas la tarjeta lateral no se muestra */
+@media (max-width: 1100px) {
+    .jm-lado { display: none !important; }
+    .jm-botones { max-width: 720px; }
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 900px), (max-height: 560px) {
+    .jm-sep { flex-basis: 4px; width: 4px; height: 36px; }
+    .jm-watermark { display: none !important; }
+    .jm-ico { width: 36px; height: 36px; flex: 0 0 36px; }
+    .jm-btn { border-radius: 14px !important; }
+    .jm-mini { padding: 6px 12px !important; font-size: 0.72rem !important; }
+    .jm-btn-tutorial { font-size: 0.85rem; padding: 9px 14px; }
+}

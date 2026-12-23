@@ -11,6 +11,9 @@
 
     const $ = id => document.getElementById(id);
     let categoriaActiva = 'todos';
+    let estadoFiltro = 'todos';
+    let ordenLogros = 'recientes';
+    let logroSeleccionadoId = null;
     let overlayLogros = null;
     let overlayMapas = null;
 
@@ -95,6 +98,180 @@
     }
 
     // ------------------------------------------------------------
+    // LOGROS · HELPERS DE ESTADO / PRESENTACIÓN
+    // ------------------------------------------------------------
+    function estadoLogro(l) {
+        if (Logros.desbloqueado(l.id)) return 'completado';
+        const objetivo = Math.max(1, Number(l.objetivo) || 1);
+        const valor = Math.min(objetivo, Logros.valor(l));
+        return valor > 0 ? 'curso' : 'bloqueado';
+    }
+
+    function formatearFechaLogro(ts) {
+        if (!ts) return '—';
+        try {
+            const d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+        } catch (e) {
+            return '—';
+        }
+    }
+
+    function categoriaLogro(id) {
+        return Logros.CATEGORIAS.find(c => c.id === id) || { id: id, nombre: id || 'Logro', icono: '🏆' };
+    }
+
+    function ordenarListaLogros(lista) {
+        const copia = lista.slice();
+        const estado = Logros.estado();
+        const fechaDe = l => Number((estado.desbloqueados || {})[l.id]) || 0;
+        const pctDe = l => {
+            if (Logros.desbloqueado(l.id)) return 1;
+            const objetivo = Math.max(1, Number(l.objetivo) || 1);
+            return Math.min(1, Logros.valor(l) / objetivo);
+        };
+        if (ordenLogros === 'nombre') {
+            copia.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }));
+        } else if (ordenLogros === 'progreso') {
+            copia.sort((a, b) => pctDe(b) - pctDe(a));
+        } else {
+            const rango = l => {
+                const e = estadoLogro(l);
+                return e === 'completado' ? 0 : (e === 'curso' ? 1 : 2);
+            };
+            copia.sort((a, b) => {
+                const ra = rango(a), rb = rango(b);
+                if (ra !== rb) return ra - rb;
+                if (ra === 0) return fechaDe(b) - fechaDe(a);
+                if (ra === 1) return pctDe(b) - pctDe(a);
+                return 0;
+            });
+        }
+        return copia;
+    }
+
+    function listaLogrosFiltrada() {
+        const filtroEstado = estadoFiltro === 'completados' ? 'completado'
+            : estadoFiltro === 'bloqueados' ? 'bloqueado'
+            : estadoFiltro;
+        const filtrada = Logros.LOGROS.filter(l => {
+            if (categoriaActiva !== 'todos' && l.cat !== categoriaActiva) return false;
+            if (filtroEstado !== 'todos' && estadoLogro(l) !== filtroEstado) return false;
+            return true;
+        });
+        return ordenarListaLogros(filtrada);
+    }
+
+    function htmlFilaLogro(l) {
+        const est = estadoLogro(l);
+        const objetivo = Math.max(1, Number(l.objetivo) || 1);
+        const valor = est === 'completado' ? objetivo : Math.min(objetivo, Logros.valor(l));
+        const pct = Math.min(100, (valor / objetivo) * 100);
+        const mapa = l.mapa ? Logros.getMapa(l.mapa) : null;
+        const fecha = est === 'completado'
+            ? formatearFechaLogro((Logros.estado().desbloqueados || {})[l.id])
+            : '';
+        const activo = l.id === logroSeleccionadoId ? ' seleccionado' : '';
+        const estadoHtml = est === 'completado'
+            ? '<span class="lg-row-state ok">✓ Completado</span><span class="lg-row-sub">' + esc(fecha) + '</span>'
+            : est === 'curso'
+                ? '<span class="lg-row-state curso">En curso</span><span class="lg-row-sub">' + valor + ' / ' + objetivo + '</span>'
+                : '<span class="lg-row-state lock">🔒 Bloqueado</span><span class="lg-row-sub">' + valor + ' / ' + objetivo + '</span>';
+        return '' +
+            '<button type="button" class="lg-row ' + est + activo + '" data-logro="' + l.id + '">' +
+                '<span class="lg-row-icon">' + l.icono + '</span>' +
+                '<span class="lg-row-main">' +
+                    '<span class="lg-row-top">' +
+                        '<span class="lg-row-name">' + esc(l.nombre) + '</span>' +
+                        (mapa ? '<span class="lg-row-tag">🗺️ ' + esc(mapa.nombre) + '</span>' : '') +
+                    '</span>' +
+                    '<span class="lg-row-desc">' + esc(l.desc) + '</span>' +
+                    '<span class="lg-row-progress"><span class="lg-row-progress-fill" style="width:' + pct.toFixed(1) + '%"></span></span>' +
+                    '<span class="lg-row-rewards">' +
+                        '<span class="lg-chip lg-chip-xp">💎 ' + l.xp + ' XP</span>' +
+                        (mapa ? '<span class="lg-chip lg-chip-map' + (Logros.mapaDesbloqueado(mapa.id) ? ' ok' : '') + '">🗺️ ' + esc(mapa.nombre) + '</span>' : '') +
+                    '</span>' +
+                '</span>' +
+                '<span class="lg-row-side">' + estadoHtml + '</span>' +
+            '</button>';
+    }
+
+    function htmlDetalleLogro(l) {
+        if (!l) {
+            return '<div class="lg-detail-empty">' +
+                '<span class="lg-detail-empty-icon">🏆</span>' +
+                '<b>Sin logros que mostrar</b>' +
+                '<span>Prueba con otros filtros para ver tus logros.</span>' +
+            '</div>';
+        }
+        const est = estadoLogro(l);
+        const cat = categoriaLogro(l.cat);
+        const objetivo = Math.max(1, Number(l.objetivo) || 1);
+        const valor = est === 'completado' ? objetivo : Math.min(objetivo, Logros.valor(l));
+        const pct = Math.min(100, (valor / objetivo) * 100);
+        const fecha = est === 'completado'
+            ? formatearFechaLogro((Logros.estado().desbloqueados || {})[l.id])
+            : '—';
+        const mapa = l.mapa ? Logros.getMapa(l.mapa) : null;
+        const estadoTxt = est === 'completado' ? 'Completado' : (est === 'curso' ? 'En curso' : 'Bloqueado');
+        const estadoLinea = est === 'completado'
+            ? '✓ ' + estadoTxt + (fecha !== '—' ? ' · ' + fecha : '')
+            : estadoTxt;
+        const mapaReward = mapa
+            ? '<div class="lg-reward">' +
+                '<span class="lg-reward-icon">🗺️</span>' +
+                '<span class="lg-reward-txt"><b>' + esc(mapa.nombre) + '</b><small>' +
+                    (Logros.mapaDesbloqueado(mapa.id) ? 'Escenario desbloqueado' : 'Escenario al completar') +
+                '</small></span>' +
+              '</div>'
+            : '';
+        const accion = est === 'completado'
+            ? '<div class="lg-action ok">✓ Recompensa aplicada</div>' +
+              '<div class="lg-action-hint">' + (mapa ? 'XP añadida y escenario desbloqueado automáticamente' : 'XP añadida a tu perfil automáticamente') + '</div>'
+            : est === 'curso'
+                ? '<div class="lg-action curso">En curso · ' + valor + ' / ' + objetivo + '</div>' +
+                  '<div class="lg-action-hint">Sigue jugando para completar este logro</div>'
+                : '<div class="lg-action lock">🔒 Bloqueado</div>' +
+                  '<div class="lg-action-hint">Completa el objetivo para desbloquear la recompensa</div>';
+        return '' +
+            '<div class="lg-detail-top">' +
+                '<span class="lg-detail-icon">' + l.icono + '</span>' +
+                '<div class="lg-detail-head">' +
+                    '<div class="lg-detail-cat">' + cat.icono + ' ' + esc(String(cat.nombre).toUpperCase()) + '</div>' +
+                    '<div class="lg-detail-name">' + esc(l.nombre) + '</div>' +
+                    '<div class="lg-detail-state ' + est + '">' + esc(estadoLinea) + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<p class="lg-detail-desc">' + esc(l.desc) + '</p>' +
+            '<div class="lg-detail-block">' +
+                '<div class="lg-detail-label">Progreso</div>' +
+                '<div class="lg-detail-progress-row">' +
+                    '<div class="lg-detail-bar"><div class="lg-detail-bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+                    '<span class="lg-detail-count">' + valor + '/' + objetivo + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<div class="lg-detail-block">' +
+                '<div class="lg-detail-label">Recompensa</div>' +
+                '<div class="lg-rewards-grid">' +
+                    '<div class="lg-reward"><span class="lg-reward-icon">💎</span>' +
+                        '<span class="lg-reward-txt"><b>' + l.xp + ' XP</b><small>Experiencia</small></span>' +
+                    '</div>' +
+                    mapaReward +
+                '</div>' +
+            '</div>' +
+            '<div class="lg-detail-block">' +
+                '<div class="lg-detail-label">Detalles</div>' +
+                '<div class="lg-detail-rows">' +
+                    '<div class="lg-detail-row"><span>Categoría</span><b>' + cat.icono + ' ' + esc(cat.nombre) + '</b></div>' +
+                    '<div class="lg-detail-row"><span>Fecha de finalización</span><b>' + esc(fecha) + '</b></div>' +
+                    '<div class="lg-detail-row"><span>Estado</span><b class="lg-state-txt ' + est + '">' + esc(estadoTxt) + '</b></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="lg-detail-foot">' + accion + '</div>';
+    }
+
+    // ------------------------------------------------------------
     // PANEL DE LOGROS
     // ------------------------------------------------------------
     function abrirLogrosPanel() {
@@ -106,9 +283,33 @@
                 cerrar(overlayLogros);
                 return;
             }
-            const tab = e.target.closest('[data-cat]');
+            const tab = e.target.closest('[data-estado]');
             if (tab) {
-                categoriaActiva = tab.getAttribute('data-cat');
+                estadoFiltro = tab.getAttribute('data-estado');
+                renderLogrosPanel();
+                return;
+            }
+            const fila = e.target.closest('[data-logro]');
+            if (fila) {
+                const id = fila.getAttribute('data-logro');
+                if (id && id !== logroSeleccionadoId) {
+                    logroSeleccionadoId = id;
+                    overlayLogros.querySelectorAll('[data-logro]').forEach(el => {
+                        el.classList.toggle('seleccionado', el.getAttribute('data-logro') === id);
+                    });
+                    const detalle = document.getElementById('lgDetalle');
+                    if (detalle) detalle.innerHTML = htmlDetalleLogro(Logros.getLogro(id));
+                }
+            }
+        });
+        overlayLogros.addEventListener('change', e => {
+            const t = e.target;
+            if (!t) return;
+            if (t.id === 'lgCatSelect') {
+                categoriaActiva = t.value;
+                renderLogrosPanel();
+            } else if (t.id === 'lgOrdenSelect') {
+                ordenLogros = t.value;
                 renderLogrosPanel();
             }
         });
@@ -121,52 +322,82 @@
         const pct = total > 0 ? (hechos / total) * 100 : 0;
         const info = Logros.xpInfo();
 
-        const tabs = Logros.CATEGORIAS.map(c => {
-            const activa = c.id === categoriaActiva ? ' activa' : '';
-            return '<button type="button" class="logros-tab' + activa + '" data-cat="' + c.id + '">' +
-                c.icono + ' ' + esc(c.nombre) + '</button>';
+        const baseCategoria = Logros.LOGROS.filter(l => categoriaActiva === 'todos' || l.cat === categoriaActiva);
+        const cuenta = {
+            todos: baseCategoria.length,
+            completados: baseCategoria.filter(l => estadoLogro(l) === 'completado').length,
+            curso: baseCategoria.filter(l => estadoLogro(l) === 'curso').length,
+            bloqueados: baseCategoria.filter(l => estadoLogro(l) === 'bloqueado').length
+        };
+        const tabsDef = [
+            { id: 'todos', nombre: 'Todos' },
+            { id: 'completados', nombre: 'Completados' },
+            { id: 'curso', nombre: 'En curso' },
+            { id: 'bloqueados', nombre: 'Bloqueados' }
+        ];
+        const tabs = tabsDef.map(t => {
+            const activa = estadoFiltro === t.id ? ' activa' : '';
+            return '<button type="button" class="lg-tab' + activa + '" data-estado="' + t.id + '">' +
+                t.nombre + '<span class="lg-tab-count">' + cuenta[t.id] + '</span></button>';
         }).join('');
 
-        const lista = Logros.LOGROS.filter(l => categoriaActiva === 'todos' || l.cat === categoriaActiva);
+        const catOptions = Logros.CATEGORIAS.map(c =>
+            '<option value="' + c.id + '"' + (c.id === categoriaActiva ? ' selected' : '') + '>' +
+            c.icono + ' ' + esc(c.nombre) + '</option>'
+        ).join('');
 
-        const cards = lista.map(l => {
-            const ok = Logros.desbloqueado(l.id);
-            const objetivo = Math.max(1, Number(l.objetivo) || 1);
-            const valor = Math.min(objetivo, Logros.valor(l));
-            const p = ok ? 100 : Math.min(100, (valor / objetivo) * 100);
-            const mapa = l.mapa ? Logros.getMapa(l.mapa) : null;
-            const progresoTexto = ok
-                ? 'Conseguido'
-                : (l.tipo === 'evento' ? 'Pendiente' : valor + ' / ' + objetivo);
-            return '' +
-                '<div class="logro-card ' + (ok ? 'desbloqueado' : 'bloqueado') + '">' +
-                    '<div class="logro-card-top">' +
-                        '<span class="logro-card-icon">' + l.icono + '</span>' +
-                        '<span class="logro-card-nombre">' + esc(l.nombre) + '</span>' +
-                        (ok ? '<span class="logro-card-check">✓</span>' : '') +
-                    '</div>' +
-                    '<div class="logro-card-desc">' + esc(l.desc) + '</div>' +
-                    '<div class="logro-card-progress"><div class="logro-card-progress-fill" style="width:' + p.toFixed(1) + '%"></div></div>' +
-                    '<div class="logro-card-foot">' +
-                        '<span>' + progresoTexto + '</span>' +
-                        '<span class="logro-card-xp">+' + l.xp + ' XP</span>' +
-                    '</div>' +
-                    (mapa ? '<div class="logro-card-mapa ' + (Logros.mapaDesbloqueado(mapa.id) ? 'ok' : '') + '">🗺️ ' + esc(mapa.nombre) + '</div>' : '') +
-                '</div>';
-        }).join('');
+        const lista = listaLogrosFiltrada();
+        if (!lista.some(l => l.id === logroSeleccionadoId)) {
+            logroSeleccionadoId = lista.length ? lista[0].id : null;
+        }
+        const seleccionado = lista.find(l => l.id === logroSeleccionadoId) || null;
+        const filas = lista.map(htmlFilaLogro).join('');
 
         overlayLogros.innerHTML = '' +
-            '<div class="logros-modal">' +
-                '<div class="logros-header">' +
-                    '<div>' +
-                        '<div class="logros-titulo">🏆 LOGROS</div>' +
-                        '<div class="logros-subtitulo">' + hechos + ' / ' + total + ' desbloqueados · Nv. ' + info.nivel + '</div>' +
+            '<div class="logros-modal logros-modal-panel">' +
+                '<div class="lg-head">' +
+                    '<div class="lg-head-left">' +
+                        '<button type="button" class="lg-back" data-cerrar-logros aria-label="Volver">‹</button>' +
+                        '<div class="lg-title-wrap">' +
+                            '<div class="lg-title">LOGROS</div>' +
+                            '<div class="lg-sub">Nv. ' + info.nivel + ' · ' + Math.round(info.xp).toLocaleString('es-ES') + ' XP</div>' +
+                        '</div>' +
                     '</div>' +
-                    '<button type="button" class="logros-cerrar" data-cerrar-logros aria-label="Cerrar">✕</button>' +
+                    '<div class="lg-head-right">' +
+                        '<div class="lg-resumen">' +
+                            '<span class="lg-resumen-icon">🏆</span>' +
+                            '<div class="lg-resumen-info">' +
+                                '<div class="lg-resumen-top">' +
+                                    '<b>' + hechos + ' de ' + total + ' logros</b>' +
+                                    '<span class="lg-resumen-pct">' + Math.round(pct) + '%</span>' +
+                                '</div>' +
+                                '<div class="lg-resumen-bar"><div class="lg-resumen-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" class="logros-cerrar" data-cerrar-logros aria-label="Cerrar">✕</button>' +
+                    '</div>' +
                 '</div>' +
-                '<div class="logros-barra"><div class="logros-barra-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
-                '<div class="logros-tabs">' + tabs + '</div>' +
-                '<div class="logros-grid">' + cards + '</div>' +
+                '<div class="lg-toolbar">' +
+                    '<div class="lg-tabs">' + tabs + '</div>' +
+                    '<div class="lg-controls">' +
+                        '<label class="lg-control"><span>Categoría</span>' +
+                            '<select id="lgCatSelect" class="lg-select">' + catOptions + '</select>' +
+                        '</label>' +
+                        '<label class="lg-control"><span>Ordenar por</span>' +
+                            '<select id="lgOrdenSelect" class="lg-select">' +
+                                '<option value="recientes"' + (ordenLogros === 'recientes' ? ' selected' : '') + '>Recientes</option>' +
+                                '<option value="progreso"' + (ordenLogros === 'progreso' ? ' selected' : '') + '>Progreso</option>' +
+                                '<option value="nombre"' + (ordenLogros === 'nombre' ? ' selected' : '') + '>Nombre A-Z</option>' +
+                            '</select>' +
+                        '</label>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="lg-body">' +
+                    '<div class="lg-list" id="lgLista">' +
+                        (filas || '<div class="lg-list-empty">No hay logros que coincidan con estos filtros.</div>') +
+                    '</div>' +
+                    '<aside class="lg-detail" id="lgDetalle">' + htmlDetalleLogro(seleccionado) + '</aside>' +
+                '</div>' +
             '</div>';
     }
 

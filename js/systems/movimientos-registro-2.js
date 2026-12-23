@@ -1909,24 +1909,25 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
     },
 
     // ============================================================
-    // ===== FLAREON (Pokémon Unite) - RAPIDEZ (Swift) =====
+    // ===== FLAREON (Pokémon Unite) - LLAMARADA (Fire Blast) =====
     // ============================================================
-    // Dispara 3 ráfagas de estrellas al oponente actual.
+    // Lanza una intensa llamarada al oponente actual que estalla en
+    // un área de 1 casilla: quema, ralentiza y reduce la curación.
     // Escala con Ataque (físico).
     // ============================================================
-    "rapidez": {
-        nombre: "Rapidez",
+    "llamarada": {
+        nombre: "Llamarada",
         tipo: MOV_TIPO.PROYECTIL,
         alcance: 4,
-        area: 0,
+        area: 1,
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Meteoros",
-        volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.WHITE, shape: null, icono: 'mov:Meteoros', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Meteoros', intensidad: 'soft', sizeIcono: 'small' },
+        sonido: "Llamarada",
+        volumenSonido: 0.5,
+        efecto: { color: MOV_COLOR.ORANGE, shape: null, icono: 'mov:Llamarada Flareon', intensidad: 'strong', sizeIcono: 'large' },
+        efectoSecundario: { color: MOV_COLOR.ORANGE, icono: 'mov:Llamarada Flareon', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`⭐ ${atacante.pokemon.nombre} usa RAPIDEZ!`);
+            log(`🔥 ${atacante.pokemon.nombre} usa LLAMARADA!`);
 
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
@@ -1943,34 +1944,73 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             }
             if (!objetivoPrincipal) return false;
 
-            // 150% de Ataque en total, repartido en 3 ráfagas de estrellas.
-            // El 450% de 3★ lo aplica el factor de estrellas de la descripción.
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 1.50));
-
-            if (typeof movMarcarCasillaConTipo === 'function') {
-                const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
-                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Normal', 800);
+            const posObjetivo = movObtenerPosicionGlobal(objetivoPrincipal);
+            const enemigosEnArea = [objetivoPrincipal];
+            if (posObjetivo) {
+                const casillasArea = movCasillasEnArea(posObjetivo, 1);
+                for (const c of casillasArea) {
+                    const u = movUnidadEnPosicion(c, enemigosVivos);
+                    if (u && !enemigosEnArea.includes(u)) enemigosEnArea.push(u);
+                }
+                if (typeof movMarcarCasillaConTipo === 'function') {
+                    movMarcarCasillaConTipo(posObjetivo.fila, posObjetivo.col, 'Fuego', 900);
+                }
             }
 
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Meteoros', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(255, 255, 255, 0.95)', 400);
+            // 180% de Ataque base; el 540% de 3★ lo aplica el factor de estrellas.
+            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 1.80));
+            const dañoQuemadura = Math.max(1, Math.floor((atacante.ataque || 0) * 0.20));
 
-            for (let i = 0; i < 3; i++) {
+            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Llamarada', 0.5);
+            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(251, 146, 60, 0.95)', 450);
+
+            enemigosEnArea.forEach((u, idx) => {
                 setTimeout(() => {
-                    if (!objetivoPrincipal || objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
+                    if (!u || u.hp <= 0 || u.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(objetivoPrincipal, {
-                            color: MOV_COLOR.WHITE,
-                            icono: 'mov:Meteoros',
-                            intensidad: i === 0 ? 'strong' : 'soft',
-                            sizeIcono: i === 0 ? 'large' : 'small',
-                            duracionMs: 400
+                        movMostrarEfectoVisual(u, {
+                            color: MOV_COLOR.ORANGE,
+                            icono: 'mov:Llamarada Flareon',
+                            intensidad: idx === 0 ? 'strong' : 'soft',
+                            sizeIcono: idx === 0 ? 'large' : 'small',
+                            duracionMs: 900
                         });
                     }
-                    const dañoRafaga = Math.max(1, Math.floor(dañoFinal / 3));
-                    movAplicarDaño(atacante, objetivoPrincipal, dañoRafaga, false);
-                }, i * 150);
-            }
+                    movAplicarDaño(atacante, u, dañoFinal, false);
+                    if (u.hp <= 0 || u.muerto || u.inmuneImpedimentos) return;
+
+                    if (typeof movAplicarQuemadura === 'function') {
+                        movAplicarQuemadura(u, dañoQuemadura, 3, atacante);
+                    }
+                    if (typeof movAplicarSlow === 'function') {
+                        movAplicarSlow(u, 0.30, 1.5, '(Ralentizado por Llamarada)');
+                    }
+
+                    // Reduce la curación recibida un 30% durante 3 s.
+                    const hrPrevia = u.healingReduction || 0;
+                    const hrAplicada = Math.max(hrPrevia, 0.30);
+                    u.healingReduction = hrAplicada;
+                    setTimeout(() => {
+                        if (u && u.hp > 0 && !u.muerto && u.healingReduction === hrAplicada) {
+                            u.healingReduction = hrPrevia;
+                        }
+                    }, 3000);
+
+                    setTimeout(() => {
+                        if (u.hp <= 0 || u.muerto || typeof movMostrarEfectoVisual !== 'function') return;
+                        movMostrarEfectoVisual(u, {
+                            color: MOV_COLOR.ORANGE,
+                            icono: 'mov:Llamarada Flareon',
+                            intensidad: 'soft',
+                            sizeIcono: 'small',
+                            duracionMs: 3000,
+                            persistente: true,
+                            pulso: true,
+                            claseExtra: 'icon-burn'
+                        });
+                    }, 400);
+                }, idx * 120);
+            });
 
             return true;
         }
@@ -1991,8 +2031,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
         sonido: "Envite Ígneo",
         volumenSonido: 0.5,
-        efecto: { color: MOV_COLOR.ORANGE, shape: null, icono: 'mov:Patada Ígnea', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.ORANGE, icono: 'mov:Patada Ígnea', intensidad: 'soft', sizeIcono: 'small' },
+        efecto: { color: MOV_COLOR.ORANGE, shape: null, icono: 'mov:Envite Ígneo', intensidad: 'strong', sizeIcono: 'large' },
+        efectoSecundario: { color: MOV_COLOR.ORANGE, icono: 'mov:Envite Ígneo', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
             log(`🔥 ${atacante.pokemon.nombre} usa ENVITE ÍGNEO!`);
@@ -2061,7 +2101,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Envite Ígneo', 0.5);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(251, 146, 60, 0.95)', 400);
             if (typeof movMostrarEfectoVisual === 'function') {
-                movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Patada Ígnea', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
+                movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Envite Ígneo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
             }
 
             // 💥 Impacto: objetivo + rivales en área de 1 casilla a su alrededor
@@ -2088,7 +2128,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 setTimeout(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.ORANGE, icono: 'mov:Patada Ígnea', intensidad: 'strong', sizeIcono: 'large', duracionMs: 800 });
+                        movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.ORANGE, icono: 'mov:Envite Ígneo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 800 });
                     }
                     if (typeof movAplicarDaño === 'function') movAplicarDaño(atacante, enemigo, dañoFinal, false);
                     if (enemigo.hp > 0 && !enemigo.muerto && !enemigo.inmuneImpedimentos && typeof movAplicarQuemadura === 'function') {
@@ -2140,24 +2180,25 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
     },
 
     // ============================================================
-    // ===== JOLTEON (Pokémon Unite) - RAPIDEZ (Swift) =====
+    // ===== JOLTEON (Pokémon Unite) - PIN MISIL (Pin Missile) =====
     // ============================================================
-    // Dispara 3 rayos en forma de estrella al oponente actual.
+    // Dispara 2 púas eléctricas al oponente actual. La última púa
+    // paraliza y ralentiza al objetivo.
     // Escala con Ataque Esp.
     // ============================================================
-    "rapidez-jolteon": {
-        nombre: "Rapidez",
+    "pin-misil": {
+        nombre: "Pin Misil",
         tipo: MOV_TIPO.PROYECTIL,
         alcance: 4,
         area: 0,
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Meteoros",
+        sonido: "Pin Misil",
         volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Meteoros', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Meteoros', intensidad: 'soft', sizeIcono: 'small' },
+        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Pin Misil', intensidad: 'strong', sizeIcono: 'large' },
+        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Pin Misil', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`⚡ ${atacante.pokemon.nombre} usa RAPIDEZ!`);
+            log(`⚡ ${atacante.pokemon.nombre} usa PIN MISIL!`);
 
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
@@ -2174,33 +2215,38 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             }
             if (!objetivoPrincipal) return false;
 
-            // 300% de Ataque Esp. en total, repartido en 3 rayos (100% cada uno).
-            // El 900% de 3★ lo aplica el factor de estrellas de la descripción.
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 3.00));
+            // 125% de Ataque Esp. por púa (2 púas = 250% base). El 375% por
+            // púa de 3★ lo aplica el factor de estrellas de la descripción.
+            const numPuas = 2;
+            const dañoPorPua = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.25));
 
             if (typeof movMarcarCasillaConTipo === 'function') {
                 const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
-                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Eléctrico', 800);
+                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Eléctrico', 900);
             }
 
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Meteoros', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 400);
+            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Pin Misil', 0.4);
+            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 350);
 
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < numPuas; i++) {
                 setTimeout(() => {
                     if (!objetivoPrincipal || objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(objetivoPrincipal, {
                             color: MOV_COLOR.YELLOW,
-                            icono: 'mov:Meteoros',
+                            icono: 'mov:Pin Misil',
                             intensidad: i === 0 ? 'strong' : 'soft',
                             sizeIcono: i === 0 ? 'large' : 'small',
-                            duracionMs: 400
+                            duracionMs: 350
                         });
                     }
-                    const dañoRayo = Math.max(1, Math.floor(dañoFinal / 3));
-                    movAplicarDaño(atacante, objetivoPrincipal, dañoRayo, false);
-                }, i * 150);
+                    movAplicarDaño(atacante, objetivoPrincipal, dañoPorPua, false);
+                    if (i === numPuas - 1 && objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto && !objetivoPrincipal.inmuneImpedimentos) {
+                        if (typeof movAplicarSlow === 'function') {
+                            movAplicarSlow(objetivoPrincipal, 0.50, 1.2, '(Paralizado por Pin Misil)');
+                        }
+                    }
+                }, i * 180);
             }
 
             return true;
@@ -2223,8 +2269,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
         sonido: "Voltiocambio",
         volumenSonido: 0.5,
-        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Voltiocambio', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'soft', sizeIcono: 'small' },
+        efecto: { color: MOV_COLOR.YELLOW, shape: null, icono: 'mov:Voltiocambio 2', intensidad: 'strong', sizeIcono: 'large' },
+        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
             log(`⚡ ${atacante.pokemon.nombre} usa VOLTIOCAMBIO!`);
@@ -2295,7 +2341,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Voltiocambio', 0.5);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 350);
             if (typeof movMostrarEfectoVisual === 'function') {
-                movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
+                movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
             }
 
             // 🎯 Rivales en el área de 1 casilla alrededor del objetivo (incluida su casilla)
@@ -2320,7 +2366,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 setTimeout(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
+                        movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
                     }
                     if (typeof movAplicarDaño === 'function') movAplicarDaño(atacante, enemigo, dañoImpacto, false);
                 }, idx * 80);
@@ -2330,13 +2376,13 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             setTimeout(() => {
                 if (!atacante || atacante.hp <= 0 || atacante.muerto) return;
                 if (typeof movMostrarEfectoVisual === 'function') {
-                    movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
+                    movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
                 }
                 enemigosEnAreaVC().forEach((enemigo, idx) => {
                     setTimeout(() => {
                         if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
                         if (typeof movMostrarEfectoVisual === 'function') {
-                            movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'soft', sizeIcono: 'small', duracionMs: 500 });
+                            movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'soft', sizeIcono: 'small', duracionMs: 500 });
                         }
                         if (typeof movAplicarDaño === 'function') movAplicarDaño(atacante, enemigo, dañoSeguimiento, false);
                     }, idx * 60);
@@ -2347,7 +2393,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             atacante._golpeDoble = true;
             setTimeout(() => {
                 if (typeof movMostrarEfectoVisual === 'function') {
-                    movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-haste' });
+                    movMostrarEfectoVisual(atacante, { color: MOV_COLOR.YELLOW, icono: 'mov:Voltiocambio 2', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-haste' });
                 }
             }, 300);
             setTimeout(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante._golpeDoble = false; }, 4000);
@@ -2373,72 +2419,85 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
     },
 
     // ============================================================
-    // ===== VAPOREON (Pokémon Unite) - RAPIDEZ (Swift) =====
+    // ===== VAPOREON (Pokémon Unite) - AGUA LODOSA (Muddy Water) =====
     // ============================================================
-    // Dispara 3 rayos en forma de estrella al oponente actual.
-    // Escala con Ataque Esp. y ralentiza al objetivo.
+    // Salpica agua lodosa a su alrededor (radio 2): daña, ralentiza
+    // y lanza por los aires a los rivales alcanzados.
+    // Escala con Ataque Esp.
     // ============================================================
-    "rapidez-vaporeon": {
-        nombre: "Rapidez",
-        tipo: MOV_TIPO.PROYECTIL,
-        alcance: 4,
-        area: 0,
+    "agua-lodosa": {
+        nombre: "Agua Lodosa",
+        tipo: MOV_TIPO.AREA,
+        alcance: 2,
+        area: 2,
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
-        sonido: "Meteoros",
+        sonido: "Agua Lodosa",
         volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.CYAN, shape: null, icono: 'mov:Meteoros', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.CYAN, icono: 'mov:Meteoros', intensidad: 'soft', sizeIcono: 'small' },
+        efecto: { color: MOV_COLOR.BLUE, shape: null, icono: 'mov:Agua Lodosa', intensidad: 'strong', sizeIcono: 'large' },
+        efectoSecundario: { color: MOV_COLOR.CYAN, icono: 'mov:Agua Lodosa', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
-            log(`💧 ${atacante.pokemon.nombre} usa RAPIDEZ!`);
+            log(`🌊 ${atacante.pokemon.nombre} usa AGUA LODOSA!`);
+
+            const origen = movObtenerPosicionGlobal(atacante);
+            if (!origen) return false;
 
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
 
-            const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 4);
-            if (candidatos.length === 0) return false;
-
-            let objetivoPrincipal = null;
-            if (objetivo && candidatos.includes(objetivo)) {
-                objetivoPrincipal = objetivo;
-            } else {
-                candidatos.sort((a, b) => movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b));
-                objetivoPrincipal = candidatos[0];
+            const RADIO = 2;
+            const enemigosEnArea = [];
+            const casillasArea = movCasillasEnArea(origen, RADIO);
+            for (const c of casillasArea) {
+                const u = movUnidadEnPosicion(c, enemigosVivos);
+                if (u && !enemigosEnArea.includes(u)) enemigosEnArea.push(u);
             }
-            if (!objetivoPrincipal) return false;
+            if (enemigosEnArea.length === 0) return false;
 
-            // 150% de Ataque Esp. en total, repartido en 3 rayos (50% cada uno).
-            // El 450% de 3★ lo aplica el factor de estrellas de la descripción.
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.50));
+            // 160% de Ataque Esp. base; el 480% de 3★ lo aplica el factor de estrellas.
+            const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.60));
 
             if (typeof movMarcarCasillaConTipo === 'function') {
-                const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
-                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Agua', 800);
+                for (const c of casillasArea) {
+                    movMarcarCasillaConTipo(c.fila, c.col, 'Agua', 900);
+                }
             }
 
-            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Meteoros', 0.4);
-            if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(34, 211, 238, 0.95)', 400);
+            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Agua Lodosa', 0.4);
+            if (typeof movMostrarEfectoVisual === 'function') {
+                movMostrarEfectoVisual(atacante, {
+                    color: MOV_COLOR.BLUE,
+                    icono: 'mov:Agua Lodosa',
+                    intensidad: 'strong',
+                    sizeIcono: 'large',
+                    duracionMs: 900
+                });
+            }
 
-            for (let i = 0; i < 3; i++) {
+            enemigosEnArea.forEach((u, idx) => {
                 setTimeout(() => {
-                    if (!objetivoPrincipal || objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
+                    if (!u || u.hp <= 0 || u.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
-                        movMostrarEfectoVisual(objetivoPrincipal, {
-                            color: MOV_COLOR.CYAN,
-                            icono: 'mov:Meteoros',
-                            intensidad: i === 0 ? 'strong' : 'soft',
-                            sizeIcono: i === 0 ? 'large' : 'small',
-                            duracionMs: 400
+                        movMostrarEfectoVisual(u, {
+                            color: MOV_COLOR.BLUE,
+                            icono: 'mov:Agua Lodosa',
+                            intensidad: 'strong',
+                            sizeIcono: 'large',
+                            duracionMs: 700
                         });
                     }
-                    const dañoRayo = Math.max(1, Math.floor(dañoFinal / 3));
-                    movAplicarDaño(atacante, objetivoPrincipal, dañoRayo, false);
-                    // Ralentización al completar la ráfaga
-                    if (i === 2 && objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto && !objetivoPrincipal.inmuneImpedimentos && typeof movAplicarSlow === 'function') {
-                        movAplicarSlow(objetivoPrincipal, 0.30, 1.5, '(Ralentizado por Rapidez)');
+                    movAplicarDaño(atacante, u, dañoFinal, false);
+                    if (u.hp <= 0 || u.muerto || u.inmuneImpedimentos) return;
+
+                    // Lanza por los aires (0.8 s) y aplica la ralentización (1.5 s).
+                    if (typeof movKnockup === 'function') {
+                        movKnockup(u, 0.8);
                     }
-                }, i * 150);
-            }
+                    if (typeof movAplicarSlow === 'function') {
+                        movAplicarSlow(u, 0.40, 1.5, '(Ralentizado por Agua Lodosa)');
+                    }
+                }, idx * 80);
+            });
 
             return true;
         }
@@ -2458,7 +2517,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         prioridad: MOV_PRIORIDAD.MAS_CERCANO,
         sonido: "Acua Aro",
         volumenSonido: 0.4,
-        efecto: { color: MOV_COLOR.CYAN, shape: null, icono: 'mov:Hidropulso', intensidad: 'strong', sizeIcono: 'large' },
+        efecto: { color: MOV_COLOR.CYAN, shape: null, icono: 'mov:Acua Aro', intensidad: 'strong', sizeIcono: 'large' },
         efectoSecundario: { color: MOV_COLOR.GREEN, icono: '💚', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => { if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle'); else console.log(msg); };
@@ -2472,7 +2531,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, {
                     color: MOV_COLOR.CYAN,
-                    icono: 'mov:Hidropulso',
+                    icono: 'mov:Acua Aro',
                     intensidad: 'strong',
                     sizeIcono: 'large',
                     duracionMs: 900
@@ -2519,7 +2578,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     if (typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(atacante, {
                             color: MOV_COLOR.CYAN,
-                            icono: 'mov:Hidropulso',
+                            icono: 'mov:Acua Aro',
                             intensidad: i === 0 ? 'strong' : 'soft',
                             sizeIcono: i === 0 ? 'large' : 'small',
                             duracionMs: 500

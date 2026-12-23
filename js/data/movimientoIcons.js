@@ -66,8 +66,7 @@ const MOVIMIENTO_ICONS = {
     "Lluevehojas": "lluevehojas.webp",
     "Ascuas": "ascuas.webp",
     "Patada Ígnea": "patada-ignea.webp",
-    "Rapidez": "meteoros.webp",
-    "Envite Ígneo": "patada-ignea.webp",
+    "Envite Ígneo": "flare-blitz.png",
     "Hidrobomba": "hidrobomba.webp",
     "Giro Rápido": "giro-rapido.webp",
     "Martillo Hielo": "martillo-hielo.webp",
@@ -95,7 +94,7 @@ const MOVIMIENTO_ICONS = {
     "Azote Torrencial": "azote-torrencial.webp",
     "Hidroariete": "hidroariete.webp",
     "Hidropulso": "hidropulso.webp",
-    "Acua Aro": "hidropulso.webp",
+    "Acua Aro": "aqua-ring.png",
     "Canto Mortal": "canto-mortal.webp",
     "Pistola Agua": "pistola-agua.webp",
     "Rayo Carga": "rayo-carga.webp",
@@ -191,9 +190,7 @@ const MOVIMIENTO_ICONS = {
     // VARIANTES NUMÉRICAS (iconos específicos por Pokémon)
     // ============================================================
     "Bola Voltio 2": "bola-voltio2.webp",
-    "Rapidez 2": "meteoros.webp",
-    "Rapidez 3": "meteoros.webp",
-    "Voltiocambio 2": "voltiocambio.webp",
+    "Voltiocambio 2": "volt-switch.png",
     "Bomba Lodo 2": "bomba-lodo2.webp",
     "Premonición 2": "premonicion2.webp",
     "Rayo Carga 2": "rayo-carga2.webp",
@@ -201,6 +198,13 @@ const MOVIMIENTO_ICONS = {
     "Llamarada": "llamarada.webp",
     "Llamarada 2": "llamarada2.webp",
     "Hoja Afilada 2": "hoja-afilada2.webp",
+
+    // ============================================================
+    // MOVIMIENTOS SECUNDARIOS EEVEEVOLUCIONES
+    // ============================================================
+    "Agua Lodosa": "muddy-water.png",
+    "Pin Misil": "pin-missile.png",
+    "Llamarada Flareon": "fire-blast.png",
 };
 
 // ============================================================

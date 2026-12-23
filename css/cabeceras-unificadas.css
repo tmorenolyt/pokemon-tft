@@ -1,0 +1,347 @@
+/* ============================================================
+   CABECERAS UNIFICADAS (referencia: pantalla JUGAR)
+   ------------------------------------------------------------
+   Copia en Partida Rápida, Crear Sala y Unirse a Sala la misma
+   geometría de la zona superior de JUGAR:
+     - Panel del jugador (cápsula + copa/libro/engranaje) arriba
+       a la derecha, a 20 px del borde y alineado al contenedor.
+     - Bloque de título + subtítulo + flecha atrás debajo del
+       panel, a 88 px del borde superior.
+   Solo se aplica en escritorio; en móvil se mantiene el diseño
+   compacto propio de cada pantalla.
+   ============================================================ */
+
+@media (min-width: 1101px) and (min-height: 601px) {
+    /* ---------- Contenedores: sin padding superior (el título baja con margen) ---------- */
+    #vistaPartidaRapida .pr-wrap,
+    #vistaCrearSala .cs-wrap,
+    #vistaUnirseSala .un-wrap {
+        padding-top: 0 !important;
+    }
+    /* Partida Rápida: mismo contenedor centrado que Jugar / Crear / Unirse
+       para que el título quede exactamente en la misma posición. */
+    #vistaPartidaRapida .pr-wrap {
+        width: min(1640px, calc(100% - 80px)) !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    /* ---------- Panel del jugador (Crear / Unir) ---------- */
+    #vistaCrearSala .sala-top-actions,
+    #vistaUnirseSala .sala-top-actions {
+        top: 20px !important;
+        /* Misma posición horizontal que en JUGAR: a 40 px del borde derecho
+           de la ventana (el contenedor está centrado con ancho máx. 1640). */
+        right: calc((min(1640px, 100vw - 80px) - 100vw) / 2 + 40px) !important;
+        gap: 12px !important;
+        align-items: center !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-capsule,
+    #vistaUnirseSala .sala-top-actions .profile-capsule {
+        height: 54px !important;
+        padding: 6px 16px 6px 6px !important;
+        gap: 10px !important;
+        border-radius: 999px !important;
+        background: rgba(10, 20, 40, 0.55) !important;
+        border: 1px solid rgba(120, 160, 230, 0.45) !important;
+        box-shadow: 0 0 20px rgba(251, 191, 36, 0.15), inset 0 0 15px rgba(0, 0, 0, 0.5) !important;
+        backdrop-filter: blur(8px);
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-capsule:hover,
+    #vistaUnirseSala .sala-top-actions .profile-capsule:hover,
+    #vistaPartidaRapida .pr-top .profile-capsule:hover {
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.3), inset 0 0 15px rgba(0, 0, 0, 0.5) !important;
+        border-color: #ffffff !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-avatar,
+    #vistaUnirseSala .sala-top-actions .profile-avatar {
+        width: 40px !important;
+        height: 40px !important;
+        flex: 0 0 40px !important;
+        font-size: 1.2rem !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-details,
+    #vistaUnirseSala .sala-top-actions .profile-details {
+        min-width: 150px !important;
+        gap: 3px !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-name,
+    #vistaUnirseSala .sala-top-actions .profile-name {
+        font-size: 0.85rem !important;
+        max-width: 150px !important;
+    }
+    #vistaCrearSala .sala-top-actions .profile-level,
+    #vistaUnirseSala .sala-top-actions .profile-level {
+        font-size: 0.62rem !important;
+        padding: 1px 7px !important;
+    }
+    #vistaCrearSala .sala-top-actions .xp-bar-bg,
+    #vistaUnirseSala .sala-top-actions .xp-bar-bg { height: 5px !important; }
+    #vistaCrearSala .sala-top-actions .xp-text,
+    #vistaUnirseSala .sala-top-actions .xp-text {
+        font-size: 0.58rem !important;
+        margin-top: 0 !important;
+    }
+    #vistaCrearSala .sala-top-actions .menu-icon-btn,
+    #vistaUnirseSala .sala-top-actions .menu-icon-btn {
+        width: 44px !important;
+        height: 44px !important;
+        flex: 0 0 44px !important;
+        font-size: 1.2rem !important;
+        font-family: Arial, sans-serif !important;
+        line-height: 1 !important;
+    }
+
+    /* ---------- Panel del jugador (Partida Rápida) ---------- */
+    #vistaPartidaRapida .pr-top {
+        top: 20px !important;
+        /* Misma posición horizontal que en Jugar: a 40 px del borde derecho
+           de la ventana. */
+        right: calc((min(1640px, 100vw - 80px) - 100vw) / 2 + 40px) !important;
+        gap: 12px !important;
+        align-items: center !important;
+    }
+    #vistaPartidaRapida .pr-top .profile-capsule {
+        height: 54px !important;
+        padding: 6px 16px 6px 6px !important;
+        gap: 10px !important;
+        border-radius: 999px !important;
+        background: rgba(10, 20, 40, 0.55) !important;
+        border: 1px solid rgba(120, 160, 230, 0.45) !important;
+        box-shadow: 0 0 20px rgba(251, 191, 36, 0.15), inset 0 0 15px rgba(0, 0, 0, 0.5) !important;
+        backdrop-filter: blur(8px);
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    #vistaPartidaRapida .pr-top .profile-avatar {
+        width: 40px !important;
+        height: 40px !important;
+        flex: 0 0 40px !important;
+        font-size: 1.2rem !important;
+        border: 2px solid #fbbf24 !important;
+        background: #0a0f1d !important;
+        box-shadow: 0 0 10px rgba(251, 191, 36, 0.3) !important;
+    }
+    #vistaPartidaRapida .pr-top .profile-details {
+        min-width: 150px !important;
+        gap: 3px !important;
+    }
+    #vistaPartidaRapida .pr-top .profile-name {
+        font-size: 0.85rem !important;
+        max-width: 150px !important;
+    }
+    #vistaPartidaRapida .pr-top .profile-level {
+        font-size: 0.62rem !important;
+        padding: 1px 7px !important;
+        color: #4dd4f7 !important;
+        background: rgba(77, 212, 247, 0.15) !important;
+        border: 1px solid rgba(77, 212, 247, 0.3) !important;
+        border-radius: 10px !important;
+    }
+    #vistaPartidaRapida .pr-top .xp-bar-bg {
+        height: 5px !important;
+        background: rgba(0, 0, 0, 0.6) !important;
+        border-radius: 3px !important;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+    }
+    #vistaPartidaRapida .pr-top .xp-text {
+        font-size: 0.58rem !important;
+        margin-top: 0 !important;
+        color: #a8b4d4 !important;
+    }
+    #vistaPartidaRapida .pr-top .menu-icon-btn {
+        width: 44px !important;
+        height: 44px !important;
+        flex: 0 0 44px !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: var(--text-soft) !important;
+        box-shadow: none !important;
+        font-size: 1.2rem !important;
+        font-family: Arial, sans-serif !important;
+        line-height: 1 !important;
+    }
+    #vistaPartidaRapida .pr-top .menu-icon-btn:hover {
+        background: rgba(255, 255, 255, 0.15) !important;
+        border-color: var(--cyan) !important;
+        box-shadow: 0 0 15px var(--cyan-glow) !important;
+        transform: none !important;
+    }
+
+    /* ---------- Cabecera: flecha + título + subtítulo ---------- */
+    #vistaPartidaRapida .pr-cab,
+    #vistaCrearSala .cs-cab,
+    #vistaUnirseSala .un-cab {
+        margin-top: 88px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        gap: 18px !important;
+        align-items: center !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-back,
+    #vistaCrearSala .cs-cab .cs-back,
+    #vistaUnirseSala .un-cab .un-back {
+        width: 58px !important;
+        height: 58px !important;
+        flex: 0 0 58px !important;
+        border-radius: 50% !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-back svg,
+    #vistaCrearSala .cs-cab .cs-back svg,
+    #vistaUnirseSala .un-cab .un-back svg {
+        width: 26px !important;
+        height: 26px !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos h1,
+    #vistaCrearSala .cs-cab .cs-titulos h1,
+    #vistaUnirseSala .un-cab .un-titulos h1 {
+        font-size: 2.6rem !important;
+        line-height: 1 !important;
+        letter-spacing: 2px !important;
+        font-weight: 900 !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos p,
+    #vistaCrearSala .cs-cab .cs-titulos p,
+    #vistaUnirseSala .un-cab .un-titulos p {
+        font-size: 1rem !important;
+        margin-top: 6px !important;
+        font-weight: 600 !important;
+    }
+}
+
+/* ---------- Pantallas de menor altura (igual que JUGAR compacto) ---------- */
+@media (min-width: 1101px) and (min-height: 601px) and (max-height: 800px) {
+    #vistaPartidaRapida .pr-cab .pr-back,
+    #vistaCrearSala .cs-cab .cs-back,
+    #vistaUnirseSala .un-cab .un-back {
+        width: 50px !important;
+        height: 50px !important;
+        flex: 0 0 50px !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-back svg,
+    #vistaCrearSala .cs-cab .cs-back svg,
+    #vistaUnirseSala .un-cab .un-back svg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos h1,
+    #vistaCrearSala .cs-cab .cs-titulos h1,
+    #vistaUnirseSala .un-cab .un-titulos h1 {
+        font-size: 2.2rem !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos p,
+    #vistaCrearSala .cs-cab .cs-titulos p,
+    #vistaUnirseSala .un-cab .un-titulos p {
+        font-size: 0.92rem !important;
+        margin-top: 4px !important;
+    }
+}
+
+/* ---------- Pantallas grandes (igual que JUGAR grande) ---------- */
+@media (min-width: 1601px) and (min-height: 951px) {
+    #vistaPartidaRapida .pr-cab .pr-back,
+    #vistaCrearSala .cs-cab .cs-back,
+    #vistaUnirseSala .un-cab .un-back {
+        width: 62px !important;
+        height: 62px !important;
+        flex: 0 0 62px !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-back svg,
+    #vistaCrearSala .cs-cab .cs-back svg,
+    #vistaUnirseSala .un-cab .un-back svg {
+        width: 28px !important;
+        height: 28px !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos h1,
+    #vistaCrearSala .cs-cab .cs-titulos h1,
+    #vistaUnirseSala .un-cab .un-titulos h1 {
+        font-size: 3rem !important;
+    }
+    #vistaPartidaRapida .pr-cab .pr-titulos p,
+    #vistaCrearSala .cs-cab .cs-titulos p,
+    #vistaUnirseSala .un-cab .un-titulos p {
+        font-size: 1.08rem !important;
+    }
+}
+
+/* ============================================================
+   CREAR SALA / UNIRSE A SALA — FICHA Y PANELES ALINEADOS CON
+   PARTIDA RÁPIDA
+   ------------------------------------------------------------
+   - La ficha se centra verticalmente en la misma franja que en
+     Partida Rápida.
+   - El pie (Cancelar/Crear Sala y Salas recientes) sale del flujo
+     para que el cuerpo ocupe toda la altura disponible; así el
+     centro vertical coincide con el de Partida Rápida.
+   - Los paneles izquierdos se estiran a la misma fila que la
+     ficha y quedan centrados a la misma altura.
+   ============================================================ */
+@media (min-width: 1101px) and (min-height: 601px) {
+    #vistaCrearSala .cs-wrap,
+    #vistaUnirseSala .un-wrap {
+        gap: 12px !important;
+        padding-bottom: 18px !important;
+    }
+    #vistaCrearSala .cs-cuerpo,
+    #vistaUnirseSala .un-cuerpo {
+        align-items: stretch !important;
+        align-content: center !important;
+        overflow: hidden !important;
+    }
+    /* Pie fuera del flujo: no resta altura al cuerpo */
+    #vistaCrearSala .cs-pie {
+        position: absolute !important;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        z-index: 4;
+    }
+    #vistaUnirseSala .un-recientes {
+        position: absolute !important;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        z-index: 4;
+    }
+    /* Ficha y panel izquierdo: misma altura de fila */
+    #vistaCrearSala .cs-filas,
+    #vistaCrearSala .cs-panel-ficha,
+    #vistaUnirseSala .un-card,
+    #vistaUnirseSala .un-panel-ficha {
+        align-self: stretch !important;
+    }
+}
+
+/* Mismo ajuste compacto que Partida Rápida (≤1500 px de ancho o ≤950 de alto) */
+@media (min-width: 1101px) and (min-height: 601px) and (max-width: 1500px),
+       (min-width: 1101px) and (min-height: 601px) and (max-height: 950px) {
+    #vistaCrearSala .cs-wrap,
+    #vistaUnirseSala .un-wrap {
+        gap: 10px !important;
+        padding-bottom: 12px !important;
+    }
+    #vistaCrearSala .cs-pie,
+    #vistaUnirseSala .un-recientes {
+        bottom: 12px !important;
+    }
+}
+
+/* Pantallas muy bajas (601–700 px): el pie vuelve al flujo para que el
+   contenido no se solape con él; el cuerpo se centra en el hueco restante. */
+@media (min-width: 1101px) and (min-height: 601px) and (max-height: 700px) {
+    #vistaCrearSala .cs-wrap,
+    #vistaUnirseSala .un-wrap {
+        padding-bottom: 10px !important;
+    }
+    #vistaCrearSala .cs-pie,
+    #vistaUnirseSala .un-recientes {
+        position: static !important;
+        bottom: auto !important;
+    }
+}

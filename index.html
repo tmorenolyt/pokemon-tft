@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=c856231ccf" />
+    <link rel="stylesheet" href="css/bundle.css?v=6691724273" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -363,6 +363,7 @@
                     <div class="jm-wrap">
                         <div class="jm-cab">
                             <button class="jm-back" type="button" id="jmVolver" title="Volver">←</button>
+                            <span class="jm-sep" aria-hidden="true"></span>
                             <div class="jm-titulos">
                                 <h1 data-es="JUGAR" data-en="PLAY">JUGAR</h1>
                                 <p data-es="Elige el modo de juego" data-en="Choose your game mode">Elige el modo de juego</p>
@@ -371,16 +372,19 @@
                         <div class="jm-cuerpo">
                             <div class="jm-botones">
                                 <button class="jm-btn jm-rapida" type="button" id="jmRapida">
+                                    <span class="jm-watermark" aria-hidden="true"></span>
                                     <span class="jm-ico">⚔️</span>
                                     <span class="jm-txt" data-es="<b>Partida Rápida</b><small>Entra y juega al momento</small>" data-en="<b>Quick Match</b><small>Jump in and play</small>"><b>Partida Rápida</b><small>Entra y juega al momento</small></span>
                                     <span class="jm-flecha">›</span>
                                 </button>
                                 <button class="jm-btn jm-crear" type="button" id="jmCrear">
+                                    <span class="jm-watermark" aria-hidden="true"></span>
                                     <span class="jm-ico">👥</span>
                                     <span class="jm-txt" data-es="<b>Crear Sala</b><small>Personaliza tu partida</small>" data-en="<b>Create Room</b><small>Customize your match</small>"><b>Crear Sala</b><small>Personaliza tu partida</small></span>
                                     <span class="jm-flecha">›</span>
                                 </button>
                                 <button class="jm-btn jm-unir" type="button" id="jmUnir">
+                                    <span class="jm-watermark" aria-hidden="true"></span>
                                     <span class="jm-ico">🖥️</span>
                                     <span class="jm-txt" data-es="<b>Unirse a Sala</b><small>Introduce el código de sala</small>" data-en="<b>Join Room</b><small>Enter the room code</small>"><b>Unirse a Sala</b><small>Introduce el código de sala</small></span>
                                     <span class="jm-flecha">›</span>
@@ -389,16 +393,54 @@
                                 <button class="jm-mini jm-tutorial-movil" type="button" id="jmVerTutorialMovil" data-es="📖 Ver tutorial" data-en="📖 Watch tutorial">📖 Ver tutorial</button>
                             </div>
                             <aside class="jm-lado">
-                                <div class="jm-img"></div>
-                                <p class="jm-lado-txt" data-es="Compite en partidas rápidas contra jugadores de todo el mundo." data-en="Compete in quick matches against players from all over the world.">Compite en partidas rápidas contra jugadores de todo el mundo.</p>
-                                <div class="jm-tutorial">
+                                <section class="jm-info-panel">
+                                    <div class="jm-panel-tit">
+                                        <span class="jm-info-ico" aria-hidden="true">i</span>
+                                        <span class="jm-panel-tit-txt">
+                                            <span class="jm-panel-tit-main" data-es="Información" data-en="Information">Información</span>
+                                            <span class="jm-panel-tit-sub" data-es="Guía rápida de Pokémon TFT" data-en="Pokémon TFT quick guide">Guía rápida de Pokémon TFT</span>
+                                        </span>
+                                    </div>
+                                    <div class="jm-img"></div>
+                                    <p class="jm-lado-txt" data-es="Forma tu equipo, evoluciona a tus Pokémon y domina la arena. Cada decisión cuenta." data-en="Build your team, evolve your Pokémon and dominate the arena. Every choice counts.">Forma tu equipo, evoluciona a tus Pokémon y domina la arena. Cada decisión cuenta.</p>
+                                    <ul class="jm-ventajas">
+                                        <li>
+                                            <span class="jm-vent-ico" aria-hidden="true">✨</span>
+                                            <span class="jm-vent-txt">
+                                                <b data-es="Fusiona y evoluciona" data-en="Merge &amp; evolve">Fusiona y evoluciona</b>
+                                                <small data-es="Reúne 3 copias del mismo Pokémon para subirle estrellas; al máximo, evoluciona." data-en="Gather 3 copies of the same Pokémon to raise its stars; at max, it evolves.">Reúne 3 copias del mismo Pokémon para subirle estrellas; al máximo, evoluciona.</small>
+                                            </span>
+                                        </li>
+                                        <li>
+                                            <span class="jm-vent-ico" aria-hidden="true">🎒</span>
+                                            <span class="jm-vent-txt">
+                                                <b data-es="Equipa objetos" data-en="Equip items">Equipa objetos</b>
+                                                <small data-es="Consigue objetos en las rondas de botín y úsalos para potenciar a tu equipo." data-en="Get items in loot rounds and use them to power up your team.">Consigue objetos en las rondas de botín y úsalos para potenciar a tu equipo.</small>
+                                            </span>
+                                        </li>
+                                        <li>
+                                            <span class="jm-vent-ico" aria-hidden="true">🔗</span>
+                                            <span class="jm-vent-txt">
+                                                <b data-es="Activa sinergias" data-en="Activate synergies">Activa sinergias</b>
+                                                <small data-es="Combina tipos y clases para desbloquear bonificaciones que cambian el combate." data-en="Combine types and classes to unlock bonuses that change the fight.">Combina tipos y clases para desbloquear bonificaciones que cambian el combate.</small>
+                                            </span>
+                                        </li>
+                                        <li>
+                                            <span class="jm-vent-ico" aria-hidden="true">🏆</span>
+                                            <span class="jm-vent-txt">
+                                                <b data-es="Gana el torneo" data-en="Win the tournament">Gana el torneo</b>
+                                                <small data-es="Supera las rondas, derrota a los rivales de la región y conquista el primer puesto." data-en="Survive the rounds, defeat the region's rivals and claim first place.">Supera las rondas, derrota a los rivales de la región y conquista el primer puesto.</small>
+                                            </span>
+                                        </li>
+                                    </ul>
+                                </section>
+                                <section class="jm-tutorial">
                                     <div class="jm-tutorial-tit"><span>📖</span> <span data-es="Tutorial" data-en="Tutorial">Tutorial</span></div>
                                     <p class="jm-tutorial-txt" data-es="Aprende los conceptos básicos del juego y descubre sus mecánicas." data-en="Learn the basics of the game and discover its mechanics.">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
                                     <button class="jm-btn-tutorial" type="button" id="jmVerTutorial" data-es="▶ Ver tutorial" data-en="▶ Watch tutorial">▶ Ver tutorial</button>
-                                </div>
+                                </section>
                             </aside>
                         </div>
-                        <div class="jm-info" data-es="ℹ️ Compite, mejora y completa tu colección." data-en="ℹ️ Compete, improve and complete your collection.">ℹ️ Compite, mejora y completa tu colección.</div>
                     </div>
 
                     <button class="mi-volver" id="miVolver" type="button" data-es="‹ VOLVER" data-en="‹ BACK">‹ VOLVER</button>
@@ -1589,7 +1631,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=c856231ccf"></script>
+    <script defer src="js/bundle.js?v=6691724273"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

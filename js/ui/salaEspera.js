@@ -19,11 +19,30 @@
 
     function cfg() {
         const c = window._salaConfig || {};
+        let arena = c.arenaNombre || '';
+        if (!arena && c.arena) {
+            try {
+                if (window.Logros && Array.isArray(Logros.MAPAS)) {
+                    const m = Logros.MAPAS.find(function (x) { return x && x.id === c.arena; });
+                    if (m && m.nombre) arena = m.nombre;
+                }
+            } catch (e) { }
+        }
         return {
             modo: c.modo === 'rapido' ? 'Rápido' : 'Normal',
-            arena: 'Isla Flotante',
-            privacidad: c.privacidad || 'Pública'
+            arena: arena || 'Isla Flotante',
+            privacidad: c.privacidad || 'Pública',
+            clave: String(c.clave || '').trim()
         };
+    }
+
+    // Refresca los datos de configuración mostrados en la sala (la vista se
+    // construye una sola vez, pero la configuración puede cambiar entre salas).
+    function pintarConfig() {
+        const c = cfg();
+        const m = document.getElementById('seCfgModo'); if (m) m.textContent = c.modo;
+        const a = document.getElementById('seCfgArena'); if (a) a.textContent = c.arena;
+        const p = document.getElementById('seCfgPrivacidad'); if (p) p.textContent = c.privacidad;
     }
 
     function construir() {
@@ -46,9 +65,9 @@
             '    <div class="se-config">' +
             '      <div class="se-config-img" id="seConfigImg"></div>' +
             '      <div class="se-config-datos">' +
-            '        <div class="se-dato"><span class="se-dato-ico">\u2694\uFE0F</span><div><small>Modo de juego</small><b>' + esc(c.modo) + '</b></div></div>' +
-            '        <div class="se-dato"><span class="se-dato-ico">\u26F0\uFE0F</span><div><small>Arena</small><b>' + esc(c.arena) + '</b></div></div>' +
-            '        <div class="se-dato"><span class="se-dato-ico">\uD83D\uDD12</span><div><small>Privacidad</small><b>' + esc(c.privacidad) + '</b></div></div>' +
+            '        <div class="se-dato"><span class="se-dato-ico">\u2694\uFE0F</span><div><small>Modo de juego</small><b id="seCfgModo">' + esc(c.modo) + '</b></div></div>' +
+            '        <div class="se-dato"><span class="se-dato-ico">\u26F0\uFE0F</span><div><small>Arena</small><b id="seCfgArena">' + esc(c.arena) + '</b></div></div>' +
+            '        <div class="se-dato"><span class="se-dato-ico">\uD83D\uDD12</span><div><small>Privacidad</small><b id="seCfgPrivacidad">' + esc(c.privacidad) + '</b></div></div>' +
             '      </div>' +
             '    </div>' +
             '    <div class="se-codigo">' +
@@ -265,6 +284,14 @@
                 if (estado.host && estado.host === window._onlinePid) estado.soyCreador = true;
                 pintarJugadores();
                 pintarBotonEmpezar();
+                try {
+                    if (window.SalasRecientes && typeof window.SalasRecientes.actualizar === 'function') {
+                        const c = cfg();
+                        const cambios = { jugadores: estado.jugadores.length };
+                        if (estado.soyCreador) { cambios.arena = c.arena; cambios.privacidad = c.privacidad; }
+                        window.SalasRecientes.actualizar(estado.codigo, cambios);
+                    }
+                } catch (e) { }
                 if (Array.isArray(d.chat)) {
                     estado.chat = d.chat.map(function (m) {
                         return { nick: m.nick, texto: m.texto, ts: m.ts, sistema: m.sistema === true };
@@ -286,6 +313,7 @@
     function abrir(opts) {
         opts = opts || {};
         construir();
+        pintarConfig();
         estado.codigo = String(opts.codigo || window._onlineSala || '').toUpperCase();
         estado.soyCreador = opts.creador === true;
         estado.yoListo = false;
@@ -447,9 +475,14 @@
     }
 
     function copiar(invitar) {
-        const txt = invitar
-            ? ('¡Únete a mi sala de Pokémon TFT! Código: ' + estado.codigo)
-            : estado.codigo;
+        const c = cfg();
+        let txt;
+        if (invitar) {
+            txt = '¡Únete a mi sala de Pokémon TFT! Código: ' + estado.codigo;
+            if (c.clave) txt += ' · Contraseña: ' + c.clave;
+        } else {
+            txt = estado.codigo;
+        }
         try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(txt);

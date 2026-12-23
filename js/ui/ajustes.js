@@ -310,14 +310,19 @@ function volverAlMenuDesdeAjustes() {
     if (menu) menu.style.display = 'flex';
     if (juego) juego.style.display = 'none';
 
-    // 🆕 Forzar la vista de MENÚ PRINCIPAL (tarjetas), no la de selección
+    // Cerrar el Perfil si estaba abierto (para que no restaure su vista encima)
+    try {
+        if (window.PerfilUsuario && document.getElementById('vistaPerfil') &&
+            document.getElementById('vistaPerfil').classList.contains('activa')) {
+            window.PerfilUsuario.cerrar();
+        }
+    } catch (e) { }
+
+    // 🆕 Forzar la vista de MENÚ PRINCIPAL (portada), dejando una sola vista activa
+    document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
     const vistaMenu = document.getElementById('vistaMenu');
-    const vistaSeleccion = document.getElementById('vistaSeleccion');
-    const vistaRapida = document.getElementById('vistaPartidaRapida');
     if (vistaMenu) vistaMenu.classList.add('activa');
-    if (vistaSeleccion) vistaSeleccion.classList.remove('activa');
-    if (vistaRapida) vistaRapida.classList.remove('activa');
-    document.body.classList.remove('pr-modo');
+    document.body.classList.remove('mi-modos', 'modo-1j', 'pr-modo', 'cs-modo', 'us-modo', 'se-modo', 'se-espera');
 
     if (typeof detenerCronometroPartida === 'function') {
         detenerCronometroPartida();

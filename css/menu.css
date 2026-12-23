@@ -37,6 +37,11 @@
     display: flex;
     flex-direction: column;
     opacity: 1;
+    /* Cada vista ocupa SIEMPRE el 100% del menú: si por algún motivo
+       hubiera dos vistas activas, nunca deben repartirse la pantalla
+       al 50% (flex-shrink por defecto). */
+    flex: 0 0 100%;
+    min-width: 100%;
 }
 
 /* ============================================================
@@ -5516,7 +5521,18 @@ html.intro-pendiente #vistaMenu .footer {
 
 /* ============================================================
    Colección · pestaña Sinergias (tipos y clases)
+   ------------------------------------------------------------
+   Rejilla clásica de sinergias a la izquierda + ficha
+   rediseñada a la derecha (umbrales, efecto máximo, info y
+   Pokémon que la activan), manteniendo la paleta azul/dorado.
    ============================================================ */
+
+/* Más espacio para la ficha cuando estamos en Sinergias */
+#vistaColeccion .col-cuerpo.col-sin-modo {
+    grid-template-columns: 190px minmax(0, 1fr) 430px;
+}
+
+/* ---------- Tarjetas de sinergia (estilo clásico) ---------- */
 #vistaColeccion .col-sin-card {
     position: relative;
     display: flex;
@@ -5603,6 +5619,328 @@ html.intro-pendiente #vistaMenu .footer {
 #vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 148px; }
 @media (max-width: 900px), (max-height: 560px) {
     #vistaColeccion .col-grid.col-grid-sin { grid-auto-rows: 108px; }
+}
+
+/* ---------- Ficha de la sinergia seleccionada (derecha) ---------- */
+#vistaColeccion .col-detalle.col-detalle-sin {
+    padding: 14px 16px 16px;
+    gap: 0;
+    background: linear-gradient(180deg, rgba(12, 32, 74, 0.72), rgba(8, 20, 46, 0.82));
+}
+#vistaColeccion .sin-det {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+}
+#vistaColeccion .sin-det-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+#vistaColeccion .sin-det-ico {
+    width: 60px;
+    height: 60px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid var(--sin-color, #60a5fa);
+    background: radial-gradient(circle at 35% 30%, var(--sin-soft, rgba(96, 165, 250, 0.3)), rgba(8, 18, 40, 0.9) 72%);
+    box-shadow: 0 0 18px var(--sin-glow, rgba(96, 165, 250, 0.28));
+}
+#vistaColeccion .sin-det-ico img,
+#vistaColeccion .sin-det-ico .tipo-icon,
+#vistaColeccion .sin-det-ico .clase-icon {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+}
+#vistaColeccion .sin-det-tit {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+#vistaColeccion .sin-det-nombre {
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.05;
+    letter-spacing: 0.3px;
+}
+#vistaColeccion .sin-det-badge {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.52rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #dff3ff;
+    background: linear-gradient(90deg, rgba(44, 183, 246, 0.35), rgba(91, 91, 255, 0.3));
+    border: 1px solid rgba(124, 220, 255, 0.45);
+}
+#vistaColeccion .sin-det-intro {
+    margin: 0;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: #c7ddf7;
+}
+#vistaColeccion .sin-det-sec {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(124, 220, 255, 0.16);
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: #9fc8ff;
+}
+#vistaColeccion .sin-det-sec small {
+    font-size: 0.54rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: none;
+    color: #7fa6d0;
+}
+#vistaColeccion .sin-det-umbrales {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+#vistaColeccion .sin-umbral {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(124, 220, 255, 0.16);
+    background: rgba(10, 26, 60, 0.58);
+}
+#vistaColeccion .sin-umbral-num {
+    flex: 0 0 auto;
+    min-width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    border: 1px solid rgba(124, 220, 255, 0.3);
+    background: rgba(18, 44, 92, 0.75);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 900;
+}
+#vistaColeccion .sin-umbral-desc {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 2px;
+    font-size: 0.67rem;
+    line-height: 1.38;
+    color: #c7ddf7;
+}
+#vistaColeccion .sin-umbral.es-max {
+    padding-bottom: 21px;
+    border-color: rgba(251, 191, 36, 0.65);
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(10, 26, 60, 0.58) 60%);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.15), 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+#vistaColeccion .sin-umbral.es-max .sin-umbral-num {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: rgba(92, 62, 10, 0.55);
+    color: #ffd76a;
+}
+#vistaColeccion .sin-umbral.es-max .sin-umbral-desc { color: #e6f0ff; }
+#vistaColeccion .sin-umbral-max {
+    position: absolute;
+    right: 10px;
+    bottom: 4px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 0.46rem;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #2b1a05;
+    background: linear-gradient(180deg, #ffd76a, #f5a623);
+    box-shadow: 0 2px 8px rgba(245, 166, 35, 0.3);
+}
+#vistaColeccion .sin-det-maxbox {
+    padding: 10px 12px 11px;
+    border-radius: 13px;
+    border: 1px solid var(--sin-soft, rgba(96, 165, 250, 0.25));
+    background:
+        radial-gradient(120% 120% at 100% 0%, var(--sin-soft, rgba(96, 165, 250, 0.22)), transparent 60%),
+        linear-gradient(180deg, rgba(14, 38, 84, 0.72), rgba(8, 20, 46, 0.78));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+#vistaColeccion .sin-max-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+#vistaColeccion .sin-max-ico {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--sin-color, #60a5fa);
+    background: rgba(8, 18, 40, 0.8);
+}
+#vistaColeccion .sin-max-ico img,
+#vistaColeccion .sin-max-ico .tipo-icon,
+#vistaColeccion .sin-max-ico .clase-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+#vistaColeccion .sin-max-tit {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+#vistaColeccion .sin-max-tit small {
+    font-size: 0.5rem;
+    font-weight: 900;
+    letter-spacing: 0.9px;
+    color: #ffd76a;
+}
+#vistaColeccion .sin-max-tit b {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.15;
+}
+#vistaColeccion .sin-det-maxbox p {
+    margin: 0;
+    font-size: 0.66rem;
+    line-height: 1.4;
+    color: #c7ddf7;
+}
+#vistaColeccion .sin-det-info {
+    padding: 9px 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(124, 220, 255, 0.16);
+    background: rgba(10, 26, 60, 0.45);
+    font-size: 0.66rem;
+    line-height: 1.45;
+    color: #b9d4f2;
+}
+#vistaColeccion .sin-det-info p { margin: 0 0 6px; }
+#vistaColeccion .sin-det-info p:last-child { margin-bottom: 0; }
+#vistaColeccion .sin-det-info strong { color: #ffe9a8; font-weight: 900; }
+#vistaColeccion .sin-det-pokes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+}
+#vistaColeccion .sin-poke {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 4px 6px;
+    border-radius: 11px;
+    border: 1px solid rgba(124, 220, 255, 0.16);
+    background: linear-gradient(180deg, rgba(18, 42, 88, 0.6), rgba(8, 20, 46, 0.7));
+    min-width: 0;
+}
+#vistaColeccion .sin-poke-spr {
+    width: 100%;
+    height: 52px;
+    display: grid;
+    place-items: center;
+}
+#vistaColeccion .sin-poke-spr img {
+    max-width: 100%;
+    max-height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+}
+#vistaColeccion .sin-poke-nom {
+    width: 100%;
+    text-align: center;
+    font-size: 0.56rem;
+    font-weight: 800;
+    color: #d8e9ff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #vistaColeccion .col-sin-card.pagina-in { animation: none; }
+}
+
+/* ---------- Responsive Sinergias ---------- */
+@media (max-width: 1400px) {
+    #vistaColeccion .col-cuerpo.col-sin-modo {
+        grid-template-columns: 170px minmax(0, 1fr) 370px;
+        gap: 10px;
+    }
+}
+@media (max-width: 1150px) {
+    #vistaColeccion .col-cuerpo.col-sin-modo {
+        grid-template-columns: 150px minmax(0, 1fr) 330px;
+        gap: 8px;
+    }
+}
+@media (max-width: 900px) {
+    #vistaColeccion .col-cuerpo.col-sin-modo {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: auto minmax(0, 1fr) minmax(0, 34vh) !important;
+    }
+    #vistaColeccion .col-cuerpo.col-sin-modo .col-detalle {
+        max-height: none !important;
+        padding: 10px 12px !important;
+        gap: 0 !important;
+    }
+    #vistaColeccion .col-grid.col-grid-sin {
+        grid-auto-rows: 108px !important;
+    }
+    #vistaColeccion .sin-det { gap: 8px; }
+    #vistaColeccion .sin-det-ico { width: 44px; height: 44px; }
+    #vistaColeccion .sin-det-ico img,
+    #vistaColeccion .sin-det-ico .tipo-icon,
+    #vistaColeccion .sin-det-ico .clase-icon { width: 27px; height: 27px; }
+    #vistaColeccion .sin-det-nombre { font-size: 1.05rem; }
+    #vistaColeccion .sin-det-pokes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #vistaColeccion .sin-poke-spr { height: 40px; }
+    #vistaColeccion .sin-poke-spr img { max-height: 40px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+    #vistaColeccion .col-cuerpo.col-sin-modo {
+        grid-template-columns: 110px minmax(0, 1fr) 290px !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+    }
+    #vistaColeccion .col-grid.col-grid-sin {
+        grid-auto-rows: 104px !important;
+        gap: 6px !important;
+    }
+    #vistaColeccion .col-cuerpo.col-sin-modo .col-detalle {
+        padding: 8px 10px !important;
+        gap: 0 !important;
+    }
+    #vistaColeccion .sin-det { gap: 6px; }
+    #vistaColeccion .sin-det-ico { width: 42px; height: 42px; }
+    #vistaColeccion .sin-det-ico img,
+    #vistaColeccion .sin-det-ico .tipo-icon,
+    #vistaColeccion .sin-det-ico .clase-icon { width: 25px; height: 25px; }
+    #vistaColeccion .sin-det-nombre { font-size: 1rem; }
+    #vistaColeccion .sin-det-intro { font-size: 0.6rem; }
+    #vistaColeccion .sin-det-pokes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    #vistaColeccion .sin-poke-spr { height: 36px; }
+    #vistaColeccion .sin-poke-spr img { max-height: 36px; }
+    #vistaColeccion .sin-poke-nom { font-size: 0.48rem; }
 }
 
 /* Tutorial en móvil: en escritorio vive en la tarjeta lateral derecha */

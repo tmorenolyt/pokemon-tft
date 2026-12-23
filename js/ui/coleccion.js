@@ -579,7 +579,7 @@
 
         // Solo el movimiento principal, como en la referencia
         const m = lista[0];
-        const d = info[m.nombre] || {};
+        const d = info[m.iconoKey] || info[m.nombre] || {};
         return '<div class="det-hab">' +
             '<span class="det-hab-icon">' + iconoMovimiento(m.nombre, m.iconoKey) + '</span>' +
             '<span class="det-hab-txt"><b>' + esc(m.nombre) + '</b>' +
@@ -645,6 +645,73 @@
             .map(Number).filter(function (n) { return !isNaN(n); }).sort(function (a, b) { return a - b; });
     }
 
+    // ---------- Sinergias: utilidades de presentación ----------
+    function hexRgba(hex, a) {
+        const h = String(hex || '').replace('#', '');
+        if (h.length !== 6) return 'rgba(96,165,250,' + a + ')';
+        const r = parseInt(h.slice(0, 2), 16);
+        const g = parseInt(h.slice(2, 4), 16);
+        const b = parseInt(h.slice(4, 6), 16);
+        return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+    }
+
+    function colorSinergia(s) {
+        if (s && s.esClase) return '#c084fc';
+        try {
+            if (typeof COLORES_TIPO !== 'undefined' && COLORES_TIPO[s.nombre]) return COLORES_TIPO[s.nombre];
+        } catch (e) { }
+        return '#60a5fa';
+    }
+
+    function sinStyle(s) {
+        const c = colorSinergia(s);
+        return '--sin-color:' + c + ';--sin-soft:' + hexRgba(c, 0.24) + ';--sin-glow:' + hexRgba(c, 0.28) + ';';
+    }
+
+    function descLimpia(txt) {
+        return String(txt == null ? '' : txt).replace(/\*\*(.+?)\*\*/g, '$1').trim();
+    }
+
+    function descHtml(txt) {
+        return esc(String(txt == null ? '' : txt))
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n+/g, '<br>');
+    }
+
+    function resumenSinergia(s) {
+        let raw = descLimpia(s && s.descripcion ? s.descripcion : '');
+        if (!raw) {
+            const niv = nivelesDe(s);
+            if (niv.length) {
+                const info = (s.niveles && s.niveles[niv[0]]) || {};
+                raw = descLimpia(info.desc || '');
+            }
+        }
+        const first = raw.split(/\n\s*\n/)[0] || raw;
+        return first.replace(/\s+/g, ' ').trim();
+    }
+
+    function pokemonDeSinergia(s) {
+        const out = [];
+        try {
+            if (typeof TODOS_POKEMONS !== 'undefined') {
+                TODOS_POKEMONS.forEach(function (p) {
+                    // Las evoluciones cuentan igual que su forma principal: no se listan aparte
+                    // (salvo las evoluciones de Eevee, que sí queremos mostrar)
+                    const esEevee = (p.tipos || []).indexOf('Eevee') !== -1;
+                    if (p.base === false && !esEevee) return;
+                    const ok = s.esClase ? p.clase === s.nombre : (p.tipos || []).indexOf(s.nombre) !== -1;
+                    if (ok) out.push(p);
+                });
+            }
+        } catch (e) { }
+        out.sort(function (a, b) {
+            if ((a.coste || 0) !== (b.coste || 0)) return (a.coste || 0) - (b.coste || 0);
+            return String(a.nombre).localeCompare(String(b.nombre), 'es');
+        });
+        return out;
+    }
+
     function tarjetaSinergiaHtml(s) {
         const niveles = nivelesDe(s);
         const activa = sinSel && sinSel.nombre === s.nombre && sinSel.esClase === s.esClase ? ' activa' : '';
@@ -661,39 +728,70 @@
 
     function detalleSinergiaHtml(s) {
         if (!s) return '<div class="det-vacio">Elige un tipo o una clase para ver sus niveles y efectos.</div>';
-        const niveles = nivelesDe(s);
-        const umbral = niveles.length ? niveles[0] : 2;
+        const niv = nivelesDe(s);
+        const maxN = niv.length ? niv[niv.length - 1] : 2;
         const icono = s.esClase ? iconoClase(s.nombre) : iconoTipo(s.nombre);
-        let cuantos = 0;
-        try {
-            if (typeof TODOS_POKEMONS !== 'undefined') {
-                cuantos = TODOS_POKEMONS.filter(function (p) {
-                    return s.esClase ? p.clase === s.nombre : (p.tipos || []).indexOf(s.nombre) !== -1;
-                }).length;
-            }
-        } catch (e) { }
-        const bloques = niveles.map(function (n) {
+        const lista = pokemonDeSinergia(s);
+        const resumen = resumenSinergia(s);
+
+        const umbrales = niv.map(function (n) {
             const info = (s.niveles && s.niveles[n]) || {};
-            return '<div class="det-bloque">' +
-                '<div class="det-sub">Nivel ' + n + '</div>' +
-                '<p class="det-desc">' + esc(info.desc || 'Sin descripción.') + '</p>' +
+            const esMax = n === maxN;
+            return '<div class="sin-umbral' + (esMax ? ' es-max' : '') + '">' +
+                '<span class="sin-umbral-num">' + n + '</span>' +
+                '<span class="sin-umbral-desc">' + esc(descLimpia(info.desc || 'Sin descripción.')) + '</span>' +
+                (esMax ? '<span class="sin-umbral-max">UMBRAL MÁXIMO</span>' : '') +
                 '</div>';
         }).join('');
-        // Texto general de la sinergia (mecánicas, stacks, etc.)
-        const infoGeneral = s.descripcion
-            ? '<div class="det-bloque"><div class="det-sub">Información</div>' +
-              '<p class="det-desc">' + esc(String(s.descripcion).replace(/\*\*/g, '')).replace(/\n+/g, '<br>') + '</p></div>'
-            : '';
-        return '<div class="det-nombre">' + esc(s.nombre) + '</div>' +
-            '<div class="det-rareza ' + (s.esClase ? 'r4' : 'r3') + '">' + (s.esClase ? 'Clase' : 'Tipo') + '</div>' +
-            '<div class="det-sprite det-sin-icono">' + icono + '</div>' +
-            '<div class="det-chips">' +
-            '<span class="col-chip">Se activa con ' + umbral + ' unidades</span>' +
-            '<span class="col-chip">' + niveles.length + (niveles.length === 1 ? ' nivel' : ' niveles') + '</span>' +
-            (cuantos ? '<span class="col-chip">' + cuantos + ' Pokémon</span>' : '') +
+
+        const maxInfo = (s.niveles && s.niveles[maxN]) || {};
+
+        // Resto de párrafos de la descripción general (mecánicas como
+        // Semillas Revivir en Planta o el Aura de Miedo en Siniestro)
+        let extra = '';
+        if (s.descripcion) {
+            const parrafos = String(s.descripcion).split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+            if (parrafos.length > 1) {
+                extra = '<div class="sin-det-sec"><span>Información</span><small>Mecánicas de la sinergia</small></div>' +
+                    '<div class="sin-det-info">' +
+                    parrafos.slice(1).map(function (p) { return '<p>' + descHtml(p) + '</p>'; }).join('') +
+                    '</div>';
+            }
+        }
+
+        const pokes = lista.map(function (p) {
+            return '<div class="sin-poke" title="' + esc(p.nombre) + '">' +
+                '<span class="sin-poke-spr"><img src="' + sprite(p) + '" alt="' + esc(p.nombre) + '" loading="lazy" ' +
+                'onerror="this.onerror=null;this.src=this.dataset.fb" data-fb="' + esc(spriteRespaldo(p)) + '"></span>' +
+                '<span class="sin-poke-nom">' + esc(p.nombre) + '</span>' +
+                '</div>';
+        }).join('');
+
+        return '<div class="sin-det" style="' + sinStyle(s) + '">' +
+            '<div class="sin-det-head">' +
+                '<span class="sin-det-ico">' + icono + '</span>' +
+                '<div class="sin-det-tit">' +
+                    '<div class="sin-det-nombre">' + esc(s.nombre) + '</div>' +
+                    '<div class="sin-det-badge">' + (s.esClase ? 'CLASE' : 'TIPO') + ' · SINERGIA</div>' +
+                '</div>' +
+                '<div class="sin-det-total"><i></i>' + lista.length + ' Pokémon</div>' +
             '</div>' +
-            infoGeneral +
-            bloques;
+            (resumen ? '<p class="sin-det-intro">' + esc(resumen) + '</p>' : '') +
+            extra +
+            '<div class="sin-det-sec"><span>Umbrales</span><small>' + niv.length + (niv.length === 1 ? ' nivel' : ' niveles') + '</small></div>' +
+            '<div class="sin-det-umbrales">' + umbrales + '</div>' +
+            '<div class="sin-det-maxbox">' +
+                '<div class="sin-max-head">' +
+                    '<span class="sin-max-ico">' + icono + '</span>' +
+                    '<span class="sin-max-tit"><small>AL ALCANZAR EL UMBRAL MÁXIMO (' + maxN + ')</small><b>Efecto máximo de la sinergia</b></span>' +
+                '</div>' +
+                '<p>' + esc(descLimpia(maxInfo.desc || '')) + '</p>' +
+            '</div>' +
+            '<div class="sin-det-sec"><span>Pokémon que la activan</span><small>' + lista.length + ' en total</small></div>' +
+            (lista.length
+                ? '<div class="sin-det-pokes">' + pokes + '</div>'
+                : '<div class="det-vacio">No hay Pokémon de esta sinergia.</div>') +
+            '</div>';
     }
 
     function renderGrid() {
@@ -701,6 +799,11 @@
         const det = document.getElementById('colDetalle');
         if (!grid || !det) return;
         grid.classList.toggle('col-grid-sin', tab === 'sinergias');
+        det.classList.toggle('col-detalle-sin', tab === 'sinergias');
+        try {
+            const cuerpoCol = grid.closest ? grid.closest('.col-cuerpo') : null;
+            if (cuerpoCol) cuerpoCol.classList.toggle('col-sin-modo', tab === 'sinergias');
+        } catch (e) { }
 
         // La barra de filtros solo aplica al álbum de cartas
         const filtrosEl = document.getElementById('colFiltros');
@@ -730,6 +833,7 @@
         }
 
         if (tab === 'sinergias') {
+            det.classList.add('col-detalle-sin');
             const todas = listaSinergias();
             if (!todas.length) {
                 grid.innerHTML = '<div class="col-vacio">No hay sinergias disponibles.</div>';
@@ -840,9 +944,8 @@
         construir();
         const vista = document.getElementById('vistaColeccion');
         if (!vista) return;
-        ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaCrearSala', 'vistaUnirseSala', 'vistaPartidaRapida'].forEach(function (id) {
-            const v = document.getElementById(id);
-            if (v) v.classList.remove('activa');
+        document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) {
+            if (v !== vista) v.classList.remove('activa');
         });
         vista.classList.add('activa');
         tab = 'cartas';

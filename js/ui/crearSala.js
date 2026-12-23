@@ -1,48 +1,28 @@
 // ============================================================
 // PANTALLA: CREAR SALA (configuracion de la partida online)
-// - Modo de juego, arena, numero de jugadores, privacidad y contrasena.
-// - El boton "Crear Sala" guarda la configuracion y lanza la sala online.
+// - Arena, privacidad (Pública / Privada), contraseña e invitar amigos.
+// - El botón "Crear Sala" guarda la configuración y lanza la sala online.
 // ============================================================
 (function () {
     'use strict';
 
-    const MODOS = [
-        { id: 'normal', nombre: 'Normal', titulo: 'Modo Normal', desc: 'Disfruta de una partida clásica con las reglas estándar.', ritmo: 'normal' },
-        { id: 'rapido', nombre: 'Rápido', titulo: 'Modo Rápido', desc: 'Rondas más cortas: prepárate rápido y pelea sin pausas.', ritmo: 'rapido' }
-    ];
-
-    // Arenas: se toman del catalogo de logros (si existe) con respaldo fijo.
-    function arenas() {
-        let lista = [];
-        try {
-            if (window.Logros && Array.isArray(Logros.MAPAS) && Logros.MAPAS.length) lista = Logros.MAPAS.slice();
-        } catch (e) { lista = []; }
-        if (!lista.length) {
-            lista = [
-                { id: 'auto', nombre: 'Arena Flotante', archivo: 'arena2.webp' },
-                { id: 'pradera', nombre: 'Pradera', archivo: 'terreno-planta.webp' }
-            ];
-        }
-        return lista.map(function (m) {
-            return {
-                id: m.id,
-                nombre: m.nombre || m.id,
-                archivo: m.archivo || (m.id + '.webp')
-            };
-        });
-    }
+    // La pantalla no ofrece selector de modo: se juega en modo Normal.
+    const MODO = { id: 'normal', ritmo: 'normal' };
+    const PRIVACIDAD = ['Pública', 'Privada'];
 
     const estado = {
-        modo: 0,
         arena: 0,
-        jugadores: 0,        // 0 -> 8, 1 -> 2
-        privacidad: 0,       // 0 publica, 1 privada, 2 con contrasena
+        privacidad: 0,      // 0 pública, 1 privada
         clave: '',
-        verClave: false
+        verClave: false,
+        codigo: ''          // código pre-generado para poder compartirlo antes de crear
     };
 
-    const JUGADORES = [8, 2];
-    const PRIVACIDAD = ['Pública', 'Privada', 'Con contraseña'];
+    const ICO_ATRAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+    const ICO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const ICO_OJO_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+    const ICO_INVITAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1.5A5.5 5.5 0 0 1 7.5 14h3A5.5 5.5 0 0 1 16 19.5V21"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>';
+    const ICO_COMPARTIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"/><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"/></svg>';
 
     let construido = false;
 
@@ -53,9 +33,46 @@
     }
 
     function urlArena(a) {
-        const f = a.archivo;
+        const f = (a && a.archivo) || 'terreno.webp';
         if (/^https?:/i.test(f) || f.charAt(0) === '/') return f;
         return 'assets/backgrounds/' + f;
+    }
+
+    // Escenarios seleccionables: solo los disponibles (desbloqueados) y
+    // sin "Automático" (que cambia según el rival).
+    function arenas() {
+        let lista = [];
+        try {
+            if (window.Logros && Array.isArray(Logros.MAPAS)) {
+                lista = Logros.MAPAS.filter(function (m) { return m && m.id && !m.auto; });
+            }
+        } catch (e) { lista = []; }
+        if (lista.length) {
+            lista = lista.filter(function (m) { return desbloqueada(m); });
+        }
+        if (!lista.length) {
+            lista = [{
+                id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp',
+                siempreDesbloqueado: true, desc: ''
+            }];
+        }
+        return lista;
+    }
+
+    function desbloqueada(m) {
+        if (!m) return false;
+        try {
+            if (window.Logros && typeof Logros.mapaDesbloqueado === 'function') return !!Logros.mapaDesbloqueado(m.id);
+        } catch (e) { }
+        return !!(m.siempreDesbloqueado || !m.logro);
+    }
+
+    function generarCodigo() {
+        try { if (typeof _generarCodigoSala === 'function') return _generarCodigoSala(); } catch (e) { }
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let c = '';
+        for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+        return c;
     }
 
     function construir() {
@@ -75,154 +92,269 @@
             '        <div class="xp-text">0 / 100 XP</div>' +
             '      </div>' +
             '    </div>' +
-            '    <button class="menu-icon-btn" type="button" id="csLogros" title="Logros">🏆</button>' +
-            '    <button class="menu-icon-btn" type="button" id="csCompendio" title="Historial">📖</button>' +
-            '    <button class="menu-icon-btn" type="button" id="csAjustes" title="Ajustes">⚙️</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csLogros" title="Logros" aria-label="Logros">' + '🏆' + '</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csCompendio" title="Historial" aria-label="Historial">' + '📖' + '</button>' +
+            '    <button class="menu-icon-btn" type="button" id="csAjustes" title="Ajustes" aria-label="Ajustes">' + '⚙️' + '</button>' +
             '  </div>' +
+            /* Cabecera izquierda: volver + título */
             '  <div class="cs-cab">' +
-            '    <button class="cs-back" type="button" id="csVolver" title="Volver">\u2190</button>' +
+            '    <button class="cs-back" type="button" id="csVolver" title="Volver" aria-label="Volver">' + ICO_ATRAS + '</button>' +
             '    <div class="cs-titulos">' +
             '      <h1><span class="cs-rayo">\u2694\uFE0F</span> CREAR SALA</h1>' +
-            '      <p>Personaliza tu sala y empieza a jugar</p>' +
+            '      <p>Personaliza tu sala e invita a otros jugadores</p>' +
             '    </div>' +
             '  </div>' +
+            /* Cuerpo: configuración (izq) + ficha de entrenador (der) */
             '  <div class="cs-cuerpo">' +
             '    <div class="cs-filas">' +
-            '      <div class="cs-fila" data-fila="modo">' +
-            '        <span class="cs-ico">\uD83D\uDC65</span>' +
-            '        <div class="cs-txt"><b>Modo de juego</b><small>Elige el modo de partida</small></div>' +
-            '        <div class="cs-sel"><button class="cs-prev" type="button" data-cs="modo-prev">\u2039</button>' +
-            '          <span class="cs-val" id="csModoVal">Normal</span>' +
-            '          <button class="cs-next" type="button" data-cs="modo-next">\u203A</button></div>' +
-            '      </div>' +
-            '      <div class="cs-fila" data-fila="arena">' +
-            '        <span class="cs-ico">\u26F0\uFE0F</span>' +
-            '        <div class="cs-txt"><b>Arena</b><small>Selecciona un escenario</small></div>' +
-            '        <div class="cs-sel cs-sel-arena"><button class="cs-prev" type="button" data-cs="arena-prev">\u2039</button>' +
-            '          <img class="cs-mini" id="csArenaImg" alt="Arena">' +
-            '          <button class="cs-next" type="button" data-cs="arena-next">\u203A</button></div>' +
-            '      </div>' +
-                        '      <div class="cs-fila" data-fila="privacidad">' +
-            '        <span class="cs-ico">\uD83D\uDD12</span>' +
-            '        <div class="cs-txt"><b>Privacidad</b><small>¿Quién puede unirse?</small></div>' +
-            '        <div class="cs-sel"><button class="cs-prev" type="button" data-cs="priv-prev">\u2039</button>' +
-            '          <span class="cs-val" id="csPrivVal">Pública</span>' +
-            '          <button class="cs-next" type="button" data-cs="priv-next">\u203A</button></div>' +
-            '      </div>' +
-            '      <div class="cs-fila" data-fila="clave">' +
-            '        <span class="cs-ico">\u23F1\uFE0F</span>' +
-            '        <div class="cs-txt"><b>Contraseña (opcional)</b><small>Añade una contraseña para tu sala</small></div>' +
-            '        <div class="cs-clave">' +
-            '          <input class="cs-input" id="csClave" type="password" placeholder="Escribe una contraseña..." maxlength="16" autocomplete="off">' +
-            '          <button class="cs-ojo" type="button" id="csOjo" title="Mostrar/ocultar">\uD83D\uDC41</button>' +
+            /* Arena */
+            '      <section class="pr-panel cs-panel cs-panel-arena">' +
+            '        <div class="cs-pcab">' +
+            '          <span class="cs-pico" aria-hidden="true">\u26F0\uFE0F</span>' +
+            '          <div class="cs-ptxt"><b>Arena</b><small>Selecciona un escenario</small></div>' +
             '        </div>' +
-            '      </div>' +
+            '        <div class="pr-carrusel cs-carrusel">' +
+            '          <button class="pr-flecha pr-prev cs-arena-prev" type="button" id="csArenaPrev" data-cs="arena-prev" aria-label="Arena anterior">\u2039</button>' +
+            '          <div class="pr-cards cs-cards" id="csArenaCards"></div>' +
+            '          <button class="pr-flecha pr-next cs-arena-next" type="button" id="csArenaNext" data-cs="arena-next" aria-label="Arena siguiente">\u203A</button>' +
+            '        </div>' +
+            '      </section>' +
+            /* Privacidad: solo Pública o Privada */
+            '      <section class="pr-panel cs-panel cs-panel-priv">' +
+            '        <div class="cs-pcab">' +
+            '          <span class="cs-pico" aria-hidden="true">\uD83D\uDD12</span>' +
+            '          <div class="cs-ptxt"><b>Privacidad</b><small>¿Quién puede unirse?</small></div>' +
+            '        </div>' +
+            '        <div class="cs-priv-opts" role="group" aria-label="Privacidad de la sala">' +
+            '          <button class="cs-priv-opc" type="button" id="csPriv0" data-cs="priv-0"><span class="cs-priv-ico" aria-hidden="true">\uD83D\uDC65</span> Pública</button>' +
+            '          <button class="cs-priv-opc" type="button" id="csPriv1" data-cs="priv-1"><span class="cs-priv-ico" aria-hidden="true">\uD83D\uDD12</span> Privada</button>' +
+            '        </div>' +
+            '      </section>' +
+            /* Contraseña opcional */
+            '      <section class="pr-panel cs-panel cs-panel-clave">' +
+            '        <div class="cs-pcab">' +
+            '          <span class="cs-pico" aria-hidden="true">\uD83D\uDD11</span>' +
+            '          <div class="cs-ptxt"><b>Contraseña (opcional)</b><small>Añade una contraseña para tu sala</small></div>' +
+            '        </div>' +
+            '        <div class="cs-clave-campo">' +
+            '          <input class="cs-input" id="csClave" type="password" placeholder="Escribe una contraseña..." maxlength="16" autocomplete="off">' +
+            '          <button class="cs-ojo" type="button" id="csOjo" title="Mostrar/ocultar" aria-label="Mostrar u ocultar contraseña">' + ICO_OJO + '</button>' +
+            '        </div>' +
+            '      </section>' +
+            /* Invitar amigos */
+            '      <section class="pr-panel cs-panel cs-panel-invitar">' +
+            '        <div class="cs-pcab">' +
+            '          <span class="cs-pico cs-pico-svg" aria-hidden="true">' + ICO_INVITAR + '</span>' +
+            '          <div class="cs-ptxt"><b>Invitar amigos</b><small>Comparte tu sala con tus amigos</small></div>' +
+            '        </div>' +
+            '        <span class="cs-copiado" id="csCopiado" aria-live="polite"></span>' +
+            '        <button class="cs-share" type="button" id="csInvitar" title="Copiar invitación" aria-label="Copiar invitación">' + ICO_COMPARTIR + '</button>' +
+            '      </section>' +
             '    </div>' +
-            '    <aside class="cs-lado">' +
-            '      <div class="cs-lado-img" id="csLadoImg"></div>' +
-            '      <div class="cs-lado-info">' +
-            '        <div class="cs-lado-tit"><span>\u2694\uFE0F</span> <b id="csModoTitulo">Modo Normal</b></div>' +
-            '        <p id="csModoDesc">Disfruta de una partida clásica con las reglas estándar.</p>' +
-            '      </div>' +
+            '    <aside class="pr-panel pr-panel-der cs-panel-ficha" id="csPanelDer">' +
+            '      <div class="pr-ficha" id="csFicha"></div>' +
             '    </aside>' +
             '  </div>' +
+            /* Pie: Cancelar / Crear Sala */
             '  <div class="cs-pie">' +
             '    <button class="cs-cancelar" type="button" id="csCancelar">\u2715 Cancelar</button>' +
             '    <button class="cs-crear" type="button" id="csCrear">\u2714 Crear Sala</button>' +
             '  </div>' +
             '</div>';
 
-        pintar();
-
         vista.addEventListener('click', function (e) {
             const b = e.target.closest('[data-cs]');
             if (b) {
                 const accion = b.dataset.cs;
-                if (accion === 'modo-prev') estado.modo = (estado.modo + MODOS.length - 1) % MODOS.length;
-                if (accion === 'modo-next') estado.modo = (estado.modo + 1) % MODOS.length;
-                if (accion === 'arena-prev') estado.arena = (estado.arena + arenas().length - 1) % arenas().length;
-                if (accion === 'arena-next') estado.arena = (estado.arena + 1) % arenas().length;
-                if (accion === 'priv-prev') estado.privacidad = (estado.privacidad + PRIVACIDAD.length - 1) % PRIVACIDAD.length;
-                if (accion === 'priv-next') estado.privacidad = (estado.privacidad + 1) % PRIVACIDAD.length;
-                pintar();
+                if (accion === 'arena-prev') moverArena(-1);
+                if (accion === 'arena-next') moverArena(1);
+                if (accion === 'priv-0') { estado.privacidad = 0; pintar(); }
+                if (accion === 'priv-1') { estado.privacidad = 1; pintar(); }
+                return;
+            }
+            const card = e.target.closest('.cs-arena-card');
+            if (card) {
+                const idx = parseInt(card.getAttribute('data-card'), 10);
+                if (!isNaN(idx)) { estado.arena = idx; pintar(true); }
                 return;
             }
             if (e.target.closest('#csVolver') || e.target.closest('#csCancelar')) { cerrar(); return; }
             if (e.target.closest('#csCrear')) { crear(); return; }
-            if (e.target.closest('#csLogros')) { const x = document.getElementById('btnLogrosPerfil'); if (x) x.click(); return; }
-            if (e.target.closest('#csCompendio')) { const x = document.getElementById('btnCompendioPerfil'); if (x) x.click(); return; }
-            if (e.target.closest('#csAjustes')) { const x = document.getElementById('btnAjustesMenu'); if (x) x.click(); return; }
-            if (e.target.closest('#csProfileCapsule')) { const x = document.getElementById('miBtnMiAvatar'); if (x) x.click(); return; }
+            if (e.target.closest('#csInvitar')) { invitar(); return; }
             if (e.target.closest('#csOjo')) {
                 estado.verClave = !estado.verClave;
                 pintar();
                 return;
             }
+            if (e.target.closest('#csLogros')) { const x = document.getElementById('btnLogrosPerfil'); if (x) x.click(); return; }
+            if (e.target.closest('#csCompendio')) { const x = document.getElementById('btnCompendioPerfil'); if (x) x.click(); return; }
+            if (e.target.closest('#csAjustes')) { const x = document.getElementById('btnAjustesMenu'); if (x) x.click(); return; }
+            if (e.target.closest('#csProfileCapsule')) { const x = document.getElementById('miBtnMiAvatar'); if (x) x.click(); return; }
+            if (e.target.closest('#csFicha')) { const x = document.getElementById('miBtnMiAvatar'); if (x) x.click(); return; }
         });
 
         vista.addEventListener('input', function (e) {
             if (e.target && e.target.id === 'csClave') estado.clave = e.target.value.slice(0, 16);
         });
+
+        // Al volver a la vista (p. ej. tras cerrar el panel de perfil),
+        // refrescar la ficha y la cápsula con los datos guardados.
+        if (typeof MutationObserver !== 'undefined') {
+            const obs = new MutationObserver(function () {
+                if (!vista.classList.contains('activa')) return;
+                renderFicha();
+            });
+            obs.observe(vista, { attributes: true, attributeFilter: ['class'] });
+        }
     }
 
-    function pintar() {
-        const a = arenas()[estado.arena] || arenas()[0] || { nombre: 'Arena', archivo: 'arena2.webp' };
-        const modo = MODOS[estado.modo];
-        const jug = JUGADORES[estado.jugadores];
+    function renderFicha() {
+        const panel = document.getElementById('csPanelDer');
+        const cont = document.getElementById('csFicha');
+        if (!cont || !window.FichaEntrenador) return;
+        const p = window.FichaEntrenador.render(cont, panel);
+        window.FichaEntrenador.pintarCapsula(p, 'csProfileName', 'csProfileAvatar');
+        try { if (window.LogrosUI && typeof LogrosUI.actualizarPerfilUI === 'function') LogrosUI.actualizarPerfilUI(); } catch (e) { }
+    }
 
-        const setTxt = function (id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; };
-        setTxt('csModoVal', modo.nombre);
-        setTxt('csPrivVal', PRIVACIDAD[estado.privacidad]);
-        setTxt('csModoTitulo', modo.titulo);
-        setTxt('csModoDesc', modo.desc + ' · 8 participantes (2 humanos + 6 IA)');
+    function moverArena(dir) {
+        const lista = arenas();
+        if (!lista.length) return;
+        estado.arena = (estado.arena + dir + lista.length) % lista.length;
+        pintar(true);
+    }
 
-        const img = document.getElementById('csArenaImg');
-        if (img) img.src = urlArena(a);
-        const ladoImg = document.getElementById('csLadoImg');
-        if (ladoImg) ladoImg.style.backgroundImage = 'url("' + urlArena(a) + '")';
+    function pintar(scroll) {
+        const lista = arenas();
+        if (estado.arena < 0 || estado.arena >= lista.length) estado.arena = 0;
+
+        const prev = document.getElementById('csArenaPrev');
+        const next = document.getElementById('csArenaNext');
+        const hayVarias = lista.length > 1;
+        if (prev) prev.style.display = hayVarias ? '' : 'none';
+        if (next) next.style.display = hayVarias ? '' : 'none';
+
+        const cards = document.getElementById('csArenaCards');
+        if (cards) {
+            cards.classList.toggle('cs-pocas', lista.length < 4);
+            cards.innerHTML = lista.map(function (m, i) {
+                const cls = 'cs-arena-card' + (i === estado.arena ? ' seleccionada' : '');
+                return '<button type="button" class="' + cls + '" data-card="' + i + '" title="' + esc(m.nombre) + '" aria-label="' + esc(m.nombre) + '" aria-pressed="' + (i === estado.arena ? 'true' : 'false') + '">' +
+                    '<span class="cs-arena-thumb" style="background-image:url(\'' + urlArena(m) + '\')"></span>' +
+                '</button>';
+            }).join('');
+        }
+
+        const p0 = document.getElementById('csPriv0');
+        const p1 = document.getElementById('csPriv1');
+        const esPrivada = estado.privacidad === 1;
+        if (p0) { p0.classList.toggle('activa', !esPrivada); p0.setAttribute('aria-pressed', String(!esPrivada)); }
+        if (p1) { p1.classList.toggle('activa', esPrivada); p1.setAttribute('aria-pressed', String(esPrivada)); }
 
         const clave = document.getElementById('csClave');
         if (clave) {
             clave.type = estado.verClave ? 'text' : 'password';
             if (clave.value !== estado.clave) clave.value = estado.clave;
         }
-        const filaClave = document.querySelector('[data-fila="clave"]');
-        if (filaClave) filaClave.classList.toggle('cs-fila-activa', estado.privacidad === 2);
+        const ojo = document.getElementById('csOjo');
+        if (ojo) ojo.innerHTML = estado.verClave ? ICO_OJO_OFF : ICO_OJO;
+
+        if (scroll && cards) {
+            const activa = cards.querySelector('.cs-arena-card.seleccionada');
+            if (activa && typeof activa.scrollIntoView === 'function') {
+                try { activa.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) { }
+            }
+        }
     }
 
     function abrir() {
         construir();
+
+        if (!estado.codigo) estado.codigo = generarCodigo();
+
+        // Selección inicial: la arena guardada (si es válida) o la primera disponible.
+        const lista = arenas();
+        let idx = 0;
+        try {
+            const guardada = (window.Logros && typeof Logros.mapaSeleccionado === 'function') ? Logros.mapaSeleccionado() : '';
+            const i = lista.findIndex(function (m) { return m.id === guardada; });
+            idx = i >= 0 ? i : 0;
+        } catch (e) { idx = 0; }
+        estado.arena = idx;
+
         try { if (typeof window.actualizarCapsulasPerfil === 'function') window.actualizarCapsulasPerfil(); } catch (e) { }
+        renderFicha();
+
         document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) {
             v.classList.remove('activa');
         });
         const vista = document.getElementById('vistaCrearSala');
         if (vista) vista.classList.add('activa');
         document.body.classList.add('cs-modo');
-        document.body.classList.remove('mi-modos', 'modo-1j');
+        document.body.classList.remove('mi-modos', 'modo-1j', 'pr-modo', 'us-modo');
+        pintar(false);
     }
 
     function cerrar() {
         const vista = document.getElementById('vistaCrearSala');
         if (vista) vista.classList.remove('activa');
         document.body.classList.remove('cs-modo');
+        estado.codigo = '';
         const menu = document.getElementById('vistaMenu');
         if (menu) menu.classList.add('activa');
         document.body.classList.add('mi-modos');
+        try { if (typeof playButtonSound === 'function') playButtonSound(); } catch (e) { }
+    }
+
+    function copiarTexto(txt) {
+        const fallback = function () {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            } catch (e) { }
+        };
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).catch(fallback);
+            } else fallback();
+        } catch (e) { fallback(); }
+    }
+
+    function invitar() {
+        if (!estado.codigo) estado.codigo = generarCodigo();
+        let txt = '¡Únete a mi sala de Pokémon TFT! Código: ' + estado.codigo;
+        const clave = String(estado.clave || '').trim();
+        if (clave) txt += ' · Contraseña: ' + clave;
+        copiarTexto(txt);
+        const aviso = document.getElementById('csCopiado');
+        if (aviso) {
+            aviso.textContent = '¡Copiado!';
+            aviso.classList.add('visible');
+            clearTimeout(aviso._t);
+            aviso._t = setTimeout(function () { aviso.classList.remove('visible'); }, 1600);
+        }
     }
 
     function crear() {
-        const a = arenas()[estado.arena] || null;
-        const modo = MODOS[estado.modo];
+        const lista = arenas();
+        const a = lista[estado.arena] || lista[0] || null;
+        const clave = String(estado.clave || '').trim();
         const cfg = {
-            modo: modo.id,
-            ritmo: modo.ritmo,
-            arena: a ? a.id : 'auto',
-            arenaArchivo: a ? a.archivo : 'arena2.webp',
-            jugadores: JUGADORES[estado.jugadores],
-            privacidad: PRIVACIDAD[estado.privacidad],
+            modo: MODO.id,
+            ritmo: MODO.ritmo,
+            arena: a ? a.id : 'pradera',
+            arenaNombre: a ? a.nombre : 'Pradera',
+            arenaArchivo: a ? a.archivo : 'terreno.webp',
+            jugadores: 8,
+            privacidad: PRIVACIDAD[estado.privacidad] || 'Pública',
             privacidadIdx: estado.privacidad,
-            clave: (estado.privacidad === 2 ? estado.clave : '')
+            clave: clave
         };
         window._salaConfig = cfg;
 
@@ -232,8 +364,7 @@
                 Logros.seleccionarMapa(cfg.arena);
             }
         } catch (e) { }
-        // Ritmo rapido: cuenta atras de preparacion mas corta
-        try { window._ritmoRapido = (cfg.ritmo === 'rapido'); } catch (e) { }
+        try { window._ritmoRapido = false; } catch (e) { }
 
         // Lanzar la sala online directamente (sin pasar por la pantalla de 2 jugadores)
         const vista = document.getElementById('vistaCrearSala');
@@ -242,9 +373,7 @@
         window._salaCreadaPorMi = true;
         try {
             if (typeof _iniciarSalaOnline === 'function') {
-                const codigo = (typeof _generarCodigoSala === 'function')
-                    ? _generarCodigoSala()
-                    : ('S' + Math.random().toString(36).slice(2, 6).toUpperCase());
+                const codigo = estado.codigo || generarCodigo();
                 _iniciarSalaOnline(codigo);
                 return;
             }

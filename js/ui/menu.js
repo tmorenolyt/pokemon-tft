@@ -283,6 +283,13 @@ function _iniciarSalaOnline(codigo) {
         return;
     }
     window._onlineSala = code;
+    // Guardar la sala en "Salas recientes" (se muestran en Unirse a Sala)
+    try {
+        if (window.SalasRecientes && typeof window.SalasRecientes.guardar === 'function') {
+            const c = (window._salaCreadaPorMi === true && window._salaConfig) ? window._salaConfig : {};
+            window.SalasRecientes.guardar({ codigo: code, arena: c.arenaNombre || '', privacidad: c.privacidad || '' });
+        }
+    } catch (e) { }
     _onlineLobbyUltimo = null;
     const input = document.getElementById('onlineSalaInput');
     if (input) input.value = code;
@@ -390,7 +397,8 @@ function abrirSeleccion(modo) {
         if (menuEl) menuEl.classList.remove('online-lobby');
     }
 
-    document.getElementById('vistaMenu').classList.remove('activa');
+    // Dejar una sola vista activa (si no, el flex de #menuPrincipal reparte la pantalla)
+    document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
     document.getElementById('vistaSeleccion').classList.add('activa');
 
     if (typeof playButtonSound === 'function') playButtonSound();
@@ -433,9 +441,7 @@ function volverAlMenu() {
     if (vPerfil && vPerfil.classList.contains('activa') && window.PerfilUsuario) {
         window.PerfilUsuario.cerrar();
     }
-    document.getElementById('vistaSeleccion').classList.remove('activa');
-    const vistaRapidaVolver = document.getElementById('vistaPartidaRapida');
-    if (vistaRapidaVolver) vistaRapidaVolver.classList.remove('activa');
+    document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
     document.body.classList.remove('pr-modo');
     document.getElementById('vistaMenu').classList.add('activa');
 
@@ -1089,17 +1095,14 @@ function abrirPokedex() {
 
     // Recordar desde qué vista se abre (menú, selección, perfil o colección)
     // para volver a ella al cerrar.
-    vistaAntesPokedex = ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida']
+    vistaAntesPokedex = ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida', 'vistaCrearSala', 'vistaUnirseSala', 'vistaSalaEspera']
         .find(function (id) {
             const el = document.getElementById(id);
             return el && el.classList.contains('activa');
         }) || 'vistaMenu';
 
     // Ocultar las vistas del menú principal
-    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida'].forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('activa');
-    });
+    document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
 
     // 🆕 FIX: conectar SIEMPRE los botones del header de la Pokédex
     conectarBotonesHeaderPokedex(overlay);
@@ -1119,10 +1122,7 @@ function cerrarPokedex() {
     document.body.style.overflow = '';
 
     // Volver a la vista desde la que se abrió (por defecto, el menú).
-    ['vistaMenu', 'vistaSeleccion', 'vistaPerfil', 'vistaColeccion', 'vistaPartidaRapida'].forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('activa');
-    });
+    document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) { v.classList.remove('activa'); });
     const destino = document.getElementById(vistaAntesPokedex) || document.getElementById('vistaMenu');
     if (destino) destino.classList.add('activa');
 }

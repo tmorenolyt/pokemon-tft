@@ -158,26 +158,23 @@ test('colección: pestaña Sinergias con tipos y clases', async ({ page }) => {
 
     // Ficha de un tipo: niveles y efectos
     await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Fuego' }).first().click();
-    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Fuego');
-    await expect(page.locator('#vistaColeccion .det-rareza')).toHaveText('Tipo');
-    await expect(page.locator('#vistaColeccion .det-chips')).toContainText('Se activa con 2 unidades');
-    expect(await page.locator('#vistaColeccion .det-bloque').count()).toBeGreaterThanOrEqual(6);
-    const bloqueNivel2 = page.locator('#vistaColeccion .det-bloque', { hasText: 'Nivel 2' }).first();
-    await expect(bloqueNivel2).toContainText('Nivel 2');
-    await expect(bloqueNivel2).toContainText('+5% Atk/AtqEsp/Vel');
+    await expect(page.locator('#vistaColeccion .sin-det-nombre')).toHaveText('Fuego');
+    await expect(page.locator('#vistaColeccion .sin-det-badge')).toContainText('TIPO');
+    expect(await page.locator('#vistaColeccion .sin-umbral').count()).toBeGreaterThanOrEqual(5);
+    const umbralNivel2 = page.locator('#vistaColeccion .sin-umbral', { has: page.locator('.sin-umbral-num', { hasText: /^2$/ }) }).first();
+    await expect(umbralNivel2).toContainText('+5% Atk/AtqEsp/Vel');
 
     // Ficha de una clase
     await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Atacante' }).first().click();
-    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Atacante');
-    await expect(page.locator('#vistaColeccion .det-rareza')).toHaveText('Clase');
-    await expect(page.locator('#vistaColeccion .det-bloque', { hasText: 'Nivel 2' }).first()).toContainText('+15% Ataque');
+    await expect(page.locator('#vistaColeccion .sin-det-nombre')).toHaveText('Atacante');
+    await expect(page.locator('#vistaColeccion .sin-det-badge')).toContainText('CLASE');
+    const umbralClase2 = page.locator('#vistaColeccion .sin-umbral', { has: page.locator('.sin-umbral-num', { hasText: /^2$/ }) }).first();
+    await expect(umbralClase2).toContainText('+15% Ataque');
 
     // Siniestro solo tiene niveles 2, 3, 4 y 5 + info del Aura de Miedo
     await page.locator('#vistaColeccion .col-sin-card', { hasText: 'Siniestro' }).first().click();
-    await expect(page.locator('#vistaColeccion .det-nombre')).toHaveText('Siniestro');
-    const subtitulos = await page.locator('#vistaColeccion .det-bloque .det-sub').allTextContents();
-    const nivelesSiniestro = subtitulos.filter(t => /^Nivel\s+\d+$/.test(t.trim()));
-    expect(nivelesSiniestro).toEqual(['Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5']);
-    expect(subtitulos).not.toContain('Nivel 6');
-    await expect(page.locator('#vistaColeccion .det-bloque', { hasText: 'Información' })).toContainText('5 / 15 / 25 / 40 / 60');
+    await expect(page.locator('#vistaColeccion .sin-det-nombre')).toHaveText('Siniestro');
+    const numerosSiniestro = await page.locator('#vistaColeccion .sin-umbral .sin-umbral-num').allTextContents();
+    expect(numerosSiniestro).toEqual(['2', '3', '4', '5']);
+    await expect(page.locator('#vistaColeccion .sin-det-info')).toContainText('5 / 15 / 25 / 40 / 60');
 });

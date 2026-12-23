@@ -221,38 +221,38 @@ const movimientosInfo = {
     },
 
     // ===== FLAREON =====
-    "Rapidez": {
-        descripcion: "Dispara 3 ráfagas de estrellas al oponente actual, infligiendo un 150%/150%/450% de daño de Ataque en total.",
-        alcance: "4 casillas",
-        tipo: "Normal"
-    },
     "Envite Ígneo": {
         descripcion: "Se lanza envuelto en llamas hacia el oponente actual, infligiendo un 200%/200%/600% de daño de Ataque a los rivales en un área de 1 casilla a su alrededor, empujando al objetivo 1 casilla y quemándolo durante 3 segundos (20% de daño de Ataque por segundo). Después retrocede a su posición original.",
         alcance: "4 casillas",
         tipo: "Fuego"
     },
+    "Llamarada": {
+        descripcion: "Lanza una intensa llamarada al oponente actual que estalla en un área de 1 casilla, infligiendo un 180%/180%/540% de daño de Ataque. Los rivales alcanzados quedan quemados durante 3 segundos (20% de daño de Ataque por segundo), ralentizados un 30% durante 1.5 segundos y sufren un 30% menos de curación durante 3 segundos.",
+        alcance: "4 casillas",
+        tipo: "Fuego"
+    },
 
     // ===== JOLTEON =====
-    "Rapidez 2": {
-        descripcion: "Dispara 3 rayos en forma de estrella al oponente actual, infligiendo un 300%/300%/900% de daño de Ataque esp. en total.",
-        alcance: "4 casillas",
-        tipo: "Eléctrico"
-    },
     "Voltiocambio 2": {
         descripcion: "Se lanza a toda velocidad hacia una casilla libre junto al oponente actual, infligiendo un 200%/200%/600% de daño de Ataque esp. al objetivo y a los rivales en un área de 1 casilla a su alrededor. Después realiza un ataque de seguimiento que inflige un 100%/100%/300% de daño de Ataque esp., sus ataques básicos golpean dos veces durante 4 segundos y regresa a su posición original.",
         alcance: "4 casillas",
         tipo: "Eléctrico"
     },
+    "Pin Misil": {
+        descripcion: "Dispara 2 púas eléctricas al oponente actual, infligiendo un 125%/125%/375% de daño de Ataque esp. por púa. La última púa paraliza al objetivo, ralentizándolo un 50% durante 1.2 segundos.",
+        alcance: "4 casillas",
+        tipo: "Eléctrico"
+    },
 
     // ===== VAPOREON =====
-    "Rapidez 3": {
-        descripcion: "Dispara 3 rayos en forma de estrella al oponente actual, infligiendo un 150%/150%/450% de daño de Ataque esp. en total y reduciendo su Velocidad de Ataque un 30% durante 1.5 segundos.",
-        alcance: "4 casillas",
-        tipo: "Agua"
-    },
     "Acua Aro": {
         descripcion: "Crea una ola de agua a su alrededor durante 2.5 segundos que envuelve a Vaporeon y a los aliados a 2 casillas o menos, restaurando un 50%/50%/150% de su Ataque esp. cada 0.5 segundos.",
         alcance: "1 casilla",
+        tipo: "Agua"
+    },
+    "Agua Lodosa": {
+        descripcion: "Salpica agua lodosa a su alrededor, infligiendo un 160%/160%/480% de daño de Ataque esp. a los rivales en un área de 2 casillas, ralentizándolos un 40% durante 1.5 segundos y lanzándolos por los aires durante 0.8 segundos.",
+        alcance: "2 casillas",
         tipo: "Agua"
     },
 

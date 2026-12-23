@@ -38,8 +38,8 @@ const MOVIMIENTOS_SECUNDARIOS = {
     "Zoroark": { nombre: "Garra Umbría", tipo: "Fantasma" },
 
     "Eevee": { nombre: "Meteoros", tipo: "Normal" },
-    "Flareon": { nombre: "Envite Ígneo", tipo: "Fuego" },
-    "Vaporeon": { nombre: "Acua Aro", iconoKey: "Acua Aro", tipo: "Agua" },
+    "Flareon": { nombre: "Llamarada", iconoKey: "Llamarada Flareon", tipo: "Fuego" },
+    "Vaporeon": { nombre: "Agua Lodosa", tipo: "Agua" },
     "Jolteon": { nombre: "Voltiocambio", iconoKey: "Voltiocambio 2", tipo: "Eléctrico" },
     
     "Cramorant": { nombre: "Tajo Aéreo", tipo: "Volador" },

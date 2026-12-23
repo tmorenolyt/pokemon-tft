@@ -88,6 +88,7 @@
         "js/systems/ultimasPartidas.js",
         "js/systems/jugadoresPanel.js",
         "js/ui/menuInicio.js",
+        "js/ui/fichaEntrenador.js",
         "js/ui/crearSala.js",
         "js/ui/partidaRapida.js",
         "js/ui/unirseSala.js",
@@ -126,6 +127,10 @@
         "css/resumen-partida.css",
         "css/hud-reloj.css",
         "css/info-tienda.css",
-        "css/entrenador-sprite.css"
+        "css/entrenador-sprite.css",
+        "css/jugar.css",
+        "css/crear-sala.css",
+        "css/unirse-sala.css",
+        "css/cabeceras-unificadas.css"
     ]
 }

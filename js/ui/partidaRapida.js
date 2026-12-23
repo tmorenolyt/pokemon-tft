@@ -1,14 +1,18 @@
 // ============================================================
-// PANTALLA: PARTIDA RÁPIDA (selección de arena)
+// PANTALLA: PARTIDA RÁPIDA (selección de escenario + ficha)
 // ------------------------------------------------------------
 // Al pulsar "Partida Rápida" se elige la arena y se lanza una
 // partida 1J contra la CPU usando el perfil ya configurado.
+// El panel derecho muestra la ficha de entrenador del perfil.
 // ============================================================
 (function () {
     'use strict';
 
     let construido = false;
     let sel = 0;
+
+    const ICO_ATRAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+    const ICO_ESPADAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M5 14l4 4M3 21l2-2"/></svg>';
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -27,8 +31,8 @@
         return 'assets/backgrounds/' + f;
     }
 
-    // Arenas seleccionables: todas las de logros menos "Automático"
-    // (que cambia según el rival y aquí no tiene sentido elegirlo).
+    // Escenarios seleccionables: solo los disponibles (desbloqueados) y
+    // sin "Automático" (que cambia según el rival).
     function arenas() {
         let lista = [];
         try {
@@ -36,6 +40,9 @@
                 lista = Logros.MAPAS.filter(function (m) { return m && m.id && !m.auto; });
             }
         } catch (e) { lista = []; }
+        if (lista.length) {
+            lista = lista.filter(function (m) { return desbloqueada(m); });
+        }
         if (!lista.length) {
             lista = [{
                 id: 'pradera', nombre: 'Pradera', icono: '🌿', archivo: 'terreno.webp',
@@ -69,6 +76,39 @@
         return t('Arena bloqueada', 'Locked arena');
     }
 
+    // ------------------------------------------------------------
+    // PERFIL / FICHA DE ENTRENADOR (componente compartido)
+    // ------------------------------------------------------------
+    function pintarCapsula(p) {
+        if (!window.FichaEntrenador) return;
+        window.FichaEntrenador.pintarCapsula(p, 'prProfileName', 'prProfileAvatar');
+    }
+
+    function renderFicha() {
+        const panel = document.getElementById('prPanelDer');
+        const cont = document.getElementById('prFicha');
+        if (!cont || !window.FichaEntrenador) return;
+
+        const p = window.FichaEntrenador.render(cont, panel);
+        pintarCapsula(p);
+
+        const tituloFicha = document.getElementById('prFichaTitulo');
+        if (tituloFicha) {
+            const esTxt = (p.sexo === 'mujer') ? 'Ficha entrenadora' : 'Ficha entrenador';
+            tituloFicha.setAttribute('data-es', esTxt);
+            tituloFicha.setAttribute('data-en', 'Trainer card');
+            tituloFicha.textContent = t(esTxt, 'Trainer card');
+        }
+    }
+
+    function abrirPerfil() {
+        const x = document.getElementById('miBtnMiAvatar');
+        if (x) x.click();
+    }
+
+    // ------------------------------------------------------------
+    // CONSTRUCCIÓN DE LA VISTA
+    // ------------------------------------------------------------
     function construir() {
         const vista = document.getElementById('vistaPartidaRapida');
         if (!vista || construido) return;
@@ -76,7 +116,7 @@
 
         vista.innerHTML = '' +
             '<div class="pr-wrap">' +
-            /* Cabecera de perfil (mismo patrón que Crear / Unirse Sala) */
+            /* Cabecera derecha: cápsula de perfil + accesos */
             '  <div class="pr-top" id="prTop">' +
             '    <div class="profile-capsule" id="prProfileCapsule" role="button" tabindex="0" title="' + esc(t('Ver perfil', 'View profile')) + '">' +
             '      <div class="profile-avatar" id="prProfileAvatar">🧢</div>' +
@@ -86,47 +126,50 @@
             '        <div class="xp-text">0 / 100 XP</div>' +
             '      </div>' +
             '    </div>' +
-            '    <button class="menu-icon-btn" type="button" id="prLogros" title="' + esc(t('Logros', 'Achievements')) + '">🏆</button>' +
-            '    <button class="menu-icon-btn" type="button" id="prCompendio" title="' + esc(t('Historial', 'History')) + '">📖</button>' +
-            '    <button class="menu-icon-btn" type="button" id="prAjustes" title="' + esc(t('Ajustes', 'Settings')) + '">⚙️</button>' +
+            '    <button class="menu-icon-btn" type="button" id="prLogros" title="' + esc(t('Logros', 'Achievements')) + '" aria-label="' + esc(t('Logros', 'Achievements')) + '">' + '🏆' + '</button>' +
+            '    <button class="menu-icon-btn" type="button" id="prCompendio" title="' + esc(t('Historial', 'History')) + '" aria-label="' + esc(t('Historial', 'History')) + '">' + '📖' + '</button>' +
+            '    <button class="menu-icon-btn" type="button" id="prAjustes" title="' + esc(t('Ajustes', 'Settings')) + '" aria-label="' + esc(t('Ajustes', 'Settings')) + '">' + '⚙️' + '</button>' +
             '  </div>' +
+            /* Cabecera izquierda: volver + título */
             '  <div class="pr-cab">' +
-            '    <button class="pr-back" type="button" id="prVolver" title="' + esc(t('Volver', 'Back')) + '">\u2190</button>' +
+            '    <button class="pr-back" type="button" id="prVolver" title="' + esc(t('Volver', 'Back')) + '" aria-label="' + esc(t('Volver', 'Back')) + '">' + ICO_ATRAS + '</button>' +
             '    <div class="pr-titulos">' +
             '      <h1 data-es="Partida Rápida" data-en="Quick Match">Partida Rápida</h1>' +
             '      <p data-es="Juega contra la CPU" data-en="Play against the CPU">Juega contra la CPU</p>' +
             '    </div>' +
             '  </div>' +
+            /* Cuerpo: escenario (izq) + ficha (der) */
             '  <div class="pr-cuerpo">' +
-            '    <section class="pr-panel pr-panel-izq">' +
-            '      <div class="pr-panel-tit"><span class="pr-ball" aria-hidden="true"></span> <span data-es="Selecciona una arena" data-en="Select an arena">Selecciona una arena</span></div>' +
-            '      <div class="pr-carrusel">' +
-            '        <button class="pr-flecha pr-prev" type="button" data-pr="prev" aria-label="' + esc(t('Anterior', 'Previous')) + '">\u2039</button>' +
-            '        <div class="pr-cards" id="prCards"></div>' +
-            '        <button class="pr-flecha pr-next" type="button" data-pr="next" aria-label="' + esc(t('Siguiente', 'Next')) + '">\u203A</button>' +
-            '      </div>' +
-            '      <div class="pr-detalle">' +
-            '        <div class="pr-detalle-thumb" id="prDetalleThumb"></div>' +
-            '        <div class="pr-detalle-txt">' +
-            '          <b id="prDetalleNombre">Pradera</b>' +
-            '          <p id="prDetalleDesc"></p>' +
-            '          <div class="pr-detalle-lock" id="prDetalleLock"></div>' +
+            '    <div class="pr-col-izq">' +
+            '      <section class="pr-panel pr-panel-izq">' +
+            '        <div class="pr-panel-tit"><span class="pr-ball" aria-hidden="true"></span> <span data-es="Selecciona un escenario" data-en="Select a stage">Selecciona un escenario</span></div>' +
+            '        <div class="pr-carrusel">' +
+            '          <button class="pr-flecha pr-prev" type="button" data-pr="prev" aria-label="' + esc(t('Anterior', 'Previous')) + '">\u2039</button>' +
+            '          <div class="pr-cards" id="prCards"></div>' +
+            '          <button class="pr-flecha pr-next" type="button" data-pr="next" aria-label="' + esc(t('Siguiente', 'Next')) + '">\u203A</button>' +
             '        </div>' +
+            '        <div class="pr-detalle">' +
+            '          <div class="pr-detalle-thumb" id="prDetalleThumb"></div>' +
+            '          <div class="pr-detalle-txt">' +
+            '            <b id="prDetalleNombre">Pradera</b>' +
+            '            <p id="prDetalleDesc"></p>' +
+            '            <div class="pr-detalle-lock" id="prDetalleLock"></div>' +
+            '          </div>' +
+            '          <span class="pr-detalle-ball" aria-hidden="true"></span>' +
+            '        </div>' +
+            '      </section>' +
+            '      <div class="pr-pie">' +
+            '        <span class="pr-pie-linea izq" aria-hidden="true"></span>' +
+            '        <span class="pr-pie-gema" aria-hidden="true"></span>' +
+            '        <button class="pr-iniciar" id="prIniciar" type="button"><span class="pr-iniciar-ico" aria-hidden="true">' + ICO_ESPADAS + '</span> <span id="prIniciarTxt">Iniciar Partida</span></button>' +
+            '        <span class="pr-pie-gema" aria-hidden="true"></span>' +
+            '        <span class="pr-pie-linea der" aria-hidden="true"></span>' +
             '      </div>' +
-            '    </section>' +
-            '    <aside class="pr-panel pr-panel-der">' +
-            '      <div class="pr-panel-tit"><span class="pr-info-ico" aria-hidden="true">i</span> <span data-es="Información" data-en="Information">Información</span></div>' +
-            '      <p class="pr-info-txt" data-es="Enfréntate a entrenadores controlados por la CPU y disfruta de una partida sin conexión." data-en="Face CPU-controlled trainers and enjoy an offline match.">Enfréntate a entrenadores controlados por la CPU y disfruta de una partida sin conexión.</p>' +
-            '      <div class="pr-info-img" id="prInfoImg"></div>' +
-            '      <ul class="pr-check">' +
-            '        <li data-es="Sin jugadores reales" data-en="No real players">Sin jugadores reales</li>' +
-            '        <li data-es="Elige tu escenario" data-en="Choose your arena">Elige tu escenario</li>' +
-            '        <li data-es="¡Disfruta del juego!" data-en="Enjoy the game!">¡Disfruta del juego!</li>' +
-            '      </ul>' +
+            '    </div>' +
+            '    <aside class="pr-panel pr-panel-der" id="prPanelDer">' +
+            '      <div class="pr-panel-tit"><span class="pr-info-ico" aria-hidden="true">i</span> <span id="prFichaTitulo" data-es="Ficha entrenador" data-en="Trainer card">Ficha entrenador</span></div>' +
+            '      <div class="pr-ficha" id="prFicha"></div>' +
             '    </aside>' +
-            '  </div>' +
-            '  <div class="pr-pie">' +
-            '    <button class="pr-iniciar" id="prIniciar" type="button"><span class="pr-iniciar-ico" aria-hidden="true">\u2694\uFE0F</span> <span id="prIniciarTxt">Iniciar Partida</span></button>' +
             '  </div>' +
             '</div>';
 
@@ -152,19 +195,39 @@
             if (e.target.closest('#prLogros')) { const x = document.getElementById('btnLogrosPerfil'); if (x) x.click(); return; }
             if (e.target.closest('#prCompendio')) { const x = document.getElementById('btnCompendioPerfil'); if (x) x.click(); return; }
             if (e.target.closest('#prAjustes')) { const x = document.getElementById('btnAjustesMenu'); if (x) x.click(); return; }
-            if (e.target.closest('#prProfileCapsule')) { const x = document.getElementById('miBtnMiAvatar'); if (x) x.click(); return; }
+            if (e.target.closest('#prProfileCapsule') || e.target.closest('#prFicha')) { abrirPerfil(); return; }
         });
 
-        // Enter / Espacio en la cápsula abren el perfil
+        // Enter / Espacio en la cápsula o en la ficha abren el perfil
         const cap = document.getElementById('prProfileCapsule');
         if (cap) {
             cap.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    const x = document.getElementById('miBtnMiAvatar');
-                    if (x) x.click();
+                    abrirPerfil();
                 }
             });
+        }
+        const ficha = document.getElementById('prFicha');
+        if (ficha) {
+            ficha.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    abrirPerfil();
+                }
+            });
+        }
+
+        // Si se vuelve a la vista (p. ej. al cerrar el panel de perfil),
+        // refrescar la ficha y la cápsula con los datos guardados.
+        if (typeof MutationObserver !== 'undefined') {
+            const obs = new MutationObserver(function () {
+                if (!vista.classList.contains('activa')) return;
+                try { if (typeof window.actualizarCapsulasPerfil === 'function') window.actualizarCapsulasPerfil(); } catch (e) { }
+                try { if (window.LogrosUI && typeof LogrosUI.actualizarPerfilUI === 'function') LogrosUI.actualizarPerfilUI(); } catch (e) { }
+                renderFicha();
+            });
+            obs.observe(vista, { attributes: true, attributeFilter: ['class'] });
         }
     }
 
@@ -185,8 +248,15 @@
         const lista = arenas();
         if (sel < 0 || sel >= lista.length) sel = 0;
 
+        const prevBtn = document.querySelector('#vistaPartidaRapida .pr-prev');
+        const nextBtn = document.querySelector('#vistaPartidaRapida .pr-next');
+        const hayVarias = lista.length > 1;
+        if (prevBtn) prevBtn.style.display = hayVarias ? '' : 'none';
+        if (nextBtn) nextBtn.style.display = hayVarias ? '' : 'none';
+
         const cards = document.getElementById('prCards');
         if (cards) {
+            cards.classList.toggle('pr-pocas', lista.length < 4);
             cards.innerHTML = lista.map(function (m, i) {
                 const ok = desbloqueada(m);
                 const cls = 'pr-card' + (i === sel ? ' seleccionada' : '') + (ok ? '' : ' bloqueada');
@@ -203,13 +273,11 @@
         const ok = desbloqueada(m);
 
         const setTxt = function (id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; };
-        setTxt('prDetalleNombre', (m.icono ? m.icono + ' ' : '') + m.nombre);
+        setTxt('prDetalleNombre', m.nombre);
         setTxt('prDetalleDesc', m.desc || '');
 
         const thumb = document.getElementById('prDetalleThumb');
         if (thumb) thumb.style.backgroundImage = 'url("' + urlArena(m) + '")';
-        const infoImg = document.getElementById('prInfoImg');
-        if (infoImg) infoImg.style.backgroundImage = 'url("' + urlArena(m) + '")';
 
         const lock = document.getElementById('prDetalleLock');
         if (lock) {
@@ -268,6 +336,7 @@
         document.body.classList.remove('mi-modos', 'modo-1j', 'cs-modo', 'us-modo');
 
         render(false);
+        renderFicha();
     }
 
     function cerrar() {

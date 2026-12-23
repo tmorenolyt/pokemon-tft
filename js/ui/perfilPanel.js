@@ -22,6 +22,7 @@
     const DEFECTOS = {
         nombre: 'Entrenador',
         avatar: 'rojo',
+        sexo: 'hombre',
         titulo: 'Entrenador',
         frase: '¡Vamos a jugar!',
         victoria: '¡Victoria! ¡Eres un gran entrenador!',
@@ -223,6 +224,7 @@
         draft = {
             nombre: nombre,
             avatar: avatar,
+            sexo: (datos.sexo === 'mujer') ? 'mujer' : 'hombre',
             titulo: titulo,
             frase: String(datos.frase || DEFECTOS.frase).slice(0, LIMITES.frase),
             victoria: String(datos.victoria || DEFECTOS.victoria).slice(0, LIMITES.victoria),
@@ -264,17 +266,21 @@
         return true;
     }
 
+    // El Perfil puede abrirse desde cualquier vista del menú (portada,
+    // JUGAR, Selección, Partida Rápida, Colección, Crear/Unir sala...).
+    // Hay que guardar cuál estaba activa y dejar SIEMPRE una sola vista
+    // activa: si quedan dos a la vez, #menuPrincipal (flex) las reparte
+    // al 50% y la pantalla se divide en dos mitades.
     function activarVistaPerfil() {
         const vista = document.getElementById('vistaPerfil');
         if (!vista) return false;
 
         const yaActiva = vista.classList.contains('activa');
-        const vSel = document.getElementById('vistaSeleccion');
-        const vRap = document.getElementById('vistaPartidaRapida');
         if (!yaActiva) {
-            if (vSel && vSel.classList.contains('activa')) vistaPrevia = 'seleccion';
-            else if (vRap && vRap.classList.contains('activa')) vistaPrevia = 'partidaRapida';
-            else vistaPrevia = 'menu';
+            const actual = Array.prototype.slice
+                .call(document.querySelectorAll('#menuPrincipal .menu-vista.activa'))
+                .find(function (v) { return v.id !== 'vistaPerfil'; });
+            vistaPrevia = actual ? actual.id : 'vistaMenu';
         }
 
         // Si la Pokédex está abierta, se cierra: es otro overlay del menú.
@@ -283,34 +289,23 @@
             try { window.cerrarPokedex(); } catch (e) { }
         }
 
-        const vMenu = document.getElementById('vistaMenu');
-        if (vMenu) vMenu.classList.remove('activa');
-        if (vSel) vSel.classList.remove('activa');
-        if (vRap) vRap.classList.remove('activa');
+        document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) {
+            if (v !== vista) v.classList.remove('activa');
+        });
         vista.classList.add('activa');
         return true;
     }
 
     function restaurarVistaPrevia() {
         const vista = document.getElementById('vistaPerfil');
-        const vMenu = document.getElementById('vistaMenu');
-        const vSel = document.getElementById('vistaSeleccion');
-        const vRap = document.getElementById('vistaPartidaRapida');
         if (vista) vista.classList.remove('activa');
 
-        if (vistaPrevia === 'seleccion' && vSel) {
-            if (vMenu) vMenu.classList.remove('activa');
-            if (vRap) vRap.classList.remove('activa');
-            vSel.classList.add('activa');
-        } else if (vistaPrevia === 'partidaRapida' && vRap) {
-            if (vMenu) vMenu.classList.remove('activa');
-            if (vSel) vSel.classList.remove('activa');
-            vRap.classList.add('activa');
-        } else if (vMenu) {
-            if (vSel) vSel.classList.remove('activa');
-            if (vRap) vRap.classList.remove('activa');
-            vMenu.classList.add('activa');
-        }
+        // Ocultar cualquier otra vista antes de mostrar la de origen.
+        document.querySelectorAll('#menuPrincipal .menu-vista').forEach(function (v) {
+            if (v !== vista) v.classList.remove('activa');
+        });
+        const destino = (vistaPrevia && document.getElementById(vistaPrevia)) || document.getElementById('vistaMenu');
+        if (destino) destino.classList.add('activa');
         vistaPrevia = null;
     }
 
@@ -443,6 +438,14 @@
             return;
         }
 
+        const sexoCard = e.target.closest('[data-perfil-sexo]');
+        if (sexoCard) {
+            const s = sexoCard.getAttribute('data-perfil-sexo');
+            draft.sexo = (s === 'mujer') ? 'mujer' : 'hombre';
+            render();
+            return;
+        }
+
         const avCard = e.target.closest('[data-perfil-avatar]');
         if (avCard) {
             const id = avCard.getAttribute('data-perfil-avatar');
@@ -554,7 +557,7 @@
         if (el) el.textContent = `${String(valor || '').length}/${max}`;
     }
 
-    const CLAVES_PERFIL = ['nombre', 'avatar', 'titulo', 'frase', 'victoria', 'derrota', 'insignias', 'emote', 'efecto', 'mapa', 'colorBorde'];
+    const CLAVES_PERFIL = ['nombre', 'avatar', 'sexo', 'titulo', 'frase', 'victoria', 'derrota', 'insignias', 'emote', 'efecto', 'mapa', 'colorBorde'];
 
     function pickCampos(d) {
         const o = {};
@@ -720,7 +723,20 @@
                 <span>${esc(a.nombre)}</span>
             </div>
         `).join('');
-        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + `<div class="perfil-avatar-grid">${cards}</div>`;
+        const sexo = (draft && draft.sexo === 'mujer') ? 'mujer' : 'hombre';
+        const sexoHtml = `
+            <div class="perfil-sexo-row">
+                <span class="perfil-sexo-lbl">Sexo</span>
+                <div class="perfil-sexo-opts">
+                    <div class="perfil-sexo-card ${sexo === 'hombre' ? 'seleccionada' : ''}" data-perfil-sexo="hombre" title="Hombre">
+                        <span class="perfil-sexo-ico">♂</span><span>Hombre</span>
+                    </div>
+                    <div class="perfil-sexo-card ${sexo === 'mujer' ? 'seleccionada' : ''}" data-perfil-sexo="mujer" title="Mujer">
+                        <span class="perfil-sexo-ico">♀</span><span>Mujer</span>
+                    </div>
+                </div>
+            </div>`;
+        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + sexoHtml + `<div class="perfil-avatar-grid">${cards}</div>`;
     }
 
     // ---------------- Marcos ----------------
@@ -1041,6 +1057,7 @@
         draft.derrota = String(draft.derrota || '').trim().slice(0, LIMITES.derrota) || DEFECTOS.derrota;
 
         if (!avatarValido(draft.avatar)) draft.avatar = DEFECTOS.avatar;
+        if (draft.sexo !== 'hombre' && draft.sexo !== 'mujer') draft.sexo = DEFECTOS.sexo;
         if (!colorValido(draft.colorBorde)) draft.colorBorde = DEFECTOS.colorBorde;
         if (!opcionesTitulo().includes(draft.titulo)) draft.titulo = 'Entrenador';
         draft.insignias = insigniasValidas();
@@ -1058,6 +1075,7 @@
                 window.aplicarPerfilJugador({
                     nombre: draft.nombre,
                     avatar: draft.avatar,
+                    sexo: draft.sexo,
                     colorBorde: draft.colorBorde
                 });
             }

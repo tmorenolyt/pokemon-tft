@@ -1,0 +1,610 @@
+/* ============================================================
+   PANTALLA: CREAR SALA (rediseño)
+   - Paneles de Arena, Privacidad (Pública / Privada),
+     Contraseña e Invitar amigos + ficha de entrenador.
+   ============================================================ */
+
+/* Mismo fondo y velo que el menú principal */
+#vistaCrearSala {
+    background: url('../assets/backgrounds/menu-inicio.webp') center 55% / cover no-repeat;
+}
+#vistaCrearSala::before {
+    background: linear-gradient(90deg, rgba(6, 12, 28, 0.78) 0%, rgba(6, 12, 28, 0.45) 34%, rgba(6, 12, 28, 0.05) 62%, rgba(6, 12, 28, 0.15) 100%);
+}
+
+/* ---------- Contenedor y cabecera ---------- */
+#vistaCrearSala .cs-wrap {
+    width: min(1640px, calc(100% - 80px));
+    max-width: none;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+#vistaCrearSala .cs-cab {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+#vistaCrearSala .cs-back {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    border-radius: 50%;
+    border: 2px solid rgba(147, 197, 253, 0.8);
+    background: linear-gradient(180deg, #2257b0 0%, #123a80 55%, #0c2a5e 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow:
+        0 0 20px rgba(37, 99, 235, 0.45),
+        0 8px 18px rgba(2, 6, 23, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+#vistaCrearSala .cs-back:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.12);
+    box-shadow:
+        0 0 26px rgba(77, 163, 255, 0.65),
+        0 8px 18px rgba(2, 6, 23, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+#vistaCrearSala .cs-back svg { width: 26px; height: 26px; }
+
+#vistaCrearSala .cs-titulos h1 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 2.75rem;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 0 3px 0 rgba(4, 12, 32, 0.45), 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+#vistaCrearSala .cs-titulos h1 .cs-rayo {
+    font-size: 2.5rem;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+#vistaCrearSala .cs-titulos p {
+    margin: 5px 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #e6f0ff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+#vistaCrearSala .sala-top-actions .menu-icon-btn svg { width: 20px; height: 20px; }
+
+/* ---------- Cuerpo (izquierda: configuración / derecha: ficha) ---------- */
+#vistaCrearSala .cs-filas {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 0;
+}
+
+#vistaCrearSala .cs-panel {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 16px 22px 18px;
+    border-radius: 20px;
+}
+
+/* Cabecera de cada panel: icono + título + subtítulo */
+#vistaCrearSala .cs-pcab {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    min-width: 0;
+}
+#vistaCrearSala .cs-pico {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    line-height: 1;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+#vistaCrearSala .cs-pico-svg { color: #60a5fa; }
+#vistaCrearSala .cs-pico-svg svg { width: 40px; height: 40px; }
+#vistaCrearSala .cs-ptxt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+#vistaCrearSala .cs-ptxt b {
+    font-size: 1.32rem;
+    font-weight: 900;
+    line-height: 1.15;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+#vistaCrearSala .cs-ptxt small {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #a9c4e6;
+}
+
+/* ---------- Arena: carrusel de escenarios ---------- */
+#vistaCrearSala .cs-carrusel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+#vistaCrearSala .cs-carrusel .pr-flecha {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(8, 20, 46, 0.78);
+    border: 1.5px solid rgba(147, 197, 253, 0.45);
+    color: #dbeafe;
+    font-size: 1.9rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 14px rgba(2, 6, 23, 0.35);
+    text-shadow: none;
+    transition: background 0.15s ease, transform 0.12s ease, color 0.15s ease, border-color 0.15s ease;
+}
+#vistaCrearSala .cs-carrusel .pr-flecha:hover {
+    background: rgba(37, 99, 235, 0.6);
+    border-color: rgba(191, 219, 254, 0.85);
+    color: #ffffff;
+    transform: scale(1.06);
+}
+
+#vistaCrearSala .cs-cards {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px 6px 10px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+}
+#vistaCrearSala .cs-cards::-webkit-scrollbar { display: none; }
+#vistaCrearSala .cs-cards.cs-pocas { justify-content: center; }
+
+#vistaCrearSala .cs-arena-card {
+    flex: 0 0 calc((100% - 42px) / 4);
+    scroll-snap-align: center;
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2.5px solid rgba(96, 165, 250, 0.55);
+    background: #0b1730;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.4);
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+#vistaCrearSala .cs-arena-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(147, 197, 253, 0.95);
+}
+#vistaCrearSala .cs-arena-card.seleccionada {
+    border-color: #fbbf24;
+    box-shadow:
+        0 0 0 2px rgba(251, 191, 36, 0.35),
+        0 0 26px rgba(251, 191, 36, 0.55),
+        0 10px 24px rgba(0, 0, 0, 0.45);
+    transform: translateY(-2px);
+}
+#vistaCrearSala .cs-arena-thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #0b1730 center center / cover no-repeat;
+}
+
+/* ---------- Privacidad: Pública / Privada ---------- */
+#vistaCrearSala .cs-panel-priv {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+#vistaCrearSala .cs-panel-priv .cs-pcab {
+    flex: 1 1 auto;
+    margin-bottom: 0;
+}
+#vistaCrearSala .cs-priv-opts {
+    flex: 0 1 480px;
+    min-width: 0;
+    display: flex;
+    gap: 12px;
+}
+#vistaCrearSala .cs-priv-opc {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-radius: 14px;
+    border: 2px solid rgba(96, 165, 250, 0.45);
+    background: linear-gradient(180deg, rgba(16, 44, 96, 0.72), rgba(8, 24, 56, 0.85));
+    color: #dbe9ff;
+    font-family: inherit;
+    font-size: 1.08rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.2s ease, background 0.15s ease, color 0.15s ease;
+}
+#vistaCrearSala .cs-priv-opc:hover {
+    border-color: rgba(147, 197, 253, 0.9);
+    transform: translateY(-1px);
+}
+#vistaCrearSala .cs-priv-opc.activa {
+    border-color: #7dd3fc;
+    color: #ffffff;
+    background: linear-gradient(180deg, rgba(56, 132, 246, 0.88), rgba(29, 78, 216, 0.92));
+    box-shadow:
+        0 0 0 2px rgba(125, 211, 252, 0.25),
+        0 0 22px rgba(56, 189, 248, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+#vistaCrearSala .cs-priv-ico { font-size: 1.25rem; line-height: 1; }
+
+/* ---------- Contraseña e Invitar amigos (fila única) ---------- */
+#vistaCrearSala .cs-panel-clave,
+#vistaCrearSala .cs-panel-invitar {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+}
+#vistaCrearSala .cs-panel-clave .cs-pcab,
+#vistaCrearSala .cs-panel-invitar .cs-pcab {
+    flex: 1 1 auto;
+    margin-bottom: 0;
+}
+
+#vistaCrearSala .cs-clave-campo {
+    flex: 0 1 420px;
+    width: 40%;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px 5px 18px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(147, 197, 253, 0.45);
+    background: rgba(8, 20, 46, 0.85);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+#vistaCrearSala .cs-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 9px 0;
+}
+#vistaCrearSala .cs-input::placeholder { color: #7f9dc4; }
+
+#vistaCrearSala .cs-ojo {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #cfe4ff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+#vistaCrearSala .cs-ojo:hover { background: rgba(59, 130, 246, 0.5); color: #ffffff; }
+#vistaCrearSala .cs-ojo svg { width: 20px; height: 20px; }
+
+#vistaCrearSala .cs-share {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(147, 197, 253, 0.5);
+    background: rgba(8, 20, 46, 0.78);
+    color: #dbeafe;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 14px rgba(2, 6, 23, 0.35);
+    transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#vistaCrearSala .cs-share:hover {
+    background: rgba(37, 99, 235, 0.6);
+    border-color: rgba(191, 219, 254, 0.9);
+    color: #ffffff;
+    transform: translateY(-1px) scale(1.04);
+}
+#vistaCrearSala .cs-share svg { width: 20px; height: 20px; }
+
+#vistaCrearSala .cs-copiado {
+    flex: 0 0 auto;
+    min-width: 68px;
+    text-align: right;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #86efac;
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+    pointer-events: none;
+}
+#vistaCrearSala .cs-copiado.visible { opacity: 1; transform: none; }
+
+/* ---------- Panel derecho: ficha de entrenador ---------- */
+#vistaCrearSala .cs-panel-ficha {
+    padding: 16px 16px 18px;
+    border-radius: 22px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+#vistaCrearSala .cs-panel-ficha .pr-ficha {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+/* ---------- ESCRITORIO ---------- */
+@media (min-width: 1101px) and (min-height: 601px) {
+    #vistaCrearSala .cs-wrap {
+        width: min(1640px, calc(100% - 80px));
+        padding: 18px 0 14px !important;
+        gap: 14px !important;
+        height: 100%;
+    }
+
+    #vistaCrearSala .cs-cab { gap: 18px !important; margin: 0 !important; align-items: center !important; }
+    #vistaCrearSala .cs-back {
+        width: 58px !important;
+        height: 58px !important;
+        flex: 0 0 58px !important;
+        font-size: 1.5rem !important;
+        border-radius: 50% !important;
+        border: 2px solid rgba(147, 197, 253, 0.8) !important;
+        background: linear-gradient(180deg, #2257b0 0%, #123a80 55%, #0c2a5e 100%) !important;
+        box-shadow:
+            0 0 20px rgba(37, 99, 235, 0.45),
+            0 8px 18px rgba(2, 6, 23, 0.45),
+            inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+    #vistaCrearSala .cs-titulos h1 {
+        font-size: 2.75rem !important;
+        letter-spacing: 1px !important;
+        color: #ffffff !important;
+        gap: 14px !important;
+        text-shadow: 0 3px 0 rgba(4, 12, 32, 0.45), 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+    }
+    #vistaCrearSala .cs-titulos h1 .cs-rayo { font-size: 2.5rem !important; }
+    #vistaCrearSala .cs-titulos p { font-size: 1rem !important; color: #e6f0ff !important; margin-top: 4px !important; }
+
+    #vistaCrearSala .cs-cuerpo {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 500px !important;
+        justify-content: normal !important;
+        gap: 36px !important;
+        align-content: start !important;
+        align-items: start !important;
+        overflow: hidden !important;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    #vistaCrearSala .cs-filas {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+        justify-content: flex-start !important;
+        overflow: visible !important;
+        min-width: 0;
+        min-height: 0;
+    }
+    #vistaCrearSala .cs-panel { padding: 16px 22px 18px; border-radius: 20px; }
+    #vistaCrearSala .cs-panel-ficha {
+        align-self: stretch !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 16px 16px 18px !important;
+        border-radius: 22px !important;
+        overflow: hidden !important;
+    }
+    #vistaCrearSala .cs-pie { gap: 18px !important; padding-top: 2px; }
+}
+
+/* Portátiles de poca altura (p. ej. 1366x768): versión compacta */
+@media (min-width: 1101px) and (min-height: 601px) and (max-height: 820px) {
+    #vistaCrearSala .cs-wrap { padding: 12px 0 10px !important; gap: 10px !important; }
+    #vistaCrearSala .cs-cab { gap: 14px !important; }
+    #vistaCrearSala .cs-back { width: 52px !important; height: 52px !important; flex: 0 0 52px !important; }
+    #vistaCrearSala .cs-back svg { width: 22px; height: 22px; }
+    #vistaCrearSala .cs-titulos h1 { font-size: 2.2rem !important; gap: 12px !important; }
+    #vistaCrearSala .cs-titulos h1 .cs-rayo { font-size: 2.05rem !important; }
+    #vistaCrearSala .cs-titulos p { font-size: 0.9rem !important; }
+
+    #vistaCrearSala .cs-cuerpo { grid-template-columns: minmax(0, 1fr) 440px !important; gap: 26px !important; }
+    #vistaCrearSala .cs-filas { gap: 10px !important; }
+    #vistaCrearSala .cs-panel { padding: 12px 16px 13px; border-radius: 17px; }
+    #vistaCrearSala .cs-pcab { gap: 11px; margin-bottom: 8px; }
+    #vistaCrearSala .cs-pico { flex-basis: 38px; width: 38px; height: 38px; font-size: 1.65rem; }
+    #vistaCrearSala .cs-pico-svg svg { width: 34px; height: 34px; }
+    #vistaCrearSala .cs-ptxt b { font-size: 1.15rem; }
+    #vistaCrearSala .cs-ptxt small { font-size: 0.82rem; }
+
+    #vistaCrearSala .cs-carrusel .pr-flecha { flex-basis: 36px; width: 36px; height: 36px; font-size: 1.65rem; }
+    #vistaCrearSala .cs-cards { gap: 12px; padding: 4px 4px 7px; }
+    #vistaCrearSala .cs-arena-card { flex-basis: calc((100% - 36px) / 4); border-radius: 12px; }
+
+    #vistaCrearSala .cs-priv-opc { padding: 9px 16px; font-size: 0.96rem; border-radius: 12px; }
+
+    #vistaCrearSala .cs-panel-clave,
+    #vistaCrearSala .cs-panel-invitar { padding: 11px 16px; gap: 12px; }
+    #vistaCrearSala .cs-clave-campo { flex-basis: 300px; min-width: 180px; padding: 4px 4px 4px 14px; }
+    #vistaCrearSala .cs-input { font-size: 0.9rem !important; padding: 7px 0; }
+    #vistaCrearSala .cs-ojo { flex-basis: 34px; width: 34px !important; height: 34px !important; }
+    #vistaCrearSala .cs-share { flex-basis: 40px; width: 40px; height: 40px; }
+    #vistaCrearSala .cs-share svg { width: 18px; height: 18px; }
+
+    #vistaCrearSala .cs-panel-ficha { padding: 12px 12px 14px !important; }
+    #vistaCrearSala .cs-panel-ficha .pr-ficha { gap: 8px; padding: 6px 10px 4px; }
+    #vistaCrearSala .cs-pie { gap: 14px !important; padding-top: 0; }
+    #vistaCrearSala .cs-cancelar { min-width: 210px !important; padding: 11px 26px !important; font-size: 1.06rem !important; }
+    #vistaCrearSala .cs-crear { min-width: 260px !important; padding: 11px 26px !important; font-size: 1.1rem !important; }
+}
+
+/* Pantallas grandes (p. ej. 1920x1080) */
+@media (min-width: 1601px) and (min-height: 951px) {
+    #vistaCrearSala .cs-wrap { gap: 16px !important; padding: 20px 0 16px !important; }
+    #vistaCrearSala .cs-back { width: 62px !important; height: 62px !important; flex-basis: 62px !important; }
+    #vistaCrearSala .cs-back svg { width: 28px; height: 28px; }
+    #vistaCrearSala .cs-titulos h1 { font-size: 3rem !important; }
+    #vistaCrearSala .cs-titulos h1 .cs-rayo { font-size: 2.7rem !important; }
+    #vistaCrearSala .cs-titulos p { font-size: 1.06rem !important; }
+
+    #vistaCrearSala .cs-cuerpo { grid-template-columns: minmax(0, 1fr) 520px !important; gap: 40px !important; }
+    #vistaCrearSala .cs-filas { gap: 16px !important; }
+
+    #vistaCrearSala .cs-panel { padding: 18px 24px 20px; border-radius: 22px; }
+    #vistaCrearSala .cs-pcab { gap: 16px; margin-bottom: 14px; }
+    #vistaCrearSala .cs-pico { flex-basis: 54px; width: 54px; height: 54px; font-size: 2.35rem; }
+    #vistaCrearSala .cs-pico-svg svg { width: 46px; height: 46px; }
+    #vistaCrearSala .cs-ptxt b { font-size: 1.45rem; }
+    #vistaCrearSala .cs-ptxt small { font-size: 1rem; }
+
+    #vistaCrearSala .cs-carrusel .pr-flecha { flex-basis: 46px; width: 46px; height: 46px; font-size: 2.1rem; }
+    #vistaCrearSala .cs-cards { gap: 16px; }
+    #vistaCrearSala .cs-arena-card { flex-basis: calc((100% - 48px) / 4); border-radius: 16px; }
+
+    #vistaCrearSala .cs-priv-opts { flex-basis: 540px; }
+    #vistaCrearSala .cs-priv-opc { padding: 14px 22px; font-size: 1.12rem; border-radius: 15px; }
+
+    #vistaCrearSala .cs-panel-clave,
+    #vistaCrearSala .cs-panel-invitar { padding: 16px 24px; }
+    #vistaCrearSala .cs-clave-campo { padding: 8px 8px 8px 22px; }
+    #vistaCrearSala .cs-input { font-size: 1.04rem; }
+    #vistaCrearSala .cs-ojo { flex-basis: 42px; width: 42px; height: 42px; }
+    #vistaCrearSala .cs-share { flex-basis: 50px; width: 50px; height: 50px; }
+    #vistaCrearSala .cs-share svg { width: 22px; height: 22px; }
+
+    #vistaCrearSala .cs-panel-ficha { padding: 18px 18px 20px !important; }
+    #vistaCrearSala .cs-panel-ficha .pr-ficha { gap: 13px; padding: 12px 16px 8px; }
+
+    #vistaCrearSala .cs-cancelar { min-width: 270px !important; padding: 15px 34px !important; font-size: 1.24rem !important; }
+    #vistaCrearSala .cs-crear { min-width: 330px !important; padding: 15px 34px !important; font-size: 1.28rem !important; }
+}
+
+/* ---------- Móvil / pantallas bajas ---------- */
+@media (max-width: 1100px), (max-height: 600px) {
+    #vistaCrearSala .cs-wrap {
+        width: calc(100% - 20px);
+        padding: 8px 0 6px !important;
+        gap: 6px !important;
+        height: 100%;
+    }
+    #vistaCrearSala .cs-cab { gap: 10px !important; min-height: 40px; margin: 0 !important; }
+    #vistaCrearSala .cs-back {
+        width: 40px !important;
+        height: 40px !important;
+        flex: 0 0 40px !important;
+        border-radius: 50% !important;
+    }
+    #vistaCrearSala .cs-back svg { width: 20px; height: 20px; }
+    #vistaCrearSala .cs-titulos h1 { font-size: 1.35rem !important; gap: 8px !important; letter-spacing: 0.5px !important; }
+    #vistaCrearSala .cs-titulos h1 .cs-rayo { font-size: 1.25rem !important; }
+    #vistaCrearSala .cs-titulos p { font-size: 0.68rem !important; margin-top: 2px !important; }
+    #vistaCrearSala .sala-top-actions .menu-icon-btn svg { width: 15px; height: 15px; }
+
+    #vistaCrearSala .cs-cuerpo {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+        overflow: hidden !important;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    #vistaCrearSala .cs-filas {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+    #vistaCrearSala .cs-panel-ficha { display: none !important; }
+
+    #vistaCrearSala .cs-panel { padding: 8px 10px !important; border-radius: 12px !important; border-width: 1.5px !important; }
+    #vistaCrearSala .cs-panel-clave,
+    #vistaCrearSala .cs-panel-invitar { padding: 6px 10px !important; gap: 8px; }
+    #vistaCrearSala .cs-pcab { gap: 8px; margin-bottom: 6px; }
+    #vistaCrearSala .cs-panel-clave .cs-pcab,
+    #vistaCrearSala .cs-panel-invitar .cs-pcab { margin-bottom: 0; }
+    #vistaCrearSala .cs-pico { flex-basis: 28px; width: 28px; height: 28px; font-size: 1.15rem; }
+    #vistaCrearSala .cs-pico-svg svg { width: 26px; height: 26px; }
+    #vistaCrearSala .cs-ptxt b { font-size: 0.82rem; }
+    #vistaCrearSala .cs-ptxt small { display: none; }
+
+    #vistaCrearSala .cs-carrusel { gap: 4px; }
+    #vistaCrearSala .cs-carrusel .pr-flecha { flex-basis: 26px; width: 26px; height: 26px; font-size: 1.25rem; }
+    #vistaCrearSala .cs-cards { gap: 6px; padding: 2px 2px 4px; }
+    #vistaCrearSala .cs-arena-card { flex-basis: calc((100% - 18px) / 4); border-radius: 9px; border-width: 1.5px; }
+
+    #vistaCrearSala .cs-panel-priv { flex-direction: column; align-items: stretch; gap: 0; }
+    #vistaCrearSala .cs-panel-priv .cs-pcab { margin-bottom: 6px; }
+    #vistaCrearSala .cs-priv-opts { flex: 0 0 auto; width: 100%; gap: 8px; }
+    #vistaCrearSala .cs-priv-opc {
+        max-width: none;
+        padding: 7px 10px;
+        font-size: 0.78rem;
+        gap: 6px;
+        border-radius: 10px;
+        border-width: 1.5px;
+    }
+    #vistaCrearSala .cs-priv-ico { font-size: 0.9rem; }
+
+    #vistaCrearSala .cs-clave-campo { flex: 0 1 42%; min-width: 0; padding: 2px 4px 2px 10px; }
+    #vistaCrearSala .cs-input { width: auto !important; font-size: 0.72rem !important; padding: 5px 0; }
+    #vistaCrearSala .cs-ojo { flex-basis: 28px; width: 28px !important; height: 28px !important; }
+    #vistaCrearSala .cs-ojo svg { width: 14px; height: 14px; }
+
+    #vistaCrearSala .cs-share { flex-basis: 32px; width: 32px; height: 32px; }
+    #vistaCrearSala .cs-share svg { width: 15px; height: 15px; }
+    #vistaCrearSala .cs-copiado { font-size: 0.64rem; }
+
+    #vistaCrearSala .cs-pie { gap: 8px !important; padding: 6px 0 2px !important; justify-content: flex-end !important; }
+    #vistaCrearSala .cs-cancelar,
+    #vistaCrearSala .cs-crear { min-width: 0 !important; padding: 8px 16px !important; font-size: 0.85rem !important; }
+}
