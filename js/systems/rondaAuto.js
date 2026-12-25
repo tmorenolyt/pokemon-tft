@@ -13,6 +13,7 @@ let _raPrepFin = 0;        // instante (performance.now) en que acaba
 let _raPausado = false;    // cuenta atras congelada (Ajustes abierto)
 let _raRestantePausaMs = 0; // ms que quedaban al pausar
 let _raLanzandoCombate = false; // evita lanzar dos veces el combate (panel de fase en curso)
+let _raPrepTotal = RONDA_AUTO_PREP; // duración total de la preparación actual (s) para la barra del HUD
 
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
@@ -49,7 +50,14 @@ function _raPintarPrep(restante) {
         else h.classList.remove('overtime');
     }
     if (v) v.textContent = Math.max(0, restante) + 's';
-    // Etiqueta del HUD: durante la preparación cuenta "Prep."
+    // 🖥️ HUD de partida: colores por umbral, pulso crítico y barra de progreso.
+    //    Solo pinta el estado real de esta cuenta atrás (no crea otro timer).
+    try {
+        if (window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+            window.HudPartida.pintarCuentaAtras('prep', restante, _raPrepTotal);
+        }
+    } catch (e) { }
+    // Etiqueta del HUD: durante la preparación cuenta "Preparación"
     try { if (typeof ponerFaseReloj === 'function') ponerFaseReloj('Prep.'); } catch (e) { }
 
     // Cuenta atras sonora: solo en los ultimos 5 segundos, un tic por segundo
@@ -139,6 +147,10 @@ async function lanzarCombateAuto() {
             if (_h) { _h.style.display = 'inline-flex'; _h.classList.remove('overtime'); }
             if (_v) _v.textContent = ((typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44) + 's';
             if (typeof ponerFaseReloj === 'function') ponerFaseReloj('Combate');
+            if (window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+                const _totalCombate = (typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44;
+                window.HudPartida.pintarCuentaAtras('combate', _totalCombate, _totalCombate);
+            }
         } catch (e) { }
 
         // Ronda de objetos: si no te dio tiempo a comprar, se compra uno
@@ -234,6 +246,7 @@ function iniciarPrepAuto(segundosOverride) {
     const total = (typeof segundosOverride === 'number' && segundosOverride > 0)
         ? segundosOverride
         : (esRonda1 ? 10 : RONDA_AUTO_PREP);
+    _raPrepTotal = total;
     _raPrepFin = performance.now() + total * 1000;
     _raPausado = false;
     _raRestantePausaMs = 0;

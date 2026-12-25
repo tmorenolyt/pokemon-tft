@@ -1828,30 +1828,21 @@ window._registrarEliminacionesPendientes = _registrarEliminacionesPendientes;
 // ranking, en lugar de la animación de evolución del jugador.
 // ============================================================
 
-// Coloca las chapas de evolución a la derecha de su fila (solo escritorio).
+// Las chapas de evolución viven ahora dentro de la fila (.evolution-slot)
+// y las coloca el CSS de css/hud-partida.css: ya no necesitan posición
+// fixed ni recalcularse al hacer scroll. Se conserva la función como no-op
+// por compatibilidad con llamadas externas.
 function ubicarAvisosEvolucionRanking(panel) {
-    const p = panel || document.getElementById('rankingTorneo');
-    if (!p) return;
-    const esMovilHoriz = (typeof window.matchMedia === 'function')
-        && window.matchMedia('(max-height: 700px) and (max-width: 1100px)').matches;
-    const esDesktopRanking = window.innerWidth > 1100 || (window.innerWidth >= 761 && !esMovilHoriz);
-    p.querySelectorAll('.ranking-aviso').forEach(function (av) {
-        if (!esDesktopRanking) {
-            av.style.position = '';
-            av.style.left = '';
-            av.style.top = '';
-            return;
-        }
-        const fila = av.parentElement;
-        if (!fila) return;
-        const rr = fila.getBoundingClientRect();
-        av.style.position = 'fixed';
-        av.style.left = Math.round(rr.right + 6) + 'px';
-        av.style.top = Math.round(rr.top + rr.height / 2) + 'px';
-    });
+    /* intencionadamente vacío: lo gestiona HudPartida.mostrarEvolucion() */
 }
 window.ubicarAvisosEvolucionRanking = ubicarAvisosEvolucionRanking;
 
+/**
+ * Notificación de evolución / subida de estrellas de un rival.
+ * La cápsula (estrellas + sprite) la gestiona HudPartida.mostrarEvolucion()
+ * dentro de la fila de su jugador (id permanente 'rival:Nombre'), con cola
+ * propia por rival. Aquí solo se resuelve el rival y su sprite reales.
+ */
 function notificarEvolucionRival(rivalONombre, pokemonData, nivel, esShiny) {
     try {
         if (!pokemonData) return;
@@ -1874,24 +1865,24 @@ function notificarEvolucionRival(rivalONombre, pokemonData, nivel, esShiny) {
             const n = (typeof rivalNombre === 'function') ? rivalNombre() : null;
             if (n) rival = lista.find(r => r && r.nombre === n) || null;
         }
-        if (!rival) return;
+        if (!rival || !rival.nombre) return;
 
-        rival._avisoEvol = {
-            nombre: pokemonData.nombre || '',
-            spriteId: pokemonData.spriteId || pokemonData.id || null,
-            nivel: Math.max(1, Math.min(3, Number(nivel) || 1)),
-            esShiny: esShiny === true,
-            ts: Date.now()
-        };
+        const stars = Math.max(1, Math.min(3, Number(nivel) || 1));
+        const spriteId = pokemonData.spriteId || pokemonData.id || null;
+        const nombrePk = pokemonData.nombre || '';
+        let sprite = '';
+        if (spriteId) {
+            try {
+                sprite = (typeof getSpriteUrlWebp === 'function')
+                    ? getSpriteUrlWebp(spriteId, nombrePk, esShiny === true)
+                    : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(spriteId, nombrePk, esShiny === true) : '');
+            } catch (eSprite) { sprite = ''; }
+        }
+        if (!sprite) return;
 
-        if (rival._avisoEvolTimer) { clearTimeout(rival._avisoEvolTimer); rival._avisoEvolTimer = null; }
-        rival._avisoEvolTimer = setTimeout(function () {
-            rival._avisoEvolTimer = null;
-            try { rival._avisoEvol = null; } catch (e) { }
-            try { if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo(); } catch (e) { }
-        }, 6000);
-
-        try { if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo(); } catch (e) { }
+        if (window.HudPartida && typeof window.HudPartida.mostrarEvolucion === 'function') {
+            window.HudPartida.mostrarEvolucion('rival:' + rival.nombre, sprite, stars, nombrePk);
+        }
     } catch (e) { }
 }
 window.notificarEvolucionRival = notificarEvolucionRival;
@@ -1989,128 +1980,44 @@ function actualizarRankingTorneo() {
 
     const vidaMaxTorneo = VIDA_MAX_RANKING;
 
-    let html = '<div class="ranking-header">🏆 RANKING</div>';
-
-    todos.forEach((r, idx) => {
-        // Posición en la clasificación (1 = líder). Antes aquí se mostraba el
-        // NIVEL, que se confundía con la posición.
-        const posicion = idx + 1;
-        const claseJugador = r.esJugador ? 'jugador' : '';
-        const claseEliminado = r.eliminado ? 'eliminado' : '';
-        const claseRacha = r.racha >= 3 ? 'racha-alta' : '';
-
-        let claseHp = '';
-        if (r.vida < 10) claseHp = 'critical';
-        else if (r.vida < 25) claseHp = 'low';
-
-        const hpBar = Math.max(0, Math.min(100, (r.vida / vidaMaxTorneo) * 100));
-
-        let estadoHtml = '<span class="ranking-estado"></span>';
-        let danoHtml = '';
-        if (resultadosRondaListos) {
-            if (r.estadoRonda === 'win') estadoHtml = '<span class="ranking-estado win">✔</span>';
-            else if (r.estadoRonda === 'loss') estadoHtml = '<span class="ranking-estado loss">✖</span>';
-            else if (r.estadoRonda === 'bye') estadoHtml = '<span class="ranking-estado bye" title="Descansa esta ronda">–</span>';
-            if (r.danoRonda) danoHtml = `<div class="ranking-dano">-${r.danoRonda}</div>`;
-        }
-
-        const carpeta = r.esJugador ? 'jugador' : 'rivales';
-        const srcAvatar = `assets/avatars/${carpeta}/${r.avatar}.webp`;
-        const fallbackSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b8aaa'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-
-        const tituloPotencial = (!r.esJugador && r.potencial)
-            ? ` title="Potencial de sinergia: ${r.potencial}"`
-            : '';
-
-        // 🏅 Aviso de evolución / subida de estrellas del rival (estilo TFT):
-        // píldora oscura con ★★ + retrato circular a la derecha de la fila.
-        let avisoHtml = '';
-        if (!r.esJugador && r.aviso && r.aviso.spriteId && (Date.now() - (r.aviso.ts || 0)) < 6500) {
-            const estrellasAviso = '★'.repeat(Math.max(1, Math.min(3, r.aviso.nivel || 1)));
-            const spriteAviso = (typeof getSpriteUrlWebp === 'function')
-                ? getSpriteUrlWebp(r.aviso.spriteId, r.aviso.nombre || '', r.aviso.esShiny === true)
-                : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(r.aviso.spriteId, r.aviso.nombre || '', r.aviso.esShiny === true) : '');
-            if (spriteAviso) {
-                avisoHtml = `<div class="ranking-aviso" title="${escaparHtmlTorneo((r.aviso.nombre || '') + ' ' + estrellasAviso)}">` +
-                    `<span class="ranking-aviso-estrellas">${estrellasAviso}</span>` +
-                    `<span class="ranking-aviso-retrato"><img src="${spriteAviso}" alt="${escaparHtmlTorneo(r.aviso.nombre || '')}" draggable="false" onerror="this.parentNode.style.display='none'"></span>` +
-                    `</div>`;
-            }
-        }
-
-        // 🎯 Recuadro del rival al que te vas a enfrentar esta ronda
-        //    (el jugador nunca se marca y los eliminados tampoco)
+    // 🖥️ El dibujo, las animaciones (vida, FLIP, resultados, evoluciones)
+    //    y los clics de las filas los gestiona HudPartida (js/ui/hudPartida.js).
+    //    Aquí solo se preparan los datos REALES ya ordenados por clasificación.
+    //    El id de cada fila es permanente: 'local' o 'rival:Nombre'.
+    const datosRanking = todos.map(r => {
         const esRivalActivo = !r.esJugador
             && !r.eliminado
-            && window.rivalActual
+            && !!window.rivalActual
             && !window.rivalActual.esMonstruo
             && r.nombre === window.rivalActual.nombre;
-        const claseRivalActivo = esRivalActivo ? 'pareja-activa' : '';
-        // ??? Rival espiado: marca de ojo en el ranking (sustituye al fuego)
         const esEspiado = !r.esJugador
             && document.body.classList.contains('modo-espia')
-            && window.rivalActual
+            && !!window.rivalActual
             && r.nombre === window.rivalActual.nombre;
-        const claseEspiado = esEspiado ? 'espiando' : '';
-
-        html += `
-            <div class="ranking-item ${claseJugador} ${claseEliminado} ${claseRacha} ${claseRivalActivo} ${claseEspiado}" 
-                 data-rival="${r.nombre}" 
-                 data-es-jugador="${r.esJugador}"
-                 ${tituloPotencial}>
-                ${danoHtml}
-                <div class="ranking-pos" title="Posición ${posicion}">${posicion}</div>
-                <div class="ranking-avatar-wrap">
-                    <img class="ranking-avatar" src="${srcAvatar}" onerror="this.src='${fallbackSvg}'">
-                    <span class="ranking-nivel" title="Nivel ${r.nivel}">${r.nivel}</span>
-                </div>
-                <div class="ranking-info">
-                    <div class="ranking-nombre">${escaparHtmlTorneo(r.nombre)}</div>
-                    <div class="ranking-hp-row">
-                        <span class="ranking-hp-valor">${Math.max(0, r.vida)}</span>
-                        <div class="ranking-hp-bar">
-                            <div class="ranking-hp-fill ${claseHp}" style="width: ${hpBar}%;"></div>
-                        </div>
-                    </div>
-                </div>
-                ${estadoHtml}
-                ${avisoHtml}
-            </div>
-        `;
-    });
-
-    panel.innerHTML = html;
-
-    // 🏅 El panel del ranking tiene scroll vertical y recorta el eje X, así
-    // que la chapa de evolución (que va a la DERECHA de la fila, como en la
-    // referencia) se coloca con position:fixed junto a su fila en escritorio.
-    // En móvil (panel con transform o desplegable) va dentro de la fila.
-    try {
-        ubicarAvisosEvolucionRanking(panel);
-    } catch (e) { }
-
-    panel.querySelectorAll('.ranking-item').forEach(item => {
-        item.onclick = function(e) {
-            e.stopPropagation();
-            const esJugador = this.dataset.esJugador === 'true';
-            const nombreRival = this.dataset.rival;
-
-            // 👤 Pulsar tu propia fila vuelve a tu equipo (sale del espía).
-            if (esJugador) {
-                if (document.body.classList.contains('modo-espia') && typeof cerrarEspia === 'function') {
-                    cerrarEspia();
-                }
-                return;
-            }
-
-            // 🔊 Sonido al pulsar un rival en el ranking
-            if (typeof playSonidoRankingRival === 'function') playSonidoRankingRival();
-
-            if (typeof abrirInspeccionRival === 'function') {
-                abrirInspeccionRival(nombreRival);
-            }
+        return {
+            id: r.esJugador ? 'local' : ('rival:' + r.nombre),
+            esJugador: r.esJugador,
+            nombre: r.nombre,
+            vida: r.vida,
+            vidaMax: vidaMaxTorneo,
+            nivel: r.nivel,
+            avatar: r.avatar,
+            eliminado: r.eliminado,
+            racha: r.racha,
+            estadoRonda: resultadosRondaListos ? r.estadoRonda : null,
+            danoRonda: resultadosRondaListos ? r.danoRonda : null,
+            potencial: r.potencial,
+            esRivalActivo: !!esRivalActivo,
+            esEspiado: !!esEspiado
         };
     });
+
+    if (window.HudPartida && typeof window.HudPartida.actualizarRanking === 'function') {
+        window.HudPartida.actualizarRanking(panel, datosRanking, {
+            resultadosListos: resultadosRondaListos,
+            vidaMax: vidaMaxTorneo
+        });
+    }
 }
 
 // ============================================================

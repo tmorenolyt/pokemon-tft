@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=133104ab5d" />
+    <link rel="stylesheet" href="css/bundle.css?v=2775379a56" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -910,26 +910,34 @@
 
         <div class="container">
 
-            <!-- HEADER -->
+            <!-- HEADER: tres módulos independientes (izquierda · centro · derecha)
+                 Sin franja oscura continua. Lo estiliza css/hud-partida.css y lo
+                 conecta js/ui/hudPartida.js con los temporizadores reales. -->
             <div class="header">
                 <div class="header-left">
-                    <!-- ⏱ HUD agrupado: tiempo de partida + ronda actual + cuenta atrás -->
-                    <div class="hud-reloj" id="hudReloj" title="Tiempo de partida, ronda y cuenta atrás">
-                        <div class="hud-reloj-tiempo" id="hudRelojTiempo" title="Tiempo total de partida">
+                    <!-- ⏱ Módulo izquierdo: tiempo total · ronda actual · fase · cuenta atrás -->
+                    <section class="top-match-panel hud-reloj" id="hudReloj" title="Tiempo de partida, ronda y cuenta atrás">
+                        <div class="match-clock hud-reloj-tiempo" id="hudRelojTiempo" title="Tiempo total de partida">
                             <span class="hud-reloj-valor" id="partidaTimerValue">00:00</span>
                             <span class="hud-reloj-ronda" id="hudRondaActual">Ronda 1</span>
                         </div>
-                        <span class="hud-reloj-sep" aria-hidden="true"></span>
-                        <div class="combate-timer hud-reloj-fase" id="combateTimerHeader" style="display:none;">
-                            <span class="hud-fase-label" id="combateFaseLabel">Prep.</span>
-                            <span class="hud-fase-num" id="combateTimerValor">44</span>
+                        <span class="top-divider hud-reloj-sep" aria-hidden="true"></span>
+                        <div class="combate-timer hud-reloj-fase phase-clock" id="combateTimerHeader" style="display:none;">
+                            <span class="hud-fase-label phase-name" id="combateFaseLabel">Preparación</span>
+                            <span class="phase-countdown">
+                                <span class="hud-fase-num" id="combateTimerValor">44</span><span class="seconds-unit">s</span>
+                            </span>
+                            <div class="phase-progress" aria-hidden="true">
+                                <div id="phaseProgressFill"></div>
+                            </div>
                         </div>
-                    </div>
+                    </section>
                 </div>
                 <div class="header-center">
-                    <div class="rondas-tracker" id="rondasTracker" title="Rondas jugadas (⚔️ PvP · 🐾 PvE)"></div>
+                    <!-- 🛣️ Módulo central: progresión de rondas (lo genera main.js) -->
+                    <nav class="rondas-tracker round-timeline" id="rondasTracker" aria-label="Progresión de rondas" title="Rondas jugadas (⚔️ PvP · 🐾 PvE)"></nav>
                 </div>
-                                <div class="header-right">
+                <div class="header-right">
                     <span class="enemy-level-display" id="enemyLevelDisplay">
                         <span class="level-label-enemy" data-es="Nivel" data-en="Level">Nivel</span>
                         <span class="level-enemy" id="enemyLevelNumber">1</span>
@@ -939,8 +947,13 @@
                         <span class="gold-value-enemy" id="enemyGoldValue">9</span>
                         <span class="gold-label" data-es="oro" data-en="gold">oro</span>
                     </span>
-                    <!-- ⚙️ Ajustes. Sinergias, baúl y datos viven en el dock lateral derecho -->
-                    <button class="btn-volver-menu" id="btnAjustes" title="Ajustes">⚙️</button>
+                    <!-- ⚙️ Módulo derecho: ajustes (mismo botón y misma funcionalidad) -->
+                    <button class="btn-volver-menu game-settings" id="btnAjustes" type="button" title="Ajustes" aria-label="Ajustes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
                 </div>
             </div>
 
@@ -1775,7 +1788,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=133104ab5d"></script>
+    <script defer src="js/bundle.js?v=2775379a56"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

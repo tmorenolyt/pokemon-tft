@@ -1,0 +1,528 @@
+/* ============================================================
+   🧩 PANEL DE SINERGIAS — rediseño de la lista lateral derecha
+   ------------------------------------------------------------
+   · Sin fondo general: cada sinergia es su propia cápsula con
+     degradado horizontal que se desvanece hacia la izquierda.
+   · Nombre blanco alineado a la derecha + cuadrados debajo
+     (se rellenan de DERECHA a IZQUIERDA) + icono original a la
+     derecha. Contadores especiales (Semilla / Aura) a la izquierda.
+   · Inactiva: icono en escala de grises y cuadrados ocupados en
+     gris claro. Activa: icono a color y cuadrados del color real
+     de la sinergia (--synergy-color viene del motor).
+   · Animaciones: cuadrado nuevo (450 ms), activación / nuevo nivel
+     con destello dorado (900 ms), efecto temporal en las cartas
+     aliadas compatibles (1 s) y reordenación FLIP (300 ms).
+   · Solo presentación: no cambia la lógica de sinergias.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Panel: fuera el fondo rectangular general
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .spl-shell {
+    width: 196px;
+}
+
+html body #panelSinergiasOverlay .spl-shell .spl-list {
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html body #panelSinergiasOverlay .spl-shell .spl-list .spl-rows {
+    padding: 0 !important;
+    gap: 5px !important;
+    overflow-x: visible !important;
+    scrollbar-width: none;
+}
+
+html body #panelSinergiasOverlay .spl-shell .spl-list .spl-rows::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+}
+
+/* ------------------------------------------------------------
+   2. Fila individual (cápsula de la sinergia)
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row {
+    --synergy-color: #ef7941;
+
+    position: relative;
+    isolation: isolate;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 51px;
+    height: auto;
+    padding: 5px 7px;
+    margin: 0;
+    box-sizing: border-box;
+    grid-template-columns: none !important;
+
+    border: none !important;
+    border-radius: 10px !important;
+
+    background: linear-gradient(
+        90deg,
+        rgba(10, 21, 35, 0) 0%,
+        rgba(10, 21, 35, 0.48) 38%,
+        rgba(10, 21, 35, 0.88) 100%
+    ) !important;
+
+    color: #ffffff;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    text-align: right;
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 1 !important;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        background 180ms ease,
+        box-shadow 180ms ease,
+        opacity 180ms ease;
+}
+
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row.is-inactive {
+    background: linear-gradient(
+        90deg,
+        rgba(10, 21, 35, 0) 0%,
+        rgba(10, 21, 35, 0.42) 40%,
+        rgba(10, 21, 35, 0.82) 100%
+    ) !important;
+}
+
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row.is-active {
+    background: linear-gradient(
+        90deg,
+        rgba(10, 21, 35, 0) 0%,
+        rgba(10, 21, 35, 0.50) 36%,
+        rgba(10, 21, 35, 0.90) 100%
+    ) !important;
+}
+
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row:hover {
+    background: linear-gradient(
+        90deg,
+        rgba(10, 21, 35, 0) 0%,
+        rgba(24, 43, 62, 0.65) 40%,
+        rgba(24, 43, 62, 0.96) 100%
+    ) !important;
+}
+
+/* Fila seleccionada (detalle abierto): marco fino dorado, sin mover nada */
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row.sel {
+    box-shadow:
+        inset 0 0 0 1px rgba(232, 196, 111, 0.62),
+        0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row:focus-visible {
+    outline: 2px solid #e8c879;
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------
+   3. Nombre + cuadrados (alineados a la derecha, junto al icono)
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .synergy-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    text-align: right;
+}
+
+html body #panelSinergiasOverlay .synergy-name {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.1px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+/* Los cuadrados se rellenan de DERECHA a IZQUIERDA: el primer hijo
+   del DOM queda pegado al icono (row-reverse). */
+html body #panelSinergiasOverlay .synergy-progress {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+}
+
+html body #panelSinergiasOverlay .synergy-pip {
+    display: block;
+    flex: 0 0 auto;
+    width: 12px;
+    height: 15px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 3px;
+    background: #09121c;
+    border: 1px solid rgba(155, 175, 190, 0.38);
+    box-shadow: none;
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+/* Ocupado, sinergia inactiva */
+html body #panelSinergiasOverlay .synergy-pip.is-filled {
+    background: #b8bec7;
+    border-color: #d3d8df;
+}
+
+/* Ocupado, sinergia activa: color real de la sinergia */
+html body #panelSinergiasOverlay .spl-row.is-active .synergy-pip.is-filled {
+    background: var(--synergy-color);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+/* ------------------------------------------------------------
+   4. Icono original de la sinergia
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .synergy-icon {
+    position: relative;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border-radius: 7px;
+    border: 1px solid #68737d;
+    background: rgba(35, 42, 49, 0.95);
+    overflow: hidden;
+    transition:
+        border-color 200ms ease,
+        background-color 200ms ease;
+}
+
+html body #panelSinergiasOverlay .synergy-icon img {
+    width: 90%;
+    height: 90%;
+    max-width: none;
+    object-fit: contain;
+    pointer-events: none;
+    filter: grayscale(1) brightness(0.65);
+    opacity: 0.85;
+    transition:
+        filter 220ms ease,
+        opacity 220ms ease;
+}
+
+html body #panelSinergiasOverlay .synergy-icon-emoji {
+    font-size: 22px;
+    line-height: 1;
+    filter: grayscale(1) brightness(0.65);
+    opacity: 0.85;
+    transition:
+        filter 220ms ease,
+        opacity 220ms ease;
+}
+
+html body #panelSinergiasOverlay .spl-row.is-active .synergy-icon {
+    border-color: #f0e5cf;
+    background: rgba(25, 36, 48, 0.96);
+}
+
+html body #panelSinergiasOverlay .spl-row.is-active .synergy-icon img,
+html body #panelSinergiasOverlay .spl-row.is-active .synergy-icon-emoji {
+    filter: none;
+    opacity: 1;
+}
+
+/* ------------------------------------------------------------
+   5. Contadores especiales (Semilla Milagro / Aura de Miedo)
+      Se conservan a la izquierda de la fila.
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .spl-row .spl-seed {
+    margin-right: auto;
+    flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------
+   6. Animación: cuadrado nuevo (450 ms)
+   ------------------------------------------------------------ */
+@keyframes synergy-pip-pop {
+    0% {
+        transform: scale(0.8);
+    }
+    35% {
+        transform: scale(1.16);
+        background-color: #fff1b2;
+        box-shadow: 0 0 9px #ffd879;
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+html body #panelSinergiasOverlay .synergy-pip.is-new {
+    animation: synergy-pip-pop 450ms ease-out both !important;
+}
+
+/* ------------------------------------------------------------
+   7. Animación: activación / nuevo nivel (900 ms)
+   ------------------------------------------------------------ */
+html body #panelSinergiasOverlay .spl-row.is-activating::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(
+        100deg,
+        transparent 10%,
+        rgba(255, 211, 110, 0.15) 30%,
+        rgba(255, 230, 160, 0.8) 50%,
+        rgba(255, 211, 110, 0.15) 70%,
+        transparent 90%
+    );
+    animation: synergy-gold-sweep 900ms ease-out both;
+}
+
+@keyframes synergy-gold-sweep {
+    0% {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.85;
+    }
+    75% {
+        opacity: 0.45;
+    }
+    100% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+html body #panelSinergiasOverlay .spl-row.is-activating .synergy-icon {
+    animation: synergy-icon-pulse 900ms ease-out both;
+}
+
+@keyframes synergy-icon-pulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: none;
+    }
+    30% {
+        transform: scale(1.08);
+        box-shadow:
+            0 0 10px rgba(255, 218, 125, 0.9),
+            0 0 20px rgba(255, 185, 65, 0.35);
+    }
+}
+
+/* ------------------------------------------------------------
+   8. Efecto temporal sobre las cartas aliadas compatibles (1 s)
+      El nodo se añade al wrapper del tablero (no a la casilla,
+      que tiene overflow:hidden) para que el icono flotante no
+      quede recortado. No altera tamaño, posición ni estructura.
+   ------------------------------------------------------------ */
+.synergy-card-effect {
+    position: absolute;
+    z-index: 30;
+    pointer-events: none;
+    border-radius: 10px;
+    box-sizing: border-box;
+    animation: synergy-card-glow 1000ms ease-out both;
+}
+
+@keyframes synergy-card-glow {
+    0%, 100% {
+        box-shadow: none;
+    }
+    30% {
+        box-shadow:
+            inset 0 0 10px rgba(255, 220, 125, 0.5),
+            0 0 12px rgba(255, 218, 125, 0.85),
+            0 0 22px rgba(255, 180, 55, 0.3);
+    }
+}
+
+.synergy-floating-icon {
+    position: absolute;
+    left: calc(50% + var(--floating-x, 0px));
+    bottom: calc(100% + 6px);
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 31;
+    filter: drop-shadow(0 0 5px rgba(255, 219, 125, 0.85));
+    animation: synergy-icon-float 1000ms ease-out both;
+}
+
+@keyframes synergy-icon-float {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(0.8);
+    }
+    25% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1.08);
+    }
+    65% {
+        opacity: 1;
+        transform: translate(-50%, -3px) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -12px) scale(0.95);
+    }
+}
+
+/* ------------------------------------------------------------
+   9. Adaptación a alturas de escritorio más pequeñas
+   ------------------------------------------------------------ */
+@media (max-height: 820px) and (min-width: 1101px) {
+    html body #panelSinergiasOverlay .spl-list .spl-rows .spl-row {
+        min-height: 44px !important;
+        padding: 4px 6px !important;
+        gap: 7px !important;
+    }
+    html body #panelSinergiasOverlay .synergy-icon {
+        width: 34px;
+        height: 34px;
+    }
+    html body #panelSinergiasOverlay .synergy-name {
+        font-size: 12px;
+    }
+    html body #panelSinergiasOverlay .synergy-content {
+        gap: 4px;
+    }
+    html body #panelSinergiasOverlay .synergy-progress {
+        gap: 2px;
+    }
+    html body #panelSinergiasOverlay .synergy-pip {
+        width: 11px;
+        height: 13px;
+    }
+    html body #panelSinergiasOverlay .spl-row .spl-seed-ico {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+/* ------------------------------------------------------------
+   10. Móvil horizontal con layout TFT: versión compacta
+       (misma estructura, panel de 100 px como hasta ahora)
+   ------------------------------------------------------------ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    html body.tft-layout #panelSinergiasOverlay .spl-shell {
+        width: 100px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-shell .spl-list {
+        width: 100% !important;
+        background: transparent !important;
+        border-radius: 0 !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-shell .spl-list .spl-rows {
+        padding: 0 !important;
+        gap: 2px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-list .spl-rows .spl-row {
+        min-height: 26px !important;
+        padding: 2px 3px 2px 2px !important;
+        gap: 3px !important;
+        border-radius: 6px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-content {
+        gap: 2px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-name {
+        font-size: 0.47rem !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-progress {
+        gap: 2px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-pip {
+        width: 5px !important;
+        height: 6px !important;
+        border-radius: 1px !important;
+        border-width: 1px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-icon {
+        width: 20px !important;
+        height: 20px !important;
+        border-radius: 5px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-icon img {
+        width: 17px !important;
+        height: 17px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .synergy-icon-emoji {
+        font-size: 0.7rem !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-row .spl-seed-ico {
+        width: 16px !important;
+        height: 16px !important;
+        border-width: 1px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-row .spl-seed-ico img {
+        width: 11px !important;
+        height: 11px !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-row .spl-seed-emoji {
+        font-size: 0.58rem !important;
+    }
+    html body.tft-layout #panelSinergiasOverlay .spl-row .spl-seed-num {
+        font-size: 0.32rem !important;
+    }
+}
+
+/* ------------------------------------------------------------
+   11. Accesibilidad: movimiento reducido
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    html body #panelSinergiasOverlay .spl-row,
+    html body #panelSinergiasOverlay .synergy-pip,
+    html body #panelSinergiasOverlay .synergy-icon,
+    html body #panelSinergiasOverlay .synergy-icon img,
+    html body #panelSinergiasOverlay .synergy-icon-emoji {
+        transition: none !important;
+    }
+
+    html body #panelSinergiasOverlay .spl-row.is-activating::after,
+    html body #panelSinergiasOverlay .spl-row.is-activating .synergy-icon,
+    html body #panelSinergiasOverlay .synergy-pip.is-new,
+    .synergy-card-effect,
+    .synergy-floating-icon {
+        animation: none !important;
+    }
+}

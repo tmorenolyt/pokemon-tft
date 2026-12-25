@@ -211,6 +211,17 @@ function gameOver() {
     if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin('derrota');
     playDerrotaSound();
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
+
+    // 🏅 El jugador local acaba de caer: revelar su resultado en el ranking
+    //    (✕ y -N, vida a 0 y estado eliminado) para que se vea la animación
+    //    antes de que el resumen final cubra la pantalla. Solo visual: no
+    //    altera vida, resultados ni clasificación.
+    try {
+        if (window.modoDosJugadores !== true && window.modoTutorial !== true && window.modoCreativo !== true) {
+            window._rankingResultadosListos = true;
+            if (typeof actualizarRankingTorneo === 'function') actualizarRankingTorneo();
+        }
+    } catch (eRankingFin) { }
     
     // 🎬 «FIN DE LA PARTIDA · AVENTURA FINALIZADA» y después el resumen.
     _mostrarTituloFinPartida('gameOver', function () {

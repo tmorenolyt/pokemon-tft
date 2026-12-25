@@ -627,6 +627,13 @@ async function combatir() {
         if (contadorHeaderValor && !_sinLimiteTiempo) contadorHeaderValor.textContent = LIMITE_COMBATE_SEG + 's';
         // 🏷️ El HUD agrupado pasa a "Combate" mientras dura la pelea
         try { if (!_sinLimiteTiempo && typeof ponerFaseReloj === 'function') ponerFaseReloj('Combate'); } catch (e) { }
+        // 🖥️ HUD de partida: estado inicial de la cuenta atrás del combate
+        try {
+            if (window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+                if (_sinLimiteTiempo) window.HudPartida.ocultarCuentaAtras();
+                else window.HudPartida.pintarCuentaAtras('combate', LIMITE_COMBATE_SEG, LIMITE_COMBATE_SEG);
+            }
+        } catch (e) { }
         window._overtimeAnunciado = false;
         addConsoleMessage(_esTutorial ? '⚔️ ¡El combate comienza! (tutorial: sin límite de tiempo)' : `⚔️ ¡El combate comienza! (máx ${LIMITE_COMBATE_SEG}s)`, 'battle');
 
@@ -637,9 +644,16 @@ async function combatir() {
             if (_sinLimiteTiempo) return;
             const t = _tiempoCombateTranscurrido();
             const v = document.getElementById('combateTimerValor');
-            if (v) v.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t)) + 's';
+            const _restCombate = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - t));
+            if (v) v.textContent = _restCombate + 's';
             const h = document.getElementById('combateTimerHeader');
             if (h) { if (t >= TIEMPO_OVERTIME) h.classList.add('overtime'); else h.classList.remove('overtime'); }
+            // 🖥️ HUD de partida: colores, pulso crítico y barra de progreso
+            try {
+                if (window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+                    window.HudPartida.pintarCuentaAtras('combate', _restCombate, LIMITE_COMBATE_SEG);
+                }
+            } catch (e) { }
         }, 250);
 
         while (jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
@@ -652,9 +666,15 @@ async function combatir() {
             //    más unidades vivas (misma rama que el límite de ticks).
             // En creativo no hay limite de tiempo de combate.
             if (!_esSandbox && !_esTutorial && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
-            if (contadorHeaderValor) contadorHeaderValor.textContent = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido)) + 's';
+            const _restBucle = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido));
+            if (contadorHeaderValor) contadorHeaderValor.textContent = _restBucle + 's';
             const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
+            try {
+                if (!_sinLimiteTiempo && window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+                    window.HudPartida.pintarCuentaAtras('combate', _restBucle, LIMITE_COMBATE_SEG);
+                }
+            } catch (e) { }
             if (enOvertime && !window._overtimeAnunciado) {
                 window._overtimeAnunciado = true;
                 addConsoleMessage(`⏰ ¡OVERTIME! El combate se acelera x3`, 'battle');

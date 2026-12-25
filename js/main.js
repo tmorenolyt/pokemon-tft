@@ -140,6 +140,10 @@ window.mostrarContadorRonda = mostrarContadorRonda;
 // 🆕 TIMER DEL COMBATE - OCULTAR / MOSTRAR
 // ============================================================
 function mostrarTimerCombate() {
+    if (window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
+        window.HudPartida.pintarCuentaAtras('combate', 0, 1);
+        return;
+    }
     const header = document.getElementById('combateTimerHeader');
     const valor  = document.getElementById('combateTimerValor');
     if (header) {
@@ -152,19 +156,25 @@ function mostrarTimerCombate() {
     ponerFaseReloj('Combate');
 }
 
-// 🏷️ Etiqueta de fase del HUD agrupado (Prep. / Combate)
+// 🏷️ Etiqueta de fase del HUD agrupado (Preparación / Combate)
+// El HUD solo muestra la etiqueta en mayúsculas (CSS); el texto es i18n.
 function ponerFaseReloj(texto) {
     const el = document.getElementById('combateFaseLabel');
     if (!el) return;
-    let t = texto;
+    const esCombate = (texto === 'Combate');
+    let t = esCombate ? 'Combate' : 'Preparación';
     if (typeof tJuego === 'function') {
-        t = (texto === 'Combate') ? tJuego('Combate', 'Battle') : tJuego('Prep.', 'Prep.');
+        t = esCombate ? tJuego('Combate', 'Battle') : tJuego('Preparación', 'Preparation');
     }
     if (el.textContent !== t) el.textContent = t;
 }
 window.ponerFaseReloj = ponerFaseReloj;
 
 function ocultarTimerCombate() {
+    if (window.HudPartida && typeof window.HudPartida.ocultarCuentaAtras === 'function') {
+        window.HudPartida.ocultarCuentaAtras();
+        return;
+    }
     const header = document.getElementById('combateTimerHeader');
     if (!header) return;
     header.style.display = 'none';
@@ -365,9 +375,12 @@ function renderizarTrackerRondas() {
         const esFutura = r > actual;
         const tipo = tipoDeRondaTracker(r);
         const ico = tipo === 'pve' ? '\u{1F43E}' : '\u2694\uFE0F';
-        let clase = 'rt-item ' + tipo;
-        if (r === actual) clase += ' actual';
-        else if (esFutura) clase += ' futura';
+        // Clases nuevas (.round-step): completada / actual / futura.
+        // Se conservan .pvp/.pve/.actual/.futura por compatibilidad.
+        let clase = 'rt-item round-step ' + tipo;
+        if (r < actual) clase += ' is-completed';
+        if (r === actual) clase += ' actual is-current';
+        if (esFutura) clase += ' futura is-future';
         // Tooltip: nombre del rival si se conoce; "?" si aun no se sabe.
         const nomRonda = window._nombresRondas ? window._nombresRondas[r] : null;
         const etiqueta = (tipo === 'pve' ? 'PvE (' : 'PvP (') + (nomRonda || '?') + ')';
@@ -377,8 +390,16 @@ function renderizarTrackerRondas() {
         html += '<span class="' + clase + '" title="' + titulo + '">' + ico + '</span>';
     }
     if (cont.dataset.firma === html) return;
+    const esCambioRonda = cont.dataset.rondaActual !== undefined && cont.dataset.rondaActual !== String(actual);
     cont.dataset.firma = html;
-    cont.innerHTML = html;
+    cont.dataset.rondaActual = String(actual);
+    // 🛣️ El indicador dorado (.round-indicator) se conserva entre repintados
+    //    para que se deslice hasta la nueva ronda actual.
+    if (window.HudPartida && typeof window.HudPartida.pintarTrackerRondas === 'function') {
+        window.HudPartida.pintarTrackerRondas(cont, html, esCambioRonda);
+    } else {
+        cont.innerHTML = html + '<div class="round-indicator" id="roundIndicator" aria-hidden="true"></div>';
+    }
 }
 
 function actualizarTipoRonda() {
@@ -400,7 +421,7 @@ function iniciarCronometroPartida() {
     window.historialRondas = {};
     window._yaJugueEnCasa = false;
     const tracker = document.getElementById('rondasTracker');
-    if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; }
+    if (tracker) { tracker.innerHTML = ''; tracker.dataset.firma = ''; delete tracker.dataset.rondaActual; }
     const el = document.getElementById('partidaTimerValue');
     if (el) el.textContent = '00:00';
     actualizarTipoRonda();
@@ -534,6 +555,9 @@ function reiniciarJuego(opts) {
     // Nueva partida: se limpian los nombres de rival del tracker.
     window._nombresRondas = {};
     detenerCronometroPartida();
+    // 🖥️ HUD de partida: cancela secuencias/colas pendientes del ranking y
+    //    deja el componente listo para pintar el torneo nuevo desde cero.
+    try { if (window.HudPartida && typeof window.HudPartida.reiniciarRanking === 'function') window.HudPartida.reiniciarRanking(); } catch (e) { }
 
     // 🔄 Reset de estado de interfaz entre partidas: si venimos de la
     // pantalla final, el flag dejaba los paneles (sinergias/baúl) cerrados

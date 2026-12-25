@@ -1,0 +1,1232 @@
+/* ============================================================
+   🖥️ HUD DE PARTIDA — barra superior + ranking lateral
+   ------------------------------------------------------------
+   · Barra superior: tres módulos independientes (sin franja oscura)
+       izquierda → tiempo total · ronda · fase · cuenta atrás + barra
+       centro    → cápsula con la progresión de rondas (indicador dorado)
+       derecha   → botón circular de ajustes
+   · Ranking: una cápsula por jugador (sin fondo general), jugador
+     local en dorado, rival actual en rojo suave, resultados ✓/✕ -N
+     integrados, tramo rojo de vida perdida, evoluciones 2★/3★.
+   · Paleta: #102337 · #07121C · #60788D · #F2F5F8 · #FFF1D6 ·
+     #A9D5F5 · #E8C46F · #FFE1A0 · #54D58A · #83E9A1 · #FF6868 ·
+     #D87980 · #FFA45C · #C4DFFF · #FFDB79
+   · Solo presentación: no cambia la lógica ni los tiempos del juego.
+   ============================================================ */
+
+/* ============================================================
+   1. BARRA SUPERIOR — tres módulos sin franja
+   ============================================================ */
+body #juegoContainer .header {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 58px;
+    padding: 0 !important;
+    margin: 0 0 12px 0;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible;
+    z-index: 40;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+}
+
+body #juegoContainer .header .header-left,
+body #juegoContainer .header .header-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+body #juegoContainer .header .header-left { gap: 10px; }
+
+body #juegoContainer .header .header-right {
+    gap: 10px;
+    margin-left: 0;
+    justify-content: flex-end;
+}
+
+body #juegoContainer .header .header-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* ---------- 1.1. Módulo izquierdo: tiempo · ronda · fase ---------- */
+body #juegoContainer .header #hudReloj.hud-reloj,
+body #juegoContainer .header #hudReloj.top-match-panel {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 235px;
+    height: 58px;
+    min-height: 58px;
+    padding: 8px 14px;
+    background: linear-gradient(110deg, rgba(16, 35, 55, .94), rgba(16, 35, 55, .68)) !important;
+    border: 1px solid rgba(126, 165, 190, .55) !important;
+    border-radius: 15px !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .2) !important;
+    color: #F2F5F8;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    text-shadow: none;
+}
+
+/* Sin cuenta atrás activa (creativo / tutorial): solo tiempo y ronda */
+body #juegoContainer .header #hudReloj.hud-reloj.sin-cuenta {
+    min-width: 0;
+    gap: 0;
+}
+
+body #juegoContainer #hudReloj.hud-reloj:has(#combateTimerHeader[style*="display: none"]) {
+    min-width: 0;
+    gap: 0;
+}
+
+body #juegoContainer #hudReloj .hud-reloj-tiempo,
+body #juegoContainer #hudReloj .match-clock {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1;
+    min-width: 0;
+}
+
+body #juegoContainer #hudReloj #partidaTimerValue {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .5px;
+    color: #F2F5F8;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+    white-space: nowrap;
+}
+
+body #juegoContainer #hudReloj #hudRondaActual {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: .4px;
+    color: #A9D5F5;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+
+body #juegoContainer #hudReloj .hud-reloj-sep,
+body #juegoContainer #hudReloj .top-divider {
+    width: 1px;
+    height: 34px;
+    flex-shrink: 0;
+    margin: 0;
+    align-self: center;
+    background: rgba(160, 190, 210, .25);
+    background-image: none;
+}
+
+body #juegoContainer #hudReloj.sin-cuenta .top-divider { display: none; }
+
+body #juegoContainer #hudReloj:has(#combateTimerHeader[style*="display: none"]) .top-divider {
+    display: none;
+}
+
+/* ---------- Cuenta atrás (fase + número + barra) ---------- */
+body #juegoContainer #hudReloj #combateTimerHeader {
+    --countdown-color: #FFF1D6;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    min-width: 100px;
+    gap: 5px 8px;
+    margin: 0;
+    padding: 0;
+    background: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: var(--countdown-color) !important;
+    text-shadow: none !important;
+    letter-spacing: 0 !important;
+    font-weight: 800;
+    animation: none !important;
+}
+
+body #juegoContainer #hudReloj #combateTimerHeader.is-warning { --countdown-color: #E8C46F; }
+body #juegoContainer #hudReloj #combateTimerHeader.is-urgent { --countdown-color: #FFA45C; }
+body #juegoContainer #hudReloj #combateTimerHeader.is-critical { --countdown-color: #FF6868; }
+
+/* Los umbrales de "overtime" del juego se conservan (sonido/lógica);
+   aquí solo se anula su estilo antiguo para no pisar los colores. */
+body #juegoContainer #hudReloj #combateTimerHeader.overtime {
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--countdown-color) !important;
+    text-shadow: none !important;
+    animation: none !important;
+}
+
+body #juegoContainer #hudReloj .hud-fase-label,
+body #juegoContainer #hudReloj .phase-name {
+    display: inline-block !important;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: #D3DEEA;
+    text-shadow: none;
+    white-space: nowrap;
+}
+
+body #juegoContainer #hudReloj .phase-countdown {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    line-height: 1;
+    color: var(--countdown-color);
+    font-variant-numeric: tabular-nums;
+    transition: color 200ms ease;
+}
+
+body #juegoContainer #hudReloj .hud-fase-num {
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+    animation: none;
+}
+
+body #juegoContainer #hudReloj .seconds-unit {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    margin-left: 2px;
+    color: inherit;
+}
+
+body #juegoContainer #hudReloj .phase-progress {
+    flex: 1 0 100%;
+    height: 4px;
+    margin: 0;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, .4);
+    overflow: hidden;
+}
+
+body #juegoContainer #hudReloj #phaseProgressFill {
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    background: var(--countdown-color);
+    transition: width 200ms linear, background 200ms ease;
+}
+
+/* Últimos 3 segundos: pulso pequeño + resplandor rojo muy suave (solo número) */
+body #juegoContainer #hudReloj #combateTimerHeader.is-critical .phase-countdown {
+    animation: hudCountdownPulse 1s ease-in-out infinite;
+}
+
+@keyframes hudCountdownPulse {
+    0%, 100% { transform: scale(1); text-shadow: none; }
+    50% { transform: scale(1.06); text-shadow: 0 0 8px rgba(255, 104, 104, .45); }
+}
+
+/* ---------- 1.2. Módulo central: progresión de rondas ---------- */
+body #juegoContainer #rondasTracker.rondas-tracker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 48px;
+    padding: 5px 14px;
+    margin: 0 !important;
+    box-sizing: border-box;
+    background: linear-gradient(180deg, rgba(16, 35, 55, .92), rgba(16, 35, 55, .72)) !important;
+    border: 1px solid rgba(126, 165, 190, .5) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .18) !important;
+    pointer-events: auto;
+    overflow: visible;
+}
+
+body #juegoContainer #rondasTracker .rt-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box;
+    font-size: 16px !important;
+    line-height: 1;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-style: solid !important;
+    box-shadow: none !important;
+    opacity: .35 !important;
+    /* Los emojis (⚔️/🐾) son oscuros sobre el azul marino: se aclaran un poco */
+    filter: brightness(1.35) saturate(1.15);
+    transform: none !important;
+    transition: opacity 250ms ease, background 250ms ease, border-color 250ms ease;
+}
+
+body #juegoContainer #rondasTracker .rt-item.is-completed { opacity: .65 !important; }
+
+body #juegoContainer #rondasTracker .rt-item.is-current,
+body #juegoContainer #rondasTracker .rt-item.actual {
+    opacity: 1 !important;
+    background: rgba(232, 196, 111, .15) !important;
+    border-color: #E8C46F !important;
+    box-shadow: 0 0 8px rgba(232, 196, 111, .25) !important;
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 16px !important;
+    filter: brightness(1.2) saturate(1.1) drop-shadow(0 0 3px rgba(232, 196, 111, .35));
+}
+
+/* La flecha antigua (::after) se sustituye por el indicador deslizante */
+body #juegoContainer #rondasTracker .rt-item.actual::after {
+    content: none !important;
+    display: none !important;
+}
+
+body #juegoContainer #rondasTracker .rt-item.just-activated {
+    animation: hudRoundFlash 450ms ease-out;
+}
+
+@keyframes hudRoundFlash {
+    0%, 100% { filter: brightness(1.2) saturate(1.1); }
+    45% { filter: brightness(1.45) drop-shadow(0 0 7px #E8C46F); }
+}
+
+body #juegoContainer #rondasTracker .round-indicator {
+    position: absolute;
+    left: 0;
+    bottom: -7px;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 6px solid #E8C46F;
+    transform: translateX(-50%);
+    transition: left 350ms cubic-bezier(.22, 1, .36, 1);
+    filter: drop-shadow(0 0 3px rgba(232, 196, 111, .4));
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* ---------- 1.3. Módulo derecho: botón de ajustes ---------- */
+body #juegoContainer .header-right #btnAjustes.btn-volver-menu {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: grid !important;
+    place-items: center;
+    flex-shrink: 0;
+    background: rgba(16, 35, 55, .85) !important;
+    border: 1px solid rgba(126, 165, 190, .55) !important;
+    border-radius: 50% !important;
+    color: #FFF1D6 !important;
+    font-size: 0 !important;
+    line-height: 0;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .2) !important;
+    cursor: pointer;
+    transition: transform 150ms ease, border-color 200ms ease, background 200ms ease;
+}
+
+body #juegoContainer .header-right #btnAjustes.btn-volver-menu svg {
+    width: 21px;
+    height: 21px;
+    display: block;
+    color: #FFF1D6;
+    pointer-events: none;
+}
+
+body #juegoContainer .header-right #btnAjustes.btn-volver-menu:hover {
+    transform: scale(1.05);
+    border-color: #A9D5F5 !important;
+    background: rgba(26, 48, 70, .95) !important;
+    color: #FFF1D6 !important;
+}
+
+body #juegoContainer .header-right #btnAjustes.btn-volver-menu:active {
+    transform: scale(.95);
+}
+
+/* ============================================================
+   2. RANKING LATERAL — una cápsula por jugador
+   ============================================================ */
+
+/* Cápsula de evolución (base: sirve en escritorio y móvil) */
+html body #rankingTorneo.ranking-torneo .ranking-item .evolution-slot {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    z-index: 30;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup {
+    --evolution-color: #C4DFFF;
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 88px;
+    height: 32px;
+    padding-left: 9px;
+    background: linear-gradient(90deg, rgba(16, 35, 55, .85), rgba(16, 35, 55, .95));
+    border: 1px solid var(--evolution-color);
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+    animation: evolutionIn 250ms ease-out both;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-1,
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-2 {
+    --evolution-color: #C4DFFF;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-3 {
+    --evolution-color: #FFDB79;
+    box-shadow: 0 0 10px rgba(255, 219, 121, .28), 0 2px 8px rgba(0, 0, 0, .35);
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup .evolution-stars {
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    color: var(--evolution-color);
+    animation: evolutionFlash 450ms ease-out;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-1 .evolution-stars,
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-2 .evolution-stars {
+    text-shadow: 0 0 6px rgba(196, 223, 255, .55);
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup.stars-3 .evolution-stars {
+    font-size: 13px;
+    text-shadow: 0 0 6px rgba(255, 219, 121, .6);
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup .evolution-creature {
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    background: #17283C;
+    border: 2px solid var(--evolution-color);
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup .evolution-creature img {
+    width: 90%;
+    height: 90%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    display: block;
+}
+
+html body #rankingTorneo.ranking-torneo .evolution-popup.is-leaving {
+    animation: evolutionOut 300ms ease-in both;
+}
+
+@keyframes evolutionIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes evolutionOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(8px); }
+}
+
+@keyframes evolutionFlash {
+    0%, 100% { filter: none; }
+    45% { filter: drop-shadow(0 0 6px var(--evolution-color)); }
+}
+
+/* ---------- 2.1. Escritorio / tablet grande ---------- */
+@media (min-width: 1101px), (min-height: 701px) {
+    html body #rankingTorneo.ranking-torneo {
+        position: fixed !important;
+        top: var(--spl-top, 262px) !important;
+        left: 56px !important;
+        right: auto !important;
+        width: 220px !important;
+        max-height: none !important;
+        padding: 0 !important;
+        gap: 5px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        z-index: 9998;
+        font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    html body #rankingTorneo.ranking-torneo > .ranking-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        width: 100%;
+        height: 48px;
+        padding: 5px 8px 5px 5px;
+        margin: 0;
+        background: linear-gradient(90deg, rgba(16, 35, 55, .88), rgba(16, 35, 55, .42)) !important;
+        border: 1px solid rgba(120, 145, 160, .25) !important;
+        border-radius: 11px !important;
+        color: #F2F5F8;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, .12) !important;
+        opacity: 1;
+        filter: none;
+        cursor: pointer;
+        transition: opacity 350ms ease, border-color 250ms ease, background 250ms ease, box-shadow 250ms ease;
+    }
+
+    html body #rankingTorneo.ranking-torneo > .ranking-item:hover {
+        background: linear-gradient(90deg, rgba(16, 35, 55, .94), rgba(16, 35, 55, .56)) !important;
+        border-color: rgba(126, 165, 190, .5) !important;
+    }
+
+    /* Avatar + nivel */
+    html body #rankingTorneo.ranking-torneo .ranking-avatar-wrap {
+        position: relative;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        display: flex;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-avatar {
+        width: 36px !important;
+        height: 36px !important;
+        box-sizing: border-box;
+        border-radius: 9px;
+        object-fit: cover;
+        display: block;
+        background: #20354B;
+        border: 1px solid rgba(150, 175, 195, .5);
+        box-shadow: none;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-nivel {
+        position: absolute;
+        top: -4px;
+        right: -5px;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        background: #0C1726;
+        border: 1px solid #60788D;
+        border-radius: 50%;
+        color: #FFFFFF;
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 1;
+        z-index: 3;
+        text-shadow: none;
+    }
+
+    /* Nombre + vida */
+    html body #rankingTorneo.ranking-torneo .ranking-info {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-nombre {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #F2F5F8;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 5px;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-valor {
+        flex-shrink: 0;
+        min-width: 18px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+        color: #FFFFFF;
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar {
+        position: relative;
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: 8px;
+        box-sizing: border-box;
+        background: #07121C !important;
+        border: 1px solid rgba(96, 120, 141, .35) !important;
+        border-radius: 5px !important;
+        overflow: hidden;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar .ranking-hp-fill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: var(--hp, 100%);
+        z-index: 2;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #83E7A0, #28B878);
+        box-shadow: none;
+        transition: width 500ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar .ranking-hp-fill.low {
+        background: linear-gradient(180deg, #FBBF24, #F59E0B);
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar .ranking-hp-fill.critical {
+        background: linear-gradient(180deg, #F87171, #DC2626);
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar .ranking-hp-damage {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: var(--previous-hp, 0%);
+        z-index: 1;
+        border-radius: 5px;
+        background: #ED6262;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* El desvanecido del tramo rojo (2000 → 2500 ms) lo programa HudPartida
+       con timers sobre la opacidad: así no se reinicia al mover la fila. */
+
+    /* Resultado: ✓ verde / ✕ roja + -N (ancho reservado) */
+    html body #rankingTorneo.ranking-torneo .ranking-resultado {
+        flex: 0 0 46px;
+        width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        line-height: 1;
+        font-weight: 800;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado {
+        width: auto;
+        height: auto;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1;
+        flex-shrink: 0;
+        opacity: 0;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, .6);
+        filter: none;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado.win {
+        opacity: 1;
+        color: #83E9A1 !important;
+        filter: drop-shadow(0 0 4px rgba(131, 233, 161, .35)) !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado.loss {
+        opacity: 1;
+        color: #FF6868 !important;
+        filter: drop-shadow(0 0 4px rgba(255, 104, 104, .3)) !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado.bye {
+        opacity: .85;
+        color: #8FA6BA !important;
+        filter: none !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano {
+        position: static;
+        background: none;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        color: #FF6868;
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+        z-index: auto;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano:empty { display: none; }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado.just-resolved .ranking-estado {
+        animation: hudResultFlash 450ms ease-out;
+    }
+
+    @keyframes hudResultFlash {
+        0% { opacity: 0; transform: scale(.7); }
+        45% { opacity: 1; transform: scale(1.15); filter: drop-shadow(0 0 5px currentColor); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ---------- Jugador local (dorado permanente) ---------- */
+    html body #rankingTorneo.ranking-torneo > .ranking-item.jugador {
+        background: linear-gradient(90deg, rgba(151, 119, 52, .9), rgba(16, 35, 55, .65)) !important;
+        border-color: #E8C46F !important;
+        box-shadow: 0 2px 8px rgba(232, 196, 111, .18), 0 2px 6px rgba(0, 0, 0, .15) !important;
+        cursor: default;
+    }
+
+    html body #rankingTorneo.ranking-torneo > .ranking-item.jugador:hover {
+        background: linear-gradient(90deg, rgba(151, 119, 52, .94), rgba(16, 35, 55, .72)) !important;
+        border-color: #E8C46F !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.jugador .ranking-nombre {
+        color: #FFE1A0;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.jugador .ranking-avatar {
+        border-color: #E8C46F;
+        box-shadow: 0 0 0 1px rgba(232, 196, 111, .25);
+    }
+
+    /* ---------- Rival actual (borde rojo suave) ---------- */
+    html body #rankingTorneo.ranking-torneo > .ranking-item.pareja-activa:not(.jugador):not(.eliminado) {
+        background: linear-gradient(90deg, rgba(16, 35, 55, .9), rgba(16, 35, 55, .42)) !important;
+        border-color: #D87980 !important;
+        box-shadow: 0 0 8px rgba(216, 121, 128, .22), 0 2px 6px rgba(0, 0, 0, .12) !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo > .ranking-item.pareja-activa:not(.jugador):hover {
+        border-color: #D87980 !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.pareja-activa:not(.jugador) .ranking-avatar {
+        border-color: #D87980;
+        box-shadow: 0 0 0 1px rgba(216, 121, 128, .3);
+    }
+
+    /* ---------- Eliminados ---------- */
+    html body #rankingTorneo.ranking-torneo > .ranking-item.eliminado {
+        opacity: .4 !important;
+        filter: none !important;
+        background: linear-gradient(90deg, rgba(16, 35, 55, .65), rgba(16, 35, 55, .15)) !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-avatar {
+        filter: grayscale(1) brightness(.75);
+        border-color: #60788D;
+        box-shadow: none;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-nombre {
+        color: #C0C6CE;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-hp-row,
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-resultado,
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado .evolution-slot {
+        display: none !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado.racha-alta::before,
+    html body #rankingTorneo.ranking-torneo .ranking-item.eliminado.espiando::before {
+        display: none !important;
+    }
+
+    /* (Online) filas pintadas por amistoso.js: -N sin recuadro */
+    html body #rankingTorneo.ranking-torneo > .ranking-item > .ranking-dano {
+        position: absolute;
+        right: 44px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        padding: 0;
+        color: #FF6868;
+        font-size: 12px;
+        font-weight: 800;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+    }
+}
+
+/* ---------- 2.2. Escritorio compacto (1366 / 1280 / 1024 ancho) ---------- */
+@media (min-width: 1101px) and (max-width: 1599px) {
+    body #juegoContainer .header #hudReloj.hud-reloj {
+        min-width: 214px;
+        height: 52px;
+        min-height: 52px;
+        padding: 6px 12px;
+        gap: 12px;
+    }
+
+    body #juegoContainer #hudReloj #partidaTimerValue { font-size: 17px; }
+    body #juegoContainer #hudReloj #hudRondaActual { font-size: 10px; }
+    body #juegoContainer #hudReloj .hud-reloj-sep,
+    body #juegoContainer #hudReloj .top-divider { height: 30px; }
+    body #juegoContainer #hudReloj #combateTimerHeader { min-width: 88px; }
+    body #juegoContainer #hudReloj .hud-fase-num { font-size: 21px; }
+    body #juegoContainer #hudReloj .hud-fase-label { font-size: 9px; }
+
+    body #juegoContainer #rondasTracker.rondas-tracker {
+        height: 44px;
+        padding: 4px 12px;
+        gap: 7px;
+    }
+
+    body #juegoContainer #rondasTracker .rt-item,
+    body #juegoContainer #rondasTracker .rt-item.is-current,
+    body #juegoContainer #rondasTracker .rt-item.actual {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 14px !important;
+    }
+
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu {
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    html body #rankingTorneo.ranking-torneo { width: 196px !important; }
+
+    html body #rankingTorneo.ranking-torneo > .ranking-item {
+        height: 44px;
+        padding: 4px 7px 4px 4px;
+        gap: 6px;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-avatar-wrap,
+    html body #rankingTorneo.ranking-torneo .ranking-avatar {
+        width: 34px !important;
+        height: 34px !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-nivel {
+        width: 15px;
+        height: 15px;
+        font-size: 8px;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-nombre { font-size: 12px; }
+    html body #rankingTorneo.ranking-torneo .ranking-hp-valor { font-size: 12px; min-width: 16px; }
+    html body #rankingTorneo.ranking-torneo .ranking-resultado { flex-basis: 42px; width: 42px; }
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado { font-size: 15px; }
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano { font-size: 11px; }
+}
+
+/* ============================================================
+   3. MÓVIL HORIZONTAL COMPACTO (≤ 1100 × ≤ 700)
+   ============================================================ */
+@media (max-height: 700px) and (max-width: 1100px) {
+    /* ---------- Barra superior compacta ---------- */
+    body.tft-layout #juegoContainer .header,
+    body #juegoContainer .header {
+        min-height: 34px !important;
+        height: 34px !important;
+        padding: 0 4px !important;
+        margin: 0 !important;
+        gap: 6px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+    }
+
+    body #juegoContainer .header .header-left { gap: 6px !important; }
+    body #juegoContainer .header .header-right { gap: 6px !important; }
+
+    body #juegoContainer .header #hudReloj.hud-reloj {
+        min-width: 0;
+        height: 32px;
+        min-height: 32px;
+        padding: 2px 8px !important;
+        gap: 7px !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .2) !important;
+    }
+
+    body #juegoContainer #hudReloj .hud-reloj-tiempo { gap: 1px; }
+    body #juegoContainer #hudReloj #partidaTimerValue { font-size: 13px; letter-spacing: .3px; }
+    body #juegoContainer #hudReloj #hudRondaActual { font-size: 9px; }
+
+    body #juegoContainer #hudReloj .hud-reloj-sep,
+    body #juegoContainer #hudReloj .top-divider {
+        height: 20px;
+    }
+
+    body #juegoContainer #hudReloj #combateTimerHeader {
+        min-width: 66px;
+        gap: 2px 5px;
+    }
+
+    body #juegoContainer #hudReloj .hud-fase-label {
+        display: inline-block !important;
+        font-size: 7.5px;
+        letter-spacing: .3px;
+    }
+
+    body #juegoContainer #hudReloj .hud-fase-num { font-size: 16px; }
+    body #juegoContainer #hudReloj .seconds-unit { font-size: 9px; margin-left: 1px; }
+    body #juegoContainer #hudReloj .phase-progress { height: 3px; }
+
+    body #juegoContainer #rondasTracker.rondas-tracker {
+        height: 32px;
+        padding: 3px 9px;
+        gap: 5px;
+        border-radius: 16px !important;
+    }
+
+    body #juegoContainer #rondasTracker .rt-item,
+    body #juegoContainer #rondasTracker .rt-item.is-current,
+    body #juegoContainer #rondasTracker .rt-item.actual {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 11px !important;
+    }
+
+    body #juegoContainer #rondasTracker .round-indicator {
+        bottom: -5px;
+        border-left-width: 4px;
+        border-right-width: 4px;
+        border-bottom-width: 5px;
+    }
+
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* ---------- Ranking compacto (tira fija a la izquierda) ---------- */
+    html body.tft-layout:not(.mob-ranking-open) #rankingTorneo.ranking-torneo {
+        position: fixed !important;
+        top: 50% !important;
+        left: 36px !important;
+        right: auto !important;
+        transform: translateY(-50%) !important;
+        width: 104px !important;
+        max-height: none !important;
+        padding: 0 !important;
+        gap: 3px !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        -webkit-overflow-scrolling: auto;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item,
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 3px !important;
+        box-sizing: border-box;
+        width: 100%;
+        height: 30px !important;
+        padding: 3px 4px !important;
+        margin: 0;
+        background: linear-gradient(90deg, rgba(16, 35, 55, .88), rgba(16, 35, 55, .42)) !important;
+        border: 1px solid rgba(120, 145, 160, .28) !important;
+        border-radius: 8px !important;
+        color: #F2F5F8;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, .14) !important;
+        opacity: 1;
+        filter: none;
+        transition: opacity 350ms ease, border-color 250ms ease, background 250ms ease;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item:hover {
+        background: linear-gradient(90deg, rgba(16, 35, 55, .92), rgba(16, 35, 55, .5)) !important;
+        border-color: rgba(126, 165, 190, .45) !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-avatar-wrap,
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-avatar {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-avatar {
+        border-radius: 6px !important;
+        border: 1px solid rgba(150, 175, 195, .5) !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-nivel {
+        top: -3px !important;
+        bottom: auto !important;
+        right: -4px !important;
+        width: 12px !important;
+        height: 12px !important;
+        padding: 0 !important;
+        font-size: 7px !important;
+        background: #0C1726;
+        border: 1px solid #60788D;
+        color: #fff;
+        box-sizing: border-box;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-info {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 2px;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-nombre {
+        font-size: .46rem !important;
+        line-height: 1.1;
+        margin: 0 !important;
+        color: #F2F5F8;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-hp-row {
+        gap: 2px !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-hp-valor {
+        font-size: .48rem !important;
+        min-width: 10px !important;
+        color: #fff;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-hp-bar {
+        width: auto !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        max-width: none !important;
+        height: 5px !important;
+        min-height: 5px !important;
+        border-radius: 3px !important;
+        border: 1px solid rgba(96, 120, 141, .3) !important;
+        background: #07121C !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-resultado {
+        flex: 0 0 17px;
+        width: 17px;
+        gap: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado {
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        font-size: .7rem !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano {
+        position: static !important;
+        right: auto !important;
+        top: auto !important;
+        padding: 0 !important;
+        background: none !important;
+        border: none !important;
+        font-size: .44rem !important;
+        color: #FF6868;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano:empty { display: none; }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo > .ranking-item.jugador {
+        background: linear-gradient(90deg, rgba(151, 119, 52, .92), rgba(16, 35, 55, .6)) !important;
+        border-color: #E8C46F !important;
+        box-shadow: 0 1px 6px rgba(232, 196, 111, .2) !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.jugador .ranking-nombre { color: #FFE1A0; }
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.jugador .ranking-avatar { border-color: #E8C46F !important; }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo > .ranking-item.pareja-activa:not(.jugador):not(.eliminado) {
+        border-color: #D87980 !important;
+        box-shadow: 0 0 6px rgba(216, 121, 128, .22) !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.pareja-activa:not(.jugador) .ranking-avatar {
+        border-color: #D87980 !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo > .ranking-item.eliminado {
+        opacity: .4 !important;
+        filter: none !important;
+        background: linear-gradient(90deg, rgba(16, 35, 55, .65), rgba(16, 35, 55, .15)) !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-avatar {
+        filter: grayscale(1) brightness(.75);
+        border-color: #60788D !important;
+    }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-nombre { color: #C0C6CE; }
+
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-hp-row,
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.eliminado .ranking-resultado,
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item.eliminado .evolution-slot {
+        display: none !important;
+    }
+
+    /* Evolución compacta: dentro de la fila (el panel es estrecho) */
+    html body.tft-layout #rankingTorneo.ranking-torneo .ranking-item .evolution-slot {
+        left: auto;
+        right: -2px;
+        transform: translateY(-50%) scale(.68);
+        transform-origin: right center;
+        z-index: 5;
+    }
+
+    /* Desplegable móvil (botón 🏆): panel ancho a la izquierda con scroll */
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo {
+        top: 44px !important;
+        left: 8px !important;
+        right: auto !important;
+        transform: none !important;
+        width: 214px !important;
+        max-width: calc(100vw - 16px) !important;
+        max-height: calc(100dvh - 100px) !important;
+        padding: 8px !important;
+        gap: 4px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        background: rgba(8, 14, 26, .95) !important;
+        border: 1px solid #2a4066 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .45) !important;
+        z-index: 150000 !important;
+    }
+
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-item {
+        height: 40px !important;
+        padding: 4px 6px !important;
+        gap: 6px !important;
+    }
+
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-avatar-wrap,
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-avatar {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-nombre { font-size: .6rem !important; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-hp-valor { font-size: .6rem !important; min-width: 14px !important; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-hp-bar { height: 6px !important; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-resultado { flex-basis: 34px; width: 34px; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado { font-size: .85rem !important; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-resultado .ranking-dano { font-size: .58rem !important; }
+    html body.mob-ranking-open #rankingTorneo.ranking-torneo .ranking-item .evolution-slot {
+        right: 2px;
+        transform: translateY(-50%) scale(.85);
+    }
+}
+
+/* ============================================================
+   4. ACCESIBILIDAD — movimiento reducido
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    body #juegoContainer #hudReloj #combateTimerHeader.is-critical .phase-countdown,
+    body #juegoContainer #rondasTracker .rt-item.just-activated,
+    html body #rankingTorneo.ranking-torneo .ranking-resultado.just-resolved .ranking-estado,
+    html body #rankingTorneo.ranking-torneo .evolution-popup,
+    html body #rankingTorneo.ranking-torneo .evolution-popup.is-leaving,
+    html body #rankingTorneo.ranking-torneo .evolution-stars {
+        animation: none !important;
+    }
+
+    body #juegoContainer #hudReloj #phaseProgressFill,
+    html body #rankingTorneo.ranking-torneo .ranking-hp-bar .ranking-hp-fill,
+    html body #rankingTorneo.ranking-torneo .ranking-item {
+        transition: none !important;
+    }
+
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado.win,
+    html body #rankingTorneo.ranking-torneo .ranking-resultado .ranking-estado.loss {
+        opacity: 1;
+    }
+
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu:hover,
+    body #juegoContainer .header-right #btnAjustes.btn-volver-menu:active {
+        transform: none;
+    }
+}

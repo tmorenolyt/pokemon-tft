@@ -256,12 +256,216 @@
     // cuando getSinergiasActivas() se llama muchas veces por segundo.
     function firmaLista() {
         return sinergiasDelLado().map(function (s) {
-            return s.nombre + ':' + s.nivelActual + ':' + s.nivelMaximo + ':' + (s.activa ? 1 : 0);
+            return (s.tipo || 'tipo') + ':' + s.nombre + ':' + s.nivelActual + ':' + s.nivelMaximo + ':' + (s.activa ? 1 : 0);
         }).join('|') + '#sem:' + semillasDelLado() + '#aura:' + stacksAuraDelLado();
     }
 
     function esClaseDe(s) {
         return s && s.tipo === 'clase';
+    }
+
+    // ------------------------------------------------------------
+    // ANIMACIONES DE LA LISTA (cuadrados, activación, cartas y FLIP)
+    // ------------------------------------------------------------
+    // Todo es presentación: los datos (nivel, umbrales, activa) vienen
+    // siempre de sinergiasActuales. Las filas se reutilizan por id de
+    // sinergia para poder animar la reordenación y no parpadear.
+    const ANIM = {
+        lado: null,                 // lado del último render (detecta espía/cambio de lado)
+        estado: new Map(),          // id -> { count, tier, active }
+        filas: new Map(),           // id -> button.spl-row
+        temporales: new WeakMap(),  // elemento -> { clase: timer }
+        efectos: new Set(),         // nodos .synergy-card-effect vivos
+        timersEfectos: new Set(),
+        slots: new Map()            // índice de casilla -> Set de huecos ocupados
+    };
+    const mqMovimientoReducido = (typeof window.matchMedia === 'function')
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : { matches: false };
+    const ORDEN_HUECOS = [0, 1, -1, 2, -2, 3, -3];
+
+    function movimientoReducido() {
+        return !!(mqMovimientoReducido && mqMovimientoReducido.matches);
+    }
+
+    function idSinergia(s) {
+        return (esClaseDe(s) ? 'clase:' : 'tipo:') + s.nombre;
+    }
+
+    // Umbrales reales de activación definidos por el juego.
+    function umbralesSinergia(s) {
+        const datos = esClaseDe(s)
+            ? (typeof CLASS_SYNERGIES !== 'undefined' ? CLASS_SYNERGIES : null)
+            : (typeof TYPE_SYNERGIES !== 'undefined' ? TYPE_SYNERGIES : null);
+        const def = datos ? datos[s.nombre] : null;
+        if (!def) return [];
+        return Object.keys(def)
+            .map(Number)
+            .filter(function (n) { return !isNaN(n); })
+            .sort(function (a, b) { return a - b; });
+    }
+
+    // Nivel activo = cuántos umbrales reales se han alcanzado.
+    function nivelDeSinergia(s) {
+        const umbrales = umbralesSinergia(s);
+        const n = Number(s.nivelActual) || 0;
+        let nivel = 0;
+        for (let i = 0; i < umbrales.length; i++) {
+            if (n >= umbrales[i]) nivel++;
+        }
+        return nivel;
+    }
+
+    // Ruta de la imagen original de la sinergia (s.icono trae un <img>).
+    function srcIconoSinergia(s) {
+        const m = String(s.icono || '').match(/src="([^"]+)"/);
+        return m ? m[1] : '';
+    }
+
+    // Clase temporal: se quita sola pasados `ms` (relanzable).
+    function claseTemporal(el, clase, ms) {
+        if (!el) return;
+        let timers = ANIM.temporales.get(el);
+        if (!timers) { timers = {}; ANIM.temporales.set(el, timers); }
+        if (timers[clase]) clearTimeout(timers[clase]);
+        el.classList.remove(clase);
+        void el.offsetWidth;
+        el.classList.add(clase);
+        timers[clase] = setTimeout(function () {
+            el.classList.remove(clase);
+            delete timers[clase];
+        }, ms + 40);
+    }
+
+    // ---------------- Efecto temporal sobre cartas aliadas ----------------
+    function reservarHueco(indice) {
+        let usados = ANIM.slots.get(indice);
+        if (!usados) { usados = new Set(); ANIM.slots.set(indice, usados); }
+        for (let i = 0; i < ORDEN_HUECOS.length; i++) {
+            if (!usados.has(ORDEN_HUECOS[i])) {
+                usados.add(ORDEN_HUECOS[i]);
+                return ORDEN_HUECOS[i];
+            }
+        }
+        return 0;
+    }
+
+    function liberarHueco(indice, hueco) {
+        const usados = ANIM.slots.get(indice);
+        if (!usados) return;
+        usados.delete(hueco);
+        if (!usados.size) ANIM.slots.delete(indice);
+    }
+
+    // Índices del tablero aliado cuyas unidades aportan a la sinergia.
+    // Solo tablero propio: nunca rival, banquillo ni unidades ajenas.
+    function indicesContribuyentes(s) {
+        if (ESTADO.lado !== 'player') return [];
+        if (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) return [];
+        if (typeof tablero === 'undefined' || !Array.isArray(tablero)) return [];
+        const indices = [];
+        for (let i = 0; i < tablero.length; i++) {
+            const u = tablero[i];
+            if (!u || !u.pokemon || u.esZacian) continue;
+            if (esClaseDe(s)) {
+                if (u.pokemon.clase === s.nombre) indices.push(i);
+            } else if (Array.isArray(u.pokemon.tipos) && u.pokemon.tipos.indexOf(s.nombre) !== -1) {
+                indices.push(i);
+            }
+        }
+        return indices;
+    }
+
+    function mostrarEfectoCarta(indice, s) {
+        if (movimientoReducido()) return;
+        const src = srcIconoSinergia(s);
+        if (!src) return;
+        const wrapper = document.querySelector('#juegoContainer .board-wrapper-player')
+            || document.querySelector('.board-wrapper-player');
+        const cell = document.querySelector('#playerBoard .board-cell[data-tipo="tablero"][data-indice="' + indice + '"]');
+        if (!wrapper || !cell || !cell.classList.contains('has-unit')) return;
+        const cr = cell.getBoundingClientRect();
+        const wr = wrapper.getBoundingClientRect();
+        if (cr.width < 2 || cr.height < 2) return;
+
+        const hueco = reservarHueco(indice);
+        const efecto = document.createElement('div');
+        efecto.className = 'synergy-card-effect';
+        efecto.dataset.synergyId = idSinergia(s);
+        efecto.style.left = Math.round(cr.left - wr.left) + 'px';
+        efecto.style.top = Math.round(cr.top - wr.top) + 'px';
+        efecto.style.width = Math.round(cr.width) + 'px';
+        efecto.style.height = Math.round(cr.height) + 'px';
+
+        const icono = document.createElement('img');
+        icono.className = 'synergy-floating-icon';
+        icono.src = src;
+        icono.alt = '';
+        icono.draggable = false;
+        // Varias activaciones a la vez en la misma carta: iconos repartidos
+        // horizontalmente para que no se superpongan.
+        icono.style.setProperty('--floating-x', (hueco * 32) + 'px');
+        efecto.appendChild(icono);
+        wrapper.appendChild(efecto);
+        ANIM.efectos.add(efecto);
+
+        const timer = setTimeout(function () {
+            ANIM.timersEfectos.delete(timer);
+            ANIM.efectos.delete(efecto);
+            if (efecto.parentNode) efecto.parentNode.removeChild(efecto);
+            liberarHueco(indice, hueco);
+        }, 1100);
+        ANIM.timersEfectos.add(timer);
+    }
+
+    function iluminarCartas(s) {
+        if (movimientoReducido()) return;
+        const indices = indicesContribuyentes(s);
+        for (let i = 0; i < indices.length; i++) mostrarEfectoCarta(indices[i], s);
+    }
+
+    function limpiarTemporalesFila(row) {
+        if (!row) return;
+        const timers = ANIM.temporales.get(row);
+        if (timers) {
+            Object.keys(timers).forEach(function (c) { clearTimeout(timers[c]); });
+            ANIM.temporales.delete(row);
+        }
+        row.classList.remove('is-activating');
+        const pips = row.querySelectorAll('.synergy-pip');
+        for (let i = 0; i < pips.length; i++) {
+            const t = ANIM.temporales.get(pips[i]);
+            if (t) {
+                Object.keys(t).forEach(function (c) { clearTimeout(t[c]); });
+                ANIM.temporales.delete(pips[i]);
+            }
+            pips[i].classList.remove('is-new');
+        }
+        try {
+            row.getAnimations().forEach(function (a) {
+                if (a.id === 'synergy-reorder') a.cancel();
+            });
+        } catch (e) { }
+    }
+
+    function limpiarEfectosCartas() {
+        ANIM.timersEfectos.forEach(function (t) { clearTimeout(t); });
+        ANIM.timersEfectos.clear();
+        ANIM.efectos.forEach(function (el) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        ANIM.efectos.clear();
+        ANIM.slots.clear();
+    }
+
+    // Deja la lista sin estado de animación (primera apertura, cambio de
+    // jugador observado, cierre o partida nueva).
+    function reiniciarAnimaciones(lado) {
+        ANIM.estado.clear();
+        ANIM.slots.clear();
+        limpiarEfectosCartas();
+        ANIM.filas.forEach(function (row) { limpiarTemporalesFila(row); });
+        ANIM.lado = (lado === undefined) ? null : lado;
     }
 
     // ------------------------------------------------------------
@@ -299,6 +503,11 @@
             </div>
         `;
         document.body.appendChild(overlay);
+
+        // Panel nuevo: las filas se crean de cero y sin animaciones.
+        ANIM.filas.clear();
+        reiniciarAnimaciones();
+        ESTADO.firma = '';
 
         ESTADO.el = overlay;
         ESTADO.listaEl = overlay.querySelector('.spl-rows');
@@ -346,106 +555,321 @@
     }
 
     // ------------------------------------------------------------
-    // LISTA
+    // LISTA (filas persistentes por id + animaciones)
     // ------------------------------------------------------------
-    function renderLista() {
+    // Crea una fila con la estructura del rediseño:
+    //   [contador especial?] [nombre + cuadrados] [icono]
+    function crearFilaSinergia(s) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'spl-row synergy-row';
+        row.dataset.synergyId = idSinergia(s);
+
+        // Contador especial (Semilla Milagro / Aura de Miedo) a la izquierda.
+        const seed = document.createElement('span');
+        seed.className = 'spl-seed';
+        seed.style.display = 'none';
+        row.appendChild(seed);
+
+        const content = document.createElement('span');
+        content.className = 'synergy-content';
+
+        const name = document.createElement('span');
+        name.className = 'synergy-name spl-row-name';
+
+        const progress = document.createElement('span');
+        progress.className = 'synergy-progress';
+
+        content.appendChild(name);
+        content.appendChild(progress);
+        row.appendChild(content);
+
+        const iconBox = document.createElement('span');
+        iconBox.className = 'synergy-icon';
+
+        const img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.loading = 'lazy';
+
+        const emoji = document.createElement('span');
+        emoji.className = 'synergy-icon-emoji';
+        emoji.style.display = 'none';
+
+        iconBox.appendChild(img);
+        iconBox.appendChild(emoji);
+        row.appendChild(iconBox);
+
+        row._spl = {
+            seed: seed,
+            name: name,
+            progress: progress,
+            img: img,
+            emoji: emoji,
+            pips: [],
+            max: -1
+        };
+
+        // Un solo listener por fila: el id de sinergia es estable.
+        row.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const actual = sinergiasDelLado().find(function (x) {
+                return idSinergia(x) === row.dataset.synergyId;
+            });
+            if (actual) seleccionar(actual.nombre, esClaseDe(actual));
+        });
+
+        return row;
+    }
+
+    // Contador especial de Planta (Semilla Milagro) y Siniestro (Aura de Miedo).
+    function actualizarSeedFila(row, s) {
+        const seed = row._spl.seed;
+        const esPlanta = !esClaseDe(s) && s.nombre === 'Planta';
+        const esSiniestro = !esClaseDe(s) && s.nombre === 'Siniestro';
+
+        if (!esPlanta && !esSiniestro) {
+            row.classList.remove('con-semilla');
+            if (seed.dataset.tipo) {
+                seed.dataset.tipo = '';
+                seed.innerHTML = '';
+            }
+            seed.style.display = 'none';
+            return;
+        }
+
+        row.classList.toggle('con-semilla', true);
+        const tipo = esPlanta ? 'verde' : 'aura';
+        const total = esPlanta ? semillasDelLado() : stacksAuraDelLado();
+        const tramo = esPlanta ? tramoSemillaMilagro(total) : tramoDe(TRAMOS_AURA, total);
+
+        if (seed.dataset.tipo !== tipo) {
+            seed.dataset.tipo = tipo;
+            seed.innerHTML = esPlanta
+                ? '<span class="spl-seed-ico"><span class="spl-seed-emoji">🌱</span></span><span class="spl-seed-num"></span>'
+                : '<span class="spl-seed-ico"><img src="assets/icons/tipos/siniestro.webp" alt=""></span><span class="spl-seed-num"></span>';
+        }
+
+        seed.className = 'spl-seed spl-seed-' + tipo + ' spl-seed-t' + tramo.nivel;
+        seed.style.display = '';
+        seed.title = esPlanta
+            ? ('Semilla Milagro \u00b7 ' + total + ' semillas')
+            : ('Aura de Miedo \u00b7 ' + total + ' stacks');
+        const num = seed.querySelector('.spl-seed-num');
+        if (num && num.textContent !== tramo.texto) num.textContent = tramo.texto;
+    }
+
+    // Sincroniza una fila con los datos reales y lanza las animaciones
+    // que correspondan (cuadrado nuevo, activación / nuevo nivel).
+    function sincronizarFila(row, s, animar) {
+        const refs = row._spl;
+        const id = idSinergia(s);
+        const esClase = esClaseDe(s);
+        const color = s.color || (esClase ? '#E1D7BC' : '#ef7941');
+        const active = !!s.activa;
+        const max = Math.min(Math.max(Number(s.nivelMaximo) || 0, 1), 6);
+        const count = Math.max(0, Number(s.nivelActual) || 0);
+        const countVisual = Math.min(count, max);
+        const tier = nivelDeSinergia(s);
+        const nombreVisible = (typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre;
+
+        row.style.setProperty('--synergy-color', color);
+        row.classList.toggle('is-active', active);
+        row.classList.toggle('is-inactive', !active);
+        row.classList.toggle('sel', !!(ESTADO.seleccion &&
+            ESTADO.seleccion.nombre === s.nombre &&
+            ESTADO.seleccion.esClase === esClase));
+        row.dataset.synergyId = id;
+
+        const txtUnid = (typeof tJuego === 'function') ? tJuego('unidades', 'units') : 'unidades';
+        const txtEstado = active
+            ? ((typeof tJuego === 'function') ? tJuego('activa', 'active') : 'activa')
+            : ((typeof tJuego === 'function') ? tJuego('inactiva', 'inactive') : 'inactiva');
+        row.setAttribute('aria-label', nombreVisible + ': ' + count + ' ' + txtUnid + ', ' + txtEstado);
+        row.title = s.desc ? (nombreVisible + ' \u2014 ' + s.desc) : nombreVisible;
+
+        if (refs.name.textContent !== nombreVisible) refs.name.textContent = nombreVisible;
+
+        // Icono original del juego (emoji solo como respaldo si no hay imagen).
+        const src = srcIconoSinergia(s);
+        if (src) {
+            if (refs.img.getAttribute('src') !== src) refs.img.src = src;
+            refs.img.style.display = '';
+            refs.emoji.style.display = 'none';
+        } else {
+            refs.img.style.display = 'none';
+            refs.emoji.style.display = '';
+            const txt = String(s.icono || '\u2b50');
+            if (refs.emoji.textContent !== txt) refs.emoji.textContent = txt;
+        }
+
+        // Cuadrados: máximo real de la sinergia (nivelMaximo), sin 2 fijo.
+        // El primer hijo va a la DERECHA (flex-direction: row-reverse).
+        if (refs.max !== max) {
+            refs.progress.innerHTML = '';
+            refs.pips = [];
+            for (let i = 0; i < max; i++) {
+                const pip = document.createElement('span');
+                pip.className = 'synergy-pip';
+                refs.progress.appendChild(pip);
+                refs.pips.push(pip);
+            }
+            refs.max = max;
+        }
+
+        const prev = ANIM.estado.get(id) || null;
+        const prevVisual = prev ? Math.min(prev.count, max) : 0;
+
+        for (let i = 0; i < refs.pips.length; i++) {
+            refs.pips[i].classList.toggle('is-filled', i < countVisual);
+        }
+
+        if (animar && !movimientoReducido()) {
+            // Cuadrados nuevos (siempre de derecha a izquierda).
+            if (countVisual > prevVisual) {
+                for (let i = prevVisual; i < countVisual; i++) {
+                    claseTemporal(refs.pips[i], 'is-new', 450);
+                }
+            }
+        }
+
+        // Activación o subida de nivel con los umbrales reales.
+        let seActiva = false;
+        if (animar) {
+            if (prev) seActiva = active && (tier > prev.tier || !prev.active);
+            else seActiva = active; // fila nueva que nace ya activa
+        }
+
+        if (seActiva) {
+            if (!movimientoReducido()) claseTemporal(row, 'is-activating', 900);
+            iluminarCartas(s);
+        } else if (!active) {
+            // Desactivación: sin destellos; se corta un destello en curso.
+            const timers = ANIM.temporales.get(row);
+            if (timers && timers['is-activating']) {
+                clearTimeout(timers['is-activating']);
+                delete timers['is-activating'];
+            }
+            row.classList.remove('is-activating');
+        }
+
+        actualizarSeedFila(row, s);
+        ANIM.estado.set(id, { count: count, tier: tier, active: active });
+    }
+
+    function vaciarFilasLista() {
+        ANIM.filas.forEach(function (row) {
+            limpiarTemporalesFila(row);
+            if (row.parentNode) row.parentNode.removeChild(row);
+        });
+        ANIM.filas.clear();
+        ANIM.estado.clear();
+    }
+
+    function renderLista(animar) {
         if (!ESTADO.el) return;
+        animar = animar === true;
 
         const lista = sinergiasDelLado();
         const activas = lista.filter(s => s.activa).length;
-        const inactivas = lista.length - activas;
 
         // 🆕 Sin sinergias: el panel no se muestra (antes quedaba un hueco
         //    con el texto "Sin sinergias todavía").
         ESTADO.el.classList.toggle('spl-oculto', lista.length === 0);
 
-    ESTADO.el.querySelector('.spl-title b').textContent =
-        (ESTADO.lado === 'enemy')
-            ? ((typeof tJuego === 'function') ? tJuego('SINERGIAS RIVAL', 'RIVAL SYNERGIES') : 'SINERGIAS RIVAL')
-            : ((typeof tJuego === 'function') ? tJuego('SINERGIAS', 'SYNERGIES') : 'SINERGIAS');
-    const _sin = (typeof tJuego === 'function') ? tJuego('sinergias', 'synergies') : 'sinergias';
-    const _act = (typeof tJuego === 'function') ? tJuego('activas', 'active') : 'activas';
-    ESTADO.subtituloEl.textContent = lista.length + ' ' + _sin + ' \u00b7 ' + activas + ' ' + _act;
-    if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> ' + _sin;
+        const tituloEl = ESTADO.el.querySelector('.spl-title b');
+        if (tituloEl) {
+            tituloEl.textContent =
+                (ESTADO.lado === 'enemy')
+                    ? ((typeof tJuego === 'function') ? tJuego('SINERGIAS RIVAL', 'RIVAL SYNERGIES') : 'SINERGIAS RIVAL')
+                    : ((typeof tJuego === 'function') ? tJuego('SINERGIAS', 'SYNERGIES') : 'SINERGIAS');
+        }
+        const _sin = (typeof tJuego === 'function') ? tJuego('sinergias', 'synergies') : 'sinergias';
+        const _act = (typeof tJuego === 'function') ? tJuego('activas', 'active') : 'activas';
+        if (ESTADO.subtituloEl) ESTADO.subtituloEl.textContent = lista.length + ' ' + _sin + ' \u00b7 ' + activas + ' ' + _act;
+        if (ESTADO.pieEl) ESTADO.pieEl.innerHTML = '<b>' + lista.length + '</b> ' + _sin;
+
+        // Cambio de jugador observado (jugador ↔ rival / espía): se refresca
+        // sin reproducir falsos efectos de activación.
+        if (ANIM.lado !== ESTADO.lado) {
+            reiniciarAnimaciones(ESTADO.lado);
+            animar = false;
+        }
 
         if (!lista.length) {
-            ESTADO.listaEl.innerHTML = '';
+            vaciarFilasLista();
             ESTADO.firma = '';
             renderDetalle();
             return;
         }
 
-        let html = '';
-        let separadorPuesto = false;
+        const cont = ESTADO.listaEl;
 
-        lista.forEach(function (s) {
-            if (!s.activa && !separadorPuesto && activas > 0) {
-                html += '<div class="spl-sep">' + ((typeof tJuego === 'function') ? tJuego('INACTIVAS', 'INACTIVE') : 'INACTIVAS') + ' · ' + inactivas + '</div>';
-                separadorPuesto = true;
-            }
-
-            const sel = ESTADO.seleccion &&
-                ESTADO.seleccion.nombre === s.nombre &&
-                ESTADO.seleccion.esClase === esClaseDe(s);
-
-            const max = Math.min(Math.max(s.nivelMaximo || 0, 1), 6);
-            const n = Math.min(Math.max(s.nivelActual || 0, 0), max);
-            let dots = '';
-            // 🆕 El nivel se pinta de DERECHA a IZQUIERDA
-            for (let i = 0; i < max; i++) {
-                dots += '<s class="' + (i >= max - n ? 'f' : '') + '"></s>';
-            }
-
-            // 🌱 Semilla Milagro (Planta) y 🌑 Aura de Miedo (Siniestro):
-            //    contador a la izquierda de la fila, por tramos.
-            const esPlanta = !esClaseDe(s) && s.nombre === 'Planta';
-            const esSiniestro = !esClaseDe(s) && s.nombre === 'Siniestro';
-            let semillaHtml = '';
-            if (esPlanta) {
-                const totalSem = semillasDelLado();
-                const tramo = tramoSemillaMilagro(totalSem);
-                // El icono es el mismo que usa el juego para las semillas (🌱)
-                semillaHtml = `<span class="spl-seed spl-seed-t${tramo.nivel}" title="Semilla Milagro \u00b7 ${totalSem} semillas">
-                        <span class="spl-seed-ico"><span class="spl-seed-emoji">🌱</span></span>
-                        <span class="spl-seed-num">${tramo.texto}</span>
-                    </span>`;
-            } else if (esSiniestro) {
-                const stacks = stacksAuraDelLado();
-                const tramo = tramoDe(TRAMOS_AURA, stacks);
-                semillaHtml = `<span class="spl-seed spl-seed-aura spl-seed-t${tramo.nivel}" title="Aura de Miedo \u00b7 ${stacks} stacks">
-                        <span class="spl-seed-ico"><img src="assets/icons/tipos/siniestro.webp" alt=""></span>
-                        <span class="spl-seed-num">${tramo.texto}</span>
-                    </span>`;
-            }
-            const llevaBadge = esPlanta || esSiniestro;
-
-            html += `
-                <button type="button" class="spl-row ${s.activa ? 'on' : 'off'}${sel ? ' sel' : ''}${llevaBadge ? ' con-semilla' : ''}" style="--c:${esc(s.color || '#fbbf24')}">
-                    ${semillaHtml}
-                    <span class="spl-row-txt">
-                        <span class="spl-row-name">${esc((typeof tSinergia === 'function') ? tSinergia(s.nombre) : s.nombre)}</span>
-                        <span class="spl-row-meta">
-                            <span class="spl-row-dots">${dots}</span>
-                        </span>
-                    </span>
-                    <span class="spl-row-logo">${iconoHTML(s.icono)}</span>
-                </button>`;
-        });
-
-        ESTADO.listaEl.innerHTML = html;
-
-        // Asignar clicks recorriendo de nuevo la lista en orden
-        let idx = 0;
-        Array.prototype.forEach.call(ESTADO.listaEl.querySelectorAll('.spl-row'), function (btn) {
-            const s = lista[idx++];
-            if (!s) return;
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                seleccionar(s.nombre, esClaseDe(s));
+        // FIRST: posiciones actuales para la reordenación FLIP.
+        const posiciones = new Map();
+        if (animar && !movimientoReducido()) {
+            ANIM.filas.forEach(function (row, id) {
+                if (row.isConnected) posiciones.set(id, row.getBoundingClientRect().top);
             });
+        }
+        // Cancelar cualquier FLIP en curso antes de mover filas.
+        ANIM.filas.forEach(function (row) {
+            try {
+                row.getAnimations().forEach(function (a) {
+                    if (a.id === 'synergy-reorder') a.cancel();
+                });
+            } catch (e) { }
         });
 
-        // Dejar visible la fila seleccionada (la lista puede tener scroll)
+        // Quitar filas de sinergias que ya no están.
+        const idsLista = new Set(lista.map(idSinergia));
+        Array.from(ANIM.filas.keys()).forEach(function (id) {
+            if (idsLista.has(id)) return;
+            const row = ANIM.filas.get(id);
+            limpiarTemporalesFila(row);
+            if (row && row.parentNode) row.parentNode.removeChild(row);
+            ANIM.filas.delete(id);
+            ANIM.estado.delete(id);
+        });
+
+        // Crear / actualizar / colocar en el orden real que da el juego.
+        lista.forEach(function (s, idx) {
+            const id = idSinergia(s);
+            let row = ANIM.filas.get(id);
+            if (!row || !cont.contains(row)) {
+                if (row && !cont.contains(row)) {
+                    limpiarTemporalesFila(row);
+                    ANIM.estado.delete(id);
+                }
+                row = crearFilaSinergia(s);
+                ANIM.filas.set(id, row);
+            }
+            const actual = cont.children[idx];
+            if (actual !== row) cont.insertBefore(row, actual || null);
+            sincronizarFila(row, s, animar);
+        });
+
+        ESTADO.firma = firmaLista();
+
+        // LAST / INVERT / PLAY: animar los desplazamientos verticales.
+        if (animar && !movimientoReducido()) {
+            ANIM.filas.forEach(function (row, id) {
+                const antes = posiciones.get(id);
+                if (antes === undefined) return;
+                const ahora = row.getBoundingClientRect().top;
+                const delta = antes - ahora;
+                if (Math.abs(delta) < 1) return;
+                try {
+                    const anim = row.animate(
+                        [{ transform: 'translateY(' + delta + 'px)' }, { transform: 'translateY(0)' }],
+                        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                    );
+                    anim.id = 'synergy-reorder';
+                } catch (e) { }
+            });
+        }
+
+        // Dejar visible la fila seleccionada (la lista puede tener scroll).
         const filaSel = ESTADO.listaEl.querySelector('.spl-row.sel');
         if (filaSel) {
             const cajaLista = ESTADO.listaEl.getBoundingClientRect();
@@ -461,7 +885,6 @@
             }
         }
 
-        ESTADO.firma = firmaLista();
         renderDetalle();
     }
 
@@ -760,13 +1183,16 @@
         document.body.classList.add('spl-abierto');
         const dockBtn = document.getElementById('btnDockSinergias');
         if (dockBtn) dockBtn.classList.add('activo');
-        renderLista();
+        // Abrir (o cambiar de jugador observado) = sin animaciones.
+        renderLista(false);
     }
 
     function cerrar() {
         if (!ESTADO.el) return;
         ESTADO.abierto = false;
         window.panelSinergiasAbierto = false;
+        // Cierre / fin de partida: cancela animaciones y efectos pendientes.
+        reiniciarAnimaciones();
         ESTADO.el.classList.remove('open');
         document.body.classList.remove('spl-abierto');
         const btn = document.getElementById('mobTraitsBtn');
@@ -792,7 +1218,7 @@
             if (!lista.length) {
                 if (!ESTADO.firma) return;
                 ESTADO.seleccion = null;
-                renderLista();
+                renderLista(false);
                 return;
             }
 
@@ -804,10 +1230,11 @@
                 ESTADO.seleccion = null;
             }
 
-            // Nada cambió: no re-renderizar (evita parpadeo y saltos)
+            // Nada cambió: no re-renderizar (evita parpadeo y saltos y
+            // que se repitan animaciones durante el combate).
             if (firmaLista() === ESTADO.firma) return;
 
-            renderLista();
+            renderLista(true);
         }, 120);
     }
 
