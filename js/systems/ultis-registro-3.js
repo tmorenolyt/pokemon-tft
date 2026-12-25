@@ -1152,10 +1152,14 @@ if (escudo > 0) {
                 }
             }
 
-            // 300% de Ataque (el 900% de 3★ lo aplica el factor de estrellas)
-            const dañoImpacto = Math.max(1, Math.floor((atacante.ataque || 0) * 3.00));
-            // Oleadas de calor: 120% de Ataque cada una (360% a 3★)
-            const dañoOleada = Math.max(1, Math.floor((atacante.ataque || 0) * 1.20));
+            // ⚖️ Balance: 180% de Ataque (el 540% de 3★ lo aplica el factor
+            // de estrellas). Antes 300% → 900% a 3★; con las 2 oleadas el
+            // total era 1620% en área y, con Eevee (+45% daño de movimiento),
+            // borraba equipos de 2★ de un solo golpe.
+            const dañoImpacto = Math.max(1, Math.floor((atacante.ataque || 0) * 1.80));
+            // Oleadas de calor: 60% de Ataque cada una (180% a 3★)
+            // → total de la definitiva a 3★: 540% + 2×180% = 900%.
+            const dañoOleada = Math.max(1, Math.floor((atacante.ataque || 0) * 0.60));
             const numOleadas = 2;
 
             // 💥 Impacto inicial + ralentización fuerte

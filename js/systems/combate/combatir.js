@@ -159,7 +159,14 @@ async function combatir() {
     window._yaJugueEnCasa = true;
     // 🕒 Ronda automática: al empezar el combate se detiene la cuenta atrás
     //    de preparación (29 s).
+    //    Si el combate se lanza antes de que acabe la preparación (botón
+    //    COMBATIR), se revelan el equipo y el terreno del rival ahora mismo.
+    const _veniaDePrep = (window._fasePreparacionActiva === true);
     if (typeof pararPrepAuto === 'function') { try { pararPrepAuto(); } catch (e) { } }
+    if (_veniaDePrep) {
+        try { if (typeof refrescarVisibilidadEquipoRival === 'function') refrescarVisibilidadEquipoRival(); } catch (e) { }
+        try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+    }
     let combateFinalizado = false;
 
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
@@ -2416,6 +2423,16 @@ ronda = fase;
         document.body.classList.remove('celebrando');
 
         document.querySelectorAll('.board-cell.muerto').forEach(cell => { cell.style.display = ''; });
+
+        // 🕒 Al terminar la celebración empieza la transición a la siguiente
+        //    ronda: el equipo y el sprite del rival dejan de verse. En PvE, el
+        //    monstruo de la nueva ronda se muestra con su terreno al aparecer.
+        if (window.modoCreativo !== true && window.modoTutorial !== true
+            && window.modoDosJugadores !== true && window._modoOnline !== true) {
+            window._fasePreparacionActiva = true;
+            try { if (typeof refrescarVisibilidadEquipoRival === 'function') refrescarVisibilidadEquipoRival(); } catch (e) { }
+            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+        }
 
         if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
         else if (typeof renderizar === 'function') renderizar();

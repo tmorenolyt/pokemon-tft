@@ -198,7 +198,7 @@ const ULTIS_FAMILIAS = {
         iconoKey: "Giro Fuego",
         carga: 5,
         alcance: 1,
-        descripcion: "Tras 5 ataques básicos, salta sobre el oponente actual, infligiendo 300%/300%/900% de daño de Ataque a los oponentes en un área de 1 casilla y ralentizándolos un 60% durante 2 segundos. Después libera 2 oleadas de calor que infligen 120%/120%/360% de daño de Ataque cada una."
+        descripcion: "Tras 5 ataques básicos, salta sobre el oponente actual, infligiendo 180%/180%/540% de daño de Ataque a los oponentes en un área de 1 casilla y ralentizándolos un 60% durante 2 segundos. Después libera 2 oleadas de calor que infligen 60%/60%/180% de daño de Ataque cada una."
     },
 
     // ===== VAPOREON =====

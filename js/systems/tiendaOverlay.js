@@ -123,6 +123,10 @@ async function abrirTienda(mostrarObjetos = false) {
         tienda = [];
     }
 
+    // 🦊 Exclusividad Eevee: si el equipo ya tiene Jolteon/Vaporeon/Flareon,
+    // ninguna carta de Eevee debe seguir visible en la tienda.
+    if (typeof purgarEeveeDeTiendaJugador === 'function') purgarEeveeDeTiendaJugador();
+
     // ============================================================
     // DECIDIR MODO (objetos o pokémon)
     // ============================================================
@@ -1214,6 +1218,13 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         return;
     }
 
+    // 🦊 Exclusividad Eevee: no se puede comprar Eevee si el equipo ya tiene
+    // Jolteon, Vaporeon o Flareon (ni una evolución distinta en general).
+    if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(pokemon.nombre, equipoJugadorCompleto())) {
+        addConsoleMessage('❌ Solo puede haber un Eevee o una de sus evoluciones (Jolteon, Vaporeon o Flareon) en el equipo', 'error');
+        return;
+    }
+
     if (getCopiasDisponibles(pokemon) <= 0) {
         addConsoleMessage(`❌ No quedan copias de ${pokemon.nombre}!`, 'error');
         return;
@@ -1431,10 +1442,12 @@ async function _autoComprarPokemonRonda2SiToca() {
         if (typeof tiendaRonda2Comprada === 'undefined' || tiendaRonda2Comprada) return false;
         if (typeof tienda === 'undefined' || !Array.isArray(tienda) || !tienda.length) return false;
 
-        // Solo entre las cartas que el jugador pueda pagar.
+        // Solo entre las cartas que el jugador pueda pagar y que respeten
+        // la exclusividad Eevee (nunca auto-comprar un Eevee bloqueado).
         const opciones = tienda
             .map((p, idx) => ({ p, idx }))
-            .filter(x => x.p && (typeof oro === 'undefined' || oro >= x.p.coste));
+            .filter(x => x.p && (typeof oro === 'undefined' || oro >= x.p.coste))
+            .filter(x => typeof puedeAnadirAlEquipoGrupoEevee !== 'function' || puedeAnadirAlEquipoGrupoEevee(x.p.nombre, equipoJugadorCompleto()));
         if (!opciones.length) return false;
 
         const elegido = opciones[Math.floor(Math.random() * opciones.length)];

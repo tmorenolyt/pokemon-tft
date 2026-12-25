@@ -313,13 +313,19 @@ function darPokemonAleatorio(coste, nivel) {
     const poolOk = (p) => (typeof getCopiasDisponibles === 'function')
         ? getCopiasDisponibles(p) >= copiasNecesarias
         : true;
+    // 🦊 Exclusividad Eevee: no regalar Eevee si el equipo ya tiene una de
+    // sus evoluciones (Jolteon, Vaporeon o Flareon).
+    const grupoEeveeOk = (p) => (typeof puedeAnadirAlEquipoGrupoEevee !== 'function')
+        ? true
+        : puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoJugadorCompleto());
 
     let candidatos = POKEMONS.filter(p =>
         p.coste === coste &&
         p.base !== false &&
         !p.esEspecial &&
         p.id !== 999 &&
-        poolOk(p)
+        poolOk(p) &&
+        grupoEeveeOk(p)
     );
 
     let costeActual = coste;
@@ -330,13 +336,14 @@ function darPokemonAleatorio(coste, nivel) {
             p.base !== false &&
             !p.esEspecial &&
             p.id !== 999 &&
-            poolOk(p)
+            poolOk(p) &&
+            grupoEeveeOk(p)
         );
     }
 
     if (candidatos.length === 0) {
         candidatos = POKEMONS.filter(p =>
-            p.base !== false && !p.esEspecial && p.id !== 999 && poolOk(p)
+            p.base !== false && !p.esEspecial && p.id !== 999 && poolOk(p) && grupoEeveeOk(p)
         );
     }
     if (candidatos.length === 0) return null;

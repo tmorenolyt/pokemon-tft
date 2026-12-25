@@ -210,13 +210,56 @@ function _spriteIdArchivo(spriteId, nombre) {
     return spriteId;
 }
 
+// 📱 Detección de dispositivo móvil/táctil. Se usa para decidir si el
+// tablero y el banquillo usan el GIF animado (PC) o el WebP estático (móvil,
+// para ahorrar CPU y batería). No depende del tamaño de la ventana.
+function esDispositivoMovil() {
+    try {
+        const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+        if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+            if (window.matchMedia('(pointer: coarse)').matches) return true;
+        }
+        return false;
+    } catch (e) { return false; }
+}
+window.esDispositivoMovil = esDispositivoMovil;
+
+// 👀 Modo espía: se está inspeccionando el equipo de otro rival. En ese modo
+// solo se ve lo del rival espiado (equipo, sprite y terreno); el equipo y el
+// sprite propios no se muestran.
+function enModoEspiaVisual() {
+    try { return !!(document.body && document.body.classList.contains('modo-espia')); } catch (e) { return false; }
+}
+window.enModoEspiaVisual = enModoEspiaVisual;
+
+// 🕒 FASE DE PREPARACIÓN (cuenta atrás de 29 s en partida normal 1J).
+// Mientras está activa, el equipo y el terreno del rival permanecen ocultos
+// hasta que empieza el combate. En creativo, tutorial, 2P y online no aplica.
+function equipoRivalOcultoEnPreparacion() {
+    if (window._fasePreparacionActiva !== true) return false;
+    if (window.modoCreativo === true) return false;
+    if (window.modoTutorial === true) return false;
+    if (window.modoDosJugadores === true) return false;
+    if (window._modoOnline === true) return false;
+    // 👀 Si el jugador está espiando a otro rival, sí debe ver su equipo.
+    if (enModoEspiaVisual()) return false;
+    // 👾 En las rondas PvE (monstruo) SÍ se muestran el monstruo y su terreno
+    //    durante la fase de preparación; solo se oculta el rival PvP.
+    if (window.enRondaPvE === true) return false;
+    return true;
+}
+window.equipoRivalOcultoEnPreparacion = equipoRivalOcultoEnPreparacion;
+
 // ============================================================
 // 🖼️ SISTEMA CENTRALIZADO DE SPRITES (pixel art)
 // ------------------------------------------------------------
 // Hay dos recursos pixel art por Pokémon:
-//   · static/[shiny/]<id>.webp  → sprite ESTÁTICO (preparación, banco,
-//                                 tienda, listados, arrastre)
-//   · [shiny/]<id>.gif          → sprite ANIMADO (combate, hover, detalle)
+//   · static/[shiny/]<id>.webp  → sprite ESTÁTICO (móvil en preparación y
+//                                 banco; tienda, listados, arrastre y PCs
+//                                 con modo rendimiento)
+//   · [shiny/]<id>.gif          → sprite ANIMADO (tablero y banco en PC,
+//                                 combate, hover, detalle)
 // El <id>.webp de la raíz es un render 3D y se conserva como recurso
 // alternativo (historiales/resúmenes); NO es el pixel art animado.
 // Ambos formatos tienen las mismas dimensiones, así que el cambio
@@ -438,6 +481,103 @@ function getFamiliaEvolutiva(pokemon) {
         }
     }
     return base.nombre;
+}
+
+// 🦊 Evoluciones de Eevee con piedra (Piedra Trueno / Agua / Fuego).
+const EEVEE_EVOLUCIONES_PIEDRA = ['Jolteon', 'Vaporeon', 'Flareon'];
+
+// 🦊 Línea Eevee: Eevee puede convivir con UNA de sus evoluciones con piedra
+// (Jolteon, Vaporeon o Flareon) porque es su material de fusión: 1 evolución
+// 2★ + 2 Eevee 2★ (= 6 Eevee 1★) → esa evolución 3★. Lo que NUNCA puede
+// haber en un mismo equipo son dos evoluciones distintas (p. ej. Jolteon +
+// Vaporeon, o Flareon + Jolteon). Mientras Eevee esté junto a sus evoluciones,
+// la sinergia Eevee cuenta como 1 (ver ajustarConteoEevee).
+const GRUPO_EEVEE_EXCLUSIVO = ['Eevee', 'Jolteon', 'Vaporeon', 'Flareon'];
+function esDelGrupoEeveeExclusivo(nombre) {
+    return GRUPO_EEVEE_EXCLUSIVO.indexOf(nombre) !== -1;
+}
+function esEvolucionEeveePiedra(nombre) {
+    return EEVEE_EVOLUCIONES_PIEDRA.indexOf(nombre) !== -1;
+}
+
+// Devuelve true si añadir `nombre` al equipo (tablero + banquillo) es válido:
+// - Eevee y cualquier Pokémon fuera del grupo: siempre permitido.
+// - Evolución con piedra (Jolteon/Vaporeon/Flareon): permitido si no hay otra
+//   evolución DISTINTA en el equipo (varias copias de la misma sí).
+// `ignorarUnidad` excluye a la propia unidad (p. ej. al evolucionar con piedra).
+function puedeAnadirAlEquipoGrupoEevee(nombre, equipo, ignorarUnidad) {
+    if (!esEvolucionEeveePiedra(nombre)) return true;
+    for (const u of (equipo || [])) {
+        if (!u || u === ignorarUnidad || !u.pokemon) continue;
+        const n = u.pokemon.nombre;
+        if (esEvolucionEeveePiedra(n) && n !== nombre) return false;
+    }
+    return true;
+}
+
+// 🦊 Selección de las 3 unidades que fusionan a 3★ dentro de la línea Eevee
+// (solo nivel 2★). `items` son objetos con { nombre, nivel }.
+// - Si hay una evolución con piedra presente, el resultado será esa evolución
+//   3★ y la evolución se coloca primero (Eevee actúa de material: 1 evolución
+//   2★ + 2 Eevee 2★ = 6 Eevee 1★).
+// - Sin evolución presente: 3× Eevee 2★ → Eevee 3★ (fusión normal).
+// - Si hubiera dos evoluciones distintas (no debería ocurrir), no fusiona.
+function seleccionarFusionLineaEevee(items) {
+    if (!Array.isArray(items)) return null;
+    const grupo = items.filter(it => it && it.nivel === 2 && GRUPO_EEVEE_EXCLUSIVO.indexOf(it.nombre) !== -1);
+    if (grupo.length < 3) return null;
+    const evolItems = grupo.filter(it => it.nombre !== 'Eevee');
+    const eeveeItems = grupo.filter(it => it.nombre === 'Eevee');
+    if (evolItems.length === 0) return eeveeItems.slice(0, 3);
+    const especies = new Set(evolItems.map(it => it.nombre));
+    if (especies.size !== 1) return null;
+    if (evolItems.length >= 3) return evolItems.slice(0, 3);
+    return [...evolItems, ...eeveeItems].slice(0, 3);
+}
+
+// Equipos completos (tablero + banquillo) de jugador y rival.
+function equipoJugadorCompleto() {
+    const eq = [];
+    if (typeof tablero !== 'undefined' && Array.isArray(tablero)) eq.push(...tablero);
+    if (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) eq.push(...banquillo);
+    return eq;
+}
+function equipoEnemigoCompleto() {
+    // Si la IA está procesando a un rival del torneo (equipo guardado local),
+    // se usa ese equipo en lugar del rival activo global. Se acepta tanto un
+    // array de unidades como el objeto vivo { tablero, banco }.
+    const _ov = (typeof window !== 'undefined') ? window._equipoRivalEnProceso : null;
+    if (Array.isArray(_ov)) return _ov;
+    if (_ov && typeof _ov === 'object' && (Array.isArray(_ov.tablero) || Array.isArray(_ov.banco))) {
+        return [...(_ov.tablero || []), ...(_ov.banco || [])];
+    }
+    const eq = [];
+    if (typeof enemyBoard !== 'undefined' && Array.isArray(enemyBoard)) eq.push(...enemyBoard);
+    if (typeof enemyBanquillo !== 'undefined' && Array.isArray(enemyBanquillo)) eq.push(...enemyBanquillo);
+    return eq;
+}
+
+// 🦊 Regla de sinergia Eevee: si Eevee está en el equipo, sus evoluciones
+// con piedra (Jolteon, Vaporeon y Flareon) NO suman otra unidad Eevee:
+// cuentan junto a Eevee como 1 solo punto de sinergia Eevee. Sus tipos
+// principales (Eléctrico / Agua / Fuego) y su clase siguen contando igual.
+// `tipoCount` ya viene con el conteo por familias únicas; esta función
+// descuenta el Eevee extra que aportaban esas evoluciones.
+function ajustarConteoEevee(equipo, tipoCount) {
+    if (!tipoCount || !tipoCount['Eevee'] || !equipo) return;
+    let hayEeveeBase = false;
+    const familiasEvolucion = new Set();
+    for (const u of equipo) {
+        if (!u || u.esZacian || u.esArticuno || !u.pokemon) continue;
+        const nombre = u.pokemon.nombre;
+        if (nombre === 'Eevee') {
+            hayEeveeBase = true;
+        } else if (EEVEE_EVOLUCIONES_PIEDRA.indexOf(nombre) !== -1) {
+            familiasEvolucion.add((typeof getFamiliaEvolutiva === 'function' && getFamiliaEvolutiva(u.pokemon)) || nombre);
+        }
+    }
+    if (!hayEeveeBase || familiasEvolucion.size === 0) return;
+    tipoCount['Eevee'] = Math.max(1, tipoCount['Eevee'] - familiasEvolucion.size);
 }
 
 function getTodosLosTiposYClases(unidad) {

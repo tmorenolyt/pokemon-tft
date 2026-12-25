@@ -389,6 +389,44 @@ function aplicarTerrenoActual(rival) {
         if (rivalElegido) rival = rivalElegido;
     }
 
+    // 👀 MODO ESPÍA: mientras se espía a un rival se muestra SIEMPRE su
+    //    terreno (aunque la ronda sea de mapa propio, esté activa la
+    //    preparación o sea la fase final del torneo).
+    if (!window._modoOnline && rival && typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) {
+        _aplicarTerrenoDeRival(rival);
+        return;
+    }
+
+    // 🏆 FASE FINAL DEL TORNEO: cuando quedan 4 rivales vivos o menos, la
+    // arena es siempre la del estadio final (terreno-final.webp), sin
+    // alternar con el mapa propio ni con el terreno del rival.
+    if (!rivalForzadoCreativo && window.modoCreativo !== true &&
+        window.modoDosJugadores !== true && window._modoOnline !== true &&
+        window.modoTutorial !== true &&
+        Array.isArray(window.torneoRivales) && window.torneoRivales.length > 0) {
+        const vivosFinal = window.torneoRivales.filter(function (r) { return r && !r.eliminado; }).length;
+        if (vivosFinal > 0 && vivosFinal <= 4) {
+            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
+            const arena = document.querySelector('.arena-row');
+            if (arena) arena.style.backgroundImage = 'none';
+            return;
+        }
+    }
+
+    // 🕒 FASE DE PREPARACIÓN: el terreno del rival (o del monstruo PvE) no
+    //    se muestra durante la cuenta atrás; se ve el fondo de casa (y en la
+    //    fase final, el estadio final, que ya salió arriba). Al empezar el
+    //    combate se vuelve a llamar a esta función con la fase ya terminada
+    //    y se aplica el terreno que toque.
+    if (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
+        const mapaElegidoPrep = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') ? Logros.mapaActual() : null;
+        const archivoCasaPrep = (mapaElegidoPrep && mapaElegidoPrep.archivo) ? mapaElegidoPrep.archivo : 'terreno.webp';
+        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasaPrep}')`);
+        const arenaPrep = document.querySelector('.arena-row');
+        if (arenaPrep) arenaPrep.style.backgroundImage = 'none';
+        return;
+    }
+
     // 👾 TERRENO PROPIO DE JEFES PvE
     // Drednaw → terreno-pantano.webp · Regidrago → terreno-regidrago.webp
     // Tiene prioridad sobre el mapa elegido: son arenas temáticas del jefe.
@@ -432,6 +470,12 @@ function aplicarTerrenoActual(rival) {
     }
 
     // --- Modo normal (1J / 2J / Torneo) ---
+    _aplicarTerrenoDeRival(rival);
+}
+
+// 🗺️ Aplica el terreno propio de un rival según el tipo principal de su
+// estrategia ('salvaje' en PvE y terreno.webp si no tiene terreno propio).
+function _aplicarTerrenoDeRival(rival) {
     let tipoPrincipal = 'default';
     if (rival && rival.estrategia && rival.estrategia.tipos && rival.estrategia.tipos.length > 0) {
         tipoPrincipal = rival.estrategia.tipos[0].toLowerCase();
@@ -445,18 +489,10 @@ function aplicarTerrenoActual(rival) {
 
     const terrenosDisponibles = ['fuego', 'agua', 'planta', 'electrico', 'psiquico', 'siniestro', 'hada', 'fantasma', 'lucha', 'veneno', 'hielo', 'dragon', 'roca', 'volador', 'acero', 'eevee', 'salvaje'];
 
-    let urlFinal;
-    let nombreLog;
-
-    if (terrenosDisponibles.includes(tipoPrincipal)) {
-        urlFinal = `url('../assets/backgrounds/terreno-${tipoPrincipal}.webp')`;
-        nombreLog = tipoPrincipal;
-    } else {
-        urlFinal = `url('../assets/backgrounds/terreno.webp')`;
-        nombreLog = 'default';
-    }
-
-    document.body.style.setProperty('--terreno-actual', urlFinal);
+    const archivoTerreno = terrenosDisponibles.includes(tipoPrincipal)
+        ? `terreno-${tipoPrincipal}.webp`
+        : 'terreno.webp';
+    document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoTerreno}')`);
 
     const arena = document.querySelector('.arena-row');
     if (arena) arena.style.backgroundImage = 'none';
@@ -485,7 +521,10 @@ function actualizarSpriteRival() {
 
     let clave = null;
     const rival = window.rivalActual;
-    if (rival && !rival.esMonstruo && !window.modoDosJugadores && !window._modoOnline) {
+    // 🕒 FASE DE PREPARACIÓN: el sprite del entrenador rival tampoco se
+    //    muestra hasta que empieza el combate.
+    const ocultoEnPrep = (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion());
+    if (rival && !rival.esMonstruo && !window.modoDosJugadores && !window._modoOnline && !ocultoEnPrep) {
         const av = String(rival.avatar || '').toLowerCase();
         if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
     }

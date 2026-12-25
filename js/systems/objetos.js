@@ -38,6 +38,17 @@ function puedeUsarPiedraEvolutiva(unidad, nombreObjeto) {
     if (unidad.esZacian || unidad.noEquiparObjetos) return false;
     if (unidad.pokemon.nombre !== 'Eevee') return false;
     if ((unidad.nivel || 1) < 2) return false;
+    // 🦊 Línea Eevee: se puede evolucionar si no hay ya otra evolución con
+    // piedra DISTINTA en el equipo (Jolteon + Vaporeon, etc.). Varias copias
+    // de la misma evolución sí, y Eevee puede convivir como material de fusión.
+    const _objPiedra = (typeof OBJETOS !== 'undefined') ? OBJETOS[nombreObjeto] : null;
+    const _evoPiedra = _objPiedra && _objPiedra.efecto && _objPiedra.efecto.evolucionaA;
+    if (_evoPiedra && typeof puedeAnadirAlEquipoGrupoEevee === 'function' && typeof equipoJugadorCompleto === 'function') {
+        try {
+            const eq = equipoJugadorCompleto();
+            if (eq.includes(unidad) && !puedeAnadirAlEquipoGrupoEevee(_evoPiedra, eq, unidad)) return false;
+        } catch (e) { }
+    }
     return true;
 }
 
@@ -74,6 +85,17 @@ function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
     const enContextoRival = !!(window._rivalEvolucionActual && typeof window._rivalEvolucionActual === 'object');
     const esEnemigo = (unidad.equipo === 'enemy') || enTableroEnemigo || enContextoRival;
     if (esEnemigo) unidad.equipo = 'enemy';
+
+    // 🦊 Exclusividad Eevee: solo se puede evolucionar si la unidad es la
+    // única del grupo {Eevee, Jolteon, Vaporeon, Flareon} en el equipo
+    // (se ignora a la propia unidad que se está transformando).
+    if (typeof puedeAnadirAlEquipoGrupoEevee === 'function') {
+        const _equipoGrupoEevee = esEnemigo ? equipoEnemigoCompleto() : equipoJugadorCompleto();
+        if (!puedeAnadirAlEquipoGrupoEevee(evolucionData.nombre, _equipoGrupoEevee, unidad)) {
+            addConsoleMessage('❌ Solo puede haber un Eevee o una de sus evoluciones (Jolteon, Vaporeon o Flareon) en el equipo', 'error');
+            return false;
+        }
+    }
 
     // Transformación en el mismo objeto Unidad: conserva estrellas, shiny,
     // objetos equipados, baseId y costeOriginal (para devolver Eevee al pool).
@@ -113,6 +135,19 @@ function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
             }
         } catch (e) { }
     }
+
+    // 🦊 Exclusividad Eevee: tras evolucionar, la tienda no debe seguir
+    // ofreciendo Eevee (jugador o rival).
+    try {
+        if (esEnemigo) {
+            if (typeof purgarEeveeDeTiendaEnemiga === 'function') purgarEeveeDeTiendaEnemiga();
+        } else if (typeof purgarEeveeDeTiendaJugador === 'function') {
+            const _purgo = purgarEeveeDeTiendaJugador();
+            if (_purgo && typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') {
+                renderizarTiendaIndependiente(false);
+            }
+        }
+    } catch (e) { }
 
     // 🎬 Sonido/animación solo para el jugador (el rival evoluciona en segundo plano)
     if (!esEnemigo) {

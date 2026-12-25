@@ -106,14 +106,27 @@ function verificarTodasLasFusiones() {
         let grupos = {};
         for (let item of todasLasUnidades) {
             let clave = `${item.familia}_${item.nivel}`;
+            // 🦊 Línea Eevee: Eevee y sus evoluciones con piedra comparten
+            // grupo de fusión a 3★ (2★): 1 evolución 2★ + 2 Eevee 2★ →
+            // esa evolución 3★ (6 Eevee 1★). Sin evolución → 3× Eevee → Eevee 3★.
+            if (item.nivel === 2 && typeof esDelGrupoEeveeExclusivo === 'function' && esDelGrupoEeveeExclusivo(item.nombre)) {
+                clave = '__linea_eevee_2';
+            }
             if (!grupos[clave]) grupos[clave] = [];
             grupos[clave].push(item);
         }
 
         let fusionEncontrada = false;
         for (let clave in grupos) {
-            if (grupos[clave].length >= 3) {
-                let items = grupos[clave].slice(0, 3);
+            let items = null;
+            if (clave === '__linea_eevee_2') {
+                items = (typeof seleccionarFusionLineaEevee === 'function')
+                    ? seleccionarFusionLineaEevee(grupos[clave])
+                    : null;
+            } else if (grupos[clave].length >= 3) {
+                items = grupos[clave].slice(0, 3);
+            }
+            if (items && items.length === 3) {
                 let primero = items[0];
                 let original = primero.unidad;
                 let nombreOriginal = original.pokemon.nombre;

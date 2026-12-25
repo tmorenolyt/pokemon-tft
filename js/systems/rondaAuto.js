@@ -12,6 +12,7 @@ let _raTimerPrep = null;   // interval de la cuenta atras de preparacion
 let _raPrepFin = 0;        // instante (performance.now) en que acaba
 let _raPausado = false;    // cuenta atras congelada (Ajustes abierto)
 let _raRestantePausaMs = 0; // ms que quedaban al pausar
+let _raLanzandoCombate = false; // evita lanzar dos veces el combate (panel de fase en curso)
 
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
@@ -69,6 +70,8 @@ function pararPrepAuto() {
     _raPausado = false;
     _raRestantePausaMs = 0;
     _raUltimoSegSonado = -1;
+    // 🕒 La fase de preparación termina: el rival y su terreno vuelven a verse.
+    window._fasePreparacionActiva = false;
     if (_raTimerPrep) {
         clearInterval(_raTimerPrep);
         _raTimerPrep = null;
@@ -106,13 +109,37 @@ function reanudarPrepAuto() {
     _raArrancarPrep();
 }
 
-function lanzarCombateAuto() {
+async function lanzarCombateAuto() {
+    if (_raLanzandoCombate) return;
     try {
         if (typeof combatiendo !== 'undefined' && combatiendo) return;
         if (window._celebrandoFinRonda) return;
         if (window._finPartidaMostrada) return;
         const overlay = document.getElementById('combatOverlay');
-        if (overlay && overlay.classList.contains('active')) return;
+        // Un cartel de fase (título «enfrentamiento») no bloquea el combate.
+        if (overlay && overlay.classList.contains('active') && !overlay.classList.contains('enfrentamiento')) return;
+
+        _raLanzandoCombate = true;
+
+        // 👀 Si estaba espiando a otro rival, salir del espía ANTES de revelar
+        //    equipo/terreno: así lo que se muestra es el rival real de la ronda.
+        try {
+            if (document.body.classList.contains('modo-espia') && typeof window.cerrarEspia === 'function') window.cerrarEspia();
+        } catch (e) { }
+
+        // 🕒 Fin de la fase de preparación → empieza la fase de combate:
+        //    se revelan el equipo y el terreno del rival (estaban ocultos
+        //    durante la cuenta atrás) y se anuncia «Fase de combate».
+        window._fasePreparacionActiva = false;
+        try { if (typeof refrescarVisibilidadEquipoRival === 'function') refrescarVisibilidadEquipoRival(); } catch (e) { }
+        try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+        try {
+            const _h = _raHeaderEl();
+            const _v = _raValorEl();
+            if (_h) { _h.style.display = 'inline-flex'; _h.classList.remove('overtime'); }
+            if (_v) _v.textContent = ((typeof RONDA_AUTO_COMBATE !== 'undefined') ? RONDA_AUTO_COMBATE : 44) + 's';
+            if (typeof ponerFaseReloj === 'function') ponerFaseReloj('Combate');
+        } catch (e) { }
 
         // Ronda de objetos: si no te dio tiempo a comprar, se compra uno
         // de los 3 ofrecidos al azar y va al baul.
@@ -167,9 +194,18 @@ function lanzarCombateAuto() {
         if (typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof cerrarTienda === 'function') {
             cerrarTienda();
         }
-        if (typeof combatir === 'function') combatir();
+
+        // ⚔️ Cartel de FASE DE COMBATE antes de arrancar la pelea: ficha de
+        //    duelo en PvP y solo título en PvE. Después empieza el combate.
+        try {
+            if (typeof mostrarPanelFaseCombate === 'function') await mostrarPanelFaseCombate(undefined, 2200);
+            else if (typeof mostrarPanelEnfrentamiento === 'function') await mostrarPanelEnfrentamiento(undefined, 2200);
+        } catch (e) { }
+        if (typeof combatir === 'function') await combatir();
     } catch (e) {
         console.warn('rondaAuto: no se pudo lanzar el combate', e);
+    } finally {
+        _raLanzandoCombate = false;
     }
 }
 
@@ -183,6 +219,15 @@ function iniciarPrepAuto(segundosOverride) {
         const h = _raHeaderEl();
         if (h) h.style.display = 'none';
         return;
+    }
+    // 🕒 FASE DE PREPARACIÓN (1J normal): el equipo y el terreno del rival
+    //    permanecen ocultos hasta que empieza el combate.
+    const _prepNormal1J = (window.modoCreativo !== true && window.modoTutorial !== true
+        && window.modoDosJugadores !== true && window._modoOnline !== true);
+    if (_prepNormal1J) {
+        window._fasePreparacionActiva = true;
+        try { if (typeof refrescarVisibilidadEquipoRival === 'function') refrescarVisibilidadEquipoRival(); } catch (e) { }
+        try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
     }
     // La ronda 1 (PvE) da 10 s para colocar el Pokemon inicial.
     const esRonda1 = (typeof fase !== 'undefined' && Number(fase) === 1);

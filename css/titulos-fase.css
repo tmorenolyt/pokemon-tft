@@ -1,0 +1,190 @@
+/* ============================================================
+   🎬 TÍTULOS DE TRANSICIÓN DE FASE (estilo cinematográfico)
+   ------------------------------------------------------------
+   Un único componente (#phase-banner) para todos los títulos:
+   preparación, combate, victoria/derrota de ronda, ronda final,
+   victoria final y fin de la partida.
+
+   - Fondo azul marino semitransparente que se desvanece a los lados.
+   - Montserrat Bold, sin marcos ni resplandores exagerados.
+   - La posición (left/top) la calcula js/ui/titulosFase.js sobre el
+     tablero de combate; aquí solo se definen estilos y animación.
+   - No bloquea interacciones (pointer-events: none).
+   ============================================================ */
+
+#phase-banner.phase-banner {
+    --title-color: #FFF2D6;
+    --accent-color: #D7BB80;
+    --phase-dur: 2.8s;
+
+    position: fixed;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(850px, 85vw);
+    /* Banda un 15 % más baja que el diseño inicial (1920: ~157 → ~133 px). */
+    padding: clamp(6px, 0.625vw, 12px) 0 clamp(7px, 0.68vw, 13px);
+
+    background: linear-gradient(
+        90deg,
+        rgba(13, 23, 36, 0) 0%,
+        rgba(13, 23, 36, 0.12) 7%,
+        rgba(13, 23, 36, 0.38) 16%,
+        rgba(13, 23, 36, 0.66) 26%,
+        rgba(13, 23, 36, 0.84) 37%,
+        rgba(13, 23, 36, 0.92) 50%,
+        rgba(13, 23, 36, 0.84) 63%,
+        rgba(13, 23, 36, 0.66) 74%,
+        rgba(13, 23, 36, 0.38) 84%,
+        rgba(13, 23, 36, 0.12) 93%,
+        rgba(13, 23, 36, 0) 100%
+    );
+
+    text-align: center;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 6000;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+}
+
+#phase-banner .phase-subtitle {
+    color: var(--accent-color);
+    /* +15 % respecto al subtítulo inicial (1920: 13 → 15 px). */
+    font-size: clamp(11.5px, 0.78vw, 15px);
+    font-weight: 600;
+    letter-spacing: clamp(3px, 0.26vw, 5px);
+    text-transform: uppercase;
+    margin-bottom: clamp(4px, 0.47vw, 9px);
+    line-height: 1.2;
+}
+
+#phase-banner .phase-title {
+    color: var(--title-color);
+    font-size: clamp(24px, 2.5vw, 48px);
+    font-weight: 700;
+    letter-spacing: clamp(2px, 0.21vw, 4px);
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+}
+
+#phase-banner .phase-decoration {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 0.83vw, 16px);
+    margin-top: clamp(6px, 0.78vw, 15px);
+}
+
+#phase-banner .phase-line {
+    width: clamp(64px, 9.375vw, 180px);
+    height: 1px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--accent-color) 100%);
+    opacity: 0.9;
+}
+
+#phase-banner .phase-line:last-child {
+    transform: rotate(180deg);
+}
+
+#phase-banner .phase-diamond {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    background: var(--accent-color);
+    transform: rotate(45deg);
+    opacity: 0.95;
+}
+
+#phase-banner .phase-note {
+    margin-top: clamp(6px, 0.5vw, 10px);
+    color: var(--title-color);
+    font-size: clamp(10px, 0.68vw, 13px);
+    font-weight: 600;
+    letter-spacing: clamp(1px, 0.12vw, 2px);
+    text-transform: uppercase;
+    opacity: 0.92;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+#phase-banner .phase-note:empty {
+    display: none;
+}
+
+#phase-banner.phase-banner.active {
+    visibility: visible;
+    animation: phaseTransition var(--phase-dur, 2.8s) ease-in-out forwards;
+}
+
+@keyframes phaseTransition {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.95);
+    }
+    15% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    80% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.02);
+    }
+}
+
+/* ♿ Movimiento reducido: mismo ritmo, solo fundido (sin escala). */
+@media (prefers-reduced-motion: reduce) {
+    #phase-banner.phase-banner.active {
+        animation: phaseTransitionReduced var(--phase-dur, 2.8s) linear forwards;
+    }
+}
+
+@keyframes phaseTransitionReduced {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* 📱 Móvil / pantallas bajas: versión compacta para no tapar el tablero. */
+@media (max-width: 900px), (max-height: 520px) {
+    #phase-banner.phase-banner {
+        width: min(560px, 90vw);
+        padding: 5px 0 6px;
+    }
+    #phase-banner .phase-subtitle {
+        font-size: 10.5px;
+        letter-spacing: 3px;
+        margin-bottom: 3px;
+    }
+    #phase-banner .phase-title {
+        font-size: clamp(18px, 5.2vw, 26px);
+        letter-spacing: 2px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    #phase-banner .phase-decoration {
+        gap: 9px;
+        margin-top: 5px;
+    }
+    #phase-banner .phase-line {
+        width: clamp(44px, 12vw, 96px);
+    }
+    #phase-banner .phase-diamond {
+        width: 7px;
+        height: 7px;
+        flex-basis: 7px;
+    }
+    #phase-banner .phase-note {
+        font-size: 9px;
+        letter-spacing: 1.2px;
+        margin-top: 4px;
+    }
+}

@@ -165,6 +165,12 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             return;
         }
 
+        // 🕒 FASE DE PREPARACIÓN: desde aquí (transición a la nueva ronda)
+        //    el equipo y el terreno del rival permanecen ocultos hasta que
+        //    empieza el combate. El cartel «Fase de preparación» sale abajo.
+        window._fasePreparacionActiva = true;
+        try { if (typeof refrescarVisibilidadEquipoRival === 'function') refrescarVisibilidadEquipoRival(); } catch (e) { }
+
         if (!nuevaRondaEsPvE) {
             // 1) Devolver objetos de las unidades del rival anterior al baúl
             if (typeof autoDevolverObjetosAlBaul === 'function') {
@@ -231,13 +237,13 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             enemyComprarObjetoGarantizado();
         }
 
-        // ⚔️ Cartel de ENFRENTAMIENTO: al entrar al nuevo rival de una ronda
-        //    PvP se anuncia con la misma ficha que el cartel de victoria
-        //    (jugador vs rival con avatar, nombre y barra de vida).
+        // 🕒 Cartel de FASE DE PREPARACIÓN: anuncia el inicio de la cuenta
+        //    atrás (solo título, mismo estilo que «Fase de combate»).
         //    Espera a que el cartel de resultado termine de cerrarse y
-        //    mantiene la tienda cerrada hasta que desaparece.
-        if (!nuevaRondaEsPvE && !esTutorialRonda && typeof mostrarPanelEnfrentamiento === 'function') {
-            try { await mostrarPanelEnfrentamiento(); } catch (e) { }
+        //    mantiene la tienda cerrada hasta que desaparece. El cartel de
+        //    «Fase de combate» (con ficha) sale al llegar la cuenta atrás a 0.
+        if (!esTutorialRonda && typeof mostrarPanelFasePreparacion === 'function') {
+            try { await mostrarPanelFasePreparacion(); } catch (e) { }
         }
 
         // 🆕 FIX ECONOMÍA: En rondas PvE los rivales NO combaten entre sí

@@ -841,6 +841,8 @@ const equipoCompleto = vivosEnTableroActivo >= maxUnitsActivo;
             for (let p of enemyTienda) {
                 if (!p) continue;
                 if (enemyGold < p.coste) continue;
+                // 🦊 Exclusividad Eevee: no comprar Eevee si ya tiene una evolución.
+                if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoEnemigoCompleto())) continue;
                 if (typeof consumirDelPool !== 'function' || !consumirDelPool(p.id)) continue;
 
                 const nueva = new Unidad(p, 1, p.id, p.coste);
@@ -1018,7 +1020,8 @@ function completarTableroRival(motivo) {
     const costeMax = (nivel <= 2) ? 1 : (nivel <= 4 ? 2 : 3);
 
     let pool = (typeof POKEMONS !== 'undefined' ? POKEMONS : []).filter(p =>
-        p && p.base !== false && (p.coste || 1) <= costeMax
+        p && p.base !== false && (p.coste || 1) <= costeMax &&
+        (typeof puedeAnadirAlEquipoGrupoEevee !== 'function' || puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoEnemigoCompleto()))
     );
     if (tipos.length > 0) {
         const delTipo = pool.filter(p => p.tipos && p.tipos.some(t => tipos.includes(t)));

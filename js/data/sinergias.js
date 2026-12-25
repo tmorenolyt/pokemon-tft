@@ -179,6 +179,20 @@ function mostrarSinergiasConChips(elementId) {
     container.innerHTML = '';
 
     const lado = (elementId === 'enemySinergiasTitulo') ? 'enemy' : 'player';
+    // 👀 MODO ESPÍA: solo se ve al rival espiado; las sinergias propias no
+    //    se muestran.
+    if (lado === 'player' && typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) {
+        container.style.cssText = '';
+        container.innerHTML = '';
+        return;
+    }
+    // 🕒 FASE DE PREPARACIÓN: las sinergias del rival delatan su equipo, así
+    //    que no se muestran hasta que empieza el combate.
+    if (lado === 'enemy' && typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
+        container.style.cssText = '';
+        container.innerHTML = '';
+        return;
+    }
     const unidades = (lado === 'enemy') ? enemyBoard : tablero;
 
     let todosTipos = new Set();
@@ -207,6 +221,9 @@ function mostrarSinergiasConChips(elementId) {
         }
         tipoCountBase[tipo] = count;
     }
+
+    // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
+    if (typeof ajustarConteoEevee === 'function') ajustarConteoEevee(unidades, tipoCountBase);
 
     let chipBonuses = {};
     for (let u of unidades) {
@@ -519,7 +536,7 @@ const DESCRIPCIONES_SINERGIA = {
 
     "Volador": "Los Pokémon de Tipo Volador obtienen efectos beneficiosos periódicos según el nivel.\n\n**Barrera de Viento**: -20% de daño recibido durante 3s cada 6s.\n\n**Ráfaga**: +20% de Velocidad durante 3s cada 6s.\n\n**Remolino**: inflige daño y reduce -40% la Velocidad de los enemigos durante 3s.",
 
-    "Eevee": "Los Pokémon Eevee ganan **daño, reducción de daño y energía** adicionales según el nivel.\n\nAl atacar básicamente generan **+8 de energía** extra.\n\nA nivel 6, al **usar un movimiento** invocan una **Lluvia de Meteoros** que golpea a hasta **3 enemigos aleatorios** (8% de su HP máximo cada uno).",
+    "Eevee": "Los Pokémon Eevee ganan **daño, reducción de daño y energía** adicionales según el nivel.\n\nAl atacar básicamente generan **+8 de energía** extra.\n\nEevee puede convivir con **una** de sus evoluciones (Jolteon, Vaporeon o Flareon) para fusionar a 3★ (1 evolución 2★ + 2 Eevee 2★ = 6 Eevee 1★), pero **nunca** puede haber dos evoluciones distintas (por ejemplo Jolteon + Vaporeon) en el mismo equipo. Mientras Eevee comparte equipo con sus evoluciones, todas cuentan como **1 solo punto** de sinergia Eevee.\n\nA nivel 6, al **usar un movimiento** invocan una **Lluvia de Meteoros** que golpea a hasta **3 enemigos aleatorios** (8% de su HP máximo cada uno).",
 
     "Acero": "Los Pokémon de Tipo Acero ganan **inmunidad total** a los efectos de impedimento: **congelación, quemadura, veneno, parálisis, inmovilización** y cualquier otro efecto negativo que restrinja sus acciones.",
 

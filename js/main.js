@@ -406,6 +406,10 @@ function iniciarCronometroPartida() {
     actualizarTipoRonda();
     // 🕒 Ronda automática: arranca la cuenta atrás de preparación (29 s)
     if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto();
+    // 🕒 Cartel de «Fase de preparación» al arrancar la ronda 1 (solo título)
+    if (typeof mostrarPanelFasePreparacion === 'function') {
+        try { mostrarPanelFasePreparacion(1800); } catch (e) { }
+    }
     partidaTimerInterval = setInterval(() => {
         if (window.modoCreativo === true) return;
         const el = document.getElementById('partidaTimerValue');
@@ -582,6 +586,12 @@ function reiniciarJuego(opts) {
     // 🏆 Nueva partida: reiniciar contadores "de run" de los logros.
     window._logroTorneoContado = false;
     window._torneoTerminado = false;
+    // 🎬 Títulos de fase: permitir de nuevo el aviso de ronda final y el de fin de partida.
+    window._bannerFinPartidaEnCurso = false;
+    window._tituloRondaFinalMostrado = false;
+    try {
+        if (window.TitulosFase && typeof window.TitulosFase.ocultar === 'function') window.TitulosFase.ocultar();
+    } catch (e) { }
     if (!soloLimpiar && typeof Logros !== 'undefined') Logros.evento('run_inicio');
 
     if (typeof resetNuevaVerde === 'function') resetNuevaVerde();
@@ -819,6 +829,12 @@ function init() {
     // 🏆 Nueva partida: reiniciar contadores "de run" de los logros.
     window._logroTorneoContado = false;
     window._torneoTerminado = false;
+    // 🎬 Títulos de fase: permitir de nuevo el aviso de ronda final y el de fin de partida.
+    window._bannerFinPartidaEnCurso = false;
+    window._tituloRondaFinalMostrado = false;
+    try {
+        if (window.TitulosFase && typeof window.TitulosFase.ocultar === 'function') window.TitulosFase.ocultar();
+    } catch (e) { }
     if (typeof Logros !== 'undefined') Logros.evento('run_inicio');
     
     // 🆕 Sincronizar Aura de Miedo al iniciar

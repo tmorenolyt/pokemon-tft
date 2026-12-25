@@ -40,6 +40,10 @@ function _estrategiaQuiereEevee(estrategia) {
 }
 
 function _unidadEeveeEvoluible(u) {
+    // 🦊 Línea Eevee: un Eevee 2★/3★ siempre es evolucionable en principio;
+    // la piedra que se elija debe llevar a la evolución que ya tenga el equipo
+    // (si tiene una) para poder fusionar a 3★. Si hay dos evoluciones distintas
+    // (no debería ocurrir), _usarPiedraEvolutiva bloqueará la evolución.
     return !!(u && u.pokemon && u.pokemon.nombre === 'Eevee' && (u.nivel || 1) >= 2 && !u.esZacian && !u.noEquiparObjetos);
 }
 
@@ -76,14 +80,27 @@ function _elegirPiedraEvolutivaParaUnidad(baul, eevee, estrategia) {
     if (!Array.isArray(baul) || !_unidadEeveeEvoluible(eevee)) return -1;
     if (typeof esPiedraEvolutiva !== 'function') return -1;
     const est = estrategia || (typeof enemyEstrategia !== 'undefined' ? enemyEstrategia : null);
+    // 🦊 Si el equipo ya tiene una evolución con piedra (p. ej. Jolteon), solo
+    // sirven las piedras que lleven a esa misma especie (para fusionar a 3★).
+    let evoPresente = null;
+    try {
+        if (typeof EEVEE_EVOLUCIONES_PIEDRA !== 'undefined' && typeof equipoEnemigoCompleto === 'function') {
+            for (const x of equipoEnemigoCompleto()) {
+                if (!x || x === eevee || !x.pokemon) continue;
+                if (EEVEE_EVOLUCIONES_PIEDRA.indexOf(x.pokemon.nombre) !== -1) { evoPresente = x.pokemon.nombre; break; }
+            }
+        }
+    } catch (e) { }
     let mejorIdx = -1;
     let mejorPunt = -1;
     for (let i = 0; i < baul.length; i++) {
         const nombre = baul[i];
         if (!esPiedraEvolutiva(nombre)) continue;
         const obj = OBJETOS[nombre];
-        const evo = (obj && obj.efecto && typeof getPokemonPorNombre === 'function')
-            ? getPokemonPorNombre(obj.efecto.evolucionaA)
+        const nombreEvo = obj && obj.efecto && obj.efecto.evolucionaA;
+        if (evoPresente && nombreEvo !== evoPresente) continue;
+        const evo = (nombreEvo && typeof getPokemonPorNombre === 'function')
+            ? getPokemonPorNombre(nombreEvo)
             : null;
         let pts = 0;
         if (_piedraAptaParaEstrategia(nombre, est)) pts += 100;

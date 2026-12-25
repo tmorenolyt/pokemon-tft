@@ -539,6 +539,110 @@ function animarSaltoGanadoresJugador() {
     }
 }
 
+// ============================================================
+// 🎬 TÍTULO DE FASE + PANELES DE ENFRENTAMIENTO
+// ------------------------------------------------------------
+// Los títulos (preparación, combate, victoria/derrota, ronda final...)
+// los pinta el componente cinematográfico js/ui/titulosFase.js.
+// Los paneles de enfrentamiento (#matchup-overlay) los pinta
+// js/ui/panelesEnfrentamiento.js dentro de #combatOverlay y se
+// colocan justo debajo del título, centrados sobre el tablero.
+// ============================================================
+// Separación vertical entre el título y los paneles: un poco menor que antes
+// (20 px de referencia a 1920) y proporcional a la anchura de la pantalla.
+function _hudGapPaneles() {
+    const vw = window.innerWidth || 1920;
+    return Math.max(12, Math.min(16, Math.round(16 * vw / 1920)));
+}
+
+function _hudPanelesBajoTitulo(ov) {
+    if (!ov || !ov.style) return;
+    let rect = null;
+    try {
+        rect = (window.TitulosFase && typeof window.TitulosFase.rectActual === 'function')
+            ? window.TitulosFase.rectActual()
+            : null;
+    } catch (e) { }
+    let bottom = 0;
+    if (rect && rect.bottom > 0) bottom = rect.bottom;
+    if (!bottom) {
+        // Fallback: un poco por encima del centro de la pantalla.
+        const vh = window.innerHeight || 900;
+        bottom = vh * 0.42 + 90;
+    }
+    // Centrar los paneles respecto al TABLERO (no respecto a los paneles laterales).
+    const vw = window.innerWidth || 1920;
+    let padL = 0, padR = 0;
+    if (rect && rect.cx > 0) {
+        const delta = Math.round(rect.cx * 2 - vw);
+        if (delta > 0) padL = delta; else padR = -delta;
+    }
+    // Sin transición para que los paneles no se deslicen desde su posición anterior.
+    ov.style.transition = 'none';
+    ov.style.alignItems = 'flex-start';
+    ov.style.justifyContent = 'center';
+    ov.style.paddingTop = Math.max(0, Math.round(bottom + _hudGapPaneles())) + 'px';
+    ov.style.paddingBottom = '0px';
+    ov.style.paddingLeft = padL > 0 ? padL + 'px' : '';
+    ov.style.paddingRight = padR > 0 ? padR + 'px' : '';
+    const raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : function (fn) { setTimeout(fn, 0); };
+    raf(function () {
+        try { ov.style.transition = ''; } catch (e) { }
+    });
+}
+
+function _hudQuitarOffsetFicha(ov) {
+    if (!ov || !ov.style) return;
+    ov.style.transition = 'none';
+    ov.style.alignItems = '';
+    ov.style.justifyContent = '';
+    ov.style.paddingTop = '';
+    ov.style.paddingBottom = '';
+    ov.style.paddingLeft = '';
+    ov.style.paddingRight = '';
+    const raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : function (fn) { setTimeout(fn, 0); };
+    raf(function () {
+        try { ov.style.transition = ''; } catch (e) { }
+    });
+}
+
+// Datos reales de jugador y rival para los paneles de enfrentamiento.
+function _hudNombreJugador() {
+    return (window.nombreJugador && String(window.nombreJugador).trim())
+        ? String(window.nombreJugador)
+        : 'Entrenador';
+}
+
+function _hudAvatarJugadorUrl() {
+    let idJug = window.avatarJugador;
+    if (idJug && typeof idJug === 'object') idJug = idJug.id;
+    idJug = idJug || 'rojo';
+    let archJug = idJug + '.webp';
+    try {
+        if (typeof AVATARES_JUGADOR !== 'undefined') {
+            const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
+            if (av && av.archivo) archJug = av.archivo;
+        }
+    } catch (e) { }
+    return 'assets/avatars/jugador/' + archJug;
+}
+
+function _hudAvatarRivalUrl(rival) {
+    const a = (rival && rival.avatar) ? rival.avatar : 'rojo';
+    return 'assets/avatars/rivales/' + a + '.webp';
+}
+
+function _hudDatosLado(nombre, avatar, nivel, vidaAnterior, vidaNueva, vidaMax) {
+    return {
+        nombre: nombre,
+        avatar: avatar,
+        nivel: nivel,
+        vidaAnterior: vidaAnterior,
+        vidaNueva: vidaNueva,
+        vidaMax: vidaMax
+    };
+}
+
 function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esSandbox = false) {
     let ov = document.getElementById("combatOverlay");
     if (!ov) {
@@ -546,6 +650,10 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
         if (callback) callback();
         return;
     }
+    _hudQuitarOffsetFicha(ov);
+    try {
+        if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
+    } catch (e) { }
     let ganadorNombre2P = null;
     if (window.modoDosJugadores) {
         const prim = window.primerTurnoJugador || 1;
@@ -565,12 +673,19 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     const textoVictoria = ganadorNombre2P ? `${_vt.replace('!', '')} ${(typeof tJuego === 'function') ? tJuego('de', 'by') : 'de'} ${ganadorNombre2P}!` : _vt;
     const textoDerrota = ganadorNombre2P ? `${_dt} ${_gana} ${ganadorNombre2P}` : _dt;
     // 🧹 En el cartel de resultado NO se muestra oro, ni racha, ni copa:
-    //    solo el VICTORIA/DERROTA y la ficha del duelo.
+    //    solo el VICTORIA/DERROTA y los paneles del enfrentamiento.
     // 👥 En 2P SIEMPRE se muestra al GANADOR (nunca "DERROTA").
     const es2P = window.modoDosJugadores === true;
     const usarVictoria = es2P || victoria;
     const claseVictoria = usarVictoria ? 'victoria' : 'derrota';
     const texto = es2P ? textoVictoria : (victoria ? textoVictoria : textoDerrota);
+    // 🎬 El banner cinematográfico no se usa en el cartel de sandbox (tiene el suyo propio).
+    const _hayBanner = !esSandbox && (typeof window.mostrarTituloFase === 'function');
+    // 🎬 Paneles de enfrentamiento: solo en duelos PvP de torneo (hay vida
+    //    real de jugador y rival). En PvE, tutorial, 2P y sandbox solo se
+    //    muestra el título cinematográfico, como hasta ahora.
+    let datosPaneles = null;
+    let montarPaneles = false;
 
     if (esSandbox) {
         // 🧪 Cartel de sandbox: sin oro, sin HP, sin racha.
@@ -582,102 +697,44 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             </div>
         `;
     } else {
-        // 🆕 Ficha estilo TFT: avatar, nombre y barra de HP de jugador y rival
-        // con el daño del perdedor en rojo al lado de su vida.
-        let dueloHtml = '';
-        // 🩸 La ficha solo tiene sentido en un duelo PvP de torneo: en PvE,
-        // tutorial y 2P no se pierde HP (o no hay HP de rival), así que se
-        // muestra el cartel de siempre sin vidas inventadas.
-        let esDueloPvp = false;
         try {
-            esDueloPvp = (!es2P && !esSandbox
+            const esDueloPvp = (!es2P && !esSandbox
                 && window.modoTutorial !== true
                 && window.enRondaPvE !== true
                 && window.rivalActual && !window.rivalActual.esMonstruo
                 && isFinite(enemyHealth));
-            if (esDueloPvp) {
+            if (esDueloPvp && typeof window.PanelEnfrentamiento !== 'undefined') {
                 const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
                 // 🩸 El daño se aplica DESPUÉS de mostrar el cartel: aquí se
-                // pinta la vida que le queda al perdedor (restándole el daño).
-                const vidaJugPost = victoria ? Number(vidaJugador) : (Number(vidaJugador) - daño);
-                const vidaRivPost = victoria ? (Number(enemyHealth) - daño) : Number(enemyHealth);
-                const hpJug = Math.max(0, Math.min(hpMax, vidaJugPost || 0));
-                const hpRiv = Math.max(0, Math.min(hpMax, vidaRivPost || 0));
-                const pctJug = Math.round((hpJug / hpMax) * 100);
-                const pctRiv = Math.round((hpRiv / hpMax) * 100);
-                // 🩸 La barra siempre es verde (vida restante) y el trozo
-                // perdido en esta ronda se pinta en rojo a continuación.
-                const vidaJugPre = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
-                const vidaRivPre = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
-                const pctPerdJug = Math.max(0, Math.round(((vidaJugPre - hpJug) / hpMax) * 100));
-                const pctPerdRiv = Math.max(0, Math.round(((vidaRivPre - hpRiv) / hpMax) * 100));
-                const pierdeJugador = !victoria;
-                const escHud = function (t) {
-                    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
-                        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-                    });
+                // pinta la vida anterior y la que le queda al perdedor. La
+                // animación es SOLO visual (no aplica daño ni lo duplica).
+                const oldJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
+                const oldRiv = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
+                const danio = Math.max(0, Number(daño) || 0);
+                const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
+                const newRiv = victoria ? Math.max(0, oldRiv - danio) : oldRiv;
+                const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
+                const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
+                datosPaneles = {
+                    jugador: _hudDatosLado(_hudNombreJugador(), _hudAvatarJugadorUrl(), nivJug, oldJug, newJug, hpMax),
+                    rival: _hudDatosLado(window.rivalActual.nombre || 'Rival', _hudAvatarRivalUrl(window.rivalActual), nivRiv, oldRiv, newRiv, hpMax),
+                    ganador: victoria ? 'jugador' : 'rival'
                 };
-                const nombreJug = window.nombreJugador && String(window.nombreJugador).trim() ? window.nombreJugador : 'Entrenador';
-                const nombreRiv = window.rivalActual.nombre || 'Rival';
-                // Avatar del jugador (id o archivo)
-                let idJug = window.avatarJugador;
-                if (idJug && typeof idJug === 'object') idJug = idJug.id;
-                idJug = idJug || 'rojo';
-                let archJug = idJug + '.webp';
-                try {
-                    if (typeof AVATARES_JUGADOR !== 'undefined') {
-                        const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
-                        if (av && av.archivo) archJug = av.archivo;
-                    }
-                } catch (e) { }
-                const urlJug = 'assets/avatars/jugador/' + archJug;
-                const urlRiv = window.rivalActual.avatar
-                    ? 'assets/avatars/rivales/' + window.rivalActual.avatar + '.webp'
-                    : 'assets/avatars/rivales/rojo.webp';
-                // Mismo orden que en Fase de combate (como en la imagen):
-                // jugador [daño][avatar][nombre+barra][HP] · rival espejado
-                // [HP][nombre+barra][avatar][daño]. Insignia de nivel en la
-                // esquina interior de cada recuadro.
-                const nivJugRes = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
-                const nivRivRes = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
-                const ladoJug = `<div class="crd-lado crd-jugador ${pierdeJugador ? 'perdedor' : 'ganador'}">
-                        ${pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
-                        <div class="crd-centro">
-                            <div class="crd-nombre">${escHud(nombreJug)}</div>
-                            <div class="crd-barra">${pctPerdJug > 0 ? `<span class="crd-barra-perdida" style="left:${pctJug}%;width:${pctPerdJug}%"></span>` : ''}<span class="crd-barra-vida" style="width:${pctJug}%"></span></div>
-                        </div>
-                        <div class="crd-hp">${hpJug}</div>
-                        <div class="crd-avatar-box">
-                            <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
-                            <span class="crd-nivel" title="Nivel">${escHud(nivJugRes)}</span>
-                        </div>
-                    </div>`;
-                const ladoRiv = `<div class="crd-lado crd-rival ${pierdeJugador ? 'ganador' : 'perdedor'}">
-                        ${!pierdeJugador && daño > 0 ? `<div class="crd-dano">-${daño}</div>` : ''}
-                        <div class="crd-centro">
-                            <div class="crd-nombre">${escHud(nombreRiv)}</div>
-                            <div class="crd-barra">${pctPerdRiv > 0 ? `<span class="crd-barra-perdida" style="left:${pctRiv}%;width:${pctPerdRiv}%"></span>` : ''}<span class="crd-barra-vida" style="width:${pctRiv}%"></span></div>
-                        </div>
-                        <div class="crd-hp">${hpRiv}</div>
-                        <div class="crd-avatar-box">
-                            <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
-                            <span class="crd-nivel" title="Nivel">${escHud(nivRivRes)}</span>
-                        </div>
-                    </div>`;
-                dueloHtml = `<div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>`;
+                montarPaneles = true;
             }
-        } catch (e) { }
-
-        // 🩸 Fallback si la ficha fallara: negativo en ROJO del perdedor
-        const danoHtml = (esDueloPvp && !dueloHtml && daño > 0)
-            ? `<div class="combat-resultado-dano">-${daño} <small>HP</small></div>`
+        } catch (e) {
+            console.error('❌ mostrarResultadoCombate (datos de paneles):', e);
+            datosPaneles = null;
+            montarPaneles = false;
+        }
+        // 🎬 El título VICTORIA/DERROTA lo pinta el componente cinematográfico
+        //    (#phase-banner). Si no estuviera disponible, se conserva el texto clásico.
+        const _tituloHtml = _hayBanner
+            ? ''
+            : `<div class="combat-resultado-texto ${claseVictoria}">${texto}</div>`;
+        ov.innerHTML = _tituloHtml
+            ? `<div class="combat-resultado-centrado">${_tituloHtml}</div>`
             : '';
-        ov.innerHTML = `
-            <div class="combat-resultado-centrado">
-                <div class="combat-resultado-texto ${claseVictoria}">${texto}</div>
-                ${dueloHtml}${danoHtml}
-            </div>
-        `;
     }
     if (usarVictoria) {
         ov.className = "combat-overlay victoria active";
@@ -686,13 +743,35 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     } else {
         ov.className = "combat-overlay derrota active";
     }
+    // 🎬 Título cinematográfico de resultado de ronda (victoria / derrota).
+    //    En 2P se indica el ganador en la línea extra del título.
+    if (_hayBanner) {
+        try {
+            window.mostrarTituloFase(usarVictoria ? 'victory' : 'defeat', {
+                nota: ganadorNombre2P ? `${_gana} ${ganadorNombre2P}` : ''
+            });
+        } catch (e) { }
+    }
+    // 🤝 Paneles de enfrentamiento justo debajo del título (0 s).
+    if (montarPaneles && datosPaneles) {
+        try {
+            window.PanelEnfrentamiento.montarResultado(ov, datosPaneles);
+            if (_hayBanner) _hudPanelesBajoTitulo(ov);
+        } catch (e) {
+            console.error('❌ mostrarResultadoCombate (paneles):', e);
+        }
+    }
     clearTimeout(ov._timeout);
-        ov._timeout = setTimeout(() => {
+    ov._timeout = setTimeout(() => {
         ov.classList.remove("active");
         setTimeout(() => {
             // Si otro cartel (p. ej. el de ENFRENTAMIENTO) ha reutilizado el
             // overlay mientras tanto, no pisarlo ni ocultarlo.
             if (String(ov.className).indexOf('victoria') !== -1 || String(ov.className).indexOf('derrota') !== -1) {
+                try {
+                    if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
+                } catch (e) { }
+                _hudQuitarOffsetFicha(ov);
                 ov.className = "combat-overlay";
                 ov.style.display = 'none';
                 ov.style.opacity = '0';
@@ -705,15 +784,164 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
 }
 
 // ============================================================
-// ⚔️ PANEL DE ENFRENTAMIENTO (nuevo rival al cambiar de ronda)
+// 🕒/⚔️ TÍTULOS DE FASE (#phase-banner + ficha en #combatOverlay)
 // ------------------------------------------------------------
-// Muestra el mismo cartel que el resultado de combate (ficha del
-// duelo con avatar, nombre y barra de vida de jugador y rival),
-// pero como anuncio del RIVAL de la nueva ronda.
-// · Espera a que el cartel de VICTORIA/DERROTA termine de cerrarse
-//   para no pisarlo (comparten #combatOverlay).
-// · Devuelve una Promesa que se resuelve cuando el cartel se oculta.
+// · mostrarPanelFasePreparacion(): «PREPARACIÓN · RONDA N»
+//   («RONDA FINAL · EL ÚLTIMO DESAFÍO» la primera vez que se entra
+//   en la fase final del torneo).
+// · mostrarPanelEnfrentamiento(): «COMBATE» + ficha del duelo (PvP).
+// · mostrarPanelFaseCombate(): elige ficha (PvP) o solo título (PvE).
+// El título lo pinta el componente cinematográfico (mostrarTituloFase);
+// la ficha del duelo se queda en #combatOverlay, debajo del título.
 // ============================================================
+
+// 🎬 ¿Toca anunciar la entrada en la fase final del torneo? (≤ 4 rivales
+// vivos). Se anuncia UNA sola vez por partida, sustituyendo ese turno al
+// título de preparación para no alargar la transición.
+function _hudDebeAnunciarRondaFinal() {
+    try {
+        if (window._tituloRondaFinalMostrado === true) return false;
+        if (window.modoCreativo === true
+            || window.modoDosJugadores === true
+            || window.modoTutorial === true
+            || window._modoOnline === true) return false;
+        const ronda = (typeof fase !== 'undefined') ? Number(fase) : 0;
+        if (!(ronda > 1)) return false;
+        const vivos = (window.torneoRivales || []).filter(function (r) { return r && !r.eliminado; }).length;
+        if (vivos > 0 && vivos <= 4) {
+            window._tituloRondaFinalMostrado = true;
+            return true;
+        }
+    } catch (e) { }
+    return false;
+}
+
+// Pinta un cartel de fase reutilizando #combatOverlay: título cinematográfico
+// y, si se pasan `panelesDatos`, los paneles de enfrentamiento debajo.
+// El token (_cartelFaseGen) evita que el cierre diferido de un cartel anterior
+// oculte uno nuevo.
+function _hudPintarCartelFase(ov, html, msDuracion, finalizar, duracionPorDefecto, tipoBanner, opcionesBanner, panelesDatos) {
+    const gen = (ov._cartelFaseGen = (ov._cartelFaseGen || 0) + 1);
+    clearTimeout(ov._timeout);
+    ov._timeout = null;
+    try {
+        if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
+    } catch (e) { }
+    ov.innerHTML = html;
+    ov.style.display = 'flex';
+    ov.style.opacity = '1';
+    ov.style.pointerEvents = 'none';
+    ov.className = 'combat-overlay enfrentamiento active';
+
+    const duracion = (typeof msDuracion === 'number' && msDuracion > 0)
+        ? msDuracion
+        : ((typeof duracionPorDefecto === 'number' && duracionPorDefecto > 0) ? duracionPorDefecto : 2200);
+
+    let promesaBanner = null;
+    let tituloPintado = false;
+    if (tipoBanner && typeof window.mostrarTituloFase === 'function') {
+        try {
+            promesaBanner = window.mostrarTituloFase(tipoBanner, opcionesBanner || {});
+            tituloPintado = true;
+        } catch (e) {
+            console.error('❌ _hudPintarCartelFase (título):', e);
+            promesaBanner = null;
+        }
+    }
+    // 🤝 Paneles de enfrentamiento debajo del título (si hay datos reales).
+    if (panelesDatos && typeof window.PanelEnfrentamiento !== 'undefined') {
+        try {
+            window.PanelEnfrentamiento.montarPrecombate(ov, panelesDatos);
+            if (tituloPintado) _hudPanelesBajoTitulo(ov);
+        } catch (e) {
+            console.error('❌ _hudPintarCartelFase (paneles):', e);
+        }
+    }
+
+    const cerrar = function () {
+        if (ov._cartelFaseGen !== gen) { finalizar(); return; }
+        try {
+            if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
+        } catch (e) { }
+        ov.classList.remove('active');
+        if (String(ov.className).indexOf('enfrentamiento') !== -1) {
+            ov.className = 'combat-overlay';
+            ov.style.display = 'none';
+            ov.style.opacity = '0';
+        }
+        _hudQuitarOffsetFicha(ov);
+        finalizar();
+    };
+
+    if (promesaBanner && typeof promesaBanner.then === 'function') {
+        // Los paneles se quedan exactamente lo que dura el título (2,8 s; menos
+        // con movimiento reducido) y luego se cierran a la vez que la pelea empieza.
+        Promise.resolve(promesaBanner).then(cerrar, cerrar);
+    } else {
+        ov._timeout = setTimeout(cerrar, duracion);
+    }
+}
+
+// Título cinematográfico sin ficha (preparación / combate PvE). Espera a que
+// el overlay de resultado (si sigue visible) termine de cerrarse.
+function _hudMostrarTituloFase(tipo, opciones) {
+    return new Promise(function (resolve) {
+        let terminado = false;
+        function finalizar() {
+            if (terminado) return;
+            terminado = true;
+            resolve();
+        }
+
+        const ov = document.getElementById('combatOverlay');
+        if (window.modoCreativo === true
+            || window.modoDosJugadores === true
+            || window.modoTutorial === true
+            || window._modoOnline === true
+            || typeof window.mostrarTituloFase !== 'function') {
+            finalizar();
+            return;
+        }
+
+        let intentos = 0;
+        const esperarLibre = function () {
+            if (ov && ov.classList.contains('active') && intentos < 90) {
+                intentos++;
+                setTimeout(esperarLibre, 100);
+                return;
+            }
+            try {
+                Promise.resolve(window.mostrarTituloFase(tipo, opciones || {})).then(finalizar, finalizar);
+            } catch (e) {
+                console.error('❌ _hudMostrarTituloFase:', e);
+                finalizar();
+            }
+        };
+        esperarLibre();
+    });
+}
+
+// 🕒 Anuncio de inicio de la fase de preparación.
+function mostrarPanelFasePreparacion(msDuracion) {
+    const ronda = (typeof fase !== 'undefined' && Number(fase) > 0) ? Number(fase) : 1;
+    const tipo = _hudDebeAnunciarRondaFinal() ? 'finalRound' : 'preparation';
+    return _hudMostrarTituloFase(tipo, { ronda: ronda });
+}
+window.mostrarPanelFasePreparacion = mostrarPanelFasePreparacion;
+
+// ⚔️ Anuncio de inicio de la fase de combate: ficha de duelo en PvP y solo
+//    título en PvE (el monstruo no tiene ficha de jugador vs rival).
+function mostrarPanelFaseCombate(callback, msDuracion) {
+    const rival = window.rivalActual;
+    const esPvE = (window.enRondaPvE === true) || !!(rival && rival.esMonstruo);
+    if (!esPvE) return mostrarPanelEnfrentamiento(callback, msDuracion);
+    const ronda = (typeof fase !== 'undefined' && Number(fase) > 0) ? Number(fase) : 1;
+    return _hudMostrarTituloFase('combat', { ronda: ronda }).then(function () {
+        if (typeof callback === 'function') { try { callback(); } catch (e) { } }
+    });
+}
+window.mostrarPanelFaseCombate = mostrarPanelFaseCombate;
+
 function mostrarPanelEnfrentamiento(callback, msDuracion) {
     return new Promise(function (resolve) {
         let terminado = false;
@@ -735,92 +963,24 @@ function mostrarPanelEnfrentamiento(callback, msDuracion) {
             return;
         }
 
-        const escHud = function (t) {
-            return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
-                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-            });
-        };
-
         const pintar = function () {
             try {
                 const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
                 const hpJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
                 const hpRiv = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
-                const pctJug = Math.round((hpJug / hpMax) * 100);
-                const pctRiv = Math.round((hpRiv / hpMax) * 100);
-
-                const nombreJug = window.nombreJugador && String(window.nombreJugador).trim() ? window.nombreJugador : 'Entrenador';
-                const nombreRiv = rival.nombre || 'Rival';
-
-                // Avatar del jugador (id o archivo)
-                let idJug = window.avatarJugador;
-                if (idJug && typeof idJug === 'object') idJug = idJug.id;
-                idJug = idJug || 'rojo';
-                let archJug = idJug + '.webp';
-                try {
-                    if (typeof AVATARES_JUGADOR !== 'undefined') {
-                        const av = AVATARES_JUGADOR.find(function (a) { return a.id === idJug; });
-                        if (av && av.archivo) archJug = av.archivo;
-                    }
-                } catch (e) { }
-                const urlJug = 'assets/avatars/jugador/' + archJug;
-                const urlRiv = rival.avatar
-                    ? 'assets/avatars/rivales/' + rival.avatar + '.webp'
-                    : 'assets/avatars/rivales/rojo.webp';
-
-                const titulo = (typeof tJuego === 'function') ? tJuego('Fase de combate', 'Combat phase') : 'Fase de combate';
-
-                // Nivel de jugador y rival para la insignia de la esquina
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
 
-                const ladoJug = `<div class="crd-lado crd-jugador">
-                        <div class="crd-centro">
-                            <div class="crd-nombre">${escHud(nombreJug)}</div>
-                            <div class="crd-barra"><span style="width:${pctJug}%"></span></div>
-                        </div>
-                        <div class="crd-hp">${hpJug}</div>
-                        <div class="crd-avatar-box">
-                            <img class="crd-avatar" src="${urlJug}" alt="" onerror="this.style.visibility='hidden'">
-                            <span class="crd-nivel" title="Nivel">${escHud(nivJug)}</span>
-                        </div>
-                    </div>`;
-                const ladoRiv = `<div class="crd-lado crd-rival">
-                        <div class="crd-centro">
-                            <div class="crd-nombre">${escHud(nombreRiv)}</div>
-                            <div class="crd-barra"><span style="width:${pctRiv}%"></span></div>
-                        </div>
-                        <div class="crd-hp">${hpRiv}</div>
-                        <div class="crd-avatar-box">
-                            <img class="crd-avatar" src="${urlRiv}" alt="" onerror="this.style.visibility='hidden'">
-                            <span class="crd-nivel" title="Nivel">${escHud(nivRiv)}</span>
-                        </div>
-                    </div>`;
-
-                ov.innerHTML = `
-                    <div class="combat-resultado-centrado combat-enfrentamiento-centrado">
-                        <div class="enf-titulo">${escHud(titulo)}</div>
-                        <div class="combat-resultado-duelo">${ladoJug}<div class="crd-vs">⚔️</div>${ladoRiv}</div>
-                    </div>`;
-
-                clearTimeout(ov._timeout);
-                ov.style.display = 'flex';
-                ov.style.opacity = '1';
-                ov.style.pointerEvents = 'none';
-                ov.className = 'combat-overlay enfrentamiento active';
-
-                const duracion = (typeof msDuracion === 'number' && msDuracion > 0) ? msDuracion : 2500;
-                ov._timeout = setTimeout(function () {
-                    ov.classList.remove('active');
-                    setTimeout(function () {
-                        if (String(ov.className).indexOf('enfrentamiento') !== -1) {
-                            ov.className = 'combat-overlay';
-                            ov.style.display = 'none';
-                            ov.style.opacity = '0';
-                        }
-                        finalizar();
-                    }, 350);
-                }, duracion);
+                // 🤝 Paneles jugador (borde dorado) vs rival (borde rojo) con
+                //    su vida y nivel actuales; se muestran lo que dura el
+                //    título cinematográfico «COMBATE» y salen antes del combate.
+                const datosPaneles = {
+                    jugador: _hudDatosLado(_hudNombreJugador(), _hudAvatarJugadorUrl(), nivJug, hpJug, hpJug, hpMax),
+                    rival: _hudDatosLado(rival.nombre || 'Rival', _hudAvatarRivalUrl(rival), nivRiv, hpRiv, hpRiv, hpMax),
+                    ganador: null
+                };
+                const ronda = (typeof fase !== 'undefined' && Number(fase) > 0) ? Number(fase) : 1;
+                _hudPintarCartelFase(ov, '', msDuracion, finalizar, 2500, 'combat', { ronda: ronda }, datosPaneles);
             } catch (e) {
                 console.error('❌ mostrarPanelEnfrentamiento:', e);
                 finalizar();

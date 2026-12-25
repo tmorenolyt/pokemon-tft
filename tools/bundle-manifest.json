@@ -51,6 +51,8 @@
     "js/ui/sinergiasPanel.js",
     "js/ui/panelMonedas.js",
     "js/ui/animaciones.js",
+    "js/ui/titulosFase.js",
+    "js/ui/panelesEnfrentamiento.js",
     "js/ui/vfxLatigoCepa.js",
     "js/ui/animacionShiny.js",
     "js/ui/sonidosShiny.js",
@@ -134,6 +136,8 @@
     "css/unirse-sala.css",
     "css/cabeceras-unificadas.css",
     "css/cartas-tablero.css",
-    "css/tienda-rediseno.css"
+    "css/tienda-rediseno.css",
+    "css/titulos-fase.css",
+    "css/paneles-enfrentamiento.css"
   ]
 }

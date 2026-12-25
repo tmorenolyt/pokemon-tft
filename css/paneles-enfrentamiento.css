@@ -1,0 +1,589 @@
+/* ============================================================
+   🤝 PANELES DE ENFRENTAMIENTO (antes y después del combate)
+   ------------------------------------------------------------
+   Componente único (#matchup-overlay) que se monta dentro de
+   #combatOverlay (js/ui/panelesEnfrentamiento.js):
+
+   · Dos paneles horizontales enfrentados con un VS dorado.
+   · Fondo azul marino oscuro, esquinas totalmente redondeadas.
+   · Borde dorado para el jugador local y rojo suave para el rival
+     (independientemente de quién gane).
+   · Avatar circular a la izquierda, nombre, insignia de nivel,
+     corazón, vida actual y barra verde con tramo rojo de daño.
+   · Antes del combate: entran desde los lados, aparece el VS y se
+     despiden a la vez que el título cinematográfico «COMBATE».
+   · Después del combate: barras, número de daño flotante, sacudida
+     del derrotado y destello dorado del ganador (1,1 s, una pasada).
+   - La posición vertical/horizontal la fija hud.js debajo del título
+     (#phase-banner), centrada sobre el tablero de combate.
+   - No bloquea interacciones (pointer-events: none).
+   ============================================================ */
+
+#matchup-overlay.matchup-overlay {
+    --panel-gold: #D7BB80;
+    --panel-red: #D87980;
+
+    position: relative;
+    /* Cada panel ~15 % más estrecho que el diseño inicial (1920: 1200 → ~1035). */
+    width: min(1035px, 74%);
+    margin: 0 auto;
+    box-sizing: border-box;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 2;
+}
+
+/* ---------- Fila de paneles + VS ---------- */
+
+#matchup-overlay .matchup-panels {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.04vw, 20px);
+    width: 100%;
+}
+
+#matchup-overlay .matchup-panel {
+    --panel-accent: var(--panel-gold);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: clamp(72px, 5.65vw, 108px);
+    padding: clamp(4px, 0.42vw, 8px) clamp(10px, 1.05vw, 20px) clamp(4px, 0.42vw, 8px) clamp(4px, 0.42vw, 8px);
+    box-sizing: border-box;
+    border-radius: 999px;
+
+    background: linear-gradient(135deg, #142B40, #0D1B2B);
+    border: 2px solid var(--panel-accent);
+
+    box-shadow:
+        0 5px 15px rgba(0, 0, 0, 0.3),
+        inset 0 0 10px rgba(255, 255, 255, 0.025);
+}
+
+#matchup-overlay .player-panel {
+    --panel-accent: var(--panel-gold);
+}
+
+#matchup-overlay .enemy-panel {
+    --panel-accent: var(--panel-red);
+}
+
+#matchup-overlay .matchup-avatar {
+    width: clamp(48px, 4.58vw, 88px);
+    height: clamp(48px, 4.58vw, 88px);
+    flex: 0 0 auto;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--panel-accent);
+    background: #20354B;
+    box-sizing: border-box;
+}
+
+#matchup-overlay .matchup-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    pointer-events: none;
+}
+
+#matchup-overlay .matchup-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: clamp(8px, 0.83vw, 16px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+#matchup-overlay .matchup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(4px, 0.52vw, 10px);
+    min-width: 0;
+    margin-bottom: clamp(5px, 0.63vw, 12px);
+}
+
+#matchup-overlay .matchup-name {
+    flex: 0 1 auto;
+    color: #F3F5F8;
+    font-size: clamp(13px, 1.2vw, 23px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* En el resultado se reserva un hueco a la izquierda de la insignia de nivel
+   para el número de daño (en preparación el nombre usa todo el ancho). */
+#matchup-overlay.matchup-result .matchup-name {
+    margin-right: clamp(36px, 3.35vw, 64px);
+}
+
+#matchup-overlay .matchup-level {
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, #347DD1, #20569A);
+    color: #E5F2FF;
+    padding: clamp(2px, 0.26vw, 5px) clamp(8px, 0.78vw, 15px);
+    border-radius: 999px;
+    font-size: clamp(9px, 0.78vw, 15px);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+#matchup-overlay .matchup-health {
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 0.42vw, 8px);
+    min-width: 0;
+}
+
+#matchup-overlay .health-heart {
+    flex: 0 0 auto;
+    color: #F15D6B;
+    font-size: clamp(14px, 1.35vw, 26px);
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#matchup-overlay .health-value {
+    color: #FFFFFF;
+    font-size: clamp(14px, 1.25vw, 24px);
+    font-weight: 700;
+    line-height: 1;
+    min-width: clamp(20px, 1.67vw, 32px);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+#matchup-overlay .health-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 30px;
+    height: clamp(10px, 0.89vw, 17px);
+    border-radius: 999px;
+    overflow: hidden;
+    background: #293A49;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#matchup-overlay .health-current,
+#matchup-overlay .health-damage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+}
+
+#matchup-overlay .health-current {
+    z-index: 2;
+    background: linear-gradient(180deg, #8BE56A, #31B14D);
+    box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.2);
+    transition: width 650ms ease-out;
+}
+
+#matchup-overlay .health-damage {
+    z-index: 1;
+    background: #ED5059;
+    opacity: 0;
+    transition: opacity 600ms ease;
+}
+
+#matchup-overlay .matchup-versus {
+    flex: 0 0 auto;
+    color: #FFE5A0;
+    font-size: clamp(20px, 1.98vw, 38px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    line-height: 1;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Número de daño flotante ---------- */
+
+#matchup-overlay .damage-number {
+    position: absolute;
+    top: -2px;
+    /* Justo a la izquierda de la insignia de nivel (que va en el extremo derecho). */
+    right: clamp(60px, 5.3vw, 102px);
+
+    color: #FF6262;
+    font-size: clamp(20px, 1.88vw, 36px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.5px;
+
+    text-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.8),
+        0 0 8px rgba(255, 60, 60, 0.25);
+
+    opacity: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+#matchup-overlay .damage-number.active {
+    animation: matchupDamageFloat 2.3s ease-out forwards;
+}
+
+@keyframes matchupDamageFloat {
+    0% {
+        opacity: 0;
+        transform: translateY(7px) scale(0.82);
+    }
+    15% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.1);
+    }
+    30% {
+        opacity: 1;
+        transform: translateY(-5px) scale(1);
+    }
+    75% {
+        opacity: 1;
+        transform: translateY(-8px) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-12px) scale(1);
+    }
+}
+
+/* ---------- Sacudida del derrotado ---------- */
+
+#matchup-overlay.matchup-result .matchup-panel.defeated {
+    animation: matchupDefeatShake 350ms ease-out;
+}
+
+@keyframes matchupDefeatShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-3px); }
+    40%, 80% { transform: translateX(3px); }
+}
+
+/* ---------- Destello dorado del ganador (una sola pasada) ---------- */
+
+#matchup-overlay .victory-shine {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+}
+
+#matchup-overlay .victory-shine::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 35%;
+    height: 200%;
+
+    background: linear-gradient(
+        90deg,
+        rgba(255, 229, 160, 0) 0%,
+        rgba(255, 229, 160, 0.04) 30%,
+        rgba(255, 245, 200, 0.28) 50%,
+        rgba(255, 229, 160, 0.04) 70%,
+        rgba(255, 229, 160, 0) 100%
+    );
+
+    transform: skewX(-25deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+#matchup-overlay.matchup-result .matchup-panel.winner .victory-shine::before {
+    animation: matchupVictoryShine 1.1s ease-in-out forwards;
+}
+
+#matchup-overlay.matchup-result .matchup-panel.winner {
+    animation: matchupVictoryGlow 1.1s ease-in-out;
+}
+
+@keyframes matchupVictoryShine {
+    0% {
+        left: -60%;
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        left: 125%;
+        opacity: 0;
+    }
+}
+
+@keyframes matchupVictoryGlow {
+    0%, 100% {
+        box-shadow:
+            0 5px 15px rgba(0, 0, 0, 0.3),
+            inset 0 0 10px rgba(255, 255, 255, 0.025);
+    }
+    50% {
+        box-shadow:
+            0 5px 15px rgba(0, 0, 0, 0.3),
+            0 0 15px rgba(255, 229, 160, 0.45),
+            inset 0 0 0 1px rgba(255, 229, 160, 0.35),
+            inset 0 0 10px rgba(255, 229, 160, 0.12);
+    }
+}
+
+/* ---------- Antes del combate: entran desde los lados y se despiden ---------- */
+
+#matchup-overlay.matchup-pre .player-panel {
+    animation: matchupPreLeft 2.6s cubic-bezier(0.22, 0.72, 0.24, 1) both;
+}
+
+#matchup-overlay.matchup-pre .enemy-panel {
+    animation: matchupPreRight 2.6s cubic-bezier(0.22, 0.72, 0.24, 1) both;
+}
+
+#matchup-overlay.matchup-pre .matchup-versus {
+    animation: matchupPreVs 2.6s ease-in-out both;
+}
+
+@keyframes matchupPreLeft {
+    0% {
+        opacity: 0;
+        transform: translateX(-64px);
+    }
+    16% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    78% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-26px);
+    }
+}
+
+@keyframes matchupPreRight {
+    0% {
+        opacity: 0;
+        transform: translateX(64px);
+    }
+    16% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    78% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(26px);
+    }
+}
+
+@keyframes matchupPreVs {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    18% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+    26% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    78% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+}
+
+/* ---------- Después del combate: entrada y salida suaves ---------- */
+
+#matchup-overlay.matchup-result .matchup-panels {
+    animation: matchupResultIn 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+#matchup-overlay.matchup-result.matchup-leaving .matchup-panels {
+    animation: matchupResultOut 360ms ease-in both;
+}
+
+@keyframes matchupResultIn {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes matchupResultOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.99);
+    }
+}
+
+/* ---------- Móvil / pantallas bajas: versión compacta ---------- */
+
+@media (max-width: 900px), (max-height: 520px) {
+    #matchup-overlay.matchup-overlay {
+        width: min(590px, 80%);
+    }
+    #matchup-overlay .matchup-panels {
+        gap: 8px;
+    }
+    #matchup-overlay .matchup-panel {
+        height: 72px;
+        padding: 4px 12px 4px 4px;
+    }
+    #matchup-overlay .matchup-avatar {
+        width: 48px;
+        height: 48px;
+    }
+    #matchup-overlay .matchup-info {
+        margin-left: 10px;
+    }
+    #matchup-overlay .matchup-header {
+        gap: 6px;
+        margin-bottom: 5px;
+    }
+    #matchup-overlay .matchup-name {
+        font-size: 13px;
+    }
+    #matchup-overlay .matchup-level {
+        font-size: 10px;
+        padding: 2px 8px;
+    }
+    #matchup-overlay .matchup-health {
+        gap: 4px;
+    }
+    #matchup-overlay .health-heart {
+        font-size: 16px;
+    }
+    #matchup-overlay .health-value {
+        font-size: 15px;
+        min-width: 20px;
+    }
+    #matchup-overlay .health-track {
+        height: 10px;
+        min-width: 24px;
+    }
+    #matchup-overlay .matchup-versus {
+        font-size: 22px;
+    }
+    #matchup-overlay .damage-number {
+        top: -2px;
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 560px) {
+    #matchup-overlay.matchup-overlay {
+        width: 82%;
+    }
+    #matchup-overlay .matchup-panels {
+        gap: 6px;
+    }
+    #matchup-overlay .matchup-panel {
+        height: 62px;
+        padding: 3px 9px 3px 3px;
+    }
+    #matchup-overlay .matchup-avatar {
+        width: 40px;
+        height: 40px;
+    }
+    #matchup-overlay .matchup-info {
+        margin-left: 8px;
+    }
+    #matchup-overlay .matchup-header {
+        gap: 5px;
+        margin-bottom: 4px;
+    }
+    #matchup-overlay .matchup-name {
+        font-size: 11.5px;
+    }
+    #matchup-overlay .matchup-level {
+        font-size: 8.5px;
+        padding: 2px 6px;
+    }
+    #matchup-overlay .health-heart {
+        font-size: 13px;
+    }
+    #matchup-overlay .health-value {
+        font-size: 13px;
+        min-width: 17px;
+    }
+    #matchup-overlay .health-track {
+        height: 8px;
+        min-width: 18px;
+    }
+    #matchup-overlay .matchup-versus {
+        font-size: 18px;
+    }
+    #matchup-overlay .damage-number {
+        right: 56px;
+        font-size: 18px;
+    }
+}
+
+/* ---------- ♿ Movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    #matchup-overlay .matchup-panel,
+    #matchup-overlay .matchup-versus,
+    #matchup-overlay .matchup-panels,
+    #matchup-overlay .damage-number,
+    #matchup-overlay .victory-shine::before {
+        animation: none !important;
+    }
+
+    #matchup-overlay .health-current,
+    #matchup-overlay .health-damage {
+        transition: none !important;
+    }
+
+    #matchup-overlay .damage-number.active {
+        opacity: 1;
+        transform: none;
+    }
+
+    #matchup-overlay .matchup-panel.winner {
+        box-shadow:
+            0 5px 15px rgba(0, 0, 0, 0.3),
+            0 0 8px rgba(255, 229, 160, 0.35),
+            inset 0 0 0 1px rgba(255, 229, 160, 0.25);
+    }
+}

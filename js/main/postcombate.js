@@ -162,6 +162,31 @@ function cambiarTabPostCombate(tab) {
     if (btn) btn.classList.add('active');
 }
 
+// 🎬 Título cinematográfico de FIN DE PARTIDA (victoria final / game over).
+// Se muestra antes del resumen y espera a que termine su animación (2,8 s).
+// Si en ese momento hay otro título en pantalla (p. ej. el resultado de la
+// ronda que acaba de terminar una partida), espera su turno con `encolar`.
+function _mostrarTituloFinPartida(tipo, continuar) {
+    // Evita repetir el título y el resumen si gameOver()/mostrarVictoriaJuego()
+    // se invocan dos veces en la misma partida.
+    if (window._bannerFinPartidaEnCurso === true) return;
+    window._bannerFinPartidaEnCurso = true;
+
+    const seguir = function (res) {
+        // Cancelado (p. ej. al volver al menú a mitad de animación): no abrir nada.
+        if (res && res.cancelado === true) return;
+        try { continuar(); } catch (e) { console.error('❌ _mostrarTituloFinPartida:', e); }
+    };
+
+    if (typeof window.mostrarTituloFase === 'function') {
+        try {
+            Promise.resolve(window.mostrarTituloFase(tipo, { encolar: true })).then(seguir, seguir);
+            return;
+        } catch (e) { }
+    }
+    setTimeout(function () { seguir(); }, 2000);
+}
+
 function gameOver() {
     // 🌐 Online: un humano eliminado pasa a espectador; el final del torneo
     // lo pinta el servidor con las 8 posiciones (torneoFin).
@@ -187,7 +212,8 @@ function gameOver() {
     playDerrotaSound();
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
     
-    setTimeout(() => {
+    // 🎬 «FIN DE LA PARTIDA · AVENTURA FINALIZADA» y después el resumen.
+    _mostrarTituloFinPartida('gameOver', function () {
         // 🏁 Primero el resumen de partida (puesto, equipo y sinergias);
         // su botón "SIGUIENTE" abre la pantalla de resultados de siempre.
         if (typeof mostrarResumenPartida === 'function') {
@@ -195,7 +221,7 @@ function gameOver() {
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
-    }, 2000);
+    });
 }
 
 function mostrarVictoriaJuego() {
@@ -212,15 +238,14 @@ function mostrarVictoriaJuego() {
     playVictoriaSound();
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
-    // 🏆 Si venimos del último combate del torneo, no dejar 2 s mostrando
-    // el tablero/baúl del rival: el resumen sale casi ya.
-    setTimeout(() => {
+    // 🎬 «VICTORIA FINAL · CAMPEÓN DE LA PARTIDA» y después el resumen.
+    _mostrarTituloFinPartida('finalVictory', function () {
         if (typeof mostrarResumenPartida === 'function') {
             mostrarResumenPartida('victoria');
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
-    }, 2000);
+    });
 }
 
 function renderizarEstadisticasFinales() {

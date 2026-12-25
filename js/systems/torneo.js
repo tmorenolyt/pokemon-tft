@@ -313,6 +313,13 @@ function avanzarRivalUnTurno(rival) {
     // animación de evolución del jugador al usar una piedra).
     for (const _u of [...tablero, ...banco]) { if (_u) _u.equipo = 'enemy'; }
 
+    // 🦊 Exclusividad Eevee: mientras se procesa este rival, las comprobaciones
+    // de tienda/piedras deben mirar SU equipo guardado local (no enemyBoard
+    // global). Se usa el objeto vivo { tablero, banco }.
+    const _prevEquipoRivalEnProceso = (typeof window !== 'undefined') ? window._equipoRivalEnProceso : undefined;
+    if (typeof window !== 'undefined') window._equipoRivalEnProceso = { tablero, banco };
+    try {
+
     let oroRival = (typeof rival.oro === 'number' && !isNaN(rival.oro)) ? rival.oro : 10;
 
     const maxSlot = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[rival.nivel])
@@ -328,6 +335,7 @@ function avanzarRivalUnTurno(rival) {
     const quiereEeveeRival = (typeof _estrategiaQuiereEevee === 'function') && _estrategiaQuiereEevee(rival.estrategia);
     function _pokemonAceptadoRival(p) {
         if (!p) return false;
+        if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, [...tablero, ...banco])) return false;
         if (quiereEeveeRival && p.nombre === 'Eevee') return true;
         if (tiposRival.length === 0) return true;
         return !!(p.tipos && p.tipos.some(t => tiposRival.includes(t)));
@@ -356,6 +364,8 @@ function avanzarRivalUnTurno(rival) {
     }
 
     function _puedeComprarFamilia(pokemon, familiasTablero) {
+        if (!pokemon) return false;
+        if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(pokemon.nombre, [...tablero, ...banco])) return false;
         const fam = (typeof getFamiliaEvolutivaEnemigo === 'function')
             ? getFamiliaEvolutivaEnemigo(pokemon)
             : pokemon.nombre;
@@ -520,14 +530,26 @@ function avanzarRivalUnTurno(rival) {
             const fam = (typeof getFamiliaEvolutivaEnemigo === 'function')
                 ? getFamiliaEvolutivaEnemigo(item.u.pokemon)
                 : item.u.pokemon.nombre;
-            const key = `${fam}_${item.u.nivel}`;
+            const nombreItem = item.u.pokemon.nombre;
+            // 🦊 Línea Eevee: Eevee y sus evoluciones con piedra comparten
+            // grupo de fusión a 3★ (2★): 1 evolución 2★ + 2 Eevee 2★ →
+            // esa evolución 3★ (6 Eevee 1★). Sin evolución → 3× Eevee → Eevee 3★.
+            const key = (item.u.nivel === 2 && typeof esDelGrupoEeveeExclusivo === 'function' && esDelGrupoEeveeExclusivo(nombreItem))
+                ? '__linea_eevee_2'
+                : `${fam}_${item.u.nivel}`;
             if (!grupos[key]) grupos[key] = [];
             grupos[key].push(item);
         }
 
         let hizoFusion = false;
         for (const key in grupos) {
-            const items = grupos[key];
+            let items = grupos[key];
+            if (key === '__linea_eevee_2') {
+                const sel = (typeof seleccionarFusionLineaEevee === 'function')
+                    ? seleccionarFusionLineaEevee(grupos[key].map(it => ({ nombre: it.u.pokemon.nombre, nivel: it.u.nivel, __ref: it })))
+                    : null;
+                items = sel ? sel.map(x => x.__ref) : [];
+            }
             if (items.length < 3) continue;
 
             const primero = items[0];
@@ -909,7 +931,8 @@ function avanzarRivalUnTurno(rival) {
             const candidatoFusion = enTienda.find(p =>
                 p && nombresBuscados.includes(p.nombre) &&
                 getCopiasDisponibles(p) > 0 &&
-                oroRival >= p.coste
+                oroRival >= p.coste &&
+                (typeof puedeAnadirAlEquipoGrupoEevee !== 'function' || puedeAnadirAlEquipoGrupoEevee(p.nombre, [...tablero, ...banco]))
             );
 
             if (candidatoFusion && consumirDelPool(candidatoFusion.id)) {
@@ -1104,6 +1127,13 @@ function avanzarRivalUnTurno(rival) {
         tablero: tablero.map(u => u ? u.clonarParaCombate() : null),
         banquillo: banco.map(u => u ? u.clonarParaCombate() : null)
     };
+
+    } finally {
+        if (typeof window !== 'undefined') {
+            if (_prevEquipoRivalEnProceso === undefined) delete window._equipoRivalEnProceso;
+            else window._equipoRivalEnProceso = _prevEquipoRivalEnProceso;
+        }
+    }
 }
 window.avanzarRivalUnTurno = avanzarRivalUnTurno;
 
@@ -1151,6 +1181,8 @@ function forzarFusionesRivalActivo() {
 
     let compradaAlguna = false;
     for (let nombre of nombresConDos) {
+        // 🦊 Exclusividad Eevee: no completar fusiones de Eevee si el rival ya tiene una evolución suya
+        if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(nombre, equipoEnemigoCompleto())) continue;
         const p = enemyTienda.find(x => x && x.nombre === nombre && getCopiasDisponibles(x) > 0);
         if (!p) continue;
         if (enemyGold < p.coste) continue;
@@ -2212,6 +2244,9 @@ function abrirInspeccionRival(nombreRival) {
         esRivalActual: esRivalActual
     };
     _espiaNombreActual = nombreRival;
+    // 👀 Entrar en modo espía ANTES de cargar/pintar al rival: así se ve su
+    //    equipo y su terreno aunque estemos en la fase de preparación.
+    document.body.classList.add('modo-espia');
 
     if (!esRivalActual) {
         window.rivalActual = {
@@ -2243,6 +2278,10 @@ function abrirInspeccionRival(nombreRival) {
         if (typeof cambiarTerrenoPorRival === 'function') {
             cambiarTerrenoPorRival(rivalData);
         }
+    } else if (typeof cambiarTerrenoPorRival === 'function') {
+        // 👀 Espiando al rival de la ronda actual: mostrar SIEMPRE su terreno
+        //    (durante la preparación se estaba viendo el de casa).
+        cambiarTerrenoPorRival(rivalData);
     }
 
     const enemyNameEl = document.getElementById("enemyName");

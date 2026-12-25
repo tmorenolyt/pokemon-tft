@@ -267,6 +267,13 @@ function obtenerDatosSinergia(tipo, esClase = false, lado = 'player') {
             }
         }
 
+        // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
+        if (tipoReal === 'Eevee' && typeof ajustarConteoEevee === 'function') {
+            const _tmpEevee = { Eevee: count };
+            ajustarConteoEevee(listaTablero, _tmpEevee);
+            count = _tmpEevee.Eevee;
+        }
+
         chipBonus = 0;
         for (let u of listaTablero) {
             if (!u) continue;

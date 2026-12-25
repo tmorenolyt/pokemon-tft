@@ -585,11 +585,15 @@ body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .me-text {
     }
 }
 
-/* Tu tablero debe seguir viéndose (y pudiéndose tocar) mientras espías:
-   el espía solo cambia el lado del rival. */
+/* 👀 MODO ESPÍA: solo se muestra al rival espiado (equipo, sprite y
+   terreno). El tablero propio queda vacío (se renderiza sin unidades) y el
+   sprite de tu entrenador se oculta. */
 body.modo-espia #playerBoard .board-cell {
     opacity: 1 !important;
     pointer-events: auto !important;
+}
+body.modo-espia .entrenador-sprite-player {
+    display: none !important;
 }
 
 .aviso-espia {

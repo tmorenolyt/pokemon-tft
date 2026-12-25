@@ -22,11 +22,11 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=040aced69f" />
+    <link rel="stylesheet" href="css/bundle.css?v=133104ab5d" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -893,6 +893,19 @@
                     <span class="stat">🛡️ <span class="value daño-recibido" id="resultRecibido">0</span></span>
                 </div>
             </div>
+        </div>
+
+        <!-- 🎬 Título cinematográfico de transición de fase (componente único).
+             Lo controla js/ui/titulosFase.js (mostrarTituloFase). -->
+        <div id="phase-banner" class="phase-banner" role="status" aria-live="polite">
+            <div id="phase-subtitle" class="phase-subtitle"></div>
+            <div id="phase-title" class="phase-title"></div>
+            <div class="phase-decoration" aria-hidden="true">
+                <span class="phase-line"></span>
+                <span class="phase-diamond"></span>
+                <span class="phase-line"></span>
+            </div>
+            <div id="phase-note" class="phase-note"></div>
         </div>
 
         <div class="container">
@@ -1762,7 +1775,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=040aced69f"></script>
+    <script defer src="js/bundle.js?v=133104ab5d"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

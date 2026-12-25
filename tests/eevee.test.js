@@ -84,6 +84,46 @@ test('Eevee: 6 unidades llegan al nivel 6 con Lluvia de Meteoros', () => {
     assert.equal(s.types['Eevee'].bonus.meteorShower, true);
 });
 
+test('Eevee: con Eevee en el equipo, Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee', () => {
+    const m = mundoEevee();
+    const lista = listaPokemon(m);
+    const mk = n => unidad(lista.find(x => x.nombre === n));
+
+    // Eevee + las 3 evoluciones con piedra + Leafeon → 2 puntos Eevee.
+    // Se añaden un Fuego, un Agua y un Eléctrico extra para que sus
+    // sinergias (mínimo 2) estén activas y ver que no se pierden.
+    m.tablero = ['Eevee', 'Flareon', 'Vaporeon', 'Jolteon', 'Leafeon', 'Charmander', 'Squirtle', 'Pikachu'].map(mk);
+    let s = m.getSinergiasActivas();
+    assert.ok(s.types['Eevee'], 'Eevee activo');
+    assert.equal(s.types['Eevee'].nivel, 2, 'Eevee + 3 evoluciones + Leafeon = 2');
+    // Los tipos principales de cada evolución siguen contando
+    assert.ok(s.types['Fuego'], 'Flareon aporta Fuego');
+    assert.ok(s.types['Agua'], 'Vaporeon aporta Agua');
+    assert.ok(s.types['Eléctrico'], 'Jolteon aporta Eléctrico');
+
+    // Con Eevee + 3 evoluciones + 2 Eevee más → 3 puntos (no 6)
+    m.tablero = ['Eevee', 'Flareon', 'Vaporeon', 'Jolteon', 'Leafeon', 'Glaceon'].map(mk);
+    s = m.getSinergiasActivas();
+    assert.equal(s.types['Eevee'].nivel, 3, 'Eevee + 3 evoluciones + Leafeon + Glaceon = 3');
+
+    // Eevee + 1 evolución + 4 Eevee independientes = 5 → no llega a nivel 6
+    m.tablero = ['Eevee', 'Flareon', 'Leafeon', 'Glaceon', 'Umbreon', 'Sylveon'].map(mk);
+    s = m.getSinergiasActivas();
+    assert.equal(s.types['Eevee'].nivel, 5, 'nivel 5, sin Lluvia de Meteoros');
+    assert.ok(!s.types['Eevee'].bonus.meteorShower, 'no debe activar meteoros');
+
+    // Sin Eevee base, cada evolución con piedra cuenta 1
+    m.tablero = ['Flareon', 'Vaporeon', 'Jolteon'].map(mk);
+    s = m.getSinergiasActivas();
+    assert.equal(s.types['Eevee'].nivel, 3, 'sin Eevee base cada evolución cuenta 1');
+
+    // Mismo conteo en el lado enemigo
+    m.tablero = [];
+    m.enemyBoard = ['Eevee', 'Flareon', 'Leafeon', 'Glaceon'].map(mk);
+    const se = m.getSinergiasActivasEnemigo();
+    assert.equal(se.types['Eevee'].nivel, 3, 'enemigo: Eevee + Flareon + Leafeon + Glaceon = 3');
+});
+
 test('Eevee: la Lluvia de Meteoros golpea a hasta 3 enemigos aleatorios', () => {
     const m = mundoEevee();
     const e1 = { hp: 1000, maxHp: 1000, muerto: false, damageTaken: 0 };

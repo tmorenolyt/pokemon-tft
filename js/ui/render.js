@@ -121,15 +121,16 @@ function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
     const esShiny = unidad.esShiny === true;
     const nombre = unidad.pokemon.nombre;
 
-    // 🎞️ Preparación / banco / tablero en reposo → WebP estático pixel art.
-    //    Combate → GIF animado pixel art. Ambos miden igual: el cambio de
-    //    formato no mueve ni redimensiona nada.
-    // El flag lo controla estado.js: true al bloquear el combate y false al
-    // restaurar posiciones (aunque `combatiendo` siga activo durante la
-    // celebración de fin de ronda). Así el tablero vuelve a estático en cuanto
-    // acaba la pelea, sin depender del orden de liberarEstadoCombate().
+    // 🎞️ PC: tablero y banquillo usan el GIF animado pixel art también en
+    //    preparación (más vida). Móvil: WebP estático en preparación/banco y
+    //    GIF solo en combate (ahorro de CPU/batería). El modo rendimiento
+    //    (SPRITES_ESTATICOS) fuerza estáticos también en PC.
+    // El flag de combate lo controla estado.js: true al bloquear el combate y
+    // false al restaurar posiciones (aunque `combatiendo` siga activo durante
+    // la celebración de fin de ronda).
     const enCombate = window._spritesEnCombate === true;
-    const usarAnimado = enCombate && !window.SPRITES_ESTATICOS;
+    const _esMovil = (typeof esDispositivoMovil === 'function') ? esDispositivoMovil() : false;
+    const usarAnimado = !window.SPRITES_ESTATICOS && (enCombate || !_esMovil);
 
     const urlEstatico = (typeof getSpriteUrlEstatico === 'function')
         ? getSpriteUrlEstatico(spriteId, nombre, esShiny)
@@ -156,6 +157,45 @@ function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
     // (--sprite-escala). --sprite-scale queda en 1 para que las animaciones
     // de combate (que escalan con --sprite-scale) no lo escalen dos veces.
     return `<img decoding="async" class="${clases}" src="${src}" data-sprite-id="${spriteId}" data-sprite-nombre="${nombre}" data-sprite-shiny="${esShiny ? '1' : '0'}" data-sprite-formato="${usarAnimado ? 'animado' : 'estatico'}" alt="${nombre}${esShiny ? ' ✨' : ''}" draggable="false" style="--sprite-scale: 1; --sprite-escala: ${escala}; --sprite-offset-x: ${offsetX}; --sprite-flip: ${flip}"${onerrorAttr}>`;
+}
+
+// 🔑 Reutilización de <img> de sprite entre repintados (tablero/banquillo):
+// conserva el nodo <img> para que el GIF animado no se reinicie en cada
+// renderizar() (evita parpadeos y saltos al frame 0).
+function _recogerSpritesPrevios(grid) {
+    const map = new Map();
+    if (!grid) return map;
+    for (const cell of Array.from(grid.children)) {
+        const key = cell.dataset && cell.dataset.spriteUid;
+        if (!key) continue;
+        const img = cell.querySelector ? cell.querySelector('.unit-sprite') : null;
+        if (img) map.set(key, img);
+    }
+    return map;
+}
+
+function _claveSpriteUnidad(u) {
+    if (u._spriteUid === undefined) {
+        u._spriteUid = (window._spriteUidCounter = (window._spriteUidCounter || 0) + 1);
+    }
+    const sid = u.spriteIdAlternativo || (u.pokemon ? u.pokemon.spriteId : '');
+    return u._spriteUid + ':' + sid + ':' + (u.esShiny ? 1 : 0);
+}
+
+function _reutilizarSpriteEnCelda(cell, spritesPrevios, spriteKey) {
+    cell.dataset.spriteUid = spriteKey;
+    const imgPrevio = spritesPrevios.get(spriteKey);
+    if (!imgPrevio || imgPrevio.isConnected) return;
+    const imgNuevo = cell.querySelector ? cell.querySelector('.unit-sprite') : null;
+    if (!imgNuevo) return;
+    // Si cambia el formato (p. ej. modo rendimiento) o el archivo, no reutilizar.
+    if (imgPrevio.getAttribute('src') !== imgNuevo.getAttribute('src')) return;
+    if ((imgPrevio.dataset.spriteFormato || '') !== (imgNuevo.dataset.spriteFormato || '')) return;
+    imgPrevio.className = imgNuevo.className;
+    imgPrevio.style.opacity = '';
+    imgPrevio.style.filter = '';
+    imgPrevio.style.transform = '';
+    imgNuevo.replaceWith(imgPrevio);
 }
 
 function renderEstrellasHtml(nivel) {
@@ -546,9 +586,13 @@ function renderizarTableroJugador() {
         const _s = (typeof getSinergiasActivas === 'function') ? getSinergiasActivas() : null;
         _auraFuego = !!(_s && _s.types && _s.types['Fuego'] && _s.types['Fuego'].nivel >= 2);
     } catch (e) { }
+    const spritesPrevios = _recogerSpritesPrevios(grid);
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
+
+    // 👀 MODO ESPÍA: solo se ve al rival espiado; mi tablero queda vacío.
+    const ocultarJugadorEspia = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual());
 
     // estilo TFT: numero en cada casilla que puedes usar segun tu nivel
     let _maxU = 1;
@@ -577,7 +621,7 @@ function renderizarTableroJugador() {
             wrap.appendChild(cont);
         }
         if (cont) {
-            const usadas = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.filter(Boolean).length : 0;
+            const usadas = ocultarJugadorEspia ? 0 : ((typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.filter(Boolean).length : 0);
             const numEl = document.getElementById('cuNum');
             const maxEl = document.getElementById('cuMax');
             if (numEl) numEl.textContent = usadas;
@@ -585,14 +629,14 @@ function renderizarTableroJugador() {
             cont.classList.toggle('cu-lleno', usadas >= _maxU);
             // Se oculta solo cuando el tablero esta LLENO (no queda hueco):
             // asi en cada ronda se ve cuantas unidades puedes poner todavia.
-            cont.classList.toggle('cu-oculto', usadas >= _maxU);
+            cont.classList.toggle('cu-oculto', ocultarJugadorEspia || usadas >= _maxU);
         }
     } catch (e) { }
 
 
 
         for (let i = 0; i < tablero.length; i++) {
-        const u = tablero[i];
+        const u = ocultarJugadorEspia ? null : tablero[i];
         const cell = document.createElement('div');
         cell.className = 'board-cell';
         cell.dataset.tipo = 'tablero';
@@ -636,6 +680,7 @@ function renderizarTableroJugador() {
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
+            _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
             // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
@@ -665,9 +710,12 @@ function renderizarTableroJugador() {
 function renderizarBanquilloJugador() {
     const grid = document.getElementById("banquilloGrid");
     if (!grid) return;
+    const spritesPrevios = _recogerSpritesPrevios(grid);
     grid.innerHTML = "";
+    // 👀 MODO ESPÍA: el banquillo propio tampoco se muestra.
+    const ocultarJugadorEspia = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual());
     for (let i = 0; i < banquillo.length; i++) {
-        const u = banquillo[i];
+        const u = ocultarJugadorEspia ? null : banquillo[i];
         const cell = document.createElement('div');
         cell.className = 'bank-cell';
         cell.dataset.tipo = 'banquillo';
@@ -683,6 +731,7 @@ function renderizarBanquilloJugador() {
                 ${renderEstrellasHtml(u.nivel)}
                 <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
             `;
+            _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
             // DOBLE CLICK para abrir la carta (tambien en combate, para vender)
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
@@ -708,12 +757,17 @@ function renderizarTableroEnemigo() {
         const _s = (typeof getSinergiasActivasEnemigo === 'function') ? getSinergiasActivasEnemigo() : null;
         _auraFuego = !!(_s && _s.types && _s.types['Fuego'] && _s.types['Fuego'].nivel >= 2);
     } catch (e) { }
+    const spritesPrevios = _recogerSpritesPrevios(grid);
     grid.innerHTML = "";
     grid.style.gridTemplateColumns = "repeat(4, 1fr)";
     grid.style.maxWidth = "720px";
 
+    // 🕒 FASE DE PREPARACIÓN: el equipo del rival no se muestra hasta que
+    //    empieza el combate (las casillas se pintan vacías).
+    const ocultarRivalPrep = (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion());
+
         for (let i = 0; i < enemyBoard.length; i++) {
-        const u = enemyBoard[i];
+        const u = ocultarRivalPrep ? null : enemyBoard[i];
         const cell = document.createElement('div');
         cell.className = 'board-cell';
         cell.dataset.tipo = 'enemigo';
@@ -757,6 +811,7 @@ function renderizarTableroEnemigo() {
                 ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
+            _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
 
             cell.style.cursor = 'pointer';
             // 🆕 DOBLE CLICK para abrir la carta
@@ -790,9 +845,12 @@ function renderizarTableroEnemigo() {
 function renderizarBanquilloEnemigo() {
     const grid = document.getElementById("enemyBanquilloGrid");
     if (!grid) return;
+    const spritesPrevios = _recogerSpritesPrevios(grid);
     grid.innerHTML = "";
+    // 🕒 FASE DE PREPARACIÓN: banquillo rival oculto hasta el combate.
+    const ocultarRivalPrep = (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion());
     for (let i = 0; i < enemyBanquillo.length; i++) {
-        const u = enemyBanquillo[i];
+        const u = ocultarRivalPrep ? null : enemyBanquillo[i];
         const cell = document.createElement('div');
         cell.className = 'bank-cell';
         cell.dataset.tipo = 'enemigoBanquillo';
@@ -808,6 +866,7 @@ function renderizarBanquilloEnemigo() {
                 <div class="unit-traits-left">${renderTraitsHtml(u.pokemon)}</div>
                 ${renderEstrellasHtml(u.nivel)}
             `;
+            _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
             cell.style.cursor = 'pointer';
             // 🆕 DOBLE CLICK para abrir la carta
             registrarDoblePulsacion(cell, function (e) {
@@ -826,6 +885,16 @@ function renderizarBanquilloEnemigo() {
         intentarEngancharDrag(cell, 'enemigoBanquillo', i, u);
     }
 }
+
+// 🕒 Refresca solo la parte visual del rival (tablero, banquillo, sinergias
+//    y contadores). Se usa al entrar/salir de la fase de preparación.
+function refrescarVisibilidadEquipoRival() {
+    try { renderizarTableroEnemigo(); } catch (e) { }
+    try { renderizarBanquilloEnemigo(); } catch (e) { }
+    try { if (typeof actualizarInfoEnemigo === 'function') actualizarInfoEnemigo(); } catch (e) { }
+    try { if (typeof mostrarSinergiasConChips === 'function') mostrarSinergiasConChips('enemySinergiasTitulo'); } catch (e) { }
+}
+window.refrescarVisibilidadEquipoRival = refrescarVisibilidadEquipoRival;
 
 
 function renderizarTiendaObjetos() {
@@ -1049,6 +1118,8 @@ function renderizar() {
             };
             _precargarLista(typeof tablero !== 'undefined' ? tablero : null);
             _precargarLista(typeof enemyBoard !== 'undefined' ? enemyBoard : null);
+            _precargarLista(typeof banquillo !== 'undefined' ? banquillo : null);
+            _precargarLista(typeof enemyBanquillo !== 'undefined' ? enemyBanquillo : null);
         } catch (e) { }
     }
 }
@@ -1483,7 +1554,8 @@ function actualizarEscudoVisual(unidad) {
 function actualizarInfoJugador() {
     // 🧢 Sprite animado del entrenador del jugador según su avatar
     try { if (typeof window.actualizarSpriteJugador === 'function') window.actualizarSpriteJugador(); } catch (e) { }
-    const enTablero = tablero.filter(u => u !== null).length;
+    // 👀 En modo espía los contadores propios también se ocultan (0).
+    const enTablero = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) ? 0 : tablero.filter(u => u !== null).length;
     const maxEnTablero = maxUnidadesTablero();
 
     const playerBoardCount = document.getElementById('playerBoardCount');
@@ -1631,6 +1703,8 @@ function actualizarInfoJugador() {
 function actualizarInfoEnemigo() {
     // 🗡️ Sprite animado del entrenador rival junto a su tablero
     try { if (typeof window.actualizarSpriteRival === 'function') window.actualizarSpriteRival(); } catch (e) { }
+    // 🕒 En fase de preparación los contadores/pokéballs del rival se ocultan
+    const ocultarRivalPrep = (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion());
     // ============================================================
     // 🆕 FIX PvE: si es ronda PvE, mostrar datos del monstruo
     // ============================================================
@@ -1709,7 +1783,7 @@ function actualizarInfoEnemigo() {
         // Contador del banco enemigo: vacío (el monstruo no tiene banco)
         const enemyBoardCount = document.getElementById('enemyBoardCount');
         const enemyBoardMax = document.getElementById('enemyBoardMax');
-        const monstruosVivos = enemyBoard.filter(u => u && u.esMonstruo).length;
+        const monstruosVivos = ocultarRivalPrep ? 0 : enemyBoard.filter(u => u && u.esMonstruo).length;
         if (enemyBoardCount) enemyBoardCount.textContent = monstruosVivos;
         if (enemyBoardMax) enemyBoardMax.textContent = monstruosVivos;
 
@@ -1728,7 +1802,10 @@ function actualizarInfoEnemigo() {
         // 🎯 FIX: en PvE el contador siempre está "lleno" (vivos == total),
         // así el número sale en blanco y no en naranja.
         const headerEnemy = document.getElementById('bankHeaderEnemy');
-        if (headerEnemy) headerEnemy.classList.add('is-full');
+        if (headerEnemy) {
+            if (ocultarRivalPrep) headerEnemy.classList.remove('is-full');
+            else headerEnemy.classList.add('is-full');
+        }
 
         return;  // No ejecutar la lógica PvP normal
     }
@@ -1748,7 +1825,7 @@ function actualizarInfoEnemigo() {
     const enemyStreakEl = document.getElementById('enemyStreakInfo');
     if (enemyStreakEl) enemyStreakEl.style.display = '';
 
-    const enTableroEnemy = enemyBoard.filter(u => u !== null).length;
+    const enTableroEnemy = ocultarRivalPrep ? 0 : enemyBoard.filter(u => u !== null).length;
     const maxEnTableroEnemy = maxEnemyUnits();
 
     const enemyBoardCount = document.getElementById('enemyBoardCount');

@@ -74,6 +74,9 @@ function getSinergiasActivas() {
         claseCount[clase] = (claseCount[clase] || 0) + 1;
     }
 
+    // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
+    ajustarConteoEevee(tablero, tipoCount);
+
     for (let u of tablero) {
         if (!u) continue;
         if (u.esZacian) continue;
@@ -1032,6 +1035,9 @@ function getSinergiasActivasEnemigo() {
         let clase = u.pokemon.clase;
         claseCount[clase] = (claseCount[clase] || 0) + 1;
     }
+
+    // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
+    ajustarConteoEevee(enemyBoard, tipoCount);
 
     for (let u of enemyBoard) {
         if (!u) continue;

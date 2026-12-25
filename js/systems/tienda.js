@@ -63,6 +63,8 @@ function getRandomPokemonPorNivel() {
             if (p.base === false) return false;
             if (p.esEspecial) return false;
             if (p.id === 999) return false;
+            // 🦊 Exclusividad Eevee: si ya tienes Jolteon/Vaporeon/Flareon no sale Eevee
+            if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoJugadorCompleto())) return false;
             return true;
         });
         if (disponibles.length > 0) {
@@ -84,6 +86,8 @@ function getRandomPokemonPorNivel() {
             if (p.base === false) return false;
             if (p.esEspecial) return false;
             if (p.id === 999) return false;
+            // 🦊 Exclusividad Eevee: si ya tienes Jolteon/Vaporeon/Flareon no sale Eevee
+            if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoJugadorCompleto())) return false;
             return true;
         });
         if (disponibles.length > 0) {
@@ -107,6 +111,8 @@ function getRandomPokemonPorNivelEnemigo() {
             if (p.base === false) return false;
             if (p.esEspecial) return false;
             if (p.id === 999) return false;
+            // 🦊 Exclusividad Eevee: si el rival ya tiene Jolteon/Vaporeon/Flareon no sale Eevee
+            if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoEnemigoCompleto())) return false;
             return true;
         });
         if (disponibles.length > 0) {
@@ -120,6 +126,8 @@ function getRandomPokemonPorNivelEnemigo() {
             if (p.base === false) return false;
             if (p.esEspecial) return false;
             if (p.id === 999) return false;
+            // 🦊 Exclusividad Eevee: si el rival ya tiene Jolteon/Vaporeon/Flareon no sale Eevee
+            if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(p.nombre, equipoEnemigoCompleto())) return false;
             return true;
         });
         if (disponibles.length > 0) return { ...disponibles[0] };
@@ -224,6 +232,8 @@ function _sesgarTiendaEnemigoHaciaFusion() {
             data = (typeof _baseAncestroEspecie === 'function') ? _baseAncestroEspecie(objetivo) : null;
             if (!data) return;
         }
+        // 🦊 Exclusividad Eevee: no inyectar Eevee si el rival ya tiene una evolución suya
+        if (typeof puedeAnadirAlEquipoGrupoEevee === 'function' && !puedeAnadirAlEquipoGrupoEevee(data.nombre, equipoEnemigoCompleto())) return;
         if (enemyTienda.some(p => p && p.nombre === data.nombre)) return;
         if (typeof getCopiasDisponibles === 'function' && getCopiasDisponibles(data) <= 0) return;
         // Preferir reemplazar un slot que NO sea una especie que ya tengamos
@@ -238,6 +248,43 @@ function _sesgarTiendaEnemigoHaciaFusion() {
         enemyTienda.unshift(_tmp);
         if (typeof console !== 'undefined') console.log(`🎯 [SESGO FUSIÓN] Tienda rival incluye ${data.nombre} (1★)${data.nombre !== objetivo ? ' [base de ' + objetivo + ']' : ''}`);
     } catch (e) { /* nunca romper la generación de la tienda */ }
+}
+
+// 🦊 Si el equipo del jugador ya no admite Eevee (tiene Jolteon/Vaporeon/Flareon),
+// sustituye las cartas de Eevee que hubieran quedado en la tienda.
+function purgarEeveeDeTiendaJugador() {
+    try {
+        if (typeof tienda === 'undefined' || !Array.isArray(tienda)) return false;
+        if (typeof puedeAnadirAlEquipoGrupoEevee !== 'function') return false;
+        if (puedeAnadirAlEquipoGrupoEevee('Eevee', equipoJugadorCompleto())) return false;
+        let cambio = false;
+        for (let i = 0; i < tienda.length; i++) {
+            const p = tienda[i];
+            if (!p || p.nombre !== 'Eevee') continue;
+            const reemplazo = getRandomPokemonPorNivel();
+            tienda[i] = (reemplazo && reemplazo.nombre !== 'Eevee') ? reemplazo : null;
+            cambio = true;
+        }
+        return cambio;
+    } catch (e) { return false; }
+}
+
+// 🦊 Igual para la tienda del rival.
+function purgarEeveeDeTiendaEnemiga() {
+    try {
+        if (typeof enemyTienda === 'undefined' || !Array.isArray(enemyTienda)) return false;
+        if (typeof puedeAnadirAlEquipoGrupoEevee !== 'function') return false;
+        if (puedeAnadirAlEquipoGrupoEevee('Eevee', equipoEnemigoCompleto())) return false;
+        let cambio = false;
+        for (let i = 0; i < enemyTienda.length; i++) {
+            const p = enemyTienda[i];
+            if (!p || p.nombre !== 'Eevee') continue;
+            const reemplazo = getRandomPokemonPorNivelEnemigo();
+            enemyTienda[i] = (reemplazo && reemplazo.nombre !== 'Eevee') ? reemplazo : null;
+            cambio = true;
+        }
+        return cambio;
+    } catch (e) { return false; }
 }
 
 function generarTiendaEnemigo() {

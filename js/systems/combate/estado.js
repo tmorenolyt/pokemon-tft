@@ -45,6 +45,8 @@ function puedeCombatir() {
 function bloquearEstadoCombate() {
     combatiendo = true;
     enemyCombatiendo = true;
+    // 🕒 Al empezar el combate termina la fase de preparación.
+    window._fasePreparacionActiva = false;
     // 🎞️ Fase de combate: los sprites del tablero pasan a GIF animado.
     window._spritesEnCombate = true;
     document.getElementById("btnCombatirFijo").disabled = true;
@@ -77,6 +79,9 @@ function bloquearEstadoCombate() {
 function liberarEstadoCombate() {
     combatiendo = false;
     enemyCombatiendo = false;
+    // (No se toca _fasePreparacionActiva aquí: al terminar el combate se
+    //  orquesta el fin de ronda y la siguiente preparación la controla
+    //  iniciarPrepAuto()/lanzarCombateAuto().)
     // 🎞️ Fin del combate: vuelven los WebP estáticos pixel art.
     window._spritesEnCombate = false;
     document.getElementById('btnCombatirFijo').disabled = false;
