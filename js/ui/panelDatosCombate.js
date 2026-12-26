@@ -271,11 +271,14 @@ function renderizarPanelDatosCombate() {
         nombreEnemigo = rivalActual.nombre + ' (PvE)';
     }
 
-    // 🌐 Online 1v1: el rival es el Jugador 2 (tu amigo), no la IA
+    // Online: identificar al rival real (humano o CPU), nunca al primer conectado.
     if (window._modoOnline && !(rivalActual && rivalActual.esMonstruo)) {
-        nombreEnemigo = (window._amigo && window._amigo.name) ? window._amigo.name : 'Jugador 2';
-        avatarEnemigo = (window._amigo && window._amigo.avatar) ? window._amigo.avatar : 'azul';
-        carpetaEnemigo = 'jugador';
+        const rivalOnline = window._rivalEspectado || window._rivalOnlineActual;
+        if (rivalOnline) {
+            nombreEnemigo = rivalOnline.nombre || nombreEnemigo;
+            avatarEnemigo = rivalOnline.avatar || avatarEnemigo;
+            carpetaEnemigo = rivalOnline.tipo === 'humano' ? 'jugador' : 'rivales';
+        }
     }
 
     // 👥 2P: lados FIJOS — J1 siempre a la izquierda, J2 a la derecha

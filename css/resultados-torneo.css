@@ -1,0 +1,649 @@
+/* Pantallas finales — capa visual independiente del motor de torneo. */
+#resumenPartidaOverlay.rf-personal,
+#pantallaResultadosFinales.rf-ranking {
+    --rf-cream: #fff1d2;
+    --rf-gold: #efc675;
+    --rf-muted: #a9bed5;
+    --rf-edge: rgba(209, 178, 113, .38);
+    --rf-accent: #8db4d8;
+    box-sizing: border-box;
+    background: linear-gradient(120deg, rgba(4, 12, 31, .75), rgba(7, 17, 38, .60) 56%, rgba(3, 10, 25, .82)),
+        url("../assets/backgrounds/menu-inicio.webp") center / cover no-repeat;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: clamp(8px, 2.5vw, 40px);
+}
+[data-rf-medal="1"] { --rf-medal: url("../assets/icons/resultados/medalla-0.webp"); }
+[data-rf-medal="2"] { --rf-medal: url("../assets/icons/resultados/medalla-1.webp"); }
+[data-rf-medal="3"] { --rf-medal: url("../assets/icons/resultados/medalla-2.webp"); }
+[data-rf-medal="4"] { --rf-medal: url("../assets/icons/resultados/medalla-3.webp"); }
+#resumenPartidaOverlay[data-rf-rank="1"] { --rf-accent: #f5cd76; }
+#resumenPartidaOverlay[data-rf-rank="2"] { --rf-accent: #d3e6f4; }
+#resumenPartidaOverlay[data-rf-rank="3"] { --rf-accent: #dcaa7d; }
+
+/* Resumen personal */
+#resumenPartidaOverlay.rf-personal .rp-modal {
+    width: min(94vw, 1440px);
+    max-height: calc(100dvh - clamp(16px, 5vw, 80px));
+    display: grid;
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.34fr);
+    gap: clamp(10px, 1.8vw, 28px);
+    align-items: stretch;
+    padding: clamp(16px, 2.5vw, 42px);
+    border-radius: 24px;
+    border: 1px solid var(--rf-edge);
+    background: linear-gradient(135deg, rgba(10, 24, 50, .94), rgba(5, 14, 33, .90));
+    box-shadow: 0 24px 80px #020617a6, inset 0 1px 0 #f7e3ad24;
+    scrollbar-width: thin;
+    scrollbar-color: #47627b transparent;
+}
+#resumenPartidaOverlay.rf-personal .rf-personal-title {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0 0 clamp(10px, 1.1vw, 18px);
+    font: 600 clamp(28px, 3.2vw, 56px)/1.1 Georgia, "Times New Roman", serif;
+    color: var(--rf-cream);
+    text-shadow: 0 3px 14px #0009;
+    text-align: center;
+    border-bottom: 1px solid var(--rf-edge);
+}
+#resumenPartidaOverlay.rf-personal .rp-cabecera {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 clamp(8px, 2vw, 30px) 0 0;
+    border: 0;
+    border-right: 1px solid var(--rf-edge);
+    overflow: hidden;
+    background: radial-gradient(ellipse at 48% 58%, #82bad51b, transparent 70%);
+}
+#resumenPartidaOverlay.rf-personal .rp-puesto-wrap {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    z-index: 1;
+}
+#resumenPartidaOverlay.rf-personal .rp-puesto {
+    order: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    width: clamp(108px, 18vh, 185px);
+    height: clamp(108px, 18vh, 185px);
+    box-sizing: border-box;
+    padding: 0 0 clamp(5px, 1.3vh, 12px);
+    background: var(--rf-medal) center / contain no-repeat;
+    font: 800 clamp(32px, 4.5vh, 53px)/1 Georgia, serif;
+    letter-spacing: -2px;
+    color: #17243b;
+    text-shadow: 0 1px 1px #fff9;
+    filter: drop-shadow(0 3px 12px #020717a6);
+}
+#resumenPartidaOverlay.rf-personal .rp-puesto-label {
+    order: 1;
+    color: var(--rf-accent);
+    font: 600 clamp(21px, 2.25vw, 38px)/1.15 Georgia, serif;
+    letter-spacing: .2px;
+    text-transform: none;
+    margin: 4px 0 8px;
+}
+#resumenPartidaOverlay.rf-personal .rp-nombre {
+    order: 2;
+    max-width: 100%;
+    color: var(--rf-cream);
+    font-size: clamp(17px, 1.65vw, 27px);
+    font-weight: 700;
+}
+#resumenPartidaOverlay.rf-personal .rp-sub {
+    order: 3;
+    color: var(--rf-muted);
+    font-size: clamp(11px, 1vw, 16px);
+    font-weight: 500;
+    margin-top: 5px;
+}
+#resumenPartidaOverlay.rf-personal .rp-avatar-wrap {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 380px);
+    height: clamp(150px, 33vh, 340px);
+    margin-top: 8px;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    box-shadow: none;
+    background: none;
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    z-index: 1;
+}
+#resumenPartidaOverlay.rf-personal .rf-trainer-ring {
+    position: absolute;
+    z-index: -1;
+    width: 79%;
+    height: 15%;
+    left: 10.5%;
+    bottom: 1.5%;
+    background: radial-gradient(ellipse, #081a2ca6 45%, transparent 76%);
+    border: 1px solid var(--rf-accent);
+    border-radius: 50%;
+    opacity: .8;
+    box-shadow: 0 0 18px #76b4e742, inset 0 0 15px #8ec6e923;
+}
+#resumenPartidaOverlay.rf-personal .rf-trainer-sprite {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    object-position: center bottom;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 5px 8px #0008);
+    transform-origin: center bottom;
+}
+#resumenPartidaOverlay.rf-personal .rf-trainer-sprite[hidden],
+#resumenPartidaOverlay.rf-personal .rf-fullbody-ready .rp-avatar { display: none !important; }
+#resumenPartidaOverlay.rf-personal .rp-avatar {
+    width: min(72%, 205px);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 2px solid var(--rf-accent);
+    border-radius: 50%;
+    align-self: center;
+    box-shadow: 0 8px 26px #0007;
+}
+#resumenPartidaOverlay.rf-personal .rf-personal-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    justify-content: center;
+    gap: clamp(12px, 2vh, 22px);
+}
+#resumenPartidaOverlay.rf-personal .rp-seccion {
+    padding: clamp(12px, 1.45vw, 22px);
+    margin: 0;
+    border: 1px solid #9db8d526;
+    border-radius: 14px;
+    background: linear-gradient(150deg,#142c4d6e,#0611277d);
+}
+#resumenPartidaOverlay.rf-personal .rp-seccion-titulo {
+    font: 600 clamp(19px, 1.8vw, 29px)/1.15 Georgia, serif;
+    letter-spacing: .2px;
+    color: var(--rf-cream);
+    text-transform: none;
+    margin-bottom: 14px;
+}
+#resumenPartidaOverlay.rf-personal #rpEquipo {
+    display: grid;
+    grid-template-columns: repeat(var(--rf-team-cols, 3), minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(6px, .75vw, 12px);
+}
+#resumenPartidaOverlay.rf-personal .rp-unidad {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    width: auto;
+    min-height: clamp(85px, 13vh, 145px);
+    padding: 8px 4px 7px;
+    background: radial-gradient(ellipse at 50% 40%, #315c7b55, #071225c7 77%);
+    border: 1px solid #96b5d33b;
+    border-radius: 9px;
+    gap: 4px;
+    box-shadow: 0 3px 8px #0002;
+}
+#resumenPartidaOverlay.rf-personal .rp-estrellas {
+    order: -1;
+    color: #ffda84;
+    font-size: clamp(11px, 1.2vw, 19px);
+    letter-spacing: 1px;
+    min-height: 13px;
+}
+#resumenPartidaOverlay.rf-personal .rp-sprite {
+    width: min(100%, clamp(48px, 8.7vh, 100px));
+    height: clamp(48px, 8.7vh, 100px);
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+#resumenPartidaOverlay.rf-personal .rp-objetos {
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 20px;
+    width: 100%;
+    gap: 3px;
+}
+#resumenPartidaOverlay.rf-personal .rp-objeto {
+    width: clamp(14px, 1.55vw, 24px);
+    height: clamp(14px, 1.55vw, 24px);
+    object-fit: contain;
+    border-radius: 3px;
+}
+#resumenPartidaOverlay.rf-personal .rp-sinergias { gap: 8px; }
+#resumenPartidaOverlay.rf-personal .rp-chip {
+    background: #0c1930;
+    border: 1px solid #b5cce33d;
+    padding: 7px 10px;
+    border-radius: 7px;
+    gap: 7px;
+}
+#resumenPartidaOverlay.rf-personal .rp-chip-ico img {
+    width: clamp(21px, 2.2vw, 34px);
+    height: clamp(21px, 2.2vw, 34px);
+}
+#resumenPartidaOverlay.rf-personal .rp-chip-nivel { color: var(--rf-cream); font-size: 15px; }
+#resumenPartidaOverlay.rf-personal .rp-vacio { color: var(--rf-muted); grid-column: 1 / -1; }
+#resumenPartidaOverlay.rf-personal .rp-footer {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    justify-content: flex-end;
+}
+#resumenPartidaOverlay.rf-personal .rp-btn,
+#pantallaResultadosFinales.rf-ranking .resultados-footer #btnResultadosVolverMenu {
+    width: auto;
+    min-width: min(100%, 245px);
+    margin: 0;
+    padding: 13px 28px !important;
+    border: 1px solid #fff0b4;
+    border-radius: 9px;
+    background: linear-gradient(180deg,#f9e3aa,#d7a74f);
+    box-shadow: 0 5px 16px #0006, inset 0 1px 0 #fff7;
+    color: #172235;
+    font-family: inherit;
+    font-size: clamp(13px, 1.1vw, 17px) !important;
+    font-weight: 800;
+    text-shadow: none;
+    text-transform: none;
+    letter-spacing: .2px;
+    cursor: pointer;
+    transition: filter .2s, transform .2s;
+}
+#resumenPartidaOverlay.rf-personal .rp-btn:hover,
+#pantallaResultadosFinales.rf-ranking .resultados-footer #btnResultadosVolverMenu:hover {
+    filter: brightness(1.13);
+    transform: translateY(-2px);
+}
+#resumenPartidaOverlay.rf-personal .rp-btn:focus-visible,
+#pantallaResultadosFinales.rf-ranking #btnResultadosVolverMenu:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+/* Efectos una sola vez, ligados a la entrada de la pantalla. */
+#resumenPartidaOverlay.rf-personal .rf-result-fx {
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    overflow: hidden;
+    z-index: 2;
+}
+#resumenPartidaOverlay.rf-personal .rf-result-particle {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 9px;
+    height: 9px;
+    background: var(--rf-accent);
+    clip-path: polygon(50% 0, 61% 36%, 100% 50%, 61% 64%, 50% 100%, 39% 64%, 0 50%, 39% 36%);
+    opacity: 0;
+}
+#resumenPartidaOverlay.rf-personal[data-rf-rank="1"] .rf-result-particle:nth-child(3n) {
+    background: #e6f5ff;
+    clip-path: none;
+    width: 6px;
+    height: 11px;
+}
+#resumenPartidaOverlay.rf-personal.visible .rf-result-particle {
+    animation: rf-confetti 1.65s ease-out var(--delay) both;
+}
+#resumenPartidaOverlay.rf-personal.visible .rp-puesto { animation: rf-medal-in .64s cubic-bezier(.15,.82,.22,1) both; }
+#resumenPartidaOverlay.rf-personal.visible .rf-trainer-sprite { animation: rf-trainer-in .65s ease-out both; }
+#resumenPartidaOverlay.rf-personal.visible[data-rf-rank="1"] .rf-trainer-sprite {
+    animation: rf-trainer-win 1.05s .12s cubic-bezier(.24,.62,.3,1) both;
+}
+#resumenPartidaOverlay.rf-personal.visible[data-rf-rank="2"] .rf-trainer-sprite,
+#resumenPartidaOverlay.rf-personal.visible[data-rf-rank="3"] .rf-trainer-sprite {
+    animation: rf-trainer-prize .8s .12s ease-out both;
+}
+@keyframes rf-medal-in {
+    from { opacity: 0; transform: scale(.72) translateY(-10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes rf-confetti {
+    0% { opacity: 0; transform: translate(0,-24px) rotate(0deg) scale(.5); }
+    22% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--shift),100px) rotate(var(--rot)) scale(.8); }
+}
+@keyframes rf-trainer-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rf-trainer-win {
+    0% { opacity: 0; transform: translateY(9px); }
+    22% { opacity: 1; transform: translateY(0); }
+    47% { transform: translateY(-23px); }
+    72% { transform: translateY(0) scaleY(.95); }
+    100% { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+@keyframes rf-trainer-prize {
+    0% { opacity: 0; transform: translateY(6px); }
+    50% { opacity: 1; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Clasificación general. Cada posición sigue siendo la del motor del juego. */
+#pantallaResultadosFinales.rf-ranking {
+    --rf-rank-col: clamp(52px, 6vw, 94px);
+    --rf-player-col: clamp(128px, 17vw, 265px);
+    --rf-syn-col: clamp(125px, 18vw, 300px);
+    --rf-column-gap: clamp(8px, 1.2vw, 20px);
+}
+#pantallaResultadosFinales.rf-ranking .resultados-modal {
+    width: min(96vw, 1640px);
+    max-width: 1640px !important;
+    max-height: calc(100dvh - clamp(20px, 4vw, 64px)) !important;
+    box-sizing: border-box;
+    padding: clamp(13px, 2vw, 32px) !important;
+    gap: clamp(6px, 1vh, 12px) !important;
+    border-radius: 20px !important;
+    border: 1px solid var(--rf-edge);
+    background: linear-gradient(145deg,#102440f2,#071226ef);
+    box-shadow: 0 20px 70px #0009, inset 0 1px 0 #fff1;
+    min-height: 0;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title position" "time position";
+    column-gap: 16px;
+    row-gap: 3px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--rf-edge);
+    padding-bottom: 10px !important;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-titulo {
+    grid-area: title;
+    margin: 0;
+    font: 600 clamp(25px, 3vw, 48px)/1.05 Georgia, serif !important;
+    text-transform: none;
+    letter-spacing: .2px !important;
+    color: var(--rf-cream) !important;
+    text-shadow: 0 3px 14px #0006;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-tiempo {
+    grid-area: time;
+    font-size: clamp(11px, 1.05vw, 16px) !important;
+    color: var(--rf-muted);
+    font-weight: 500;
+}
+#pantallaResultadosFinales.rf-ranking #resultadosPuesto {
+    grid-area: position;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-cream) !important;
+    font-size: clamp(13px, 1.4vw, 22px);
+    font-weight: 700;
+    text-shadow: none;
+    white-space: nowrap;
+}
+#pantallaResultadosFinales.rf-ranking .rf-header-medal {
+    width: clamp(35px, 5.4vh, 64px);
+    height: clamp(35px, 5.4vh, 64px);
+    background: var(--rf-medal) center / contain no-repeat;
+    flex: 0 0 auto;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-columnas,
+#pantallaResultadosFinales.rf-ranking .fila-resultado {
+    display: grid !important;
+    grid-template-columns: var(--rf-rank-col) var(--rf-player-col) minmax(0,1fr) var(--rf-syn-col);
+    gap: var(--rf-column-gap) !important;
+    align-items: center;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-columnas {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    flex-shrink: 0;
+    color: #b6cadd;
+    font-size: clamp(10px, .9vw, 14px);
+    letter-spacing: 1px;
+}
+#pantallaResultadosFinales.rf-ranking .resultados-columnas span { width: auto !important; min-width: 0; text-align: left !important; }
+#pantallaResultadosFinales.rf-ranking .resultados-columnas span:first-child { text-align: center !important; }
+#pantallaResultadosFinales.rf-ranking .resultados-lista {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 2px !important;
+    gap: clamp(4px, .65vh, 8px) !important;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #47627b transparent;
+}
+#pantallaResultadosFinales.rf-ranking .fila-resultado {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    min-height: clamp(56px, 8.1vh, 85px);
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    border-radius: 9px !important;
+    border: 1px solid #a2c6e528;
+    background: linear-gradient(90deg, #1933508c, #0b1c34ac);
+    overflow: visible;
+}
+#pantallaResultadosFinales.rf-ranking .fila-resultado.pos-1 { border-color: #dcb96786; background: linear-gradient(90deg,#9b78383e,#142440e8 66%); }
+#pantallaResultadosFinales.rf-ranking .fila-resultado.pos-2 { border-color: #b9d1df58; background: linear-gradient(90deg,#9ab9d326,#142440e8 66%); }
+#pantallaResultadosFinales.rf-ranking .fila-resultado.pos-3 { border-color: #d3a17865; background: linear-gradient(90deg,#a86a4030,#142440e8 66%); }
+#pantallaResultadosFinales.rf-ranking .fila-resultado.es-jugador {
+    border-color: #91d4f4 !important;
+    background: linear-gradient(90deg,#214d70c9,#102c48c9 55%,#14304aa6) !important;
+    box-shadow: inset 3px 0 #efc675, inset 0 0 18px #80c4f014, 0 0 10px #63bfe126;
+}
+#pantallaResultadosFinales.rf-ranking .rango-badge {
+    box-sizing: border-box;
+    justify-self: center;
+    width: clamp(40px,6.6vh,74px) !important;
+    height: clamp(40px,6.6vh,74px) !important;
+    padding: 0;
+    font: 600 clamp(19px,2.7vh,31px)/1 Georgia, serif !important;
+    color: #d5e0ed;
+    text-shadow: none;
+}
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="1"],
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="2"],
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="3"] {
+    background: var(--rf-medal) center / contain no-repeat;
+    color: #17243b;
+    padding-bottom: 4px;
+    font-weight: 800 !important;
+    text-shadow: 0 1px 1px #fff7;
+}
+#pantallaResultadosFinales.rf-ranking .info-entrenador {
+    width: auto !important;
+    min-width: 0;
+    gap: clamp(6px, .9vw, 13px) !important;
+}
+#pantallaResultadosFinales.rf-ranking .info-entrenador img {
+    width: clamp(29px, 5.1vh, 56px) !important;
+    height: clamp(29px, 5.1vh, 56px) !important;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    border: 1px solid #91b9d9;
+    object-fit: cover;
+    background: #08152c;
+}
+#pantallaResultadosFinales.rf-ranking .info-entrenador > div { min-width: 0; }
+#pantallaResultadosFinales.rf-ranking .info-entrenador .nombre {
+    max-width: 100% !important;
+    font-size: clamp(11px, 1.05vw, 17px) !important;
+    color: #f4f4f9;
+    font-weight: 700;
+}
+#pantallaResultadosFinales.rf-ranking .rf-own-label {
+    display: inline-block;
+    font-size: clamp(9px, .72vw, 12px);
+    line-height: 1;
+    color: #ffe4a8;
+    margin-top: 3px;
+    border: 1px solid #dcbf735e;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+#pantallaResultadosFinales.rf-ranking .equipo-final {
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    align-content: center;
+    gap: clamp(3px,.5vw,8px) !important;
+    padding-bottom: 0 !important;
+}
+#pantallaResultadosFinales.rf-ranking .unidad-final {
+    box-sizing: border-box;
+    width: clamp(34px, 3.8vw, 64px) !important;
+    height: auto !important;
+    min-width: 0;
+    min-height: clamp(43px, 6.6vh, 71px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px;
+    background: radial-gradient(ellipse at center,#3656756b,#08172dc9);
+    border: 1px solid #9ab4d139;
+    border-radius: 7px !important;
+}
+#pantallaResultadosFinales.rf-ranking .unidad-final > img:not(.estrellas-final) {
+    width: min(100%, clamp(24px, 4.1vh, 47px)) !important;
+    height: clamp(24px, 4.1vh, 47px) !important;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+#pantallaResultadosFinales.rf-ranking .unidad-final .estrellas-final {
+    order: -1;
+    position: static !important;
+    height: clamp(8px, 1.15vh, 13px) !important;
+    width: auto !important;
+    max-width: 100%;
+    object-fit: contain;
+}
+#pantallaResultadosFinales.rf-ranking .unidad-final .objetos-final {
+    position: static !important;
+    transform: none;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 1px !important;
+    padding: 0 !important;
+    background: none;
+    border: 0;
+}
+#pantallaResultadosFinales.rf-ranking .unidad-final .objeto-final-icon {
+    width: clamp(9px, .88vw, 15px) !important;
+    height: clamp(9px, .88vw, 15px) !important;
+}
+#pantallaResultadosFinales.rf-ranking .sinergias-final {
+    width: auto !important;
+    min-width: 0;
+    gap: 4px !important;
+    justify-content: flex-start;
+    align-items: center;
+}
+#pantallaResultadosFinales.rf-ranking .sinergia-icono-final {
+    box-sizing: border-box;
+    flex-direction: row;
+    gap: 3px;
+    padding: 4px 5px !important;
+    border: 1px solid #abc8e13b;
+    border-radius: 5px !important;
+    background: #061324c9;
+}
+#pantallaResultadosFinales.rf-ranking .sinergia-icono-final img {
+    width: clamp(15px, 1.55vw, 26px) !important;
+    height: clamp(15px, 1.55vw, 26px) !important;
+}
+#pantallaResultadosFinales.rf-ranking .sinergia-icono-final .lvl {
+    margin: 0 !important;
+    font-size: clamp(10px, 1vw, 15px) !important;
+    color: var(--rf-cream);
+}
+#pantallaResultadosFinales.rf-ranking .resultados-footer {
+    padding-top: 9px !important;
+    border-top: 1px solid var(--rf-edge);
+    flex-shrink: 0;
+}
+#pantallaResultadosFinales.rf-ranking.rf-ranking-entry .fila-resultado {
+    animation: rf-row-in .4s ease-out var(--rf-delay,0ms) both;
+}
+@keyframes rf-row-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-height: 700px) {
+    #resumenPartidaOverlay.rf-personal .rp-modal { gap: 9px; padding: 12px; }
+    #resumenPartidaOverlay.rf-personal .rp-puesto { width: 100px; height: 100px; font-size: 30px; }
+    #resumenPartidaOverlay.rf-personal .rp-avatar-wrap { height: clamp(104px, 30vh, 205px); }
+    #resumenPartidaOverlay.rf-personal .rp-seccion { padding: 9px; }
+    #resumenPartidaOverlay.rf-personal .rp-seccion-titulo { margin-bottom: 7px; }
+    #resumenPartidaOverlay.rf-personal .rf-personal-details { gap: 9px; }
+    #resumenPartidaOverlay.rf-personal .rp-unidad { min-height: 66px; padding: 3px; gap: 1px; }
+    #resumenPartidaOverlay.rf-personal .rp-objetos { min-height: 13px; }
+    #pantallaResultadosFinales.rf-ranking .resultados-modal { padding: 9px 13px !important; max-height: calc(100dvh - 16px) !important; }
+    #pantallaResultadosFinales.rf-ranking .resultados-header { padding-bottom: 6px !important; }
+    #pantallaResultadosFinales.rf-ranking .resultados-titulo { font-size: clamp(20px,3vw,32px) !important; }
+    #pantallaResultadosFinales.rf-ranking .fila-resultado { min-height: 48px; }
+    #pantallaResultadosFinales.rf-ranking .rango-badge { height: 39px !important; width: 39px !important; font-size: 17px !important; }
+    #pantallaResultadosFinales.rf-ranking .unidad-final { min-height: 38px; }
+    #resumenPartidaOverlay.rf-personal .rp-btn,
+    #pantallaResultadosFinales.rf-ranking .resultados-footer #btnResultadosVolverMenu { padding: 9px 20px !important; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+    #resumenPartidaOverlay.rf-personal .rp-modal { grid-template-columns: minmax(0,1fr); align-content: start; width: 100%; }
+    #resumenPartidaOverlay.rf-personal .rp-cabecera { border-right: 0; padding: 0 0 10px; border-bottom: 1px solid var(--rf-edge); flex-direction: row; }
+    #resumenPartidaOverlay.rf-personal .rp-puesto-wrap { width: 52%; }
+    #resumenPartidaOverlay.rf-personal .rp-avatar-wrap { width: 48%; height: 160px; }
+    #resumenPartidaOverlay.rf-personal .rp-puesto { width: 105px; height: 105px; padding-bottom: 7px; }
+    #resumenPartidaOverlay.rf-personal .rp-puesto-label { font-size: 20px; }
+    #resumenPartidaOverlay.rf-personal #rpEquipo { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #resumenPartidaOverlay.rf-personal .rp-btn { width: 100%; }
+    #pantallaResultadosFinales.rf-ranking .resultados-columnas { display: none !important; }
+    #pantallaResultadosFinales.rf-ranking .fila-resultado {
+        grid-template-columns: 46px minmax(0,1fr);
+        grid-template-areas: "rank player" "team team" "syn syn";
+        row-gap: 5px !important;
+        padding: 6px 9px !important;
+    }
+    #pantallaResultadosFinales.rf-ranking .rango-badge { grid-area: rank; }
+    #pantallaResultadosFinales.rf-ranking .info-entrenador { grid-area: player; }
+    #pantallaResultadosFinales.rf-ranking .equipo-final { grid-area: team; }
+    #pantallaResultadosFinales.rf-ranking .sinergias-final { grid-area: syn; }
+    #pantallaResultadosFinales.rf-ranking .unidad-final { width: 44px !important; min-height: 50px; }
+    #pantallaResultadosFinales.rf-ranking .resultados-modal { width: 100%; }
+    #pantallaResultadosFinales.rf-ranking .resultados-header { grid-template-areas: "title title" "time position"; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #resumenPartidaOverlay.rf-personal *,
+    #pantallaResultadosFinales.rf-ranking * { animation: none !important; transition: none !important; }
+    #resumenPartidaOverlay.rf-personal .rf-result-fx { display: none; }
+}
+/* Respetar preferencias existentes y evitar colores de podio en un empate. */
+body.sin-particulas #resumenPartidaOverlay.rf-personal .rf-result-fx { display: none; }
+#pantallaResultadosFinales.rf-ranking[data-rf-rank="0"] .fila-resultado:not(.es-jugador) {
+    background: linear-gradient(90deg, #1933508c, #0b1c34ac);
+    border-color: #a2c6e528;
+}
+#pantallaResultadosFinales.rf-ranking #resultadosPuesto {
+    margin: 0;
+    padding: 3px 12px 3px 5px;
+    background: #101f36a1;
+    border: 1px solid #dcb96760;
+    border-radius: 9px;
+}

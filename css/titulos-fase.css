@@ -189,3 +189,297 @@
         margin-top: 4px;
     }
 }
+
+/* ============================================================
+   SELLO DEL TORNEO — emblema facetado sobre el tablero real.
+   El resto de títulos de fase conserva exactamente sus animaciones.
+   ============================================================ */
+.tournament-seal-veil[hidden],
+#phase-banner .tournament-seal[hidden] { display: none !important; }
+.tournament-seal-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 5999;
+    background: radial-gradient(ellipse at 50% 40%, rgba(7,15,28,.26) 0%, rgba(7,15,28,.48) 65%, rgba(7,15,28,.62) 100%);
+    pointer-events: auto;
+    animation: sealVeilIn .45s ease-out both;
+}
+#phase-banner .tournament-seal { display: none; }
+#phase-banner.phase-banner[data-tipo="tournamentSeal"] {
+    width: clamp(244px, 34vw, 600px);
+    max-width: 76vw;
+    padding: 0;
+    background: none;
+    transform: translate(-50%, -50%);
+    overflow: visible;
+}
+#phase-banner.phase-banner[data-tipo="tournamentSeal"].active {
+    visibility: visible;
+    opacity: 1;
+    animation: none;
+}
+#phase-banner[data-tipo="tournamentSeal"] > .phase-subtitle,
+#phase-banner[data-tipo="tournamentSeal"] > .phase-title,
+#phase-banner[data-tipo="tournamentSeal"] > .phase-decoration,
+#phase-banner[data-tipo="tournamentSeal"] > .phase-note { display: none; }
+#phase-banner[data-tipo="tournamentSeal"] .tournament-seal {
+    --seal-accent: #e8ca85;
+    --seal-cut: clamp(14px, 1.65vw, 28px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    font-family: 'Montserrat', 'Inter', 'Segoe UI', sans-serif;
+    color: #e2ebf5;
+    isolation: isolate;
+}
+#phase-banner .seal-card {
+    position: relative;
+    width: 100%;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.42));
+    animation: sealPlateIn .48s cubic-bezier(.15,.72,.24,1) .06s both;
+}
+#phase-banner .seal-card::before,
+#phase-banner .seal-card::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: polygon(var(--seal-cut) 0, calc(100% - var(--seal-cut)) 0, 100% var(--seal-cut), 100% calc(100% - var(--seal-cut)), calc(100% - var(--seal-cut)) 100%, var(--seal-cut) 100%, 0 calc(100% - var(--seal-cut)), 0 var(--seal-cut));
+}
+#phase-banner .seal-card::before {
+    inset: 0;
+    background: var(--seal-accent);
+    opacity: .8;
+    z-index: 0;
+}
+#phase-banner .seal-card::after {
+    inset: 1.5px;
+    background: linear-gradient(145deg, #22364c, #111e31 56%, #0d192c);
+    z-index: 1;
+}
+#phase-banner .seal-content {
+    position: relative;
+    z-index: 3;
+    padding: clamp(25px, 4.1vh, 43px) 18px clamp(19px, 3.2vh, 34px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(4px, .7vh, 8px);
+    text-align: center;
+    pointer-events: none;
+}
+#phase-banner .seal-kicker {
+    font-size: clamp(10px, 1.05vw, 16px);
+    text-transform: uppercase;
+    color: #b6c8db;
+    font-weight: 750;
+    letter-spacing: .18em;
+    line-height: 1.25;
+    animation: sealReveal .42s ease-out .24s both;
+}
+#phase-banner .seal-place {
+    font-size: clamp(59px, 12vh, 142px);
+    color: var(--seal-accent);
+    font-weight: 900;
+    line-height: .96;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 14px rgba(0,0,0,.28);
+    display: inline-flex;
+    align-items: flex-start;
+    animation: sealReveal .43s cubic-bezier(.17,.8,.2,1) .36s both;
+}
+#phase-banner .seal-ordinal {
+    margin-top: .11em;
+    margin-left: .1em;
+    font-size: .29em;
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: 0;
+}
+#phase-banner .seal-rule {
+    display: flex;
+    width: 44%;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+    animation: sealReveal .38s ease-out .51s both;
+}
+#phase-banner .seal-rule::before,
+#phase-banner .seal-rule::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--seal-accent);
+    opacity: .45;
+}
+#phase-banner .seal-rule i {
+    width: 6px;
+    height: 6px;
+    background: var(--seal-accent);
+    transform: rotate(45deg);
+}
+#phase-banner .seal-result {
+    color: var(--seal-accent);
+    font-size: clamp(13px, 1.52vw, 24px);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: .045em;
+    animation: sealReveal .36s ease-out .56s both;
+}
+#phase-banner .seal-name {
+    color: #b6c9dc;
+    font-size: clamp(11px, .95vw, 16px);
+    font-weight: 650;
+    line-height: 1.2;
+    max-width: 92%;
+    overflow-wrap: anywhere;
+    animation: sealReveal .36s ease-out .62s both;
+}
+#phase-banner .seal-wing {
+    display: block;
+    position: absolute;
+    width: clamp(30px, 4.4vw, 76px);
+    height: 57%;
+    top: 21%;
+    z-index: -1;
+    background: linear-gradient(140deg, var(--seal-accent), #26364c 48%, var(--seal-accent));
+    clip-path: polygon(0 0, 72% 17%, 100% 50%, 72% 83%, 0 100%, 22% 50%);
+    opacity: .69;
+}
+#phase-banner .seal-wing::after {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    background: linear-gradient(135deg, #34455a, #17263a 55%, #293b4e);
+    clip-path: inherit;
+}
+#phase-banner .seal-wing-left {
+    left: 0;
+    transform: translateX(-82%) scaleX(-1);
+    animation: sealWingLeft .52s cubic-bezier(.17,.73,.27,1) .14s both;
+}
+#phase-banner .seal-wing-right {
+    right: 0;
+    transform: translateX(82%);
+    animation: sealWingRight .52s cubic-bezier(.17,.73,.27,1) .14s both;
+}
+#phase-banner .seal-crystal {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 4;
+    width: clamp(32px, 4.2vw, 62px);
+    height: clamp(42px, 5.3vw, 80px);
+    transform: translate(-50%,-50%);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background: var(--seal-accent);
+    animation: sealCrystal .48s cubic-bezier(.17,.78,.26,1) .24s both;
+}
+#phase-banner .seal-crystal::before,
+#phase-banner .seal-crystal::after {
+    content: "";
+    position: absolute;
+    clip-path: inherit;
+}
+#phase-banner .seal-crystal::before { inset: 2px; background: #192b40; }
+#phase-banner .seal-crystal::after {
+    inset: 6px;
+    background: conic-gradient(from 180deg at 50% 50%, #192b40, var(--seal-accent), #f0dfc1, #34465b, var(--seal-accent), #192b40);
+}
+#phase-banner .tournament-seal[data-puesto="5"] .seal-crystal,
+#phase-banner .tournament-seal[data-puesto="6"] .seal-crystal,
+#phase-banner .tournament-seal[data-puesto="7"] .seal-crystal,
+#phase-banner .tournament-seal[data-puesto="8"] .seal-crystal {
+    width: clamp(22px, 2.65vw, 38px);
+    height: clamp(29px, 3vw, 49px);
+}
+#phase-banner .seal-sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    overflow: visible;
+}
+#phase-banner .seal-shard {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 7px;
+    height: 9px;
+    background: var(--seal-accent);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    animation: sealShard .54s cubic-bezier(.22,.7,.25,1) var(--shard-delay,.1s) both;
+}
+@keyframes sealShard {
+    0% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.8); }
+    35% { opacity:.9; }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(.3); }
+}
+#phase-banner .seal-spark {
+    position: absolute;
+    top: 43%;
+    left: 50%;
+    width: var(--spark-size, 7px);
+    height: var(--spark-size, 7px);
+    background: var(--seal-accent);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: sealSpark 1.14s ease-out var(--spark-delay, .7s) both;
+}
+#phase-banner .seal-spark:nth-child(4n) { background: #fff3da; }
+#phase-banner .seal-continue {
+    margin: clamp(13px, 2.5vh, 26px) auto 0;
+    min-width: clamp(150px, 16vw, 240px);
+    padding: .75em 1.7em;
+    border-radius: 9px;
+    border: 1px solid var(--seal-accent);
+    background: var(--seal-accent);
+    color: #162239;
+    font: 800 clamp(12px,1vw,17px)/1.2 'Montserrat', 'Inter', sans-serif;
+    box-shadow: 0 5px 16px rgba(0,0,0,.28);
+    cursor: pointer;
+    pointer-events: auto;
+    animation: sealReveal .32s ease-out .76s both;
+    transition: filter .16s ease, box-shadow .16s ease;
+}
+#phase-banner .seal-continue:hover { filter: brightness(1.09); box-shadow: 0 0 16px rgba(228,202,147,.2); }
+#phase-banner .seal-continue:focus-visible { outline: 2px solid #e8f4ff; outline-offset: 3px; }
+#phase-banner .tournament-seal[data-puesto="4"] .seal-continue,
+#phase-banner .tournament-seal[data-puesto="5"] .seal-continue,
+#phase-banner .tournament-seal[data-puesto="6"] .seal-continue,
+#phase-banner .tournament-seal[data-puesto="7"] .seal-continue,
+#phase-banner .tournament-seal[data-puesto="8"] .seal-continue {
+    background: #1b2c43;
+    color: #e1edf7;
+}
+@keyframes sealVeilIn { from { opacity:0; } to { opacity:1; } }
+@keyframes sealPlateIn { from { opacity:0; transform:scale(.92,.84); } to { opacity:1; transform:scale(1); } }
+@keyframes sealWingLeft { from { opacity:0; transform:translateX(-150%) scaleX(-1); } to { opacity:.69; transform:translateX(-82%) scaleX(-1); } }
+@keyframes sealWingRight { from { opacity:0; transform:translateX(150%); } to { opacity:.69; transform:translateX(82%); } }
+@keyframes sealCrystal { from { opacity:0; transform:translate(-50%,-85%) scale(.65); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+@keyframes sealReveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes sealSpark {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.3); }
+    28% { opacity:.95; }
+    100% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.45); }
+}
+@media (max-width: 900px) or (max-height: 520px) {
+    #phase-banner.phase-banner[data-tipo="tournamentSeal"] { width: clamp(235px, 42vw, 420px); }
+    #phase-banner .seal-content { padding: clamp(22px,4.1vh,31px) 12px 15px; }
+    #phase-banner .seal-place { font-size: clamp(48px,12.5vh,100px); }
+    #phase-banner .seal-wing { width: 36px; }
+    #phase-banner .seal-spark { animation-name: sealSparkSmall; }
+    @keyframes sealSparkSmall {
+        0% { opacity:0; transform:translate(-50%,-50%) scale(.3); }
+        28% { opacity:.9; }
+        100% { opacity:0; transform:translate(calc(-50% + var(--dx) * .7),calc(-50% + var(--dy) * .7)) scale(.4); }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tournament-seal-veil,
+    #phase-banner .tournament-seal *,
+    #phase-banner .tournament-seal *::before,
+    #phase-banner .tournament-seal *::after { animation: none !important; transition: none !important; }
+    #phase-banner .seal-sparks { display:none; }
+}

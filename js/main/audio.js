@@ -423,8 +423,8 @@ function usarFallbackSonidoMovimiento(idSonido, volumen = 0.15) {
 const JUGADORES_FASE_FINAL = 4;
 
 function esFaseFinalTorneo() {
-    // 2P y creativo no son torneo de 8: mantienen la música normal.
-    try { if (window.modoDosJugadores === true || window.modoCreativo === true) return false; } catch (e) { }
+    // 2P, tutorial y creativo no son torneo de 8: mantienen la música normal.
+    try { if (window.modoDosJugadores === true || window.modoCreativo === true || window.modoTutorial === true) return false; } catch (e) { }
     try {
         // 🌐 Online: participantes del torneo que gobierna el servidor
         if (window._modoOnline && window._torneoOnline && Array.isArray(window._torneoOnline.participantes)) {
@@ -434,14 +434,14 @@ function esFaseFinalTorneo() {
             return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
         }
         // 1 jugador: rivales vivos + tú
-        if (Array.isArray(window.torneoRivales)) {
+        if (!window._modoOnline && Array.isArray(window.torneoRivales) && window.torneoRivales.length > 0) {
             const rivalesVivos = window.torneoRivales.filter(function (r) {
                 return r && !r.eliminado && !(Number(r.vida) <= 0);
             }).length;
             let jugadorVivo = 1;
             try { if (typeof vidaJugador !== 'undefined' && Number(vidaJugador) <= 0) jugadorVivo = 0; } catch (e) {}
             const vivos = rivalesVivos + jugadorVivo;
-            return vivos > 0 && vivos <= JUGADORES_FASE_FINAL;
+            return jugadorVivo > 0 && vivos <= JUGADORES_FASE_FINAL;
         }
     } catch (e) {}
     return false;
@@ -550,6 +550,7 @@ function reanudarFondoPreparacion() {
 function iniciarFondoPreparacion() { reanudarFondoPreparacion(); }
 
 function pararMusicasPartida() {
+    if (typeof cancelarAnimacionShinyTienda === 'function') cancelarAnimacionShinyTienda(false);
     pausarFondoPreparacion();
     pararMusicaCombate();
     pararMusicaResultado();
@@ -559,6 +560,7 @@ function pararMusicasPartida() {
 //    Se inicia SIEMPRE (aunque la música esté al 0%) para que, si el jugador
 //    sube el volumen durante el combate, se empiece a escuchar al momento.
 function reproducirMusicaCombate() {
+    if (typeof cancelarAnimacionShinyTienda === 'function') cancelarAnimacionShinyTienda(false);
     // La música de combate manda: cancela cualquier previa pendiente.
     pausarFondoPreparacion();
     pararMusicaResultado();

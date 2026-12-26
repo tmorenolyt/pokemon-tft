@@ -455,6 +455,11 @@ async function ejecutarFinDeRonda(victoria, esPvE, opciones = {}) {
         if (!vigente() || window._torneoTerminado || vidaJugador <= 0) return;
         if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
         if (typeof renderizar === 'function') renderizar();
+        // Con todos los resultados ya aplicados, terreno, música y aviso
+        // consultan el mismo estado de participantes al entrar en preparación.
+        if (!esTutorialRonda && typeof window.aplicarTerrenoActual === 'function') {
+            try { window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+        }
         // El número de ronda no depende de que Audio.play() tenga éxito.
         if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
         if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();

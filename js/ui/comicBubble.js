@@ -439,7 +439,7 @@ function cerrarComicBubble(inmediato = false) {
 // ===== NOMBRE DEL RIVAL PARA LA BARRA DE DIÁLOGO =====
 // 🎨 Tipo de nombre para el color: contra un humano (online) es 'amigo'.
 function _tipoNombreComicRival() {
-    if (window._modoOnline && window._amigo && window._amigo.name) return 'amigo';
+    if (window._modoOnline && window._rivalOnlineActual && window._rivalOnlineActual.tipo === 'humano') return 'amigo';
     return 'rival';
 }
 window._tipoNombreComicRival = _tipoNombreComicRival;

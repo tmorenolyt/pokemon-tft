@@ -21,7 +21,7 @@
 // v7.0:
 //   - abrirTienda() es async.
 //   - Si hay un shiny NUEVO en la tienda, se reproduce
-//     animarShinyTienda() ANTES de abrir la tienda normal.
+//     animarShinyTienda() en paralelo con la tienda ya visible.
 //   - El sonido shiny lo reproduce animarShinyTienda().
 // ============================================================
 
@@ -32,8 +32,20 @@ let baulPanelAbierto = false;
 let tiendaRonda2Comprada = false;
 let rerollObjetosRonda3Usado = false;
 
-// 🔊 SHINY: flag para que la animación/sonido solo ocurra 1 vez por tienda
-let _shinyYaSonadoEstaTienda = false;
+// 🔊 SHINY: recordar las ofertas concretas, incluso al cambiar de ronda
+// con la tienda bloqueada o al repintar la tienda. Las nuevas copias son
+// objetos distintos (generarTienda), sin depender de un flag global.
+const _shinyOfertasAnunciadas = new WeakSet();
+
+function _obtenerShinyNuevoTienda(usarModoObjetos) {
+    if (combatiendo || usarModoObjetos || !Array.isArray(tienda)) return null;
+    const nuevas = tienda.filter(p => p && p.shiny === true && !_shinyOfertasAnunciadas.has(p));
+    if (!nuevas.length) return null;
+    // Un anuncio por lote, aunque haya varios shiny a la vez. Todos conservan
+    // el indicador visual; las compras y el bloqueo no se modifican.
+    nuevas.forEach(p => _shinyOfertasAnunciadas.add(p));
+    return nuevas[0];
+}
 
 // 🎞️ Tienda: aparición escalonada al renovar (≈40 ms entre cartas)
 let _tiendaStaggerPendiente = false;
@@ -115,7 +127,6 @@ async function abrirTienda(mostrarObjetos = false) {
         // Solo se genera tienda si NO hay ninguna carta (evita rerolls gratis).
         if (!tienda || tienda.length === 0) {
             generarTienda();
-            _shinyYaSonadoEstaTienda = false;
         }
     } else if (!Array.isArray(tienda)) {
         // 🔒 Bloqueada: se conserva EXACTAMENTE la tienda actual (también
@@ -170,23 +181,6 @@ async function abrirTienda(mostrarObjetos = false) {
         addConsoleMessage('❌ Error: no se encontró el grid de la tienda. Contacta con soporte.', 'error');
         return;
     }
-
-    // ============================================================
-// ANIMACIÓN DE SHINY AL ABRIR LA TIENDA (EN PARALELO)
-// ============================================================
-// 🆕 La animación shiny NO bloquea la apertura de la tienda.
-//    La tienda se abre YA y el overlay shiny se muestra encima.
-//    Cuando la animación termina, la tienda ya está ahí.
-// ============================================================
-let pokemonShinyNuevo = null;
-if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
-    if (!_shinyYaSonadoEstaTienda) {
-        _shinyYaSonadoEstaTienda = true;
-        pokemonShinyNuevo = tienda.find(p => p && p.shiny);
-    } else {
-        console.log('🔇 Animación shiny ya reproducida para esta tienda');
-    }
-}
 
     // ============================================================
     // Mostrar overlay SOLO si el grid existe
@@ -383,18 +377,22 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
     // ============================================================
     // La tienda ya está visible y pintada. Ahora:
     //   - Si hay shiny nuevo → lanzar animación (ella misma pausa
-    //     y reanuda la música con el contador del gestor).
+    //     y reanuda la música con el gestor actual).
     //   - Si NO hay shiny → reanudar música YA (con el contador).
-    // Durante el combate NO se toca la musica: si no, la de preparacion
+    // Durante el combate NO se toca la música de preparación.
+    const pokemonShinyNuevo = typeof animarShinyTienda === 'function' ? _obtenerShinyNuevoTienda(usarModoObjetos) : null;
+    const shinyEnCurso = typeof validarAnimacionShinyTienda === 'function' && validarAnimacionShinyTienda(!pokemonShinyNuevo);
     if (!combatiendo && pokemonShinyNuevo && typeof animarShinyTienda === 'function') {
-        animarShinyTienda(pokemonShinyNuevo).catch(e => {
+        animarShinyTienda(pokemonShinyNuevo, tienda.indexOf(pokemonShinyNuevo)).catch(e => {
             console.warn('⚠️ Error en animarShinyTienda (paralelo):', e);
             if (typeof reanudarMusicaPreparacion === 'function') {
                 reanudarMusicaPreparacion();
+            } else if (typeof reanudarFondoPreparacion === 'function') {
+                reanudarFondoPreparacion();
             }
         });
         console.log(`✨ Shiny ${pokemonShinyNuevo.nombre} animándose en paralelo (tienda ya abierta)`);
-    } else if (!combatiendo) {
+    } else if (!combatiendo && !shinyEnCurso) {
         if (typeof reanudarMusicaPreparacion === 'function') {
             reanudarMusicaPreparacion();
         } else if (typeof reanudarFondoPreparacion === 'function') {
@@ -612,6 +610,7 @@ function cerrarTienda(opciones) {
     const eraTiendaObjetos = modoTiendaObjetos;
     tiendaAbierta = false;
     modoTiendaObjetos = false;
+    if (typeof cancelarAnimacionShinyTienda === 'function') cancelarAnimacionShinyTienda();
     if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
     overlay.classList.remove('visible');
     document.body.style.overflow = '';
@@ -1018,6 +1017,7 @@ function crearCartaTienda(p, idx) {
             <div class="shop-sprite-stage" style="--sprite-3d-s: ${t3d.s}; --sprite-3d-dx: ${t3d.dx}; --sprite-3d-dy: ${t3d.dy};">
                 <img decoding="async" class="unit-sprite shop-sprite shop-sprite-static shop-sprite-3d ${esShiny ? 'shiny' : ''}" src="${spriteUrl}" alt="${p.nombre}${esShiny ? ' ✨' : ''}" draggable="false" onerror="${onerrorSprite}">
             </div>
+            ${esShiny ? '<span class="shop-shiny-marker" role="img" aria-label="Shiny" title="Shiny"></span>' : ''}
             <div class="unit-cost">
                 ${monedaImg}
                 <span class="cost-value">${p.coste}</span>
@@ -1527,7 +1527,6 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
                     tienda = [];
                     for (let i = 0; i < 4; i++) tienda.push(getRandomPokemonPorNivel());
                 }
-                _shinyYaSonadoEstaTienda = false;
                 tiendaActualizada = false;
             } catch (e) { }
             try { cerrarTienda(); } catch (e) { }
@@ -1630,7 +1629,6 @@ function refrescarTiendaIndependiente() {
         generarTienda(true);
         precargarRecursosTienda();
         tiendaActualizada = true;
-        _shinyYaSonadoEstaTienda = false;
         _tiendaStaggerPendiente = true;
         playButtonSound();
         addConsoleMessage(`🔄 Tienda actualizada! -2💰`, 'shop');
@@ -1704,7 +1702,6 @@ function mostrarTiendaPostRonda() {
         // 🛒 Tienda desbloqueada: se renueva automáticamente cada ronda.
         generarTienda();
         tiendaActualizada = false;
-        _shinyYaSonadoEstaTienda = false;
         _tiendaStaggerPendiente = true;
         addConsoleMessage('🔄 Tienda regenerada (nueva ronda)', 'shop');
     }

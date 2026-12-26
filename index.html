@@ -26,7 +26,11 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=06929e9524" />
+    <link rel="stylesheet" href="css/bundle.css?v=8c463ab183" />
+    <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
+    <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
+    <link rel="stylesheet" href="css/resultados-torneo.css?v=1" />
+    <link rel="stylesheet" href="css/menus-partida-salas.css?v=4" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -293,8 +297,8 @@
         <div id="vistaMenu" class="menu-vista activa">
             <!-- Fondo del menu: imagen completa (sin recortar) + relleno desenfocado -->
             <div class="menu-bg" aria-hidden="true">
-                <img class="menu-bg-blur" src="assets/backgrounds/menu-inicio.webp" alt="" draggable="false">
-                <img class="menu-bg-img" src="assets/backgrounds/menu-inicio.webp" alt="" draggable="false">
+                <img class="menu-bg-blur" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
+                <img class="menu-bg-img" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
             </div>
             <div class="menu-container">
                                 <!-- HEADER -->
@@ -360,86 +364,58 @@
                 <!-- CONTENIDO PRINCIPAL -->
                 <main class="main-content">
                     <!-- 🆕 MENÚ JUGAR -->
-                    <div class="jm-wrap">
-                        <div class="jm-cab">
-                            <button class="jm-back" type="button" id="jmVolver" title="Volver">←</button>
-                            <span class="jm-sep" aria-hidden="true"></span>
-                            <div class="jm-titulos">
+                    <div class="jm-grid-v2">
+                        <div class="jm-grid-heading">
+                            <button class="jm-grid-back" type="button" id="jmVolver" title="Volver" aria-label="Volver">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+                            </button>
+                            <div class="jm-grid-title">
                                 <h1 data-es="JUGAR" data-en="PLAY">JUGAR</h1>
-                                <p data-es="Elige el modo de juego" data-en="Choose your game mode">Elige el modo de juego</p>
+                                <p data-es="Elige tu modo de juego" data-en="Choose your game mode">Elige tu modo de juego</p>
                             </div>
                         </div>
-                        <div class="jm-cuerpo">
-                            <div class="jm-botones">
-                                <button class="jm-btn jm-rapida" type="button" id="jmRapida">
-                                    <span class="jm-watermark" aria-hidden="true"></span>
-                                    <span class="jm-ico">⚔️</span>
-                                    <span class="jm-txt" data-es="<b>Partida Rápida</b><small>Entra y juega al momento</small>" data-en="<b>Quick Match</b><small>Jump in and play</small>"><b>Partida Rápida</b><small>Entra y juega al momento</small></span>
-                                    <span class="jm-flecha">›</span>
+                        <div class="jm-grid-bottom">
+                            <div class="jm-grid-cards">
+                                <button class="jm-grid-card jm-grid-rapida" type="button" id="jmRapida">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Partida rápida" data-en="Quick match">Partida rápida</strong>
+                                        <small data-es="Entra y juega al momento" data-en="Jump in and play">Entra y juega al momento</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                                 </button>
-                                <button class="jm-btn jm-crear" type="button" id="jmCrear">
-                                    <span class="jm-watermark" aria-hidden="true"></span>
-                                    <span class="jm-ico">👥</span>
-                                    <span class="jm-txt" data-es="<b>Crear Sala</b><small>Personaliza tu partida</small>" data-en="<b>Create Room</b><small>Customize your match</small>"><b>Crear Sala</b><small>Personaliza tu partida</small></span>
-                                    <span class="jm-flecha">›</span>
+                                <button class="jm-grid-card jm-grid-crear" type="button" id="jmCrear">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Crear sala" data-en="Create room">Crear sala</strong>
+                                        <small data-es="Personaliza tu partida" data-en="Customize your match">Personaliza tu partida</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                                 </button>
-                                <button class="jm-btn jm-unir" type="button" id="jmUnir">
-                                    <span class="jm-watermark" aria-hidden="true"></span>
-                                    <span class="jm-ico">🖥️</span>
-                                    <span class="jm-txt" data-es="<b>Unirse a Sala</b><small>Introduce el código de sala</small>" data-en="<b>Join Room</b><small>Enter the room code</small>"><b>Unirse a Sala</b><small>Introduce el código de sala</small></span>
-                                    <span class="jm-flecha">›</span>
+                                <button class="jm-grid-card jm-grid-unir" type="button" id="jmUnir">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Unirse a sala" data-en="Join room">Unirse a sala</strong>
+                                        <small data-es="Introduce el código de sala" data-en="Enter the room code">Introduce el código de sala</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                                 </button>
-                                <button class="jm-mini" type="button" id="jmCreativo" data-es="🧪 Modo Creativo" data-en="🧪 Creative Mode">🧪 Modo Creativo</button>
-                                <button class="jm-mini jm-tutorial-movil" type="button" id="jmVerTutorialMovil" data-es="📖 Ver tutorial" data-en="📖 Watch tutorial">📖 Ver tutorial</button>
+                                <button class="jm-grid-card jm-grid-creativo" type="button" id="jmCreativo">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Modo creativo" data-en="Creative mode">Modo creativo</strong>
+                                        <small data-es="Experimenta con tus estrategias" data-en="Experiment with your strategies">Experimenta con tus estrategias</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                </button>
                             </div>
-                            <aside class="jm-lado">
-                                <section class="jm-info-panel">
-                                    <div class="jm-panel-tit">
-                                        <span class="jm-info-ico" aria-hidden="true">i</span>
-                                        <span class="jm-panel-tit-txt">
-                                            <span class="jm-panel-tit-main" data-es="Información" data-en="Information">Información</span>
-                                            <span class="jm-panel-tit-sub" data-es="Guía rápida de Pokémon TFT" data-en="Pokémon TFT quick guide">Guía rápida de Pokémon TFT</span>
-                                        </span>
-                                    </div>
-                                    <div class="jm-img"></div>
-                                    <p class="jm-lado-txt" data-es="Forma tu equipo, evoluciona a tus Pokémon y domina la arena. Cada decisión cuenta." data-en="Build your team, evolve your Pokémon and dominate the arena. Every choice counts.">Forma tu equipo, evoluciona a tus Pokémon y domina la arena. Cada decisión cuenta.</p>
-                                    <ul class="jm-ventajas">
-                                        <li>
-                                            <span class="jm-vent-ico" aria-hidden="true">✨</span>
-                                            <span class="jm-vent-txt">
-                                                <b data-es="Fusiona y evoluciona" data-en="Merge &amp; evolve">Fusiona y evoluciona</b>
-                                                <small data-es="Reúne 3 copias del mismo Pokémon para subirle estrellas; al máximo, evoluciona." data-en="Gather 3 copies of the same Pokémon to raise its stars; at max, it evolves.">Reúne 3 copias del mismo Pokémon para subirle estrellas; al máximo, evoluciona.</small>
-                                            </span>
-                                        </li>
-                                        <li>
-                                            <span class="jm-vent-ico" aria-hidden="true">🎒</span>
-                                            <span class="jm-vent-txt">
-                                                <b data-es="Equipa objetos" data-en="Equip items">Equipa objetos</b>
-                                                <small data-es="Consigue objetos en las rondas de botín y úsalos para potenciar a tu equipo." data-en="Get items in loot rounds and use them to power up your team.">Consigue objetos en las rondas de botín y úsalos para potenciar a tu equipo.</small>
-                                            </span>
-                                        </li>
-                                        <li>
-                                            <span class="jm-vent-ico" aria-hidden="true">🔗</span>
-                                            <span class="jm-vent-txt">
-                                                <b data-es="Activa sinergias" data-en="Activate synergies">Activa sinergias</b>
-                                                <small data-es="Combina tipos y clases para desbloquear bonificaciones que cambian el combate." data-en="Combine types and classes to unlock bonuses that change the fight.">Combina tipos y clases para desbloquear bonificaciones que cambian el combate.</small>
-                                            </span>
-                                        </li>
-                                        <li>
-                                            <span class="jm-vent-ico" aria-hidden="true">🏆</span>
-                                            <span class="jm-vent-txt">
-                                                <b data-es="Gana el torneo" data-en="Win the tournament">Gana el torneo</b>
-                                                <small data-es="Supera las rondas, derrota a los rivales de la región y conquista el primer puesto." data-en="Survive the rounds, defeat the region's rivals and claim first place.">Supera las rondas, derrota a los rivales de la región y conquista el primer puesto.</small>
-                                            </span>
-                                        </li>
-                                    </ul>
-                                </section>
-                                <section class="jm-tutorial">
-                                    <div class="jm-tutorial-tit"><span>📖</span> <span data-es="Tutorial" data-en="Tutorial">Tutorial</span></div>
-                                    <p class="jm-tutorial-txt" data-es="Aprende los conceptos básicos del juego y descubre sus mecánicas." data-en="Learn the basics of the game and discover its mechanics.">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
-                                    <button class="jm-btn-tutorial" type="button" id="jmVerTutorial" data-es="▶ Ver tutorial" data-en="▶ Watch tutorial">▶ Ver tutorial</button>
-                                </section>
-                            </aside>
+                            <div class="jm-grid-footer">
+                                <button class="jm-grid-tutorial" type="button" id="jmVerTutorial">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2Zm0 0v15"/></svg>
+                                    <span data-es="Tutorial del juego" data-en="Game tutorial">Tutorial del juego</span>
+                                    <svg class="jm-grid-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1791,7 +1767,9 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=06929e9524"></script>
+    <script defer src="js/bundle.js?v=8c463ab183"></script>
+    <script defer src="js/ui/resultadosRedisenio.js?v=1"></script>
+    <script defer src="js/ui/menusPartidaSalas.js?v=5"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

@@ -1,0 +1,2109 @@
+/* Rediseños aprobados: Partida rápida / Crear sala / Sala de espera.
+   Capa independiente, cargada después de bundle.css. */
+#vistaPartidaRapida.mr-menu,
+#vistaCrearSala.mr-menu,
+#vistaSalaEspera.mr-menu {
+    --mr-cream: #ffedc8;
+    --mr-gold: #e6c27b;
+    --mr-muted: #bdd2e9;
+    --mr-edge: rgba(131,186,238,.67);
+    --mr-panel: linear-gradient(145deg, rgba(14,39,75,.96), rgba(7,25,48,.97));
+    --mr-shadow: 0 12px 30px rgba(3,10,26,.42), inset 0 1px 0 rgba(207,227,247,.11);
+    --mr-gap: clamp(10px,1.2vw,24px);
+    color: #eef4ff;
+}
+#vistaPartidaRapida.mr-menu,
+#vistaCrearSala.mr-menu {
+    background: url("../assets/backgrounds/menu-inicio.webp") center / cover no-repeat !important;
+}
+#vistaPartidaRapida.mr-menu::before,
+#vistaCrearSala.mr-menu::before {
+    background: linear-gradient(180deg,rgba(5,13,35,.30),rgba(4,12,30,.08) 37%,rgba(4,12,30,.10) 60%,rgba(4,12,30,.35)) !important;
+}
+#vistaPartidaRapida.mr-menu .pr-wrap,
+#vistaCrearSala.mr-menu .cs-wrap {
+    width: min(1640px,94vw) !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 auto !important;
+    padding: clamp(16px,4.4vh,50px) 0 clamp(12px,4.5vh,48px) !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: clamp(10px,2vh,22px) !important;
+    box-sizing: border-box;
+}
+#vistaPartidaRapida.mr-menu .pr-top,
+#vistaCrearSala.mr-menu .sala-top-actions {
+    top: clamp(10px,2.4vh,28px) !important;
+    right: 0 !important;
+    gap: clamp(5px,.75vw,12px) !important;
+}
+#vistaPartidaRapida.mr-menu .pr-top .profile-capsule,
+#vistaCrearSala.mr-menu .sala-top-actions .profile-capsule {
+    background: #0a1c35e8 !important;
+    border: 1px solid #d6b574bc !important;
+    box-shadow: 0 5px 16px #0108177d !important;
+}
+#vistaPartidaRapida.mr-menu .pr-top .xp-bar-fill,
+#vistaCrearSala.mr-menu .sala-top-actions .xp-bar-fill {
+    background: linear-gradient(90deg,#d9af59,#ffe4a3) !important;
+    box-shadow: none !important;
+}
+#vistaPartidaRapida.mr-menu .pr-top .menu-icon-btn,
+#vistaCrearSala.mr-menu .sala-top-actions .menu-icon-btn {
+    border: 1px solid #8da7c778 !important;
+    background: #0b1d37ba !important;
+    color: #ffe4a3 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 10px #020b1a50 !important;
+}
+
+/* Cabecera del menú Jugar, con crema serif y filete dorado. */
+#vistaPartidaRapida.mr-menu .pr-cab,
+#vistaCrearSala.mr-menu .cs-cab,
+#vistaSalaEspera.mr-menu .se-cab {
+    margin: 0 !important;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center !important;
+    gap: clamp(12px,1.45vw,22px) !important;
+    min-height: 0 !important;
+    height: auto !important;
+}
+#vistaPartidaRapida.mr-menu .pr-cab .pr-back,
+#vistaCrearSala.mr-menu .cs-cab .cs-back,
+#vistaSalaEspera.mr-menu .se-cab .se-back {
+    width: clamp(38px,3.8vw,64px) !important;
+    height: clamp(38px,3.8vw,64px) !important;
+    flex: 0 0 clamp(38px,3.8vw,64px) !important;
+    border: 1.5px solid var(--mr-gold) !important;
+    border-radius: 50% !important;
+    background: #0b213ee0 !important;
+    color: var(--mr-cream) !important;
+    box-shadow: 0 5px 15px #0005 !important;
+    font-size: clamp(19px,2.4vw,36px) !important;
+}
+#vistaPartidaRapida.mr-menu .pr-cab .pr-back:hover,
+#vistaCrearSala.mr-menu .cs-cab .cs-back:hover,
+#vistaSalaEspera.mr-menu .se-cab .se-back:hover { background:#173652 !important; transform:translateX(-2px); }
+#vistaPartidaRapida.mr-menu .pr-titulos,
+#vistaCrearSala.mr-menu .cs-titulos,
+#vistaSalaEspera.mr-menu .se-titulos {
+    min-width: 0;
+    padding-left: clamp(12px,1.35vw,22px);
+    border-left: 3px solid var(--mr-gold);
+}
+#vistaPartidaRapida.mr-menu .pr-cab .pr-titulos h1,
+#vistaCrearSala.mr-menu .cs-cab .cs-titulos h1,
+#vistaSalaEspera.mr-menu .se-cab .se-titulos h1 {
+    font: 700 clamp(28px,3.45vw,60px)/1.04 Georgia,"Times New Roman",serif !important;
+    color: var(--mr-cream) !important;
+    text-transform: none !important;
+    letter-spacing: .01em !important;
+    text-shadow: 0 3px 12px #020814b0 !important;
+}
+#vistaPartidaRapida.mr-menu .pr-cab .pr-titulos p,
+#vistaCrearSala.mr-menu .cs-cab .cs-titulos p,
+#vistaSalaEspera.mr-menu .se-cab .se-titulos p {
+    color: #e4ecfc !important;
+    font-size: clamp(11px,1.13vw,20px) !important;
+    margin: 5px 0 0 !important;
+    font-weight: 500 !important;
+    text-shadow: 0 2px 6px #000b !important;
+}
+
+/* -------- Partida rápida: arena protagonista + ficha compacta -------- */
+#vistaPartidaRapida.mr-menu .pr-cuerpo,
+#vistaCrearSala.mr-menu .cs-cuerpo {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.78fr) minmax(0,.84fr) !important;
+    align-content: center !important;
+    align-items: center !important;
+    gap: var(--mr-gap) !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: #47627b transparent;
+    padding: 5px 1px;
+}
+#vistaPartidaRapida.mr-menu .pr-col-izq {
+    display: block !important;
+    min-width: 0;
+    min-height: 0;
+}
+#vistaPartidaRapida.mr-menu .pr-panel,
+#vistaCrearSala.mr-menu .cs-panel-arena,
+#vistaCrearSala.mr-menu .cs-filas {
+    border: 1.5px solid var(--mr-edge) !important;
+    border-radius: clamp(12px,1.3vw,23px) !important;
+    background: var(--mr-panel) !important;
+    box-shadow: var(--mr-shadow) !important;
+    backdrop-filter: none !important;
+    padding: clamp(11px,1.4vw,24px) !important;
+    min-width: 0;
+}
+#vistaPartidaRapida.mr-menu .pr-panel-der { align-self: center !important; }
+#vistaPartidaRapida.mr-menu .pr-panel-tit,
+#vistaCrearSala.mr-menu .cs-panel-arena .cs-ptxt b,
+#vistaCrearSala.mr-menu .mr-config-title {
+    margin: 0 0 clamp(8px,1.1vh,14px);
+    font: 700 clamp(21px,1.85vw,33px)/1.13 Georgia,"Times New Roman",serif;
+    color: var(--mr-cream);
+    text-shadow: none;
+    letter-spacing: 0;
+}
+#vistaPartidaRapida.mr-menu .pr-panel-tit .pr-ball,
+#vistaPartidaRapida.mr-menu .pr-panel-tit .pr-info-ico { display: none; }
+#vistaPartidaRapida.mr-menu #prPanelDer .pr-panel-tit {
+    border-bottom: 1px solid #a4bcdd45;
+    padding-bottom: clamp(8px,1.4vh,16px);
+}
+
+/* Imagen grande a partir de la arena seleccionada. No es una captura estática. */
+#vistaPartidaRapida.mr-menu .pr-detalle,
+#vistaCrearSala.mr-menu .mr-create-hero {
+    position: relative;
+    display: block !important;
+    isolation: isolate;
+    width: 100%;
+    height: clamp(180px,40vh,470px);
+    min-height: 0;
+    margin: 0 0 clamp(9px,1.35vh,16px) !important;
+    padding: 0 !important;
+    border: 1px solid #9abbd088;
+    border-radius: clamp(9px,1vw,17px);
+    background: #06172e;
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+#vistaPartidaRapida.mr-menu .pr-detalle-thumb,
+#vistaCrearSala.mr-menu .mr-create-preview {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+#vistaPartidaRapida.mr-menu .pr-detalle-ball { display:none !important; }
+#vistaPartidaRapida.mr-menu .pr-detalle-txt,
+#vistaCrearSala.mr-menu .mr-create-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: clamp(12px,1.45vw,25px);
+    background: linear-gradient(0deg,#020b19e8 0%,#0510209c 59%,transparent 100%);
+    color: #fff3d4;
+    text-shadow: 0 2px 6px #000c;
+}
+#vistaPartidaRapida.mr-menu .pr-detalle-txt b,
+#vistaCrearSala.mr-menu .mr-create-name {
+    font: 700 clamp(23px,2.35vw,42px)/1.05 Georgia,"Times New Roman",serif;
+    color: #fff1d2;
+}
+#vistaPartidaRapida.mr-menu .pr-detalle-txt p {
+    font-size: clamp(11px,1.04vw,17px);
+    line-height: 1.36;
+    color: #f0f3ff;
+    max-width: 86%;
+    text-shadow: 0 1px 5px #000c;
+}
+#vistaPartidaRapida.mr-menu .pr-detalle-lock { font-size: clamp(10px,.9vw,15px); }
+
+/* El propio carrusel de cada vista conserva selección, flechas y scroll. */
+#vistaPartidaRapida.mr-menu .pr-carrusel,
+#vistaCrearSala.mr-menu .cs-carrusel { gap: clamp(4px,.7vw,12px) !important; }
+#vistaPartidaRapida.mr-menu .pr-cards,
+#vistaCrearSala.mr-menu .cs-cards {
+    display:flex;
+    gap: clamp(6px,.65vw,12px) !important;
+    padding: 5px 4px 7px !important;
+    scrollbar-width:none;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scroll-snap-type:x proximity;
+}
+#vistaPartidaRapida.mr-menu .pr-cards::-webkit-scrollbar,
+#vistaCrearSala.mr-menu .cs-cards::-webkit-scrollbar { display:none; }
+#vistaPartidaRapida.mr-menu .pr-card,
+#vistaCrearSala.mr-menu .cs-arena-card {
+    position: relative;
+    display:flex;
+    flex-direction:column;
+    flex:0 0 calc((100% - 36px)/4) !important;
+    min-width: 70px;
+    min-height: 0;
+    aspect-ratio:auto !important;
+    border: 1px solid #9fbfe466;
+    border-radius: 11px !important;
+    background: #0a1f3a !important;
+    box-shadow: none;
+    overflow:hidden;
+    transform:none !important;
+}
+#vistaPartidaRapida.mr-menu .pr-card-thumb,
+#vistaCrearSala.mr-menu .cs-arena-thumb {
+    display:block;
+    width:100% !important;
+    height:auto !important;
+    aspect-ratio: 1.95 / 1;
+    background-position: center;
+    background-size: cover;
+    flex:0 0 auto;
+}
+#vistaPartidaRapida.mr-menu .pr-card-nombre,
+#vistaCrearSala.mr-menu .cs-arena-card::after {
+    box-sizing: border-box;
+    display:block;
+    width:100%;
+    min-width:0;
+    padding: 5px 3px 6px;
+    color: #edf2ff !important;
+    background: #0a1f3a !important;
+    font: 600 clamp(11px,1.03vw,17px)/1.1 Georgia,"Times New Roman",serif;
+    text-align:center;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+#vistaCrearSala.mr-menu .cs-arena-card::after { content:attr(title); }
+#vistaPartidaRapida.mr-menu .pr-card.seleccionada,
+#vistaCrearSala.mr-menu .cs-arena-card.seleccionada {
+    border-color: #f6d281 !important;
+    box-shadow: 0 0 0 1px #e6c27b,0 0 12px #f4c96845 !important;
+}
+#vistaPartidaRapida.mr-menu .pr-card.seleccionada::before,
+#vistaCrearSala.mr-menu .cs-arena-card.seleccionada::before {
+    position:absolute;
+    z-index:2;
+    content:"✓";
+    top:4px;
+    right:4px;
+    width:clamp(17px,1.7vw,29px);
+    height:clamp(17px,1.7vw,29px);
+    display:grid;
+    place-items:center;
+    background:#20334a;
+    border:1.5px solid #f6d281;
+    border-radius:50%;
+    color:#ffda8b;
+    font:800 clamp(12px,1.05vw,19px)/1 Arial,sans-serif;
+    pointer-events:none;
+}
+#vistaPartidaRapida.mr-menu .pr-card.seleccionada .pr-card-nombre {
+    background:#152e4b !important;
+    color: var(--mr-cream) !important;
+}
+#vistaPartidaRapida.mr-menu .pr-card:hover,
+#vistaCrearSala.mr-menu .cs-arena-card:hover { border-color:#cfe6ff; }
+#vistaPartidaRapida.mr-menu .pr-carrusel .pr-flecha,
+#vistaCrearSala.mr-menu .cs-carrusel .pr-flecha {
+    flex:0 0 clamp(29px,2.6vw,44px) !important;
+    width:clamp(29px,2.6vw,44px) !important;
+    height:clamp(29px,2.6vw,44px) !important;
+    border-radius:50% !important;
+    border:1px solid #8cb4e387 !important;
+    color:#ffedc9 !important;
+    background:#0b223de8 !important;
+    font-size:clamp(22px,2.05vw,35px) !important;
+    text-shadow:none;
+    box-shadow:none !important;
+}
+
+/* Ficha de entrenador: el mismo perfil y métricas del juego. */
+#vistaPartidaRapida.mr-menu .pr-ficha {
+    display:grid !important;
+    grid-template-columns: clamp(72px,6.6vw,125px) minmax(0,1fr);
+    grid-template-areas: "portrait name" "portrait xp" "portrait exp" "title title" "stats stats" "medals medals" "phrase phrase";
+    gap: clamp(8px,1.2vh,14px) clamp(10px,1vw,16px);
+    padding: clamp(10px,1.65vh,20px) 0 0;
+    align-items:center;
+    justify-items:stretch;
+    min-width:0;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-retrato {
+    grid-area:portrait;
+    align-self:center;
+    width:100%;
+    aspect-ratio:1;
+    height:auto;
+    margin:0;
+    padding:2px;
+    border-width:2px;
+    box-shadow:0 4px 12px #0004;
+    border-color:var(--perfil-marco,#e6c27b);
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-nombre {
+    grid-area:name;
+    padding-right:58px;
+    font:700 clamp(18px,1.55vw,28px)/1.1 Georgia,"Times New Roman",serif;
+    color:var(--mr-cream);
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-nivel {
+    top:clamp(10px,1.65vh,20px);
+    right:0;
+    font-size:clamp(10px,.78vw,13px);
+    color:#a0e9fb;
+    border-color:#61c7df83;
+    background:#0c293f;
+    padding:3px 8px;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-emote {
+    left:0;top:0;width:25px;height:25px;font-size:13px;
+    border-width:1px;z-index:3;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-xp { grid-area:xp; height:11px;width:100%;margin:0; }
+#vistaPartidaRapida.mr-menu .pr-ficha-exp { grid-area:exp; margin:0; text-align:right; color:var(--mr-muted);font-size:clamp(10px,.8vw,13px); }
+#vistaPartidaRapida.mr-menu .pr-ficha-titulo {
+    grid-area:title;
+    justify-self:center;
+    color:var(--mr-cream);
+    font:700 clamp(12px,1.04vw,17px)/1.15 Georgia,serif;
+    background:#e6c27b15;
+    border:1px solid #e6c27b99;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-stats {
+    grid-area:stats;
+    border-radius:12px;
+    border:1px solid #8fb3de55;
+    background:#071a31a6;
+    padding:10px 0;
+    gap:0;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-stats > div {
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    background:none;
+    padding:3px 2px;
+    gap:5px;
+}
+#vistaPartidaRapida.mr-menu .pr-ficha-stats > div + div { border-left:1px solid #8da9c846; }
+#vistaPartidaRapida.mr-menu .pr-ficha-stats b { font:700 clamp(20px,1.65vw,30px)/1 Georgia,serif; color:#fff1d4; }
+#vistaPartidaRapida.mr-menu .pr-ficha-stats span { font-size:clamp(10px,.8vw,13px);font-weight:500; text-transform:none; letter-spacing:0; }
+#vistaPartidaRapida.mr-menu .pr-ficha-insignias { grid-area:medals; margin:5px 0;gap:clamp(8px,1.1vw,17px); }
+#vistaPartidaRapida.mr-menu .pr-medalla { width:clamp(36px,3.45vw,62px);height:clamp(36px,3.45vw,62px);font-size:clamp(18px,1.6vw,26px);border-width:1.5px; }
+#vistaPartidaRapida.mr-menu .pr-ficha-frase {
+    grid-area:phrase;
+    border:0;
+    border-top:1px solid #a5c3e444;
+    border-radius:0;
+    background:transparent;
+    padding:14px 0 3px;
+    color:var(--mr-cream);
+    font:italic 700 clamp(14px,1.35vw,22px)/1.2 Georgia,serif;
+    white-space:normal;
+}
+
+/* Botones dorados suaves, iguales en las tres vistas. */
+#vistaPartidaRapida.mr-menu .pr-pie {
+    flex:0 0 auto;
+    justify-content:center;
+    margin:0 auto;
+    padding:0;
+    width:min(100%,820px);
+}
+#vistaPartidaRapida.mr-menu .pr-pie-linea,
+#vistaPartidaRapida.mr-menu .pr-pie-gema { display:none !important; }
+#vistaPartidaRapida.mr-menu .pr-iniciar,
+#vistaCrearSala.mr-menu .cs-crear,
+#vistaSalaEspera.mr-menu .se-empezar:not(:disabled) {
+    display:inline-flex !important;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    min-width: min(100%,clamp(235px,27vw,535px)) !important;
+    width:auto !important;
+    height:auto !important;
+    padding:clamp(10px,1.5vh,19px) clamp(20px,2.5vw,47px) !important;
+    border:1.5px solid #fff0ba !important;
+    border-radius:999px !important;
+    background:linear-gradient(180deg,#fae4a6,#e3b860 65%,#c99749) !important;
+    color:#272012 !important;
+    font:700 clamp(18px,1.55vw,30px)/1.15 Georgia,"Times New Roman",serif !important;
+    text-shadow:none !important;
+    box-shadow:0 8px 20px #0006,inset 0 1px 0 #fff8 !important;
+    transition:filter .15s,transform .15s;
+}
+#vistaPartidaRapida.mr-menu .pr-iniciar:disabled {
+    filter:saturate(.35) brightness(.78);
+    opacity:.8;
+}
+#vistaPartidaRapida.mr-menu .pr-iniciar:not(:disabled):hover,
+#vistaCrearSala.mr-menu .cs-crear:hover,
+#vistaSalaEspera.mr-menu .se-empezar:not(:disabled):hover { filter:brightness(1.11);transform:translateY(-2px); }
+
+/* -------- Crear sala: dos paneles, configuración agrupada -------- */
+#vistaCrearSala.mr-menu .cs-cuerpo { grid-template-columns:minmax(0,1.28fr) minmax(0,1fr) !important; }
+#vistaCrearSala.mr-menu .cs-panel-arena .cs-pcab { margin:0 0 9px; gap:9px; }
+#vistaCrearSala.mr-menu .cs-panel-arena .cs-pico {
+    width:auto; height:auto; flex:0 0 auto;
+    font-size:clamp(18px,1.65vw,29px); color:var(--mr-gold);
+    filter:none;
+}
+#vistaCrearSala.mr-menu .cs-panel-arena .cs-ptxt b { margin:0; }
+#vistaCrearSala.mr-menu .cs-panel-arena .cs-ptxt small { display:none; }
+#vistaCrearSala.mr-menu .mr-create-hero { height:clamp(175px,35vh,420px); }
+#vistaCrearSala.mr-menu .mr-create-name {
+    padding:clamp(10px,1.2vw,20px);
+    font-size:clamp(20px,1.8vw,31px);
+}
+#vistaCrearSala.mr-menu .cs-filas {
+    display:flex !important;
+    flex-direction:column !important;
+    justify-content:center !important;
+    align-self:center !important;
+    gap:clamp(9px,1.45vh,16px) !important;
+    overflow:visible !important;
+    padding:clamp(14px,1.5vw,26px) !important;
+    width:100%;
+}
+#vistaCrearSala.mr-menu .mr-config-title {
+    padding-bottom:clamp(8px,1.1vh,14px);
+    border-bottom:1px solid #a4bcdd55;
+    margin:0 !important;
+}
+#vistaCrearSala.mr-menu .mr-config-title::before {
+    content:"⚙";
+    display:inline-block;
+    margin-right:12px;
+    color:var(--mr-gold);
+    font-family:Arial,sans-serif;
+}
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-priv,
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-clave,
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-invitar {
+    display:flex !important;
+    flex:0 0 auto !important;
+    min-width:0;
+    width:100%;
+    padding:0 !important;
+    border:none !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    backdrop-filter:none !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:8px !important;
+}
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-priv .cs-pcab,
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-clave .cs-pcab { flex:0 0 auto; margin:0 !important; }
+#vistaCrearSala.mr-menu .cs-panel-priv .cs-pico,
+#vistaCrearSala.mr-menu .cs-panel-clave .cs-pico,
+#vistaCrearSala.mr-menu .cs-panel-priv .cs-ptxt small,
+#vistaCrearSala.mr-menu .cs-panel-clave .cs-ptxt small { display:none !important; }
+#vistaCrearSala.mr-menu .cs-filas .cs-ptxt b {
+    color:#f0f3ff;
+    font-size:clamp(14px,1.22vw,21px) !important;
+    line-height:1.15;
+    font-weight:700;
+    text-shadow:none;
+}
+#vistaCrearSala.mr-menu .cs-filas .cs-ptxt small { color:#b8cce4;font-size:clamp(10px,.9vw,15px) !important; }
+#vistaCrearSala.mr-menu .cs-priv-opts {
+    width:100%;
+    flex:0 0 auto !important;
+    min-width:0;
+    display:grid !important;
+    grid-template-columns:1fr 1fr;
+    gap:clamp(7px,.8vw,14px);
+}
+#vistaCrearSala.mr-menu .cs-priv-opc {
+    position:relative;
+    display:flex;
+    justify-content:flex-start;
+    gap:9px;
+    padding:clamp(9px,1.15vh,15px) clamp(10px,1vw,16px) !important;
+    border:1px solid #86b4e36b !important;
+    border-radius:11px !important;
+    background:#091e37 !important;
+    color:#e7edf7;
+    font-size:clamp(12px,1.05vw,18px) !important;
+    box-shadow:none !important;
+}
+#vistaCrearSala.mr-menu .cs-priv-opc::after {
+    content:"";
+    display:block;
+    margin-left:auto;
+    width:15px;height:15px;
+    flex:0 0 15px;
+    border:1px solid #8babc8;border-radius:50%;
+    background:#0a1f37;
+}
+#vistaCrearSala.mr-menu .cs-priv-opc.activa {
+    border-color:#f5cf7a !important;
+    background:linear-gradient(180deg,#254b69,#11324c) !important;
+    color:#fff4d8 !important;
+}
+#vistaCrearSala.mr-menu .cs-priv-opc.activa::after {
+    border-color:#ffd483;
+    background:radial-gradient(circle,#ffd483 0 38%,#13304a 45% 100%);
+}
+#vistaCrearSala.mr-menu .cs-clave-campo {
+    width:100% !important;
+    flex:0 0 auto !important;
+    min-width:0 !important;
+    border:1px solid #8fb3d76b;
+    border-radius:10px;
+    background:#07182c;
+    padding:3px 8px 3px 13px !important;
+    box-shadow:none;
+}
+#vistaCrearSala.mr-menu .cs-clave-campo:focus-within { border-color:#f4d18c; }
+#vistaCrearSala.mr-menu .cs-input { font-size:clamp(12px,1vw,16px) !important; }
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-invitar {
+    flex-direction:row !important;
+    align-items:center !important;
+    border:1px solid #8db4dc55 !important;
+    background:#0b2038 !important;
+    border-radius:12px !important;
+    padding:clamp(9px,1.1vh,15px) 11px !important;
+    gap:8px !important;
+}
+#vistaCrearSala.mr-menu .cs-filas > .cs-panel-invitar .cs-pcab { margin:0;flex:1 1 auto;gap:10px; }
+#vistaCrearSala.mr-menu .cs-panel-invitar .cs-pico { flex:0 0 32px;width:32px;height:32px;color:var(--mr-gold); }
+#vistaCrearSala.mr-menu .cs-panel-invitar .cs-pico svg { width:29px;height:29px; }
+#vistaCrearSala.mr-menu .cs-share {
+    flex:0 0 39px;width:39px;height:39px;
+    border-radius:8px;
+    border:1px solid #a9bed5a0;
+    background:#0e2741;
+    color:var(--mr-cream);
+    box-shadow:none;
+}
+#vistaCrearSala.mr-menu .cs-copiado { display:none;min-width:0; }
+#vistaCrearSala.mr-menu .cs-copiado.visible { display:block; }
+
+/* Ficha resumida debajo de la configuración, como en la propuesta.
+   El botón mantiene el acceso al perfil completo. */
+#vistaCrearSala.mr-menu #csPanelDer {
+    display:block !important;
+    min-height:0;
+    align-self:stretch !important;
+    flex:0 0 auto;
+    width:100%;
+    padding:clamp(8px,1vw,15px) !important;
+    border-radius:12px !important;
+    border:1px solid #8fb3d955 !important;
+    background:#0b213a !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+}
+#vistaCrearSala.mr-menu #csFicha {
+    display:grid !important;
+    grid-template-columns:clamp(40px,4.4vw,75px) minmax(0,1fr) auto minmax(0,1.25fr);
+    grid-template-areas:"portrait name level stats" "portrait xp xp stats" "portrait exp exp stats";
+    gap:5px 9px !important;
+    align-items:center;
+    padding:0 !important;
+    min-width:0;
+    width:100%;
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-retrato {
+    grid-area:portrait;width:100%;height:auto;aspect-ratio:1;
+    margin:0;padding:2px;border-width:2px;box-shadow:none;
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-nombre {
+    grid-area:name;
+    color:#fff4d7;
+    font-weight:700;
+    font-size:clamp(11px,1vw,17px);
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-nivel {
+    grid-area:level;position:static;font-size:clamp(9px,.68vw,12px);
+    padding:2px 5px;color:#a6e9fa;border:1px solid #65bbd16b;background:#0c2940;
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-xp { grid-area:xp;width:100%;height:8px; }
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-exp { grid-area:exp;text-align:right;font-size:clamp(9px,.72vw,12px);margin:0; }
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-stats {
+    grid-area:stats;
+    margin-left:2px;
+    border-left:1px solid #9db8d651;
+    gap:0;
+    min-width:0;
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-stats > div {
+    padding:3px 3px;
+    border:0;border-radius:0;
+    background:transparent;box-shadow:none;
+    min-width:0;
+}
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-stats > div + div { border-left:1px solid #9db8d63b; }
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-stats b { font-size:clamp(12px,1.2vw,20px); }
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-stats span { font-size:clamp(8px,.72vw,12px);font-weight:500;letter-spacing:0;text-transform:none; }
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-emote,
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-titulo,
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-insignias,
+#vistaCrearSala.mr-menu #csFicha .pr-ficha-frase { display:none; }
+#vistaCrearSala.mr-menu .cs-pie {
+    position:static !important;
+    bottom:auto !important;
+    left:auto !important;
+    right:auto !important;
+    flex:0 0 auto;
+    display:flex;
+    justify-content:flex-end;
+    gap:clamp(8px,1vw,16px) !important;
+    padding:0 !important;
+}
+#vistaCrearSala.mr-menu .cs-cancelar {
+    min-width: min(100%,clamp(120px,15vw,280px)) !important;
+    padding:clamp(10px,1.4vh,18px) clamp(15px,2vw,30px) !important;
+    border-radius:999px !important;
+    border:1.5px solid #deb96d !important;
+    background:#102a47 !important;
+    color:var(--mr-cream) !important;
+    font:700 clamp(16px,1.45vw,25px)/1.1 Georgia,serif !important;
+    box-shadow:0 5px 14px #0005;
+}
+#vistaCrearSala.mr-menu .cs-crear { min-width:min(100%,clamp(180px,18vw,345px)) !important; }
+
+/* -------- Sala de espera: fondo original intacto + plataforma central -------- */
+#vistaSalaEspera.mr-lobby {
+    --mr-slot-height:clamp(82px,11.8vh,118px);
+    --mr-footer-height:clamp(42px,7.4vh,78px);
+    background: url("../assets/backgrounds/sala-espera.webp") center center / cover no-repeat !important;
+}
+#vistaSalaEspera.mr-lobby::before {
+    background: linear-gradient(180deg,#081b3852 0%,transparent 31%,transparent 57%,#05132b22 72%,#06142ce8 100%) !important;
+}
+#vistaSalaEspera.mr-lobby .se-wrap {
+    position:relative;
+    display:flex !important;
+    flex-direction:column;
+    height:100% !important;
+    min-height:0;
+    padding:clamp(12px,2vh,24px) clamp(14px,2.2vw,42px) clamp(10px,2vh,24px) !important;
+    gap:clamp(5px,1vh,12px) !important;
+    z-index:2;
+}
+#vistaSalaEspera.mr-lobby .se-cab { max-width:75%; }
+#vistaSalaEspera.mr-lobby .se-top {
+    position:relative;
+    justify-content:center !important;
+    margin:0 !important;
+    flex:0 0 auto;
+    z-index:3;
+}
+#vistaSalaEspera.mr-lobby .se-config,
+#vistaSalaEspera.mr-lobby .se-codigo {
+    border:1.5px solid #98caddb8 !important;
+    border-radius:17px !important;
+    background:linear-gradient(160deg,#102c51f0,#071c3af4) !important;
+    box-shadow:0 7px 20px #01102970;
+}
+#vistaSalaEspera.mr-lobby .se-config {
+    padding:clamp(6px,.65vw,12px) !important;
+    gap:clamp(8px,1.2vw,20px) !important;
+    flex:0 1 auto;
+    max-width:100%;
+    min-width:0;
+}
+#vistaSalaEspera.mr-lobby .se-config-img {
+    flex:0 0 clamp(80px,11vw,200px);
+    width:clamp(80px,11vw,200px) !important;
+    height:clamp(38px,6.6vh,70px) !important;
+    border-radius:9px !important;
+}
+#vistaSalaEspera.mr-lobby .se-config-datos {
+    display:flex;
+    align-items:center;
+    min-width:0;
+    gap:0 !important;
+}
+#vistaSalaEspera.mr-lobby .se-dato {
+    display:flex !important;
+    min-width:0;
+    padding:0 clamp(10px,1.5vw,24px);
+    gap:clamp(6px,.8vw,13px);
+}
+#vistaSalaEspera.mr-lobby .se-dato + .se-dato { border-left:1px solid #a6c4df66; }
+#vistaSalaEspera.mr-lobby .se-dato-ico { font-size:clamp(14px,1.6vw,27px) !important;filter:none; }
+#vistaSalaEspera.mr-lobby .se-dato small { display:none; }
+#vistaSalaEspera.mr-lobby .se-dato b { color:#fff3d5; font:700 clamp(15px,1.5vw,26px)/1.15 Georgia,serif !important; white-space:nowrap; }
+#vistaSalaEspera.mr-lobby .se-codigo {
+    position:absolute;
+    right:0;
+    top:calc(-1 * clamp(48px,8vh,88px));
+    min-width:clamp(150px,13.2vw,250px);
+    align-items:center;
+    padding:clamp(7px,.8vw,13px) clamp(10px,1vw,18px) !important;
+    gap:3px !important;
+}
+#vistaSalaEspera.mr-lobby .se-codigo small { font-size:clamp(10px,.95vw,16px) !important;color:#d4e4f9; }
+#vistaSalaEspera.mr-lobby .se-codigo-fila { gap:8px; }
+#vistaSalaEspera.mr-lobby .se-codigo-fila b {
+    font:700 clamp(22px,2vw,36px)/1 Georgia,serif !important;
+    color:var(--mr-cream);
+    letter-spacing:2px !important;
+}
+#vistaSalaEspera.mr-lobby .se-copiar {
+    width:clamp(27px,2.4vw,40px) !important;height:clamp(27px,2.4vw,40px) !important;
+    border-radius:8px !important;
+    font-size:clamp(13px,1.2vw,20px) !important;
+    background:#183d6a;
+}
+#vistaSalaEspera.mr-lobby .se-estado-servidor {
+    display:block !important;
+    font-size:clamp(9px,.8vw,14px) !important;
+    line-height:1.15;
+    text-align:center;
+}
+
+/* Escena situada sobre las coordenadas del fondo (la capa no captura clics). */
+#vistaSalaEspera.mr-lobby .mr-stage {
+    position:absolute;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    overflow:hidden;
+}
+#vistaSalaEspera.mr-lobby .mr-actor {
+    position:absolute;
+    width:calc(var(--mr-actor-size,145px) * .92);
+    height:var(--mr-actor-size,145px);
+    transform:translate(-50%,-100%);
+    pointer-events:none;
+    isolation:isolate;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-img {
+    position:absolute;
+    inset:0;
+    width:100%;height:100%;
+    display:block;
+    object-fit:contain;
+    object-position:center bottom;
+    image-rendering:pixelated;
+    filter:drop-shadow(0 3px 3px #020a16aa);
+    transform-origin:50% 100%;
+    z-index:2;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-img[hidden],
+#vistaSalaEspera.mr-lobby .mr-actor-fallback[hidden] { display:none !important; }
+#vistaSalaEspera.mr-lobby .mr-actor.mr-actor-portrait .mr-actor-img {
+    width:70%;height:auto;aspect-ratio:1;
+    bottom:0;top:auto;left:15%;
+    border:2px solid #9ee5ff;border-radius:50%;object-fit:cover;
+    image-rendering:auto;background:#112c4b;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-fallback {
+    position:absolute;
+    bottom:0;left:20%;
+    width:60%;aspect-ratio:1;
+    display:grid;place-items:center;
+    background:#123957de;color:#e1f4ff;
+    border:2px solid #9ee5ff;border-radius:50%;
+    font:800 clamp(20px,2vw,35px)/1 Georgia,serif;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-ring {
+    position:absolute;
+    left:5%;right:5%;bottom:-5%;
+    height:15%;
+    border-radius:50%;
+    border:2px solid #b1f3ff;
+    background:radial-gradient(ellipse,#33b6ef38,transparent 70%);
+    box-shadow:0 0 10px #5fe2ffb3,inset 0 0 9px #88ecff9c;
+    z-index:0;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-local .mr-actor-ring { border-color:#dbfaff;box-shadow:0 0 14px #62d9ffff,inset 0 0 9px #88ecff9c; }
+#vistaSalaEspera.mr-lobby .mr-actor-ready .mr-actor-ring { border-color:#d5ffe8;box-shadow:0 0 11px #75eac1b3; }
+#vistaSalaEspera.mr-lobby .mr-actor-beam {
+    position:absolute;
+    z-index:3;
+    left:18%;right:18%;bottom:0;
+    height:150%;
+    opacity:0;
+    transform-origin:50% 100%;
+    background:
+       repeating-linear-gradient(90deg,transparent 0 13%,#d1fbff91 14%,#91edff4f 16%,transparent 18% 29%),
+       linear-gradient(0deg,#e4ffffc8 0%,#69dbff48 36%,#54c9ff1a 72%,transparent 100%);
+    mask-image:linear-gradient(0deg,#000 20%,#000b 57%,transparent 100%);
+    border-radius:45% 45% 10% 10%;
+    filter:drop-shadow(0 0 9px #7fdaff);
+}
+#vistaSalaEspera.mr-lobby .mr-actor-particles {
+    position:absolute;inset:0;z-index:4;
+}
+#vistaSalaEspera.mr-lobby .mr-actor-spark {
+    position:absolute;left:50%;bottom:4%;
+    width:8px;height:8px;
+    background:#fff0aa;
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    opacity:0;
+}
+#vistaSalaEspera.mr-lobby .mr-arriving .mr-actor-beam { animation:mr-teleport-beam 1.22s ease-out both; }
+#vistaSalaEspera.mr-lobby .mr-arriving .mr-actor-img,
+#vistaSalaEspera.mr-lobby .mr-arriving .mr-actor-fallback { animation:mr-teleport-materialize 1.12s ease-out both; }
+#vistaSalaEspera.mr-lobby .mr-arriving .mr-actor-ring { animation:mr-teleport-ring 1.3s ease-out both; }
+#vistaSalaEspera.mr-lobby .mr-arriving .mr-actor-spark { animation:mr-teleport-spark .85s ease-out var(--delay,0ms) both; }
+@keyframes mr-teleport-beam {
+    0% { opacity:0;transform:scaleX(.25) scaleY(.1); }
+    19% { opacity:.95;transform:scaleX(1.05) scaleY(1); }
+    52% { opacity:.75;transform:scaleX(.88) scaleY(1.05); }
+    100% { opacity:0;transform:scaleX(.55) scaleY(.25); }
+}
+@keyframes mr-teleport-materialize {
+    0% { opacity:0;filter:brightness(2.3);transform:translateY(12px) scale(.93); }
+    27% { opacity:.15;filter:brightness(2.5); }
+    50% { opacity:.9;filter:brightness(1.7) drop-shadow(0 0 10px #9bf0ff); }
+    100% { opacity:1;transform:translateY(0) scale(1);filter:drop-shadow(0 3px 3px #020a16aa); }
+}
+@keyframes mr-teleport-ring {
+    0% { opacity:0;transform:scale(.3); }
+    28% { opacity:1;transform:scale(1.7);border-color:#ffe6a4;box-shadow:0 0 17px #ffe5a7; }
+    65% { opacity:1;transform:scale(1.25);border-color:#c7f7ff; }
+    100% { opacity:1;transform:scale(1); }
+}
+@keyframes mr-teleport-spark {
+    0% { opacity:0;transform:translate(0,0) scale(.3); }
+    24% { opacity:1; }
+    100% { opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5) rotate(45deg); }
+}
+
+/* Banda inferior: 8 espacios, humanos e IA diferenciados. */
+#vistaSalaEspera.mr-lobby .mr-lobby-message {
+    align-self:flex-start;
+    margin-top:auto;
+    max-width:min(90vw,540px);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    padding:6px 12px;
+    background:#0c2944b8;
+    color:#f5e4bd;
+    border:1px solid #94b5d17a;
+    border-radius:9px;
+    font-size:clamp(10px,.9vw,15px);
+    font-weight:600;
+}
+#vistaSalaEspera.mr-lobby .mr-lobby-message[hidden] { display:none !important; }
+#vistaSalaEspera.mr-lobby .mr-lobby-message[hidden] + .se-cuerpo { margin-top:auto !important; }
+#vistaSalaEspera.mr-lobby .se-cuerpo {
+    position:relative;
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr));
+    align-items:stretch !important;
+    justify-content:normal !important;
+    max-height:none !important;
+    min-height:0 !important;
+    height:auto !important;
+    padding:clamp(6px,.65vw,12px) !important;
+    gap:clamp(5px,.55vw,10px) !important;
+    border:1.5px solid #9dc5e9bb;
+    border-radius:16px;
+    background:linear-gradient(160deg,#0f2d52e8,#071a35f0);
+    box-shadow:var(--mr-shadow);
+    overflow:visible !important;
+    z-index:3;
+}
+#vistaSalaEspera.mr-lobby .se-cuerpo .se-col { display:contents !important; width:auto !important;height:auto !important; }
+#vistaSalaEspera.mr-lobby .se-slot {
+    position:relative;
+    min-width:0;
+    width:100%;
+    height:var(--mr-slot-height) !important;
+    display:grid;
+    grid-template-columns:clamp(30px,3.35vw,60px) minmax(0,1fr);
+    grid-template-areas:"portrait details" "portrait action";
+    align-items:center;
+    align-content:center;
+    row-gap:4px !important;
+    column-gap:clamp(4px,.47vw,8px) !important;
+    padding:clamp(5px,.7vw,10px) !important;
+    border-radius:11px !important;
+    border:1px solid #83b3e280;
+    background:linear-gradient(160deg,#133554b8,#081d37de);
+    box-shadow:none;
+}
+#vistaSalaEspera.mr-lobby .se-slot-yo {
+    border:1.5px solid #f5d381;
+    background:linear-gradient(145deg,#244769db,#102b47de);
+    box-shadow:inset 0 0 12px #f9d98e16,0 0 12px #efc6753b;
+}
+#vistaSalaEspera.mr-lobby .se-slot-avatar {
+    grid-area:portrait;
+    width:clamp(30px,3.35vw,60px) !important;
+    height:clamp(30px,3.35vw,60px) !important;
+    flex:none !important;
+    min-width:0;
+    border:1.5px solid #a5c5ee9e;
+    background:#0b2038;
+    font-size:clamp(15px,1.2vw,25px) !important;
+}
+#vistaSalaEspera.mr-lobby .se-slot-yo .se-slot-avatar { border-color:#f5d381; }
+#vistaSalaEspera.mr-lobby .se-slot-img { width:100%;height:100%;object-fit:cover; }
+#vistaSalaEspera.mr-lobby .se-slot-datos { grid-area:details;gap:4px;min-width:0; }
+#vistaSalaEspera.mr-lobby .se-slot-datos b {
+    font:700 clamp(11px,1.04vw,17px)/1.1 Georgia,serif !important;
+    color:#fff4d7;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+#vistaSalaEspera.mr-lobby .se-slot-datos small {
+    width:fit-content;
+    max-width:100%;
+    padding:3px 5px;
+    border-radius:999px;
+    font-size:clamp(9px,.65vw,12px) !important;
+    line-height:1.1;
+    font-weight:600;
+    color:#e2e8f1;
+    background:#6b83a027;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+#vistaSalaEspera.mr-lobby .se-slot-datos small.se-listo {
+    color:#a3f7cd;
+    background:#0f65426d;
+    border:1px solid #53ca9478;
+}
+#vistaSalaEspera.mr-lobby .se-slot-yo small { grid-area:details; }
+#vistaSalaEspera.mr-lobby .se-corona {
+    font-size:clamp(12px,1.05vw,19px) !important;
+    top:0 !important;
+    left:0 !important;
+    z-index:3;
+    padding:1px;
+}
+#vistaSalaEspera.mr-lobby .se-listo-btn,
+#vistaSalaEspera.mr-lobby .se-listo-chip {
+    grid-area:action;
+    justify-self:start;
+    max-width:100%;
+    padding:4px 8px !important;
+    line-height:1.1;
+    font-size:clamp(9px,.75vw,13px) !important;
+    margin:0 !important;
+    border-radius:999px;
+}
+#vistaSalaEspera.mr-lobby .se-listo-btn { background:#11663faa; border:1px solid #6be4a5; color:#e0ffe8; }
+#vistaSalaEspera.mr-lobby .se-listo-chip { background:#143752; border:1px solid #8bb6df; color:#e3efff; }
+#vistaSalaEspera.mr-lobby .se-slot-vacio {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px !important;
+    text-align:center;
+    opacity:.84;
+}
+#vistaSalaEspera.mr-lobby .se-slot-vacio .se-slot-avatar { width:clamp(26px,2.8vw,48px) !important;height:clamp(26px,2.8vw,48px) !important; }
+#vistaSalaEspera.mr-lobby .se-slot-nombre {
+    color:#b5cbe4;
+    font:600 clamp(10px,.95vw,16px)/1.1 Georgia,serif !important;
+}
+#vistaSalaEspera.mr-lobby .mr-cpu-seat {
+    border-style:dashed;
+    opacity:.66;
+    background:#0a1f36;
+}
+#vistaSalaEspera.mr-lobby .mr-cpu-seat .se-slot-avatar { color:#a5bdd6; }
+#vistaSalaEspera.mr-lobby .mr-slot-arriving { animation:mr-slot-in .64s ease-out both; }
+@keyframes mr-slot-in {
+    from { opacity:.4;box-shadow:0 0 18px #76e4ff; }
+    to { opacity:1;box-shadow:none; }
+}
+
+#vistaSalaEspera.mr-lobby .mr-lobby-count {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:9px;
+    flex:0 0 auto;
+    color:var(--mr-cream);
+    font:700 clamp(13px,1.1vw,19px)/1 Georgia,serif;
+}
+#vistaSalaEspera.mr-lobby .mr-lobby-count small { font:600 clamp(10px,.85vw,15px)/1.2 Arial,sans-serif; color:#baccdf; }
+#vistaSalaEspera.mr-lobby .mr-lobby-count::before,
+#vistaSalaEspera.mr-lobby .mr-lobby-count::after {
+    content:"";
+    width:7px;height:7px;
+    border:1px solid #e6c27b;
+    background:#e6c27b;
+    transform:rotate(45deg);
+    margin:0 4px;
+}
+#vistaSalaEspera.mr-lobby .se-pie {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:clamp(6px,1vw,18px) !important;
+    min-height:var(--mr-footer-height);
+}
+#vistaSalaEspera.mr-lobby .se-chat,
+#vistaSalaEspera.mr-lobby .se-invitar {
+    justify-self:start;
+    padding:clamp(8px,1.2vh,14px) clamp(12px,1.9vw,30px) !important;
+    background:#0c2442ec;
+    border:1.5px solid #91c5f1 !important;
+    color:var(--mr-cream);
+    border-radius:999px;
+    font:700 clamp(12px,1.2vw,21px)/1.1 Georgia,serif !important;
+    white-space:nowrap;
+}
+#vistaSalaEspera.mr-lobby .se-invitar { justify-self:end;border-color:var(--mr-gold) !important; }
+#vistaSalaEspera.mr-lobby .se-empezar:disabled {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    width:auto !important;
+    height:auto !important;
+    min-width:min(100%,clamp(200px,27vw,500px)) !important;
+    padding:clamp(10px,1.5vh,19px) clamp(13px,2.2vw,38px) !important;
+    border:1.5px solid #c1d5e7 !important;
+    border-radius:999px;
+    background:linear-gradient(180deg,#9cb7d3,#637f9d) !important;
+    color:#101e31 !important;
+    box-shadow:0 5px 16px #0005 !important;
+    font:700 clamp(15px,1.45vw,26px)/1.15 Georgia,serif !important;
+    white-space:nowrap;
+}
+/* Chat desplegable. Se conserva el formulario y el registro originales. */
+#vistaSalaEspera.mr-lobby .se-chat-panel {
+    position:absolute;
+    display:none !important;
+    left:clamp(14px,2.2vw,42px);
+    bottom:calc(var(--mr-slot-height) + var(--mr-footer-height) + 70px);
+    height:min(210px,40vh) !important;
+    width:min(720px,54vw) !important;
+    max-width:calc(100% - 28px) !important;
+    z-index:6;
+    padding:10px 12px !important;
+    border:1px solid #90b8ddc0;
+    border-radius:13px !important;
+    background:#071c36f5;
+    box-shadow:0 15px 32px #0008;
+}
+#vistaSalaEspera.mr-lobby.mr-chat-open .se-chat-panel { display:flex !important;flex-direction:column; }
+#vistaSalaEspera.mr-lobby .se-chat-panel .se-chat-input { min-width:0;height:clamp(28px,4.1vh,44px) !important; }
+#vistaSalaEspera.mr-lobby .se-chat-panel .se-chat-send { width:clamp(30px,4.1vh,44px) !important;height:clamp(30px,4.1vh,44px) !important; }
+#vistaSalaEspera.mr-lobby .se-chat[aria-expanded="true"] { border-color:#f3d288 !important;background:#20405b; }
+#vistaPartidaRapida.mr-menu button:focus-visible,
+#vistaCrearSala.mr-menu button:focus-visible,
+#vistaSalaEspera.mr-menu button:focus-visible {
+    outline:2px solid #ffebaf;
+    outline-offset:3px;
+}
+
+/* -------- Pantallas bajas y móviles -------- */
+@media (max-height:820px) and (min-width: 701px) {
+    #vistaPartidaRapida.mr-menu .pr-wrap,
+    #vistaCrearSala.mr-menu .cs-wrap { padding:clamp(12px,3vh,25px) 0 12px !important;gap:10px !important; }
+    #vistaPartidaRapida.mr-menu .pr-detalle { height:clamp(165px,37vh,325px); }
+    #vistaCrearSala.mr-menu .mr-create-hero { height:clamp(155px,32vh,300px); }
+    #vistaPartidaRapida.mr-menu .pr-panel,
+    #vistaCrearSala.mr-menu .cs-panel-arena,
+    #vistaCrearSala.mr-menu .cs-filas { padding:12px !important; }
+    #vistaPartidaRapida.mr-menu .pr-ficha { gap:7px 10px; }
+    #vistaPartidaRapida.mr-menu .pr-ficha-stats { padding:6px 0; }
+    #vistaPartidaRapida.mr-menu .pr-ficha-frase { padding-top:9px; }
+    #vistaCrearSala.mr-menu .cs-filas { gap:9px !important; }
+    #vistaCrearSala.mr-menu .cs-ptxt small { max-width:100%; }
+}
+@media (max-width:1100px) {
+    #vistaPartidaRapida.mr-menu .pr-cuerpo,
+    #vistaCrearSala.mr-menu .cs-cuerpo { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) !important; }
+    #vistaPartidaRapida.mr-menu .pr-cab,
+    #vistaCrearSala.mr-menu .cs-cab { padding-right:100px; }
+    #vistaPartidaRapida.mr-menu .pr-top,
+    #vistaCrearSala.mr-menu .sala-top-actions { top:8px !important; }
+    #vistaSalaEspera.mr-lobby .se-cab { max-width:70%; }
+    #vistaSalaEspera.mr-lobby .se-codigo { min-width:130px; }
+    #vistaSalaEspera.mr-lobby .se-cuerpo {
+        grid-template-columns:repeat(8,minmax(90px,1fr));
+        overflow-x:auto !important;
+        overflow-y:hidden !important;
+        scrollbar-width:thin;
+        scrollbar-color:#91b8d5 transparent;
+    }
+    #vistaSalaEspera.mr-lobby { --mr-slot-height:clamp(58px,11vh,85px);--mr-footer-height:clamp(38px,7vh,54px); }
+    #vistaSalaEspera.mr-lobby .se-slot { grid-template-columns:26px minmax(0,1fr);padding:4px !important;column-gap:4px !important; }
+    #vistaSalaEspera.mr-lobby .se-slot-avatar { width:26px !important;height:26px !important; }
+    #vistaSalaEspera.mr-lobby .se-slot-datos b { font-size:11px !important; }
+    #vistaSalaEspera.mr-lobby .se-slot-datos small { font-size:9px !important; }
+    #vistaSalaEspera.mr-lobby .se-config-datos { gap:0; }
+    #vistaSalaEspera.mr-lobby .se-dato { padding:0 clamp(6px,1vw,12px); }
+    #vistaSalaEspera.mr-lobby .se-chat-panel { bottom:calc(var(--mr-slot-height) + var(--mr-footer-height) + 49px); }
+}
+@media (max-height:600px) and (min-width:701px) {
+    #vistaPartidaRapida.mr-menu .pr-wrap,
+    #vistaCrearSala.mr-menu .cs-wrap { width:96vw !important;padding:7px 0 !important;gap:6px !important; }
+    #vistaPartidaRapida.mr-menu .pr-cuerpo,
+    #vistaCrearSala.mr-menu .cs-cuerpo { align-content:start !important;align-items:start !important; }
+    #vistaPartidaRapida.mr-menu .pr-cab .pr-titulos h1,
+    #vistaCrearSala.mr-menu .cs-cab .cs-titulos h1,
+    #vistaSalaEspera.mr-menu .se-cab .se-titulos h1 { font-size:clamp(21px,3vw,32px) !important; }
+    #vistaPartidaRapida.mr-menu .pr-cab .pr-titulos p,
+    #vistaCrearSala.mr-menu .cs-cab .cs-titulos p,
+    #vistaSalaEspera.mr-menu .se-cab .se-titulos p { font-size:11px !important;margin:2px 0 0 !important; }
+    #vistaPartidaRapida.mr-menu .pr-detalle,
+    #vistaCrearSala.mr-menu .mr-create-hero { height:clamp(125px,36vh,200px); }
+    #vistaPartidaRapida.mr-menu .pr-panel,
+    #vistaCrearSala.mr-menu .cs-panel-arena,
+    #vistaCrearSala.mr-menu .cs-filas { padding:8px !important; }
+    #vistaPartidaRapida.mr-menu .pr-panel-tit,
+    #vistaCrearSala.mr-menu .cs-panel-arena .cs-ptxt b,
+    #vistaCrearSala.mr-menu .mr-config-title { font-size:18px; }
+    #vistaPartidaRapida.mr-menu .pr-card,
+    #vistaCrearSala.mr-menu .cs-arena-card { min-width:70px; }
+    #vistaPartidaRapida.mr-menu .pr-iniciar,
+    #vistaCrearSala.mr-menu .cs-crear,
+    #vistaCrearSala.mr-menu .cs-cancelar { padding:8px 20px !important;font-size:17px !important; }
+    #vistaSalaEspera.mr-lobby .se-wrap { padding:6px 10px !important;gap:4px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo { top:-38px; min-width:120px;padding:4px 8px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo-fila b { font-size:18px !important; }
+    #vistaSalaEspera.mr-lobby .se-estado-servidor { font-size:8px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo small { font-size:9px !important; }
+    #vistaSalaEspera.mr-lobby .se-config-img { display:none; }
+    #vistaSalaEspera.mr-lobby .se-config { padding:4px 7px !important;border-radius:9px !important; }
+    #vistaSalaEspera.mr-lobby .se-dato b { font-size:13px !important; }
+    #vistaSalaEspera.mr-lobby .se-dato-ico { font-size:14px !important; }
+    #vistaSalaEspera.mr-lobby .se-cuerpo { padding:4px !important;border-radius:10px; }
+    #vistaSalaEspera.mr-lobby .se-pie { min-height:36px; }
+    #vistaSalaEspera.mr-lobby .se-chat,#vistaSalaEspera.mr-lobby .se-invitar { padding:7px 10px !important;font-size:12px !important; }
+    #vistaSalaEspera.mr-lobby .se-empezar:disabled,#vistaSalaEspera.mr-lobby .se-empezar:not(:disabled) { padding:8px 14px !important;font-size:14px !important;min-width:180px !important; }
+    #vistaSalaEspera.mr-lobby .mr-lobby-message { font-size:10px;padding:3px 7px; }
+}
+@media (max-width:700px) {
+    #vistaPartidaRapida.mr-menu .pr-wrap,
+    #vistaCrearSala.mr-menu .cs-wrap { width:94vw !important;padding:10px 0 !important;gap:9px !important; }
+    #vistaPartidaRapida.mr-menu .pr-cab .pr-titulos h1,
+    #vistaCrearSala.mr-menu .cs-cab .cs-titulos h1,
+    #vistaSalaEspera.mr-menu .se-cab .se-titulos h1 { font-size:clamp(22px,5vw,32px) !important; }
+    #vistaPartidaRapida.mr-menu .pr-cab,
+    #vistaCrearSala.mr-menu .cs-cab { padding-right:0;margin-top:35px !important; }
+    #vistaPartidaRapida.mr-menu .pr-cuerpo,
+    #vistaCrearSala.mr-menu .cs-cuerpo {
+        grid-template-columns:minmax(0,1fr) !important;
+        align-content:start !important;
+        align-items:stretch !important;
+        overflow-y:auto !important;
+        gap:10px !important;
+    }
+    #vistaPartidaRapida.mr-menu .pr-detalle,
+    #vistaCrearSala.mr-menu .mr-create-hero { height:auto;aspect-ratio:1.7;min-height:145px; }
+    #vistaPartidaRapida.mr-menu .pr-card,
+    #vistaCrearSala.mr-menu .cs-arena-card { flex-basis:calc((100% - 16px)/3) !important; }
+    #vistaPartidaRapida.mr-menu .pr-ficha { grid-template-columns:80px minmax(0,1fr); }
+    #vistaCrearSala.mr-menu #csFicha {
+        grid-template-columns:50px minmax(0,1fr) auto;
+        grid-template-areas:"portrait name level" "portrait xp xp" "portrait exp exp" "stats stats stats";
+        gap:4px 10px !important;
+    }
+    #vistaCrearSala.mr-menu #csFicha .pr-ficha-stats { border-left:none;border-top:1px solid #9db8d63b;padding-top:7px;margin:4px 0 0; }
+    #vistaPartidaRapida.mr-menu .pr-pie { width:100%; }
+    #vistaPartidaRapida.mr-menu .pr-iniciar { width:100% !important;min-width:0 !important; }
+    #vistaCrearSala.mr-menu .cs-pie { justify-content:center; }
+    #vistaCrearSala.mr-menu .cs-crear,#vistaCrearSala.mr-menu .cs-cancelar { min-width:0 !important;flex:1 1 0;padding:11px 8px !important;font-size:16px !important; }
+    #vistaSalaEspera.mr-lobby .se-cab { max-width:100%; }
+    #vistaSalaEspera.mr-lobby .se-top { display:flex;flex-direction:column;gap:6px;align-items:stretch; }
+    #vistaSalaEspera.mr-lobby .se-config { justify-content:center;flex:0 0 auto;width:100%;padding:5px !important; }
+    #vistaSalaEspera.mr-lobby .se-config-img { width:60px !important;height:33px !important;flex-basis:60px; }
+    #vistaSalaEspera.mr-lobby .se-dato { gap:4px;padding:0 5px; }
+    #vistaSalaEspera.mr-lobby .se-dato b { font-size:clamp(10px,2.9vw,15px) !important; }
+    #vistaSalaEspera.mr-lobby .se-dato-ico { font-size:12px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo { position:static;align-self:center;flex-direction:row;gap:8px !important;min-width:0;padding:5px 9px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo small,#vistaSalaEspera.mr-lobby .se-estado-servidor { font-size:9px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo-fila b { font-size:19px !important; }
+    #vistaSalaEspera.mr-lobby .se-codigo-fila { gap:4px; }
+    #vistaSalaEspera.mr-lobby .se-copiar { width:26px !important;height:26px !important; }
+    #vistaSalaEspera.mr-lobby .se-pie { grid-template-columns:1fr 1fr;grid-template-areas:"start start" "chat invite";row-gap:7px !important; }
+    #vistaSalaEspera.mr-lobby .se-empezar { grid-area:start;justify-self:stretch;min-width:0 !important; }
+    #vistaSalaEspera.mr-lobby .se-chat { grid-area:chat; }
+    #vistaSalaEspera.mr-lobby .se-invitar { grid-area:invite; }
+    #vistaSalaEspera.mr-lobby .se-chat-panel { width:calc(100% - 28px) !important;bottom:calc(var(--mr-slot-height) + 122px); }
+    #vistaSalaEspera.mr-lobby .se-cuerpo { grid-template-columns:repeat(8,minmax(100px,1fr)); }
+}
+@media (prefers-reduced-motion:reduce) {
+    #vistaPartidaRapida.mr-menu *,
+    #vistaCrearSala.mr-menu *,
+    #vistaSalaEspera.mr-menu * { animation:none !important;transition:none !important;scroll-behavior:auto !important; }
+}
+body.sin-particulas #vistaSalaEspera.mr-lobby .mr-actor-particles { display:none; }
+
+/* ============================================================
+   V2: UNIRSE A SALA + LOBBY SIN TARJETAS
+   Aislado de los demás menús y del motor de combate.
+   ============================================================ */
+#vistaUnirseSala.mr-menu {
+    --mr-cream:#ffedc8;
+    --mr-gold:#e6c27b;
+    --mr-edge:rgba(131,186,238,.67);
+    --mr-panel:linear-gradient(145deg,rgba(14,39,75,.96),rgba(7,25,48,.97));
+    --mr-shadow:0 12px 30px rgba(3,10,26,.42),inset 0 1px 0 rgba(207,227,247,.11);
+    background:url("../assets/backgrounds/menu-inicio.webp") center / cover no-repeat !important;
+    color:#edf4ff;
+}
+#vistaUnirseSala.mr-menu::before {
+    background:linear-gradient(180deg,rgba(5,13,35,.30),rgba(4,12,30,.08) 37%,rgba(4,12,30,.1) 60%,rgba(4,12,30,.35)) !important;
+}
+#vistaUnirseSala.mr-menu .un-wrap {
+    width:min(1640px,94vw) !important;
+    max-width:none !important;
+    height:100% !important;
+    max-height:100% !important;
+    margin:0 auto !important;
+    padding:clamp(16px,4.4vh,50px) 0 clamp(12px,4.5vh,48px) !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:clamp(10px,2vh,22px) !important;
+    box-sizing:border-box;
+}
+#vistaUnirseSala.mr-menu .sala-top-actions {
+    top:clamp(10px,2.4vh,28px) !important;
+    right:0 !important;
+    gap:clamp(5px,.75vw,12px) !important;
+}
+#vistaUnirseSala.mr-menu .sala-top-actions .profile-capsule {
+    background:#0a1c35e8 !important;
+    border:1px solid #d6b574bc !important;
+    box-shadow:0 5px 16px #0108177d !important;
+}
+#vistaUnirseSala.mr-menu .sala-top-actions .xp-bar-fill {
+    background:linear-gradient(90deg,#d9af59,#ffe4a3) !important;
+    box-shadow:none !important;
+}
+#vistaUnirseSala.mr-menu .sala-top-actions .menu-icon-btn {
+    border:1px solid #8da7c778 !important;
+    background:#0b1d37ba !important;
+    color:var(--mr-cream) !important;
+    border-radius:10px !important;
+    box-shadow:0 4px 10px #020b1a50 !important;
+}
+#vistaUnirseSala.mr-menu .un-cab {
+    margin:0 !important;
+    flex:0 0 auto;
+    align-items:center !important;
+    gap:clamp(12px,1.45vw,22px) !important;
+    padding:0 !important;
+}
+#vistaUnirseSala.mr-menu .un-cab .un-back {
+    width:clamp(38px,3.8vw,64px) !important;
+    height:clamp(38px,3.8vw,64px) !important;
+    flex:0 0 clamp(38px,3.8vw,64px) !important;
+    border:1.5px solid var(--mr-gold) !important;
+    border-radius:50% !important;
+    background:#0b213ee0 !important;
+    color:var(--mr-cream) !important;
+    box-shadow:0 5px 15px #0005 !important;
+}
+#vistaUnirseSala.mr-menu .un-titulos {
+    min-width:0;
+    padding-left:clamp(12px,1.35vw,22px);
+    border-left:3px solid var(--mr-gold);
+}
+#vistaUnirseSala.mr-menu .un-cab .un-titulos h1 {
+    font:700 clamp(28px,3.45vw,60px)/1.04 Georgia,"Times New Roman",serif !important;
+    color:var(--mr-cream) !important;
+    letter-spacing:.01em !important;
+    text-transform:none !important;
+    text-shadow:0 3px 12px #020814b0 !important;
+}
+#vistaUnirseSala.mr-menu .un-cab .un-titulos p {
+    color:#e4ecfc !important;
+    font-size:clamp(11px,1.13vw,20px) !important;
+    margin:5px 0 0 !important;
+    font-weight:500 !important;
+}
+#vistaUnirseSala.mr-menu .un-cuerpo {
+    flex:1 1 auto !important;
+    min-height:0;
+    display:grid !important;
+    grid-template-columns:minmax(0,1.07fr) minmax(0,1fr) !important;
+    align-items:stretch !important;
+    align-content:center !important;
+    gap:clamp(12px,1.25vw,24px) !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    padding:4px 2px 6px !important;
+    scrollbar-width:thin;
+    scrollbar-color:#91b8d5 transparent;
+}
+#vistaUnirseSala.mr-menu .un-card,
+#vistaUnirseSala.mr-menu #unRecientes {
+    min-width:0;
+    min-height:0 !important;
+    align-self:stretch !important;
+    height:clamp(340px,59vh,650px) !important;
+    max-height:none !important;
+    display:flex !important;
+    flex-direction:column !important;
+    padding:clamp(14px,1.65vw,32px) !important;
+    gap:clamp(12px,1.75vh,19px) !important;
+    border:1.5px solid #9bc9ecb6 !important;
+    border-radius:clamp(14px,1.35vw,25px) !important;
+    background:var(--mr-panel) !important;
+    box-shadow:var(--mr-shadow) !important;
+}
+#vistaUnirseSala.mr-menu .un-card {
+    justify-content:flex-start !important;
+    align-items:stretch !important;
+}
+#vistaUnirseSala.mr-menu .un-card-top {
+    flex-direction:row !important;
+    justify-content:flex-start !important;
+    align-items:center !important;
+    text-align:left !important;
+    gap:clamp(8px,1.15vw,19px) !important;
+    padding:0 0 clamp(10px,1.3vh,17px) !important;
+    border-bottom:1px solid #a4caea7d;
+}
+#vistaUnirseSala.mr-menu .un-ico {
+    width:clamp(24px,2.7vw,46px) !important;
+    height:clamp(24px,2.7vw,46px) !important;
+    flex:0 0 auto;
+    margin:0 !important;
+    color:var(--mr-cream);
+    filter:none;
+}
+#vistaUnirseSala.mr-menu .un-card-top h2,
+#vistaUnirseSala.mr-menu .un-rec-tit b {
+    color:var(--mr-cream) !important;
+    font:700 clamp(24px,2.6vw,43px)/1.1 Georgia,serif !important;
+    letter-spacing:0 !important;
+}
+#vistaUnirseSala.mr-menu .un-card-top .un-sub,
+#vistaUnirseSala.mr-menu .un-label { display:none !important; }
+#vistaUnirseSala.mr-menu .un-form {
+    min-height:0;
+    flex:1 1 auto;
+    width:100%;
+    max-width:620px !important;
+    align-self:center;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(12px,2.4vh,28px) !important;
+    margin:0 !important;
+}
+#vistaUnirseSala.mr-menu .un-codigos {
+    width:min(100%,590px);
+    flex:0 0 auto;
+}
+#vistaUnirseSala.mr-menu .un-casillas { gap:clamp(6px,1.25vw,22px) !important; }
+#vistaUnirseSala.mr-menu .un-casilla {
+    height:auto !important;
+    aspect-ratio:1;
+    max-height:clamp(75px,13.3vh,144px);
+    border:1.5px solid #83a8cb9b !important;
+    background:linear-gradient(150deg,#102e4c,#08192e) !important;
+    box-shadow:inset 0 1px 0 #e7f0ff08 !important;
+    border-radius:clamp(9px,1vw,18px) !important;
+    font:700 clamp(32px,5.4vw,82px)/1 Georgia,serif !important;
+    color:var(--mr-cream) !important;
+}
+#vistaUnirseSala.mr-menu .un-casilla.llena {
+    border-color:#eed28e !important;
+    box-shadow:inset 0 0 13px #d5ab481e !important;
+}
+#vistaUnirseSala.mr-menu .un-casilla.activa {
+    border-color:#ffe6a5 !important;
+    box-shadow:0 0 0 2px #f4d18c56,0 0 19px #eec46170 !important;
+}
+#vistaUnirseSala.mr-menu .un-casilla.mr-code-pop { animation:mr-code-pop .31s ease-out; }
+@keyframes mr-code-pop {
+    0% { transform:scale(.94); filter:brightness(1.4); }
+    55% { transform:scale(1.035); }
+    100% { transform:scale(1); filter:none; }
+}
+#vistaUnirseSala.mr-menu .un-codigos.error .un-casilla {
+    border-color:#fb8c8c !important;
+    box-shadow:0 0 15px #f05e5e62 !important;
+    animation:unShake .28s ease !important;
+}
+#vistaUnirseSala.mr-menu .mr-paste-code {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    align-self:center;
+    flex:0 0 auto;
+    padding:clamp(8px,1.2vh,14px) clamp(18px,2vw,40px);
+    border:1.5px solid #8dc5ebc7;
+    border-radius:clamp(10px,1vw,15px);
+    background:#102b47;
+    color:var(--mr-cream);
+    font:700 clamp(15px,1.45vw,24px)/1.2 Georgia,serif;
+    cursor:pointer;
+    transition:background .15s,transform .15s;
+}
+#vistaUnirseSala.mr-menu .mr-paste-code:hover { background:#234969;transform:translateY(-1px); }
+#vistaUnirseSala.mr-menu .un-unirse {
+    width:min(100%,560px) !important;
+    margin:0 !important;
+    height:auto !important;
+    min-height:clamp(46px,7.2vh,80px);
+    padding:clamp(12px,1.5vh,19px) 18px !important;
+    border:1.5px solid #8aa8c3 !important;
+    border-radius:clamp(13px,1.25vw,22px) !important;
+    background:linear-gradient(180deg,#748ba3,#536e87) !important;
+    color:#0d1a2c !important;
+    font:700 clamp(22px,2.45vw,40px)/1.12 Georgia,serif !important;
+    box-shadow:0 6px 15px #0003 !important;
+    opacity:.9;
+}
+#vistaUnirseSala.mr-menu .un-unirse.mr-code-complete {
+    opacity:1;
+    border-color:#ffe3a2 !important;
+    background:linear-gradient(180deg,#ffe9b5 0%,#edcb84 62%,#dcb063 100%) !important;
+    box-shadow:0 7px 20px #0005,0 0 15px #e5ba6844,inset 0 1px 0 #fffa !important;
+}
+#vistaUnirseSala.mr-menu .un-ayuda {
+    font:500 clamp(11px,1vw,17px)/1.3 Arial,sans-serif !important;
+    color:#d5e4f2 !important;
+    margin:0 !important;
+    min-height:1.3em;
+    text-align:center;
+}
+#vistaUnirseSala.mr-menu .un-ayuda.mr-code-error { color:#ffb1b1 !important; }
+
+/* Historial local: código, terreno conocido, privacidad y última visita.
+   Sin convertir el registro en un listado de salas conectadas. */
+#vistaUnirseSala.mr-menu #unRecientes {
+    overflow:hidden !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-cab {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-start !important;
+    gap:clamp(4px,.5vw,9px) !important;
+    border-bottom:1px solid #a4caea7d;
+    padding-bottom:clamp(8px,1.2vh,15px);
+}
+#vistaUnirseSala.mr-menu .un-rec-tit {
+    width:100%;
+    gap:clamp(8px,1.15vw,19px) !important;
+    color:var(--mr-cream);
+}
+#vistaUnirseSala.mr-menu .un-rec-tit svg {
+    width:clamp(24px,2.7vw,46px) !important;
+    height:clamp(24px,2.7vw,46px) !important;
+    flex:0 0 clamp(24px,2.7vw,46px) !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-nota {
+    margin-left:clamp(32px,3.85vw,65px);
+    font-size:clamp(10px,.95vw,16px) !important;
+    color:#c6d9ed !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-lista {
+    flex:1 1 auto !important;
+    min-height:0;
+    gap:clamp(5px,.8vh,10px) !important;
+    overflow-y:auto !important;
+    scrollbar-color:#91b8d5 transparent;
+    scrollbar-width:thin;
+}
+#vistaUnirseSala.mr-menu .un-rec-fila {
+    display:grid !important;
+    grid-template-columns:clamp(58px,9vw,160px) minmax(0,1fr) auto auto;
+    align-items:center;
+    gap:clamp(6px,.85vw,15px) !important;
+    flex:0 0 auto;
+    min-height:0 !important;
+    padding:clamp(5px,.55vw,10px) !important;
+    border:1px solid #82aed17d !important;
+    background:#0a213c !important;
+    border-radius:clamp(9px,1vw,15px) !important;
+}
+#vistaUnirseSala.mr-menu .mr-recent-thumb {
+    display:block;
+    width:100%;
+    aspect-ratio:1.9;
+    border-radius:clamp(5px,.55vw,9px);
+    border:1px solid #86b1d68c;
+    background-color:#102d4b;
+    background-size:cover;
+    background-position:center;
+}
+#vistaUnirseSala.mr-menu .mr-recent-thumb.mr-recent-unknown {
+    display:grid;
+    place-items:center;
+    background:radial-gradient(ellipse,#285072,#10243d);
+    font-size:clamp(20px,2vw,32px);
+    color:#b9d1e8;
+}
+#vistaUnirseSala.mr-menu .un-rec-info { gap:3px !important;min-width:0; }
+#vistaUnirseSala.mr-menu .un-rec-cod {
+    font:700 clamp(19px,1.8vw,31px)/1 Georgia,serif !important;
+    color:var(--mr-cream) !important;
+    min-width:0 !important;
+    letter-spacing:.045em !important;
+    white-space:nowrap;
+}
+#vistaUnirseSala.mr-menu .un-rec-meta {
+    font-size:clamp(10px,1vw,17px) !important;
+    color:#edf5ff !important;
+    font-weight:500 !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-jug { display:none !important; }
+#vistaUnirseSala.mr-menu .un-rec-hace {
+    font-size:clamp(10px,.85vw,14px) !important;
+    color:#b2c9e2;
+    font-weight:500;
+}
+#vistaUnirseSala.mr-menu .un-rec-entrar {
+    padding:clamp(6px,.8vh,12px) clamp(9px,1.5vw,26px) !important;
+    border:1.5px solid #94cded !important;
+    border-radius:clamp(7px,.8vw,13px) !important;
+    background:#0e2b48 !important;
+    color:var(--mr-cream) !important;
+    font:700 clamp(12px,1.18vw,21px)/1 Georgia,serif !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-entrar:hover { background:#285475 !important; }
+#vistaUnirseSala.mr-menu .un-rec-quitar {
+    width:clamp(23px,2.2vw,34px) !important;
+    height:clamp(23px,2.2vw,34px) !important;
+    border-radius:8px;
+    background:transparent;
+    color:#d9e7f6;
+    font-size:clamp(11px,1.1vw,18px) !important;
+}
+#vistaUnirseSala.mr-menu .un-rec-quitar:hover { background:#8d3c4b8c; }
+#vistaUnirseSala.mr-menu .un-rec-vacio {
+    padding:clamp(14px,2vh,24px);
+    color:#bcd3ec;
+    font-size:clamp(12px,1vw,16px);
+    line-height:1.4;
+}
+
+#vistaUnirseSala.mr-menu #unPanelDer {
+    display:block !important;
+    min-height:0;
+    align-self:stretch !important;
+    flex:0 0 auto;
+    width:100%;
+    padding:clamp(8px,1vw,15px) !important;
+    border-radius:12px !important;
+    border:1px solid #8fb3d955 !important;
+    background:#0b213a !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+}
+#vistaUnirseSala.mr-menu #unFicha {
+    display:grid !important;
+    grid-template-columns:clamp(40px,4.4vw,75px) minmax(0,1fr) auto minmax(0,1.25fr);
+    grid-template-areas:"portrait name level stats" "portrait xp xp stats" "portrait exp exp stats";
+    gap:5px 9px !important;
+    align-items:center;
+    padding:0 !important;
+    min-width:0;
+    width:100%;
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-retrato {
+    grid-area:portrait;width:100%;height:auto;aspect-ratio:1;
+    margin:0;padding:2px;border-width:2px;box-shadow:none;
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-nombre {
+    grid-area:name;
+    color:#fff4d7;
+    font-weight:700;
+    font-size:clamp(11px,1vw,17px);
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-nivel {
+    grid-area:level;position:static;font-size:clamp(9px,.68vw,12px);
+    padding:2px 5px;color:#a6e9fa;border:1px solid #65bbd16b;background:#0c2940;
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-xp { grid-area:xp;width:100%;height:8px; }
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-exp { grid-area:exp;text-align:right;font-size:clamp(9px,.72vw,12px);margin:0; }
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats {
+    grid-area:stats;
+    margin-left:2px;
+    border-left:1px solid #9db8d651;
+    gap:0;
+    min-width:0;
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats > div {
+    padding:3px 3px;
+    border:0;border-radius:0;
+    background:transparent;box-shadow:none;
+    min-width:0;
+}
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats > div + div { border-left:1px solid #9db8d63b; }
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats b { font-size:clamp(12px,1.2vw,20px); }
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats span { font-size:clamp(8px,.72vw,12px);font-weight:500;letter-spacing:0;text-transform:none; }
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-emote,
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-titulo,
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-insignias,
+#vistaUnirseSala.mr-menu #unFicha .pr-ficha-frase { display:none; }
+#vistaUnirseSala.mr-menu #unPanelDer {
+    flex:0 0 auto !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding-top:clamp(9px,1.3vh,14px) !important;
+    border-top:1px solid #89b6d685 !important;
+    border-left:0 !important;border-bottom:0 !important;border-right:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+}
+#vistaUnirseSala.mr-menu button:focus-visible { outline:2px solid #ffebaf;outline-offset:3px; }
+
+/* Sala de espera V2: el renderizador de jugadores original sigue activo
+   pero sus tarjetas quedan ocultas. La escena nunca intercepta clics
+   excepto en el botón de preparación del participante local. */
+#vistaSalaEspera.mr-lobby-clean .se-cuerpo,
+#vistaSalaEspera.mr-lobby-clean #seChat { display:none !important; }
+#vistaSalaEspera.mr-lobby-clean .se-wrap {
+    box-sizing:border-box;
+    overflow:visible !important;
+}
+#vistaSalaEspera.mr-lobby-clean .se-cab { position:relative;z-index:4; }
+#vistaSalaEspera.mr-lobby-clean .se-top { z-index:4; }
+#vistaSalaEspera.mr-lobby-clean .mr-stage {
+    position:absolute;
+    inset:0;
+    z-index:2;
+    overflow:visible;
+    pointer-events:none;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-name {
+    position:absolute;
+    bottom:calc(100% + 3px);
+    left:50%;
+    transform:translateX(-50%);
+    max-width:var(--mr-name-width,170px);
+    padding:1px 5px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    color:#fff1d2;
+    text-shadow:0 1px 2px #061426,0 2px 6px #000d,0 0 8px #08182dcc;
+    font:700 clamp(12px,1.18vw,21px)/1.2 Georgia,serif;
+    text-align:center;
+    z-index:6;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-host .mr-actor-name { color:#ffe2a1; }
+#vistaSalaEspera.mr-lobby-clean .mr-actor-state,
+#vistaSalaEspera.mr-lobby-clean .mr-actor-action {
+    position:absolute;
+    top:calc(100% + clamp(6px,.9vh,10px));
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    min-width:clamp(58px,6.1vw,111px);
+    max-width:var(--mr-name-width,170px);
+    padding:clamp(3px,.5vh,7px) clamp(5px,.65vw,11px);
+    border:1px solid #aac9e6c7;
+    border-radius:999px;
+    background:linear-gradient(180deg,#214763f5,#12314fec);
+    box-shadow:0 3px 9px #06142665;
+    color:#f0f6ff;
+    font:700 clamp(10px,.95vw,16px)/1.1 Georgia,serif;
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    z-index:7;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-state[hidden],
+#vistaSalaEspera.mr-lobby-clean .mr-actor-action[hidden] { display:none !important; }
+#vistaSalaEspera.mr-lobby-clean .mr-actor-action {
+    cursor:pointer;
+    pointer-events:auto;
+    border-color:#f0d18b;
+    transition:filter .15s,box-shadow .15s;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-action:hover { filter:brightness(1.22);box-shadow:0 0 12px #ffdc9459; }
+#vistaSalaEspera.mr-lobby-clean .mr-actor-ready .mr-actor-state,
+#vistaSalaEspera.mr-lobby-clean .mr-actor-ready .mr-actor-action {
+    background:linear-gradient(180deg,#187652,#0b4e37);
+    border-color:#b3f6b9;
+    color:#e8ffed;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-ready .mr-actor-ring {
+    border-color:#d5ffe8 !important;
+    background:radial-gradient(ellipse,#36e58d3b,transparent 70%) !important;
+    box-shadow:0 0 13px #75eac1c9,inset 0 0 11px #75eac1a3 !important;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-actor-local:not(.mr-actor-ready) .mr-actor-ring {
+    border-color:#e4faff;
+    box-shadow:0 0 14px #75dcffde,inset 0 0 9px #75dcff94;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-lobby-count {
+    margin-top:auto !important;
+    flex:0 0 auto !important;
+    position:relative;
+    z-index:4;
+}
+#vistaSalaEspera.mr-lobby-clean .se-pie {
+    position:relative;
+    z-index:4;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;
+    grid-template-areas:"space start invite" !important;
+    width:100% !important;
+    margin:0 !important;
+}
+#vistaSalaEspera.mr-lobby-clean .se-empezar {
+    grid-area:start;
+    justify-self:center;
+    min-width:clamp(180px,26vw,500px) !important;
+    width:auto !important;
+    font:700 clamp(15px,1.45vw,26px)/1.15 Georgia,serif !important;
+}
+#vistaSalaEspera.mr-lobby-clean .se-empezar:not(:disabled) {
+    background:linear-gradient(180deg,#ffe9b5,#edcb84 65%,#d9ab5d) !important;
+    border:1.5px solid #ffe6aa !important;
+    color:#291d0b !important;
+    box-shadow:0 6px 17px #0004,0 0 15px #dfb75f3d !important;
+    height:auto !important;
+    padding:clamp(10px,1.5vh,19px) clamp(13px,2.2vw,38px) !important;
+}
+#vistaSalaEspera.mr-lobby-clean .se-invitar { grid-area:invite;justify-self:end !important; }
+#vistaSalaEspera.mr-lobby-clean #seChatPanel {
+    display:flex !important;
+    flex-direction:column !important;
+    position:absolute !important;
+    left:clamp(12px,2.2vw,42px) !important;
+    right:auto !important;
+    bottom:clamp(10px,2vh,24px) !important;
+    top:auto !important;
+    width:clamp(180px,26vw,470px) !important;
+    max-width:calc(100% - 24px) !important;
+    height:clamp(100px,20vh,220px) !important;
+    min-height:0 !important;
+    max-height:none !important;
+    align-self:auto !important;
+    margin:0 !important;
+    gap:clamp(4px,.6vh,8px) !important;
+    padding:clamp(7px,1vw,14px) !important;
+    z-index:6;
+    background:linear-gradient(145deg,#102c51f3,#071c3af7) !important;
+    border:1.5px solid #98caddb8 !important;
+    border-radius:clamp(10px,1vw,16px) !important;
+    box-shadow:0 7px 20px #01102970;
+}
+#vistaSalaEspera.mr-lobby-clean .mr-chat-title {
+    flex:0 0 auto;
+    margin:0;
+    color:var(--mr-cream);
+    font:700 clamp(13px,1.2vw,22px)/1.1 Georgia,serif;
+    text-align:left;
+    padding-bottom:clamp(4px,.6vh,7px);
+    border-bottom:1px solid #8db4d976;
+}
+#vistaSalaEspera.mr-lobby-clean #seChatLog { min-height:0; flex:1 1 auto !important;overflow-y:auto !important; }
+#vistaSalaEspera.mr-lobby-clean .se-chat-log > * { font-size:clamp(9px,.85vw,14px) !important;line-height:1.3 !important; }
+#vistaSalaEspera.mr-lobby-clean .se-chat-form { flex:0 0 auto !important;gap:6px; }
+#vistaSalaEspera.mr-lobby-clean .se-chat-input { min-width:0; font-size:clamp(10px,.95vw,15px) !important;padding:0 8px !important; }
+#vistaSalaEspera.mr-lobby-clean .se-chat-send { flex-shrink:0; }
+
+/* Pantallas pequeñas: conservar interacciones mediante scroll y una zona
+   de escenario independiente para que el chat no tape los avatares. */
+@media(max-height:700px) and (min-width:701px) {
+    #vistaUnirseSala.mr-menu .un-wrap { padding:12px 0 !important;gap:8px !important; }
+    #vistaUnirseSala.mr-menu .un-cuerpo { align-content:start !important; }
+    #vistaUnirseSala.mr-menu .un-card,#vistaUnirseSala.mr-menu #unRecientes { height:clamp(325px,72vh,445px) !important;padding:12px !important; }
+    #vistaUnirseSala.mr-menu .un-form { gap:clamp(8px,1.7vh,15px) !important; }
+    #vistaUnirseSala.mr-menu .un-rec-tit b,#vistaUnirseSala.mr-menu .un-card-top h2 { font-size:clamp(18px,2.5vw,28px) !important; }
+    #vistaSalaEspera.mr-lobby-clean .mr-actor-name { font-size:clamp(10px,1vw,15px); }
+    #vistaSalaEspera.mr-lobby-clean .mr-actor-state,#vistaSalaEspera.mr-lobby-clean .mr-actor-action { font-size:clamp(9px,.9vw,12px);padding:3px 6px; }
+}
+@media(max-width:1100px) and (min-width:701px) {
+    #vistaUnirseSala.mr-menu .un-cab { padding-right:100px !important; }
+    #vistaUnirseSala.mr-menu #unFicha {
+        grid-template-columns:45px minmax(0,1fr) auto !important;
+        grid-template-areas:"portrait name level" "portrait xp xp" "portrait exp exp" "stats stats stats" !important;
+        gap:4px 8px !important;
+    }
+    #vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats { border-left:0;border-top:1px solid #9db8d63b;padding-top:6px;margin:2px 0 0; }
+    #vistaSalaEspera.mr-lobby-clean #seChatPanel { width:clamp(170px,25vw,290px) !important; }
+    #vistaSalaEspera.mr-lobby-clean .se-empezar { font-size:clamp(13px,1.5vw,20px) !important; }
+}
+@media(max-width:700px) {
+    #vistaUnirseSala.mr-menu .un-wrap { width:94vw !important;padding:10px 0 !important;gap:9px !important; }
+    #vistaUnirseSala.mr-menu .un-cab { margin-top:35px !important; }
+    #vistaUnirseSala.mr-menu .un-cab .un-titulos h1 { font-size:clamp(22px,5vw,32px) !important; }
+    #vistaUnirseSala.mr-menu .un-cuerpo {
+        grid-template-columns:minmax(0,1fr) !important;
+        align-content:start !important;
+        overflow-y:auto !important;
+    }
+    #vistaUnirseSala.mr-menu .un-card,#vistaUnirseSala.mr-menu #unRecientes {
+        height:auto !important;min-height:290px !important;padding:13px !important;
+    }
+    #vistaUnirseSala.mr-menu #unRecientes { min-height:260px !important; }
+    #vistaUnirseSala.mr-menu .un-casilla { max-height:105px; }
+    #vistaUnirseSala.mr-menu .un-form { gap:12px !important; }
+    #vistaUnirseSala.mr-menu .un-rec-fila { grid-template-columns:65px minmax(0,1fr) auto auto;gap:6px !important; }
+    #vistaUnirseSala.mr-menu .un-rec-lista { max-height:300px; }
+    #vistaUnirseSala.mr-menu #unFicha {
+        grid-template-columns:42px minmax(0,1fr) auto !important;
+        grid-template-areas:"portrait name level" "portrait xp xp" "portrait exp exp" "stats stats stats" !important;
+        gap:4px 8px !important;
+    }
+    #vistaUnirseSala.mr-menu #unFicha .pr-ficha-stats { border-left:0;border-top:1px solid #9db8d63b;padding-top:6px;margin:2px 0 0; }
+    #vistaSalaEspera.mr-lobby-clean { overflow-y:auto !important; }
+    #vistaSalaEspera.mr-lobby-clean .se-wrap { min-height:100%;height:auto !important;padding:10px 12px !important;gap:8px !important; }
+    #vistaSalaEspera.mr-lobby-clean .mr-stage {
+        position:relative !important;
+        inset:auto;
+        width:100%;
+        height:clamp(245px,44vh,360px);
+        flex:0 0 auto;
+        overflow:hidden;
+        background:url("../assets/backgrounds/sala-espera.webp") center center /cover no-repeat;
+        border:1px solid #91bde98c;
+        border-radius:12px;
+        z-index:2;
+    }
+    #vistaSalaEspera.mr-lobby-clean .mr-actor-name { font-size:clamp(9px,2.4vw,13px);padding:1px 2px; }
+    #vistaSalaEspera.mr-lobby-clean .mr-actor-state,#vistaSalaEspera.mr-lobby-clean .mr-actor-action {
+        min-width:0;
+        padding:3px 4px;
+        font-size:clamp(8px,2vw,11px);
+        top:calc(100% + 4px);
+    }
+    #vistaSalaEspera.mr-lobby-clean #seChatPanel {
+        position:relative !important;
+        inset:auto !important;
+        width:100% !important;
+        max-width:100% !important;
+        height:135px !important;
+    }
+    #vistaSalaEspera.mr-lobby-clean .mr-lobby-count { margin-top:4px !important; }
+    #vistaSalaEspera.mr-lobby-clean .se-pie {
+        grid-template-columns:1fr !important;
+        grid-template-areas:"start" "invite" !important;
+        justify-items:stretch;
+    }
+    #vistaSalaEspera.mr-lobby-clean .se-empezar { justify-self:stretch;min-width:0 !important;max-width:100%; }
+    #vistaSalaEspera.mr-lobby-clean .se-invitar { justify-self:center !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+    #vistaUnirseSala.mr-menu *,#vistaSalaEspera.mr-lobby-clean * { animation:none !important;transition:none !important;scroll-behavior:auto !important; }
+}
+
+/* V3 — Campo de código siempre visible, aunque esté vacío.
+   No depender de la altura intrínseca de cuatro spans vacíos. */
+#vistaUnirseSala.mr-unirse {
+    --mr-code-height:clamp(70px,12.5vh,132px);
+}
+#vistaUnirseSala.mr-unirse .un-card {
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    scrollbar-width:thin;
+}
+#vistaUnirseSala.mr-unirse .un-form {
+    display:flex !important;
+    flex:1 0 auto !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-width:0 !important;
+    width:100% !important;
+    overflow:visible !important;
+    gap:clamp(10px,2vh,23px) !important;
+}
+#vistaUnirseSala.mr-unirse #unCodigos {
+    position:relative !important;
+    display:block !important;
+    flex:0 0 auto !important;
+    width:min(100%,590px) !important;
+    min-width:0 !important;
+    height:var(--mr-code-height) !important;
+    min-height:var(--mr-code-height) !important;
+    box-sizing:border-box !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    cursor:text;
+}
+/* Campo nativo visible de respaldo si faltan o no pueden pintarse las celdas. */
+#vistaUnirseSala.mr-unirse #unCodigos .un-casillas { display:none !important; }
+#vistaUnirseSala.mr-unirse #usCodigo {
+    position:absolute !important;
+    inset:0 !important;
+    z-index:5 !important;
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:100% !important;
+    min-height:var(--mr-code-height) !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 12px !important;
+    box-sizing:border-box !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+    border:1.5px solid #e6c27b !important;
+    border-radius:14px !important;
+    background:#0b223d !important;
+    color:#ffedc8 !important;
+    caret-color:#ffedc8 !important;
+    text-align:center;
+    font:700 clamp(28px,4vw,48px)/1 monospace !important;
+    letter-spacing:.35em !important;
+    cursor:text !important;
+    -webkit-text-fill-color:currentColor !important;
+}
+#vistaUnirseSala.mr-unirse #usCodigo::placeholder {
+    color:#b6c8df;
+    opacity:.55;
+}
+#vistaUnirseSala.mr-unirse #usCodigo:focus-visible {
+    outline:2px solid #f4d18c !important;
+    outline-offset:3px;
+}
+/* Modo normal: las cuatro celdas visibles y el input real encima.
+   Los caracteres se dibujan en las celdas; el input captura teclado,
+   selección, pegado y clics, sin duplicar la entrada. */
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments .un-casillas {
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-template-rows:minmax(0,1fr) !important;
+    align-items:stretch !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:var(--mr-code-height) !important;
+    box-sizing:border-box !important;
+    gap:clamp(6px,1.25vw,22px) !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:none;
+}
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments .un-casilla {
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:var(--mr-code-height) !important;
+    min-height:var(--mr-code-height) !important;
+    max-height:none !important;
+    aspect-ratio:auto !important;
+    box-sizing:border-box !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    font-size:clamp(27px,4.6vw,72px) !important;
+}
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments .un-casilla:not(.llena)::after {
+    content:"";
+    display:block;
+    width:25%;
+    height:2px;
+    background:#91b5d5;
+    opacity:.65;
+    border-radius:2px;
+}
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments .un-casilla.activa:not(.llena)::after {
+    background:#f7d88e;
+    opacity:1;
+}
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments #usCodigo {
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+    color:transparent !important;
+    -webkit-text-fill-color:transparent !important;
+    caret-color:transparent !important;
+    outline:0 !important;
+    letter-spacing:normal !important;
+    font-size:16px !important;
+}
+#vistaUnirseSala.mr-unirse #unCodigos.mr-code-segments #usCodigo::placeholder {
+    color:transparent !important;
+    -webkit-text-fill-color:transparent !important;
+}
+/* El campo nativo de respaldo también muestra el error. */
+#vistaUnirseSala.mr-unirse #unCodigos.error:not(.mr-code-segments) #usCodigo {
+    border-color:#fb8c8c !important;
+    box-shadow:0 0 15px #f05e5e62 !important;
+    animation:unShake .28s ease !important;
+}
+@media(max-height:700px) {
+    #vistaUnirseSala.mr-unirse { --mr-code-height:clamp(54px,11vh,98px); }
+}
+@media(max-width:700px) {
+    #vistaUnirseSala.mr-unirse { --mr-code-height:clamp(50px,16vw,86px); }
+    #vistaUnirseSala.mr-unirse .un-rec-info { display:flex !important; }
+    #vistaUnirseSala.mr-unirse .un-rec-hace { display:block !important; }
+}
+
+/* V4 — Reparación del solapamiento de Unirse a sala.
+   cabeceras-unificadas.css (en bundle.css) fijaba .un-recientes al pie
+   con position:absolute!important. Ahora el histórico es una columna
+   del cuerpo, así que debe volver explícitamente al flujo de la rejilla.
+   No modificar la posición de los pies de ningún otro menú. */
+#vistaUnirseSala.mr-unirse .un-cuerpo {
+    position:relative !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,1.07fr) minmax(0,1fr) !important;
+    grid-template-areas:"codigo historial" !important;
+    grid-template-rows:auto !important;
+    align-items:stretch !important;
+    justify-items:stretch !important;
+    min-width:0 !important;
+    width:100% !important;
+    box-sizing:border-box !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+}
+#vistaUnirseSala.mr-unirse .un-cuerpo > .un-card,
+#vistaUnirseSala.mr-unirse .un-cuerpo > #unRecientes {
+    position:relative !important;
+    inset:auto !important;
+    top:auto !important;
+    right:auto !important;
+    bottom:auto !important;
+    left:auto !important;
+    z-index:auto !important;
+    transform:none !important;
+    float:none !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+    justify-self:stretch !important;
+    align-self:stretch !important;
+}
+#vistaUnirseSala.mr-unirse .un-cuerpo > .un-card {
+    grid-area:codigo !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+}
+#vistaUnirseSala.mr-unirse .un-cuerpo > #unRecientes {
+    grid-area:historial !important;
+    overflow:hidden !important;
+}
+#vistaUnirseSala.mr-unirse .un-cuerpo > #unRecientes > .un-rec-lista {
+    min-width:0 !important;
+    flex:1 1 auto !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+}
+#vistaUnirseSala.mr-unirse .un-cuerpo > #unRecientes > #unPanelDer {
+    position:static !important;
+    inset:auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+}
+@media(max-width:700px) {
+    #vistaUnirseSala.mr-unirse .un-cuerpo {
+        grid-template-columns:minmax(0,1fr) !important;
+        grid-template-rows:auto auto !important;
+        grid-template-areas:"codigo" "historial" !important;
+        align-content:start !important;
+    }
+}
+@media(max-height:700px) and (min-width:701px) {
+    #vistaUnirseSala.mr-unirse .un-cuerpo { align-content:start !important; }
+}

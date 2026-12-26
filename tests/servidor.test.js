@@ -85,10 +85,25 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
     assert.equal(Object.keys(s.players).length, 2);
     assert.equal(s.allReady, false);
 
-    // Tercero rechazado (sala de 2)
+    // Tercero y cuarto admitidos: se reduce el número de IA.
+    const p4 = 'p4-' + Date.now();
+    const p5 = 'p5-' + Date.now();
     r = await post('/api/join', { room, pid: p3, name: 'Tres' });
+    assert.equal(r.status, 200);
+    s = await state(room);
+    assert.equal(s.torneo.participantes.length, 8);
+    assert.equal(s.torneo.participantes.filter(p => p.tipo === 'ia').length, 5);
+    r = await post('/api/join', { room, pid: p4, name: 'Cuatro' });
+    assert.equal(r.status, 200);
+    s = await state(room);
+    assert.equal(s.torneo.participantes.filter(p => p.tipo === 'ia').length, 4);
+    r = await post('/api/join', { room, pid: p5, name: 'Cinco' });
     assert.equal(r.status, 409);
     assert.match(String(r.json.error || ''), /llena/i);
+    assert.equal((await post('/api/board', { room, pid: p5, board: [] })).status, 403);
+    // Volver a dos humanos para comprobar el flujo anterior.
+    await post('/api/leave', { room, pid: p4 });
+    await post('/api/leave', { room, pid: p3 });
 
     // Marcar listos con equipos
     await post('/api/ready', { room, pid: p1, team: [1, null, null], bench: [], baul: [] });
@@ -327,4 +342,90 @@ test('API: panel de administración con y sin clave', async (t) => {
     const pagina = await fetch(BASE + '/admin');
     assert.equal(pagina.status, 200);
     assert.match(String(pagina.headers.get('content-type') || ''), /text\/html/);
+});
+
+test('Torneos de 2, 3 y 4 humanos: preparación, rondas PvE/PvP, reconexión y eliminación', async (t) => {
+    await arrancarServidor();
+    t.after(pararServidor);
+    for (const n of [2, 3, 4]) {
+        const room = 'MULTI-' + n + '-' + Date.now();
+        const pids = Array.from({length:n}, (_, i) => 'humano-' + i);
+        const join = pid => post('/api/join', {room, pid, name: pid});
+        const ready = pid => post('/api/ready', {room, pid, team: [{nombre:pid}]});
+        const fin = (pid, round, hp=50) => post('/api/roundEnd', {room, pid, round, hp, won:true, vivas:1});
+        await join(pids[0]);
+        await ready(pids[0]);
+        assert.equal((await state(room)).allReady, false);
+        assert.equal((await post('/api/start', {room, pid:pids[0]})).status, 409);
+        for (const pid of pids.slice(1)) await join(pid);
+        let s = await state(room);
+        assert.equal(s.maxHumanos, 4);
+        assert.equal(s.cpuPrevistas, 8-n);
+        assert.equal(s.torneo.participantes.length, 8);
+        assert.equal(s.torneo.participantes.filter(p=>p.tipo==='humano').length, n);
+        assert.equal(s.players.find(p=>p.pid===pids[0]).ready,true);
+        for (const pid of pids.slice(1,-1)) await ready(pid);
+        assert.equal((await post('/api/start', {room,pid:pids[0]})).status,409);
+        await ready(pids[n-1]);
+        assert.equal((await post('/api/start', {room,pid:pids[0]})).status,200);
+        s = await state(room);
+        const iniciales = s.torneo.participantes.filter(p=>p.tipo==='ia');
+        const seeds = iniciales.map(p=>p.seed);
+        assert.equal(iniciales.length,8-n);
+        assert.ok(iniciales.every(p=>p.board.length===1 && p.equipoRonda===1));
+        const starters = new Map(iniciales.map(p=>[p.id,p.board[0].uid]));
+        const until = s.prepUntil;
+        assert.equal((await join(pids[n-1])).status,200);
+        assert.equal((await join('nuevo')).status,409);
+        s = await state(room);
+        assert.equal(s.prepUntil,until);
+        assert.deepEqual(s.torneo.participantes.filter(p=>p.tipo==='ia').map(p=>p.seed),seeds);
+        for (const pid of pids.slice(0,-1)) await ready(pid);
+        assert.equal((await state(room)).phase,'prep');
+        await ready(pids[n-1]);
+        for (const pid of pids.slice(0,-1)) await fin(pid,1);
+        assert.equal((await state(room)).phase,'combat');
+        await fin(pids[n-1],1);
+        s = await state(room);
+        assert.equal(s.round,2);
+        assert.equal(s.phase,'prep');
+        assert.equal(s.torneo.parejas.length,4);
+        for (const cpu of s.torneo.participantes.filter(p=>p.tipo==='ia')) {
+            assert.equal(cpu.equipoRonda,2);
+            assert.equal(cpu.nivel,2);
+            assert.equal(cpu.victorias,1);
+            assert.equal(cpu.board.length,2);
+            assert.ok(cpu.board.some(u=>u.uid===starters.get(cpu.id)));
+            assert.ok(cpu.oro===8 || cpu.oro===9);
+        }
+        assert.equal(new Set(s.torneo.parejas.flat()).size,8);
+        for (const pid of pids) {
+            assert.ok(s.torneo.rivales[pid] && s.torneo.rivales[pid]!==pid);
+            assert.equal(s.torneo.rivales[s.torneo.rivales[pid]],pid);
+        }
+        // Un reenvío de fin de la ronda anterior no altera la siguiente.
+        await fin(pids[0],1,0);
+        assert.equal((await state(room)).players.find(p=>p.pid===pids[0]).hp,50);
+        for (const pid of pids) await ready(pid);
+        // Terminar una ronda PvP con eliminación del primer humano.
+        await fin(pids[0],2,0);
+        for (const pid of pids.slice(1)) await fin(pid,2);
+        s = await state(room);
+        assert.equal(s.round,3);
+        assert.equal(s.torneo.participantes.find(p=>p.id===pids[0]).eliminado,true);
+        assert.equal(s.torneo.participantes.length,8);
+        // El espectador no bloquea la siguiente ronda.
+        for (const pid of pids.slice(1)) await ready(pid);
+        assert.equal((await state(room)).phase,'combat');
+        for (const pid of pids.slice(1)) await fin(pid,3);
+        assert.equal((await state(room)).round,4);
+        // La salida explícita de un jugador tampoco reinicia a los demás.
+        await post('/api/leave',{room,pid:pids[0]});
+        s = await state(room);
+        assert.equal(s.round,4);
+        assert.equal(s.torneo.participantes.length,8);
+        assert.equal(s.players.length,n-1);
+        assert.equal(s.started,true);
+        for (const pid of pids.slice(1)) await post('/api/leave',{room,pid});
+    }
 });

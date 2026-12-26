@@ -130,6 +130,9 @@ function seleccionarRivalesPonderados(rivales, cantidad) {
 // ============================================================
 function inicializarTorneo() {
     window._rankingResultadosListos = true;
+    // Cada partida tiene su propio orden de eliminación.
+    window._contadorEliminaciones = 0;
+    window._ordenEliminacionJugador = 0;
     const todosRivales = (window.RIVALES_INFO || []).slice();
     const rivalesTorneo = todosRivales.filter(r => r.nombre !== 'Rival');
     const rivalesElegidos = seleccionarRivalesPonderados(rivalesTorneo, 7);
@@ -1241,6 +1244,7 @@ function snapshotRivalActivo() {
     r.nivel = (typeof enemyLevel === 'number') ? enemyLevel : r.nivel;
     r.racha = (enemyWinStreak || 0) - (enemyLossStreak || 0);
     r.eliminado = (typeof r.vida === 'number') ? r.vida <= 0 : r.eliminado;
+    _registrarEliminacionRival(r);
 
     if (typeof enemyBoard !== 'undefined' && typeof enemyBanquillo !== 'undefined') {
         const tableroSnap = enemyBoard.map(u => u ? u.clonarParaCombate() : null);
@@ -1429,6 +1433,10 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
     if (window._modoOnline) return; // 🆕 online 1v1: sin torneo IA
     if (!window.torneoRivales || window.torneoRivales.length === 0) return;
 
+    // El combate real ya se resolvió: registrar su eliminado antes de
+    // simular los demás duelos, incluso si aún no se ha repintado el HUD.
+    _registrarEliminacionesPendientes();
+
     if (typeof fase !== 'undefined' && fase <= 1) {
         console.log(`👾 Ronda ${fase} (PvE de arranque): no se simulan combates entre rivales.`);
         return;
@@ -1517,7 +1525,10 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
                 r._danoRonda = daño;
                 r.derrotas = (r.derrotas || 0) + 1;
                 r.racha = r.racha < 0 ? r.racha - 1 : -1;
-                if (r.vida <= 0) r.eliminado = true;
+                if (r.vida <= 0) {
+                    r.eliminado = true;
+                    _registrarEliminacionRival(r);
+                }
                 console.log(`   💀 ${r.nombre} -${daño} HP (sin equipo rival al que enfrentarse)`);
                 continue;
             }
@@ -1556,6 +1567,7 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
                 console.log(`   ⚔️ ${r.nombre} perdió contra el equipo fantasma de ${fantasma.etiqueta} (-${daño} HP → ${r.vida} HP, +${ingreso} oro)`);
                 if (r.vida <= 0) {
                     r.eliminado = true;
+                    _registrarEliminacionRival(r);
                     console.log(`   💀 ${r.nombre} ELIMINADO del torneo`);
                 }
             }
@@ -1695,6 +1707,7 @@ function simularCombatesRivales(rivalDelJugador, parejasRonda) {
 
         if (perdedor.vida <= 0) {
             perdedor.eliminado = true;
+            _registrarEliminacionRival(perdedor);
             console.log(`💀 ${perdedor.nombre} ELIMINADO del torneo`);
         }
 
@@ -1811,14 +1824,17 @@ window.simularCombatesPvE = simularCombatesPvE;
 // ============================================================
 window._contadorEliminaciones = window._contadorEliminaciones || 0;
 
+function _registrarEliminacionRival(rival) {
+    if (!rival || !rival.eliminado || rival._ordenEliminacion) return;
+    window._contadorEliminaciones = (window._contadorEliminaciones || 0) + 1;
+    rival._ordenEliminacion = window._contadorEliminaciones;
+}
+
 function _registrarEliminacionesPendientes() {
     if (!window.torneoRivales) return;
-    window.torneoRivales.forEach(r => {
-        if (r && r.eliminado && !r._ordenEliminacion) {
-            window._contadorEliminaciones = (window._contadorEliminaciones || 0) + 1;
-            r._ordenEliminacion = window._contadorEliminaciones;
-        }
-    });
+    // Respaldo para el rival del combate real y otros caminos de actualización.
+    // Los simulados se registran en el momento exacto en que caen.
+    window.torneoRivales.forEach(_registrarEliminacionRival);
 }
 window._registrarEliminacionesPendientes = _registrarEliminacionesPendientes;
 
@@ -1949,6 +1965,7 @@ function actualizarRankingTorneo() {
         avatar: window.avatarJugador || 'rojo',
         esJugador: true,
         eliminado: vidaJugador <= 0,
+        ordenEliminacion: window._ordenEliminacionJugador || 0,
         racha: (typeof racha === 'number') ? racha : 0,
         estadoRonda: estadoJugador,
         danoRonda: danoJugador > 0 ? danoJugador : null
@@ -1961,6 +1978,7 @@ function actualizarRankingTorneo() {
         avatar: r.avatar,
         esJugador: false,
         eliminado: r.eliminado,
+        ordenEliminacion: r._ordenEliminacion || 0,
         racha: (typeof r.racha === 'number') ? r.racha : 0,
         estadoRonda: r._estadoRonda || null,
         danoRonda: r._danoRonda || null,
@@ -1970,11 +1988,11 @@ function actualizarRankingTorneo() {
 
     const todos = [jugador, ...rivales];
 
-    // 🏅 ORDEN SIEMPRE POR POSICIÓN (vivos primero, luego por vida).
-    //    Los enfrentamientos ya NO reordenan la lista: solo se marca con un
-    //    recuadro el rival al que te vas a enfrentar (ver claseRating abajo).
+    // Vivos por vida; eliminados por orden inverso de caída.
+    // El primero en caer conserva el último puesto toda la partida.
     todos.sort((a, b) => {
         if (a.eliminado !== b.eliminado) return a.eliminado ? 1 : -1;
+        if (a.eliminado && b.eliminado) return b.ordenEliminacion - a.ordenEliminacion;
         return b.vida - a.vida;
     });
 

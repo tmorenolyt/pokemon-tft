@@ -13,43 +13,39 @@
 let _shinySoundAudio = null;
 let _shinySoundCache = {};
 
+let _shinySoundGeneracion = 0;
+
+function detenerSonidoShinyAparece() {
+    _shinySoundGeneracion++;
+    const audio = _shinySoundAudio;
+    _shinySoundAudio = null;
+    if (audio) {
+        try { audio.pause(); audio.currentTime = 0; } catch (e) { }
+    }
+}
+
 function playSonidoShinyAparece(volumen = 0.45) {
-    // ============================================================
-    // 1) INTENTO CON ARCHIVO MP3
-    // ============================================================
+    detenerSonidoShinyAparece();
+    const generacion = _shinySoundGeneracion;
+    let respaldoUsado = false;
+    const respaldo = () => {
+        if (generacion !== _shinySoundGeneracion || respaldoUsado || volumen <= 0) return;
+        respaldoUsado = true;
+        _sintetizarShiny(volumen);
+    };
+    if (volumen <= 0) return;
     try {
         const url = CONFIG.UI_SOUND_URL + 'shiny-appears.mp3';
-
-        if (_shinySoundCache[url]) {
-            const audio = _shinySoundCache[url];
-            audio.currentTime = 0;
-            audio.volume = volumen;
-            audio.play().catch(() => {
-                _sintetizarShiny(volumen);
-            });
-            return;
-        }
-
-        const audio = new Audio(url);
+        const audio = _shinySoundCache[url] || new Audio(url);
+        _shinySoundAudio = audio;
         audio.volume = volumen;
         audio.preload = 'auto';
-
-        audio.addEventListener('canplaythrough', function () {
-            _shinySoundCache[url] = audio;
-        }, { once: true });
-
-        audio.addEventListener('error', function () {
-            // El archivo no existe → sintetizar
-            _sintetizarShiny(volumen);
-        });
-
-        audio.play().catch(() => {
-            _sintetizarShiny(volumen);
-        });
-
-        _shinySoundAudio = audio;
+        audio.onerror = respaldo;
+        audio.oncanplaythrough = () => { _shinySoundCache[url] = audio; };
+        audio.currentTime = 0;
+        audio.play().catch(respaldo);
     } catch (e) {
-        _sintetizarShiny(volumen);
+        respaldo();
     }
 }
 
@@ -133,3 +129,5 @@ function _sintetizarShiny(volumen = 0.35) {
 }
 
 window.playSonidoShinyAparece = playSonidoShinyAparece;
+
+window.detenerSonidoShinyAparece = detenerSonidoShinyAparece;

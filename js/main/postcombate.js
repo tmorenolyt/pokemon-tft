@@ -162,25 +162,36 @@ function cambiarTabPostCombate(tab) {
     if (btn) btn.classList.add('active');
 }
 
-// 🎬 Título cinematográfico de FIN DE PARTIDA (victoria final / game over).
-// Se muestra antes del resumen y espera a que termine su animación (2,8 s).
-// Si en ese momento hay otro título en pantalla (p. ej. el resultado de la
-// ronda que acaba de terminar una partida), espera su turno con `encolar`.
+// 🏆 FIN DEL TORNEO: el sello sustituye al cartel anterior, usa el
+// puesto REAL del resumen y espera a que el jugador pulse Continuar.
+// Se encola detrás de cualquier título de resultado que siga visible.
 function _mostrarTituloFinPartida(tipo, continuar) {
-    // Evita repetir el título y el resumen si gameOver()/mostrarVictoriaJuego()
-    // se invocan dos veces en la misma partida.
     if (window._bannerFinPartidaEnCurso === true) return;
     window._bannerFinPartidaEnCurso = true;
-
+    const generacion = window._generacionTransicionPartida || 0;
+    const torneo = window.modoDosJugadores !== true && window.modoTutorial !== true &&
+        window.modoCreativo !== true && !window._modoOnline &&
+        Array.isArray(window.torneoRivales) && window.torneoRivales.length > 0;
+    let puesto;
+    if (torneo && typeof window.obtenerPuestoFinalPartida === 'function') {
+        try {
+            puesto = window.obtenerPuestoFinalPartida(tipo === 'finalVictory' ? 'victoria' : 'derrota');
+        } catch (e) { }
+    }
+    const usarSello = torneo && Number.isInteger(puesto) && puesto >= 1 && puesto <= 8;
+    let avanzado = false;
     const seguir = function (res) {
-        // Cancelado (p. ej. al volver al menú a mitad de animación): no abrir nada.
-        if (res && res.cancelado === true) return;
-        try { continuar(); } catch (e) { console.error('❌ _mostrarTituloFinPartida:', e); }
+        if (avanzado || (window._generacionTransicionPartida || 0) !== generacion ||
+            (res && (res.cancelado === true || res.reemplazado === true))) return;
+        avanzado = true;
+        try { continuar(usarSello ? puesto : undefined); } catch (e) { console.error('❌ _mostrarTituloFinPartida:', e); }
     };
 
     if (typeof window.mostrarTituloFase === 'function') {
         try {
-            Promise.resolve(window.mostrarTituloFase(tipo, { encolar: true })).then(seguir, seguir);
+            const opciones = usarSello ? { encolar: true, puesto: puesto, nombre: window.nombreJugador || 'Entrenador' }
+                : { encolar: true };
+            Promise.resolve(window.mostrarTituloFase(usarSello ? 'tournamentSeal' : tipo, opciones)).then(seguir, seguir);
             return;
         } catch (e) { }
     }
@@ -226,11 +237,11 @@ function gameOver() {
     } catch (eRankingFin) { }
     
     // 🎬 «FIN DE LA PARTIDA · AVENTURA FINALIZADA» y después el resumen.
-    _mostrarTituloFinPartida('gameOver', function () {
+    _mostrarTituloFinPartida('gameOver', function (puesto) {
         // 🏁 Primero el resumen de partida (puesto, equipo y sinergias);
         // su botón "SIGUIENTE" abre la pantalla de resultados de siempre.
         if (typeof mostrarResumenPartida === 'function') {
-            mostrarResumenPartida('derrota');
+            mostrarResumenPartida('derrota', puesto);
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }
@@ -254,9 +265,9 @@ function mostrarVictoriaJuego() {
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
     // 🎬 «VICTORIA FINAL · CAMPEÓN DE LA PARTIDA» y después el resumen.
-    _mostrarTituloFinPartida('finalVictory', function () {
+    _mostrarTituloFinPartida('finalVictory', function (puesto) {
         if (typeof mostrarResumenPartida === 'function') {
-            mostrarResumenPartida('victoria');
+            mostrarResumenPartida('victoria', puesto);
         } else if (typeof mostrarPantallaResultadosFinales === 'function') {
             mostrarPantallaResultadosFinales();
         }

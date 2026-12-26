@@ -17,6 +17,15 @@
         try { pid = (sessionStorage.getItem('pktft_pid_' + sala) || '').trim(); } catch (e) { }
     }
     let es = null, amigo = null, syncTimer = null, panelTimer = null;
+    let jugadoresOnline = [];
+    let rondaEnCombate = null;
+    let iniciando = false;
+    function jugadorOnline(id) { return jugadoresOnline.find(p => p.pid === id) || null; }
+    function elegirHumanoRival(id) {
+        amigo = jugadorOnline(id);
+        window._amigo = amigo;
+        return amigo;
+    }
     let estadoOnline = 'prep'; // prep | waiting | combat | ended
     let origCombatir = null;
     let _rondaPveAsegurada = -1;
@@ -80,7 +89,7 @@
         };
     }
 
-    function _crearUnidadEnemiga(item) {
+    function _crearUnidadEnemiga(item, nivelEquipo) {
         if (!item) return null;
         const esZacian = (item.nombre === 'Zacian');
         const data = esZacian
@@ -99,6 +108,9 @@
             u.pokemon.shiny = true;
         }
         try { if (u.actualizarStats) u.actualizarStats(); } catch (e) { }
+        if (typeof nivelEquipo === 'number') u._nivelEquipoRival = nivelEquipo;
+        if (item.movSecundarioDesbloqueado || u.nivel >= 2) u.movSecundarioDesbloqueado = true;
+        if (item.movimientoActivo) u.movimientoActivo = item.movimientoActivo;
         if (Array.isArray(item.objetos) && typeof aplicarObjeto === 'function') item.objetos.forEach(o => { try { aplicarObjeto(u, o); } catch (e) { } });
         return u;
     }
@@ -106,11 +118,12 @@
     // snap = tablero · bench = banquillo · baul = objetos.
     // yaEsEnemigo = las posiciones ya están en coordenadas del tablero enemigo
     // (equipos de IA); si es false, se espejan las columnas (tablero del amigo).
-    function cargarEnemigo(snap, bench, baul, yaEsEnemigo) {
+    function cargarEnemigo(snap, bench, baul, yaEsEnemigo, nivelEquipo) {
         if (typeof enemyBoard === 'undefined' || !enemyBoard) return false;
         for (let i = 0; i < enemyBoard.length; i++) enemyBoard[i] = null;
+        if (typeof enemyBanquillo !== 'undefined' && Array.isArray(enemyBanquillo)) enemyBanquillo.fill(null);
         for (const item of (snap || [])) {
-            const u = _crearUnidadEnemiga(item);
+            const u = _crearUnidadEnemiga(item, nivelEquipo);
             if (!u) continue;
             // 🪞 Espejar columnas: el tablero del amigo está en A-D (col 0-3);
             // como enemigo debe verse reflejado (su col 0 -> H, su col 3 -> E).
@@ -127,7 +140,7 @@
             for (let i = 0; i < enemyBanquillo.length; i++) enemyBanquillo[i] = null;
             if (Array.isArray(bench)) {
                 bench.forEach(item => {
-                    const u = _crearUnidadEnemiga(item);
+                    const u = _crearUnidadEnemiga(item, nivelEquipo);
                     if (!u) return;
                     const idx = Math.max(0, Math.min(enemyBanquillo.length - 1, (item.pos | 0)));
                     if (!enemyBanquillo[idx]) enemyBanquillo[idx] = u;
@@ -165,7 +178,7 @@
     function iniciarSync() { if (syncTimer) clearInterval(syncTimer); enviarEstado(); syncTimer = setInterval(enviarEstado, 1000); }
 
     function enviarReady() {
-        try { fetch('/api/ready', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, team: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) }); } catch (e) { }
+        try { fetch('/api/ready', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: (typeof fase !== 'undefined' ? fase : null), team: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) }); } catch (e) { }
     }
 
     // ---------- COMBATIR = Listo ----------
@@ -185,7 +198,7 @@
             // estado prep/waiting -> mandar "Listo", no pelear
             estadoOnline = 'waiting';
             enviarReady();
-            setStatus('✅ Listo. Esperando a que tu amigo también esté listo…');
+            setStatus('✅ Listo. Esperando a los demás jugadores…');
         };
     }
 
@@ -201,343 +214,31 @@
         };
     }
 
-    function finalizarRonda() {
+    function finalizarRonda(rondaResuelta) {
+        if (rondaEnCombate !== rondaResuelta || estadoOnline !== 'combat') return;
         estadoOnline = 'waiting';
         _combateEnCursoLocal = false;
         const hp = (typeof vidaJugador !== 'undefined') ? vidaJugador : null;
         let vivas = 0;
         try { vivas = (typeof tablero !== 'undefined' ? tablero : []).filter(u => u && !u.muerto).length; } catch (e) { }
-        // Siguiente ronda: nueva cuenta atras de preparacion (igual que en 1J).
-        try { if (typeof iniciarPrepAuto === 'function') iniciarPrepAuto(); } catch (e) { }
+        // La siguiente preparación comienza cuando el SERVIDOR cierra la ronda de todos.
         // Registro local de la partida (ultimas partidas)
         try { if (typeof window.upRegistrarInicio === 'function') window.upRegistrarInicio(nombreActual()); } catch (e) { }
-        try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
-        setStatus('⌛ Esperando a que el rival termine la ronda…');
+        try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: rondaResuelta, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
+        setStatus('⌛ Esperando a que terminen los demás combates…');
     }
 
     // ============================================================
-    // 🤖 EQUIPO DE UNA IA EN EL TORNEO ONLINE (determinista por semilla)
-    // ============================================================
-    function _rng(seed) {
-        let a = (seed || 1) >>> 0;
-        return function () {
-            a |= 0; a = (a + 0x6D2B79F5) | 0;
-            let t = Math.imul(a ^ (a >>> 15), 1 | a);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
+    // CPU: el servidor conserva el equipo real entre rondas.
+    function equipoCPUOnline(p) {
+        const real = p && Array.isArray(p.board) ? p : (p && _participanteTorneo(p.rivalId || p.id));
+        return real && Array.isArray(real.board) ? real : { board: [], bench: [], baul: [] };
+    }
+    function cargarCPUOnline(p) {
+        const eq = equipoCPUOnline(p);
+        return cargarEnemigo(eq.board, eq.bench || [], eq.baul || [], true, eq.nivel || (p && p.nivel) || 1);
     }
 
-    // Estrategia del rival IA (tipos/clases/prioridad), igual que en 1J.
-    function _estrategiaRivalIA(nombre) {
-        try {
-            const info = (window.RIVALES_INFO || []).find(r => r && r.nombre === nombre);
-            return (info && info.estrategia) ? info.estrategia : null;
-        } catch (e) { return null; }
-    }
-
-    function _pesoPokemonIA(p, est) {
-        let w = 1;
-        if (!est || !p) return w;
-        const tipos = Array.isArray(est.tipos) ? est.tipos : [];
-        const clases = Array.isArray(est.clases) ? est.clases : [];
-        const prioridad = Array.isArray(est.prioridad) ? est.prioridad : [];
-        let encaja = false;
-        const idx = prioridad.indexOf(p.nombre);
-        if (idx >= 0) { w += Math.max(6, 40 - idx * 3); encaja = true; }
-        (p.tipos || []).forEach(t => { if (tipos.includes(t)) { w += 14; encaja = true; } });
-        if (p.clase && clases.includes(p.clase)) { w += 7; encaja = true; }
-        // El estilo solo desempata entre los que YA encajan; si no, cualquier
-        // frontline tendría peso extra y se colarían Pokémon sin sinergia.
-        if (encaja && est.estilo === 'defensivo' && p.rol === 'frontline') w += 2;
-        if (encaja && est.estilo === 'agresivo' && p.rol === 'backline') w += 2;
-        return Math.max(1, w);
-    }
-
-    // Forma evolutiva según las estrellas (como las fusiones del 1J):
-    // 2★ = primera evolución, 3★ = forma final (si existe).
-    function _formaIA(p, nivel) {
-        let actual = p;
-        for (let i = 1; i < (nivel || 1); i++) {
-            if (!actual || !actual.evolucion) break;
-            const next = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(actual.evolucion) : null;
-            if (!next) break;
-            actual = next;
-        }
-        return actual || p;
-    }
-
-    // Coste según las probabilidades reales de tienda del nivel (SHOP_ODDS).
-    function _costeSegunOdds(odds, rnd) {
-        const rand = rnd();
-        let acum = 0;
-        for (let c = 1; c <= 5; c++) {
-            acum += (odds && odds[c]) ? odds[c] : 0;
-            if (rand <= acum) return c;
-        }
-        return 1;
-    }
-
-    function _elegirPokemonIA(pool, usados, est, rnd, costeExacto, odds) {
-        let cands = pool.filter(p => p && !usados.has(p.nombre));
-        if (costeExacto) {
-            const exactos = cands.filter(p => (p.coste || 1) === costeExacto);
-            if (exactos.length) cands = exactos;
-        } else {
-            const coste = _costeSegunOdds(odds, rnd);
-            let exactos = cands.filter(p => (p.coste || 1) === coste);
-            if (!exactos.length) {
-                const disponibles = [1, 2, 3, 4, 5].filter(c => cands.some(p => (p.coste || 1) === c));
-                exactos = disponibles.length ? cands.filter(p => disponibles.includes(p.coste || 1)) : [];
-            }
-            if (exactos.length) cands = exactos;
-        }
-        if (!cands.length) return null;
-        // Primero los que SÍ encajan con la estrategia (tipo/clase/prioridad).
-        // Si no quedan suficientes, se completa con el resto.
-        const conSinergia = cands.filter(p => _pesoPokemonIA(p, est) > 1);
-        const lista = conSinergia.length ? conSinergia : cands;
-        const pesos = lista.map(p => _pesoPokemonIA(p, est));
-        const total = pesos.reduce((a, b) => a + b, 0);
-        let r = rnd() * total;
-        for (let i = 0; i < lista.length; i++) {
-            r -= pesos[i];
-            if (r <= 0) return lista[i];
-        }
-        return lista[lista.length - 1];
-    }
-
-    // Objeto acorde a la estrategia (chip del tipo) o uno genérico.
-    function _objetoIA(est, rnd) {
-        try {
-            if (typeof OBJETOS === 'undefined' || !OBJETOS) return null;
-            const nombres = Object.keys(OBJETOS).filter(n => {
-                const o = OBJETOS[n];
-                return o && !(o.efecto && o.efecto.esDiscoUlti);
-            });
-            if (!nombres.length) return null;
-            const tipos = (est && Array.isArray(est.tipos)) ? est.tipos : [];
-            const chips = nombres.filter(n => {
-                const o = OBJETOS[n];
-                return o.efecto && o.efecto.tipoBonus && tipos.includes(o.efecto.tipoBonus);
-            });
-            const normales = nombres.filter(n => {
-                const o = OBJETOS[n];
-                return !(o.efecto && o.efecto.tipoBonus);
-            });
-            const lista = (chips.length && rnd() < 0.7) ? chips : (normales.length ? normales : nombres);
-            return lista[Math.floor(rnd() * lista.length)];
-        } catch (e) { return null; }
-    }
-
-    // ============================================================
-    // EQUIPO DE UNA IA DEL TORNEO ONLINE (simulando a un jugador real)
-    // No se inventa nada: la IA juega "por dentro" todas las rondas
-    // (oro, nivel, tienda con sus probabilidades, compras y fusiones)
-    // y el equipo que sale es lo que tendria de verdad en el tablero.
-    // Todo es determinista con la semilla, asi ambos clientes ven lo mismo.
-    // ============================================================
-    function _iaCosteNivel(l) {
-        try {
-            if (typeof CONFIG !== 'undefined' && CONFIG.COSTES_NIVEL && CONFIG.COSTES_NIVEL[l - 1]) {
-                return Number(CONFIG.COSTES_NIVEL[l - 1]);
-            }
-        } catch (e) { }
-        return 4 * Math.max(1, l);
-    }
-
-    function construirEquipoIA(nivel, seed, nombreRival, ronda) {
-        const rondaActual = (typeof ronda === 'number' && ronda > 0) ? ronda : 1;
-        const rnd = _rng(seed || 1);
-        const pool = (typeof POKEMONS !== 'undefined' && Array.isArray(POKEMONS))
-            ? POKEMONS.filter(p => p && p.base !== false) : [];
-        if (!pool.length) return [];
-
-        const est = _estrategiaRivalIA(nombreRival);
-        const maxNivel = Math.min(8, Math.max(1, Number(nivel) || 1));
-
-        // --- Estado del jugador IA ---
-        let oro = 10;
-        let level = 1;
-        let xp = 0;
-        const copias = new Map();   // "nombre|estrella" -> numero de copias
-
-        // Ronda minima para cada nivel de estrellas segun el coste.
-        // (en el juego real un 3★ de coste 1 no sale antes de la ronda 5)
-        function _minRondaEstrella(estrella, coste) {
-            const c = Math.max(1, Math.min(5, coste || 1));
-            if (estrella <= 1) return 1;
-            if (estrella === 2) return (c <= 1) ? 2 : (c === 2 ? 3 : 4);
-            return (c <= 1) ? 5 : (c === 2 ? 7 : (c === 3 ? 9 : 11));
-        }
-
-        function fusionar() {
-            let otra = true;
-            while (otra) {
-                otra = false;
-                for (const [k, n] of Array.from(copias.entries())) {
-                    if (n < 3) continue;
-                    const partes = k.split('|');
-                    const nombre = partes[0];
-                    const estrella = Number(partes[1]) || 1;
-                    if (estrella >= 3) continue;    // 3 estrellas es el maximo
-                    // No se sube de estrellas antes de la ronda que toca
-                    const _pk = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombre) : null;
-                    const _costePk = (_pk && _pk.coste) ? _pk.coste : 1;
-                    if (rondaActual < _minRondaEstrella(estrella + 1, _costePk)) continue;
-                    copias.set(k, n - 3);
-                    if (copias.get(k) <= 0) copias.delete(k);
-                    const k2 = nombre + '|' + (estrella + 1);
-                    copias.set(k2, (copias.get(k2) || 0) + 1);
-                    otra = true;
-                    break;
-                }
-            }
-        }
-
-        function totalCopias() {
-            let t = 0;
-            copias.forEach(n => { t += n; });
-            return t;
-        }
-
-        function comprar(p) {
-            const k = p.nombre + '|1';
-            copias.set(k, (copias.get(k) || 0) + 1);
-            fusionar();
-        }
-
-        const rondas = Math.max(1, Math.min(rondaActual, 24));
-        for (let r = 1; r <= rondas; r++) {
-            // Ingresos de ronda (igual que el juego: 5 + interes, +1 si gana)
-            const interes = Math.min(3, Math.floor(oro / 10));
-            oro += 5 + interes + ((r > 1 && rnd() < 0.55) ? 1 : 0);
-
-            // Experiencia de ronda (4 por combate, como el jugador)
-            xp += 4;
-            while (level < maxNivel && xp >= _iaCosteNivel(level)) {
-                xp -= _iaCosteNivel(level);
-                level++;
-            }
-
-            const odds = (typeof getShopOdds === 'function')
-                ? getShopOdds(Math.min(8, Math.max(1, level)))
-                : (typeof SHOP_ODDS !== 'undefined' ? (SHOP_ODDS[Math.min(8, level)] || SHOP_ODDS[8]) : { 1: 100 });
-
-            const maxTotal = 9 + ((typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[level]) || 1);
-            // En la ronda 1 solo hay una tienda (como el jugador)
-        const tiendas = (r <= 1) ? 1 : (2 + (rnd() < 0.5 ? 1 : 0));
-
-            for (let t = 0; t < tiendas; t++) {
-                for (let s = 0; s < 5; s++) {
-                    const p = _elegirPokemonIA(pool, new Set(), est, rnd, null, odds);
-                    if (!p) continue;
-                    const coste = p.coste || 1;
-                    if (oro < coste) continue;
-                    if (totalCopias() >= maxTotal) {
-                        // Sitio lleno: si el nuevo es mejor, se vende el mas flojo
-                        let peor = null;
-                        copias.forEach((n, k) => {
-                            const partes = k.split('|');
-                            const est2 = Number(partes[1]) || 1;
-                            const d2 = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(partes[0]) : null;
-                            const c2 = d2 ? (d2.coste || 1) : 1;
-                            if (est2 >= 2) return;               // no vender fusionados
-                            if (!peor || c2 < peor.coste) peor = { k: k, coste: c2 };
-                        });
-                        if (!peor || coste <= peor.coste) continue;   // no mejora: no comprar
-                        copias.set(peor.k, copias.get(peor.k) - 1);
-                        if (copias.get(peor.k) <= 0) copias.delete(peor.k);
-                        oro += peor.coste;                   // devolver el oro de la venta
-                    }
-                    if (oro < coste) continue;
-                    oro -= coste;
-                    comprar(p);
-                }
-            }
-            // Subir de nivel si sobra oro (como el jugador con "comprar XP")
-            let guardia = 0;
-            while (level < maxNivel && oro >= 4 && guardia++ < 12) {
-                oro -= 4;
-                xp += 4;
-                while (level < maxNivel && xp >= _iaCosteNivel(level)) {
-                    xp -= _iaCosteNivel(level);
-                    level++;
-                }
-            }
-        }
-
-        // --- Equipo final: solo unidades que la IA tendria de verdad ---
-        const unidades = [];
-        copias.forEach((n, k) => {
-            const partes = k.split('|');
-            const nombre = partes[0];
-            const estrella = Number(partes[1]) || 1;
-            const data = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(nombre) : null;
-            if (!data) return;
-            for (let i = 0; i < n; i++) unidades.push({ p: data, estrella });
-        });
-
-        // Al tablero suben las mejores (mas estrellas y mas coste)
-        const maxTablero = (typeof TABLA_MAX_UNIDADES !== 'undefined' && TABLA_MAX_UNIDADES[level])
-            ? TABLA_MAX_UNIDADES[level]
-            : Math.max(1, Math.min(6, level));
-        unidades.sort((a, b) => (b.estrella - a.estrella) || ((b.p.coste || 1) - (a.p.coste || 1)));
-        const elegidos = unidades.slice(0, maxTablero);
-
-        // Objetos: uno por ronda de objetos, como al jugador
-        let numObjetosEquipo = 0;
-        for (let rr = 3; rr <= rondaActual; rr++) {
-            if (((rr - 3) % 6 === 0) || ((rr - 7) % 6 === 0)) numObjetosEquipo++;
-        }
-        numObjetosEquipo = Math.min(elegidos.length, numObjetosEquipo);
-
-        // --- Colocacion (mismo patron que la IA de 1 jugador) ---
-        const patronMelee = (window._PATRONES_COLOCACION && _PATRONES_COLOCACION.enemy && _PATRONES_COLOCACION.enemy.melee) || [];
-        const patronBack = (window._PATRONES_COLOCACION && _PATRONES_COLOCACION.enemy && _PATRONES_COLOCACION.enemy.backline) || [];
-        let iM = 0, iB = 0;
-        const snap = [];
-        elegidos.forEach((it, idxUnidad) => {
-            const p = it.p;
-            const rol = (typeof rolColocacionDesdePokemonData === 'function')
-                ? rolColocacionDesdePokemonData(p)
-                : ((p.rol === 'frontline') ? 'melee' : 'backline');
-            const lista = (rol === 'backline') ? patronBack : patronMelee;
-            const coord = lista[(rol === 'backline') ? iB++ : iM++];
-            let pos = -1;
-            try {
-                if (coord && typeof getIndiceDesdeCoordenada === 'function') {
-                    const r = getIndiceDesdeCoordenada(coord);
-                    if (r && r.indice >= 0) pos = r.indice;
-                }
-            } catch (e) { }
-            if (pos < 0) {
-                const base = (rol === 'backline') ? 0 : 8;
-                const usados = new Set(snap.map(s => s.pos));
-                for (let k = 0; k < 20; k++) {
-                    const cand = (base + k) % 20;
-                    if (!usados.has(cand)) { pos = cand; break; }
-                }
-            }
-            const objs = [];
-            if (idxUnidad < numObjetosEquipo) {
-                const obj = _objetoIA(est, rnd);
-                if (obj) objs.push(obj);
-            }
-            // FIX: la unidad se muestra con la FORMA que le toca por estrellas.
-            // Antes se mandaba el nombre base, asi que un 3* salia como
-            // "Charmander ***" en vez de "Charizard ***" (y Kubfu en vez de Urshifu).
-            const _formaFinal = _formaIA(p, it.estrella || 1);
-            snap.push({
-                nombre: _formaFinal.nombre, nivel: it.estrella || 1, baseId: p.id,
-                spriteId: _formaFinal.spriteId,
-                costeOriginal: p.coste, objetos: objs, pos, lado: 'enemy'
-            });
-        });
-        return snap;
-    }
-
-    window.construirEquipoIA = construirEquipoIA;
 
     // ============================================================
     // ESPECTAR EL COMBATE DEL AMIGO (solo si estas eliminado y el sigue vivo)
@@ -552,11 +253,11 @@
 
     async function _espectarCombateAmigo(msg) {
         const pids = (msg && msg.players) || [];
-        const amigoPid = pids.find(function (x) { return x !== pid; });
+        const tor = window._torneoOnline || null;
+        const amigoPid = pids.find(x => x !== pid && (!tor || (tor.participantes || []).some(p => p.id === x && !p.eliminado)) && msg.asignaciones && msg.asignaciones[x]);
         if (!amigoPid) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 no hay compa\u00f1ero al que espectar'); return; }
 
         // Solo si tu amigo sigue vivo
-        const tor = window._torneoOnline || null;
         const pAmigo = tor && (tor.participantes || []).find(function (p) { return p.id === amigoPid; });
         if (pAmigo && pAmigo.eliminado) {
             setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 tu amigo tambi\u00e9n ha ca\u00eddo');
@@ -596,8 +297,7 @@
 
             // Rival del amigo en el lado "enemigo"
             if (asig.tipo === 'ia') {
-                const eq = construirEquipoIA(asig.nivel || 2, asig.seed || 1, asig.nombre, (msg && msg.round) || fase);
-                cargarEnemigo(eq, [], [], true);
+                cargarCPUOnline(asig);
             } else if (asig.rivalId && boards[asig.rivalId]) {
                 cargarEnemigo(boards[asig.rivalId], [], []);
             } else {
@@ -636,6 +336,8 @@
     }
 
     function resolverRonda(msg) {
+        if (rondaEnCombate === msg.round) return;
+        rondaEnCombate = msg.round;
         // Al empezar el combate: si el baul estaba abierto, pasar a sinergias
         try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
         // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
@@ -663,18 +365,17 @@
         _combateEnCursoLocal = true;
         try { const b = document.getElementById('btnCombatirFijo'); if (b) b.disabled = true; } catch (e) { }
         window._ultimoAmigoBoardStr = null;
-        const pids = msg.players || [];
-        const otro = pids.find(x => x !== pid);
+        const asig = (msg.asignaciones && msg.asignaciones[pid]) || null;
+        const otro = asig && asig.tipo === 'humano' ? asig.rivalId : null;
+        elegirHumanoRival(otro);
         try { if (typeof cerrarTienda === 'function') cerrarTienda(); } catch (e) { }
         // (En online no forzamos los candados de compra: dejamos que la tienda
         //  se abra normal en ronda 2/objetos. puedeCombatir ya está anulado.)
         // 🏆 ¿Contra quién juegas esta ronda? (torneo de 8)
-        const asig = (msg.asignaciones && msg.asignaciones[pid]) ? msg.asignaciones[pid] : null;
 
         if (msg.roundType !== 'pve' && asig && asig.tipo === 'ia') {
             // 🤖 Contra una IA del torneo: carga su equipo y pelea en vivo
-            const equipoIA = construirEquipoIA(asig.nivel || 2, asig.seed || 1, asig.nombre, msg.round || fase);
-            cargarEnemigo(equipoIA, [], [], true);
+            cargarCPUOnline(asig);
             const rvTorneo = (window._torneoOnline && (window._torneoOnline.participantes || []).find(p => p.id === asig.rivalId)) || null;
             window._rivalOnlineActual = {
                 id: asig.rivalId || ('ia-ronda-' + (msg.round || fase)), tipo: 'ia', fantasma: !!asig.fantasma,
@@ -698,7 +399,7 @@
                 const t = window._torneoOnline;
                 const rv = t && (t.participantes || []).find(p => p.id === otro);
                 window._rivalOnlineActual = {
-                    id: otro, tipo: 'humano', nombre: (rv && rv.nombre) || (amigo && amigo.name) || 'Tu amigo',
+                    id: otro, tipo: 'humano', fantasma: !!(asig && asig.fantasma), nombre: (rv && rv.nombre) || (amigo && amigo.name) || 'Tu amigo',
                     avatar: (rv && rv.avatar) || (amigo && amigo.avatar) || 'rojo',
                     nivel: (rv && rv.nivel) || (amigo && amigo.nivel) || 1,
                     hp: (rv && rv.hp != null ? rv.hp : (amigo ? amigo.hp : null)),
@@ -722,7 +423,7 @@
             try { if (origCombatir) origCombatir(); } catch (e) { }
             const iv = setInterval(() => {
                 const sigue = (typeof combatiendo !== 'undefined' && combatiendo) || window._finRondaEnCurso || window._celebrandoFinRonda;
-                if (!sigue) { clearInterval(iv); finalizarRonda(); }
+                if (!sigue || rondaEnCombate !== msg.round || estadoOnline !== 'combat') { clearInterval(iv); if (!sigue) finalizarRonda(msg.round); }
             }, 600);
         }, 350);
     }
@@ -756,9 +457,9 @@
     function _actualizarRivalOnline() {
         if (window._modoSpectador) return;
         const rv = _miRivalTorneo();
-        if (!rv) { window._rivalOnlineActual = null; return; }
+        if (!rv) { window._rivalOnlineActual = null; elegirHumanoRival(null); return; }
         const esHumano = (rv.tipo === 'humano');
-        const a = (esHumano && amigo && amigo.pid === rv.id) ? amigo : null;
+        const a = elegirHumanoRival(esHumano ? rv.id : null);
         const nivelRival = (esHumano && a && typeof a.nivel === 'number') ? a.nivel : (rv.nivel || 2);
         window._rivalOnlineActual = {
             id: rv.id, tipo: rv.tipo, nombre: rv.nombre, avatar: rv.avatar,
@@ -781,17 +482,18 @@
         if (!rv) return;
 
         if (rv.tipo === 'humano') {
-            if (!amigo || !Array.isArray(amigo.board)) return;
-            const sig = JSON.stringify([amigo.board, amigo.bench || [], amigo.baul || []]);
+            const rivalHumano = jugadorOnline(rv.id);
+            if (!rivalHumano || !Array.isArray(rivalHumano.board)) return;
+            const sig = JSON.stringify([rv.id, rivalHumano.board, rivalHumano.bench || [], rivalHumano.baul || []]);
             if (sig === window._ultimoAmigoBoardStr) return;
             window._ultimoAmigoBoardStr = sig;
-            cargarEnemigo(amigo.board, amigo.bench, amigo.baul);
+            cargarEnemigo(rivalHumano.board, rivalHumano.bench, rivalHumano.baul);
         } else {
-            const sig = 'ia|' + rv.id + '|' + rv.nivel + '|' + rv.seed;
+            const eq = equipoCPUOnline(rv);
+            const sig = JSON.stringify(['ia', rv.id, eq.equipoRonda, eq.board, eq.bench, eq.baul]);
             if (sig === window._ultimaFirmaRivalIA) return;
             window._ultimaFirmaRivalIA = sig;
-            const rondaActual = (window._torneoOnline && window._torneoOnline.ronda) || (typeof fase !== 'undefined' ? fase : 99);
-            cargarEnemigo(construirEquipoIA(rv.nivel || 2, rv.seed || 1, rv.nombre, rondaActual), [], [], true);
+            cargarCPUOnline(rv);
         }
         try {
             window.rivalActual = { nombre: rv.nombre, avatar: rv.avatar, esMonstruo: false };
@@ -875,16 +577,15 @@
         // No cambiar el tablero en mitad de un combate en vivo.
         if (estadoOnline === 'combat' && !window._modoSpectador) return;
         if (p.tipo === 'humano') {
-            if (!amigo || amigo.pid !== p.id || !Array.isArray(amigo.board)) {
+            const observado = jugadorOnline(p.id);
+            if (!observado || !Array.isArray(observado.board)) {
                 setStatus('👁️ Aún no hay datos del equipo de ' + p.nombre);
                 return;
             }
-            cargarEnemigo(amigo.board, amigo.bench, amigo.baul);
+            cargarEnemigo(observado.board, observado.bench, observado.baul);
         } else {
-            // Si es el rival de esta ronda, usa la semilla de la pareja
-            // (así el espionaje coincide con el equipo que pelea).
-            const rondaEspia = (window._torneoOnline && window._torneoOnline.ronda) || (typeof fase !== 'undefined' ? fase : 99);
-            cargarEnemigo(construirEquipoIA(p.nivel || 2, _seedRivalOnline(p), p.nombre, rondaEspia), [], [], true);
+            // El espionaje lee el mismo equipo que combate.
+            cargarCPUOnline(p);
         }
         window._rivalEspectado = {
             id: p.id, tipo: p.tipo, nombre: p.nombre, avatar: p.avatar,
@@ -934,8 +635,7 @@
         // Partida online nueva: hasta que se resuelva la 1ª ronda no hay diálogos
         window._rondaOnlineEmpezada = false;
 
-        // Entrar a la sala (dispara el reinicio de marcador de partida en el servidor)
-        try { fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, name: nombreActual() }) }); } catch (e) { }
+        // La entrada HTTP ya fue confirmada antes de abrir el canal SSE.
         if (es) es.close();
 
         // 🎬 Al entrar en la partida online: mensaje de la ronda 1 al segundo
@@ -957,19 +657,23 @@
         es.onmessage = (ev) => {
             let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
             if (msg.type === 'state') {
-                const otros = (msg.players || []).filter(p => p.pid !== pid);
-                amigo = otros[0] || null; window._amigo = amigo;
+                jugadoresOnline = (msg.players || []).filter(p => p && p.pid);
+                window._jugadoresOnline = jugadoresOnline;
+                const otros = jugadoresOnline.filter(p => p.pid !== pid);
+                const rivalId = msg.torneo && msg.torneo.rivales && msg.torneo.rivales[pid];
+                if (estadoOnline !== 'combat') elegirHumanoRival(rivalId);
+                else if (amigo) elegirHumanoRival(amigo.pid);
                 // 🌐 Refrescar el lobby del menú de selección (avatar del amigo)
                 try {
                     if (typeof window.actualizarLobbyOnlineMenu === 'function') {
-                        window.actualizarLobbyOnlineMenu({ amigo, players: msg.players || [] });
+                        window.actualizarLobbyOnlineMenu({ amigo: amigo || otros[0] || null, players: msg.players || [] });
                     }
                 } catch (e) { }
 
                 // 🏆 Torneo online (2 humanos + 6 IA): pintar ranking de 8
                 window._torneoOnline = msg.torneo || null;
                 try { pintarRankingTorneoOnline(msg.torneo); } catch (e) { }
-                try { _actualizarRivalOnline(); } catch (e) { }
+                if (estadoOnline !== 'combat') { try { _actualizarRivalOnline(); } catch (e) { } }
 
                 // 👁️ ¿Estoy eliminado? → modo espectador
                 try {
@@ -1171,7 +875,7 @@
                             if (esYo) {
                                 equipoJ = equipo;
                             } else if (p2.tipo === 'humano') {
-                                const amigoObj = amigo || window._amigo || null;
+                                const amigoObj = jugadorOnline(p2.id);
                                 const boardJ = (Array.isArray(p2.board) && p2.board.length)
                                     ? p2.board
                                     : ((amigoObj && Array.isArray(amigoObj.board)) ? amigoObj.board : []);
@@ -1185,7 +889,7 @@
                                 }).filter(function (u) { return u && u.nombre; });
                             } else {
                                 try {
-                                    const eq = construirEquipoIA(p2.nivel || 2, p2.seed || 1, p2.nombre, rondaFin);
+                                    const eq = equipoCPUOnline(p2).board;
                                     equipoJ = (eq || []).map(function (u) {
                                         const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(u.nombre) : null;
                                         return {
@@ -1283,7 +987,7 @@
         try {
             return JSON.stringify({
                 r: torneo.ronda, m: torneo.maxHp, v: torneo.rivales, o: !!ocultarTicks,
-                p: (torneo.participantes || []).map(p => [p.id, p.tipo, p.nombre, p.avatar, p.hp, p.nivel, p.racha, p.eliminado, p.danoRonda, p.estadoRonda])
+                p: (torneo.participantes || []).map(p => [p.id, p.tipo, p.nombre, p.avatar, p.hp, p.nivel, p.racha, p.eliminado, p.orden, p.danoRonda, p.estadoRonda])
             });
         } catch (e) { return '' + Math.random(); }
     }
@@ -1294,6 +998,58 @@
             window._ticksOnlineOcultos = true;
             try { if (window._torneoOnline) pintarRankingTorneoOnline(window._torneoOnline); } catch (e) { }
         }, 5000);
+    }
+
+    const evolucionesVistasCPU = new Set();
+    const colasEvolCPU = new Map();
+    const popupsEvolCPU = new Map();
+
+    function mostrarColaEvolCPU(id) {
+        if (popupsEvolCPU.has(id)) return;
+        const cola = colasEvolCPU.get(id);
+        if (!cola || !cola.length) return;
+        const fila = Array.from(document.querySelectorAll('#rankingTorneo [data-online-pid]'))
+            .find(el => el.dataset.onlinePid === id && !el.classList.contains('eliminado'));
+        if (!fila) return;
+        const ev = cola.shift();
+        const slot = fila.querySelector('.evolution-slot');
+        if (!slot) return;
+        const popup = document.createElement('div');
+        const stars = Math.max(1, Math.min(3, Number(ev.nivel) || 1));
+        popup.className = 'evolution-popup stars-' + stars;
+        popup.title = ev.nombre;
+        const estrellas = document.createElement('div');
+        estrellas.className = 'evolution-stars';
+        estrellas.textContent = '★'.repeat(stars);
+        const criatura = document.createElement('div');
+        criatura.className = 'evolution-creature';
+        const img = document.createElement('img');
+        img.alt = ev.nombre;
+        img.draggable = false;
+        img.src = typeof getSpriteUrlWebp === 'function' ? getSpriteUrlWebp(ev.spriteId, ev.nombre, ev.shiny) : getSpriteUrl(ev.spriteId, ev.nombre, ev.shiny);
+        criatura.appendChild(img); popup.appendChild(estrellas); popup.appendChild(criatura);
+        slot.appendChild(popup);
+        popupsEvolCPU.set(id, popup);
+        setTimeout(() => {
+            if (popupsEvolCPU.get(id) !== popup) return;
+            popup.classList.add('is-leaving');
+            setTimeout(() => {
+                if (popupsEvolCPU.get(id) !== popup) return;
+                popup.remove(); popupsEvolCPU.delete(id); mostrarColaEvolCPU(id);
+            }, 250);
+        }, 1550);
+    }
+    function recogerEvolucionesCPU(torneo) {
+        for (const p of torneo.participantes || []) {
+            if (p.tipo !== 'ia' || p.eliminado || p.equipoRonda !== torneo.ronda) continue;
+            for (const ev of p.evoluciones || []) {
+                if (evolucionesVistasCPU.has(ev.id)) continue;
+                evolucionesVistasCPU.add(ev.id);
+                if (!colasEvolCPU.has(p.id)) colasEvolCPU.set(p.id, []);
+                colasEvolCPU.get(p.id).push(ev);
+            }
+            mostrarColaEvolCPU(p.id);
+        }
     }
 
     function pintarRankingTorneoOnline(torneo) {
@@ -1329,7 +1085,9 @@
         window._ultimaFirmaRankingOnline = firma;
 
         const vivos = torneo.participantes.filter(p => !p.eliminado).sort((a, b) => b.hp - a.hp);
-        const muertos = torneo.participantes.filter(p => p.eliminado).sort((a, b) => b.hp - a.hp);
+        // El servidor ya registra `orden` en cada eliminación (igual que el resumen final).
+        // No ordenar los eliminados por HP: todos tienen 0, pero puestos distintos.
+        const muertos = torneo.participantes.filter(p => p.eliminado).sort((a, b) => (b.orden || 0) - (a.orden || 0));
         const lista = vivos.concat(muertos);
         const maxHp = torneo.maxHp || 50;
 
@@ -1370,11 +1128,17 @@
                         </div>
                     </div>
                     ${estadoHtml}
+                    <div class="evolution-slot"></div>
                 </div>`;
         });
 
         panel.innerHTML = html;
         panel.style.display = '';
+        for (const fila of (popupsEvolCPU.size ? panel.querySelectorAll('[data-online-pid]') : [])) {
+            const popup = popupsEvolCPU.get(fila.dataset.onlinePid);
+            if (popup && !fila.classList.contains('eliminado')) fila.querySelector('.evolution-slot').appendChild(popup);
+        }
+        recogerEvolucionesCPU(torneo);
     }
     window.pintarRankingTorneoOnline = pintarRankingTorneoOnline;
 
@@ -1572,10 +1336,10 @@
                 else if (p.pos === 2) rango = '🥈';
                 else if (p.pos === 3) rango = '🥉';
 
-                // Equipo: los humanos mandan su tablero; las IA se generan con su semilla
+                // Equipo: instantánea final real de cada participante.
                 const equipo = (p.tipo === 'humano')
                     ? (Array.isArray(p.board) ? p.board : [])
-                    : construirEquipoIA(p.nivel || 2, p.seed || 1, p.nombre, (window._torneoOnline && window._torneoOnline.ronda) || 99);
+                    : equipoCPUOnline(p).board;
 
                 let equipoHtml = '';
                 equipo.forEach(it => {
@@ -1980,8 +1744,8 @@
 
         // Nivel real: para un humano usar el suyo (en vivo), no el del torneo
         // (que hasta el cambio de ronda podía seguir en 1 → banco "3/1").
-        const nivelMostrado = (rv && rv.tipo === 'humano' && amigo && typeof amigo.nivel === 'number')
-            ? amigo.nivel : (rv ? rv.nivel : null);
+        const rivalPanel = rv && rv.tipo === 'humano' ? jugadorOnline(rv.id) : null;
+        const nivelMostrado = rivalPanel && typeof rivalPanel.nivel === 'number' ? rivalPanel.nivel : (rv ? rv.nivel : null);
 
         // Nombre + avatar REAL del rival mostrado (amigo o IA del torneo)
         if (!esPvERonda() && rv && !rv.esMonstruo) {
@@ -2047,10 +1811,14 @@
                 readyEl.innerHTML = '👁️ <b style="color:#fbbf24;">ESPECTANDO</b> · ranking en vivo';
             } else {
                 const yoListo = (estadoOnline === 'waiting' || estadoOnline === 'combat');
-                const elListo = !!(amigo && amigo.ready);
-                readyEl.innerHTML = 'TÚ: ' + (yoListo ? '✅ Listo' : '⏳ Preparando')
-                    + ' · ' + (amigo ? _esc(amigo.name || 'AMIGO') : 'AMIGO') + ': ' + (elListo ? '✅ Listo' : '⏳ Preparando');
-                readyEl.style.color = elListo ? '#4ade80' : '#8fb0d6';
+                const activos = jugadoresOnline.filter(p => {
+                    const t = _participanteTorneo(p.pid);
+                    return !t || !t.eliminado;
+                });
+                const listos = activos.filter(p => p.ready).length;
+                readyEl.textContent = 'TÚ: ' + (yoListo ? '✅ Listo' : '⏳ Preparando')
+                    + ' · ' + listos + '/' + activos.length + ' jugadores listos';
+                readyEl.style.color = activos.length && listos === activos.length ? '#4ade80' : '#8fb0d6';
             }
         }
 
@@ -2092,7 +1860,7 @@
                 const r = await fetch('/api/state?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid), { cache: 'no-store' });
                 const d = await r.json();
                 if (!d) return;
-                if (typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
+                if (!window._modoSpectador && typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
                     fase = d.round;
                     ronda = d.round;
                     if (d.phase === 'prep') {
@@ -2108,9 +1876,12 @@
         }, 2500);
     }
 
-    function iniciar(salaArg) {
-        sala = (salaArg || '').trim().toUpperCase();
-        if (!sala) return;
+    async function iniciar(salaArg) {
+        if (iniciando) return { ok: false, error: 'Conexión en curso' };
+        const siguienteSala = (salaArg || '').trim().toUpperCase();
+        if (!siguienteSala) return { ok: false, error: 'Código de sala vacío' };
+        if (sala && sala !== siguienteSala) pid = '';
+        sala = siguienteSala;
         // Recuperar el pid de esta sala (recarga de pagina / reconexion)
         if (!pid) {
             try { pid = (sessionStorage.getItem('pktft_pid_' + sala) || '').trim(); } catch (e) { }
@@ -2123,8 +1894,21 @@
         }
         if (!pid) pid = 'p' + Math.random().toString(36).slice(2, 8);
         try { sessionStorage.setItem('pktft_pid_' + sala, pid); } catch (e) { }
+        iniciando = true;
+        try {
+            const response = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room: sala, pid, name: nombreActual(), avatar: avatarActual() }) });
+            const data = await response.json();
+            if (!response.ok || !data.ok) return { ok: false, error: data.error || 'No se pudo entrar en la sala' };
+            jugadoresOnline = data.players || [];
+            window._jugadoresOnline = jugadoresOnline;
+            window._salaMaxHumanos = data.maxHumanos || 4;
+        } catch (e) {
+            return { ok: false, error: 'No se puede conectar al servidor de salas' };
+        } finally { iniciando = false; }
         window._modoOnline = true;
         window._onlinePid = pid;
+        rondaEnCombate = null;
         // En online el "combate" lo gobierna el handshake (ambos Listo),
         // así que no necesitamos los candados de puedeCombatir (ronda 2 / objetos).
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
@@ -2135,6 +1919,7 @@
         //  no en la sala de espera: la partida empieza cuando los dos estan listos.)
         const rk = document.getElementById('rankingTorneo'); if (rk) rk.style.display = 'none';
         setStatus('Conectado. Prepara tu tablero y pulsa COMBATIR (Listo).');
+        return { ok: true };
     }
 
     // 🚪 Salir de la sala online (volver al lobby local sin recargar)
@@ -2153,6 +1938,7 @@
         try { if (es) es.close(); } catch (e) { }
         es = null;
         if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+        if (_syncSondeoTimer) { clearInterval(_syncSondeoTimer); _syncSondeoTimer = null; }
         if (panelTimer) { clearInterval(panelTimer); panelTimer = null; }
         sala = '';
         estadoOnline = 'prep';
@@ -2161,10 +1947,13 @@
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
         try { cerrarEspiaOnline(true); } catch (e) { }
+        evolucionesVistasCPU.clear(); colasEvolCPU.clear();
+        for (const popup of popupsEvolCPU.values()) popup.remove();
+        popupsEvolCPU.clear();
         window._torneoOnline = null;
         window._rivalOnlineActual = null;
         window._amigo = null;
-        amigo = null;
+        amigo = null; jugadoresOnline = []; window._jugadoresOnline = []; rondaEnCombate = null;
         window._rondaOnlineEmpezada = false;
         window._dialogoIntroOnlineMostrado = false;
         window._ultimoAmigoBoardStr = null;
@@ -2203,15 +1992,14 @@
         document.getElementById('e2jGo').onclick = () => {
             const code = (document.getElementById('e2jCode').value || '').trim().toUpperCase() || 'SALA';
             m.remove();
-            window.amistoso.iniciar(code);
-            if (typeof abrirSeleccion === 'function') abrirSeleccion('1j');
+            if (typeof window._iniciarSalaOnline === 'function') window._iniciarSalaOnline(code);
         };
     };
 
     window.amistoso = { iniciar, salir, serializarTablero, serializarBanquillo, serializarBaul, cargarEnemigo };
 
     if (sala) {
-        const go = () => iniciar(sala);
+        const go = () => { if (typeof window._iniciarSalaOnline === 'function') window._iniciarSalaOnline(sala); else iniciar(sala); };
         if (document.readyState === 'complete') go();
         else window.addEventListener('load', go);
     }

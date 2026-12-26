@@ -1,0 +1,269 @@
+/* Selección de modos JUGAR, tarjetas ilustradas.
+   Se carga después del bundle. Sin cambios en la portada ni otras vistas. */
+body.mi-modos #vistaMenu > .menu-container::before {
+    background: linear-gradient(180deg,
+        rgba(5,13,35,.40) 0%, rgba(5,13,35,.08) 19%, transparent 42%,
+        rgba(5,13,35,.08) 52%, rgba(5,13,35,.40) 76%, rgba(5,13,35,.64) 100%) !important;
+}
+body.mi-modos #vistaMenu .menu-header {
+    z-index: 4;
+    pointer-events: none;
+}
+body.mi-modos #vistaMenu .menu-header .top-actions {
+    pointer-events: auto;
+}
+body.mi-modos #vistaMenu .main-content {
+    inset: 30px 40px 24px !important;
+    overflow: auto !important;
+    pointer-events: none;
+}
+#vistaMenu .jm-grid-v2 {
+    --jm-card-height: clamp(210px, 30vh, 312px);
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    box-sizing: border-box;
+    gap: 18px;
+    color: #f7e8c1;
+}
+#vistaMenu .jm-grid-heading {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 5px 0 0;
+    max-width: 62%;
+}
+#vistaMenu .jm-grid-back {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #f4d68c;
+    background: rgba(8,24,52,.78);
+    border: 1.5px solid #d5b66d;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,.24);
+    transition: background .18s, transform .18s;
+    pointer-events: auto;
+}
+#vistaMenu .jm-grid-back svg { width: 28px; height: 28px; }
+#vistaMenu .jm-grid-back:hover { background: #193958; transform: translateX(-3px); }
+#vistaMenu .jm-grid-title {
+    border-left: 3px solid #dfbf77;
+    padding-left: 20px;
+    text-shadow: 0 2px 6px rgba(0,0,0,.65);
+}
+#vistaMenu .jm-grid-title h1 {
+    font: 800 clamp(33px,3.55vw,65px)/1.02 Georgia, "Times New Roman", serif;
+    letter-spacing: .035em;
+    color: #f9e6b6;
+    margin: 0;
+}
+#vistaMenu .jm-grid-title p {
+    margin: 5px 0 0;
+    color: #d7e9fc;
+    font-weight: 600;
+    font-size: clamp(14px,1.35vw,23px);
+}
+#vistaMenu .jm-grid-bottom {
+    margin: auto auto 0;
+    width: min(100%, 1580px);
+    padding-top: 16px;
+    box-sizing: border-box;
+}
+#vistaMenu .jm-grid-cards {
+    display: grid;
+    grid-template-columns: 1.08fr repeat(3,minmax(0,1fr));
+    align-items: end;
+    gap: clamp(10px,1vw,20px);
+}
+#vistaMenu .jm-grid-card {
+    position: relative;
+    min-width: 0;
+    height: var(--jm-card-height);
+    padding: 12px clamp(12px,1.15vw,24px) 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    border: 2px solid rgba(115,170,231,.73);
+    border-radius: 21px;
+    background: linear-gradient(155deg,rgba(13,37,77,.96),rgba(7,24,51,.97));
+    box-shadow: 0 12px 26px rgba(2,10,26,.42), inset 0 1px 0 rgba(206,226,255,.12);
+    color: #f0f3ff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    isolation: isolate;
+    overflow: hidden;
+    pointer-events: auto;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background .22s ease;
+}
+#vistaMenu .jm-grid-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 30%;
+    background: radial-gradient(ellipse at 50% 40%,rgba(83,144,225,.19),transparent 72%);
+    pointer-events: none;
+}
+#vistaMenu .jm-grid-rapida {
+    height: calc(var(--jm-card-height) + 18px);
+    border-color: #e8c777;
+    background: linear-gradient(155deg,rgba(27,52,93,.98),rgba(8,25,54,.98));
+    box-shadow: 0 12px 28px rgba(4,11,30,.50),0 0 17px rgba(225,181,91,.16),inset 0 1px 0 rgba(255,235,184,.24);
+}
+#vistaMenu .jm-grid-rapida::before {
+    background: radial-gradient(ellipse at 50% 35%,rgba(212,175,104,.14),transparent 74%);
+}
+#vistaMenu .jm-grid-art {
+    display: block;
+    margin: auto auto 4px;
+    width: min(100%,calc(var(--jm-card-height) * .99));
+    aspect-ratio: 3/2;
+    flex: 0 1 auto;
+    background-image: url("../assets/backgrounds/modos/ilustraciones-jugar.webp");
+    background-size: 200% 200%;
+    background-repeat: no-repeat;
+    transform-origin: center bottom;
+    transition: transform .28s cubic-bezier(.2,.8,.2,1), filter .28s;
+    filter: drop-shadow(0 6px 6px rgba(2,10,27,.24));
+}
+#vistaMenu .jm-grid-rapida .jm-grid-art { background-position: left top; }
+#vistaMenu .jm-grid-crear .jm-grid-art { background-position: right top; }
+#vistaMenu .jm-grid-unir .jm-grid-art { background-position: left bottom; }
+#vistaMenu .jm-grid-creativo .jm-grid-art { background-position: right bottom; }
+#vistaMenu .jm-grid-copy {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    padding-right: 14px;
+}
+#vistaMenu .jm-grid-copy strong {
+    color: #f8e6ba;
+    font: 700 clamp(19px,1.65vw,31px)/1.10 Georgia, "Times New Roman", serif;
+    text-shadow: 0 2px 4px rgba(0,0,0,.3);
+}
+#vistaMenu .jm-grid-copy small {
+    color: #c7ddf6;
+    font-size: clamp(12px,1.02vw,18px);
+    font-weight: 500;
+    line-height: 1.24;
+}
+#vistaMenu .jm-grid-arrow {
+    width: 22px;
+    height: 22px;
+    position: absolute;
+    right: 12px;
+    bottom: 17px;
+    color: #c0d8f6;
+    transition: transform .22s ease;
+}
+#vistaMenu .jm-grid-rapida .jm-grid-arrow { color: #f1d38f; }
+@media (hover: hover) {
+    #vistaMenu .jm-grid-card:hover {
+        transform: translateY(-7px);
+        border-color: #a4d3ff;
+        box-shadow: 0 17px 32px rgba(2,10,26,.60),0 0 20px rgba(91,163,232,.23);
+    }
+    #vistaMenu .jm-grid-rapida:hover { border-color: #fff0bc; box-shadow: 0 16px 30px rgba(2,10,26,.55),0 0 22px rgba(224,182,89,.3); }
+    #vistaMenu .jm-grid-card:hover .jm-grid-art { transform: translateY(-3px) scale(1.055); filter: drop-shadow(0 6px 9px rgba(103,173,235,.25)); }
+    #vistaMenu .jm-grid-card:hover .jm-grid-arrow { transform: translateX(3px); }
+}
+#vistaMenu .jm-grid-card:active { transform: translateY(0) scale(.985); }
+#vistaMenu .jm-grid-card:focus-visible,
+#vistaMenu .jm-grid-back:focus-visible,
+#vistaMenu .jm-grid-tutorial:focus-visible { outline: 3px solid #fff0ba; outline-offset: 3px; }
+#vistaMenu .jm-grid-footer { display: flex; justify-content: flex-end; padding-top: 15px; }
+#vistaMenu .jm-grid-tutorial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 13px;
+    color: #f4e3b9;
+    background: rgba(7,22,47,.70);
+    border: 1px solid rgba(221,190,126,.36);
+    border-radius: 12px;
+    font: 700 clamp(14px,1.15vw,20px)/1.18 Georgia,"Times New Roman",serif;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: border-color .2s, background .2s;
+}
+#vistaMenu .jm-grid-tutorial:hover { background: rgba(19,43,78,.94); border-color: #e0c989; }
+#vistaMenu .jm-grid-tutorial svg { width: 25px; height: 25px; flex: 0 0 auto; }
+#vistaMenu .jm-grid-play { margin-left: 3px; }
+@keyframes jmGridEnter {
+    from { opacity: 0; translate: 0 14px; }
+    to { opacity: 1; translate: 0 0; }
+}
+body.mi-modos #vistaMenu .jm-grid-heading,
+body.mi-modos #vistaMenu .jm-grid-card,
+body.mi-modos #vistaMenu .jm-grid-footer {
+    animation: jmGridEnter .38s cubic-bezier(.2,.8,.3,1) both;
+}
+body.mi-modos #vistaMenu .jm-grid-card:nth-child(1) { animation-delay: .035s; }
+body.mi-modos #vistaMenu .jm-grid-card:nth-child(2) { animation-delay: .10s; }
+body.mi-modos #vistaMenu .jm-grid-card:nth-child(3) { animation-delay: .165s; }
+body.mi-modos #vistaMenu .jm-grid-card:nth-child(4) { animation-delay: .23s; }
+body.mi-modos #vistaMenu .jm-grid-footer { animation-delay: .26s; }
+/* Portátiles y ventanas de poca altura: se conserva la fila de modos. */
+@media (max-width: 1100px), (max-height: 800px) {
+    body.mi-modos #vistaMenu .main-content { inset: 20px 24px 16px !important; }
+    #vistaMenu .jm-grid-v2 { --jm-card-height: clamp(180px,30vh,250px); gap: 12px; }
+    #vistaMenu .jm-grid-card { border-radius: 16px; padding: 8px 13px 15px; }
+    #vistaMenu .jm-grid-arrow { width: 18px; height: 18px; right: 7px; bottom: 12px; }
+    #vistaMenu .jm-grid-rapida { height: calc(var(--jm-card-height) + 12px); }
+    #vistaMenu .jm-grid-back { width: 46px; height: 46px; flex-basis: 46px; }
+    #vistaMenu .jm-grid-back svg { width: 23px; height: 23px; }
+    #vistaMenu .jm-grid-heading { gap: 13px; }
+    #vistaMenu .jm-grid-title { padding-left: 13px; }
+    #vistaMenu .jm-grid-footer { padding-top: 10px; }
+}
+@media (max-height: 560px) and (min-width: 701px) {
+    body.mi-modos #vistaMenu .main-content { inset: 12px 15px 8px !important; }
+    #vistaMenu .jm-grid-v2 { --jm-card-height: clamp(115px,43vh,200px); gap: 5px; }
+    #vistaMenu .jm-grid-heading { gap: 9px; }
+    #vistaMenu .jm-grid-title h1 { font-size: 26px; }
+    #vistaMenu .jm-grid-title p { font-size: 11px; margin-top: 2px; }
+    #vistaMenu .jm-grid-back { width: 37px; height: 37px; flex-basis: 37px; }
+    #vistaMenu .jm-grid-cards { gap: 7px; }
+    #vistaMenu .jm-grid-card { border-width: 1px; border-radius: 12px; padding: 4px 8px 8px; }
+    #vistaMenu .jm-grid-rapida { height: calc(var(--jm-card-height) + 6px); }
+    #vistaMenu .jm-grid-art { width: min(100%,calc(var(--jm-card-height) * .83)); margin-bottom: 1px; }
+    #vistaMenu .jm-grid-copy { gap: 3px; padding-right: 8px; }
+    #vistaMenu .jm-grid-copy strong { font-size: clamp(12px,2vw,20px); }
+    #vistaMenu .jm-grid-copy small { font-size: clamp(9px,1.35vw,12px); }
+    #vistaMenu .jm-grid-arrow { width: 13px; height: 13px; right: 4px; bottom: 6px; }
+    #vistaMenu .jm-grid-footer { padding-top: 5px; }
+    #vistaMenu .jm-grid-tutorial { gap: 6px; padding: 4px 8px; font-size: 12px; }
+    #vistaMenu .jm-grid-tutorial svg { width: 17px; height: 17px; }
+}
+/* Tablet estrecha/vertical: dos columnas, sin ocultar modos ni tutorial. */
+@media (max-width: 700px) {
+    body.mi-modos #vistaMenu .main-content { inset: 65px 12px 12px !important; pointer-events: auto; }
+    #vistaMenu .jm-grid-v2 { --jm-card-height: clamp(148px,23vh,195px); gap: 12px; }
+    #vistaMenu .jm-grid-heading { max-width: 100%; padding: 0; }
+    #vistaMenu .jm-grid-title h1 { font-size: 32px; }
+    #vistaMenu .jm-grid-title p { font-size: 14px; }
+    #vistaMenu .jm-grid-bottom { padding-top: 8px; }
+    #vistaMenu .jm-grid-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+    #vistaMenu .jm-grid-card { height: var(--jm-card-height); padding: 5px 10px 11px; border-radius: 14px; border-width: 1px; }
+    #vistaMenu .jm-grid-copy { gap: 3px; padding-right: 10px; }
+    #vistaMenu .jm-grid-copy strong { font-size: clamp(15px,4.4vw,23px); }
+    #vistaMenu .jm-grid-copy small { font-size: clamp(11px,3vw,14px); }
+    #vistaMenu .jm-grid-art { width: min(100%,calc(var(--jm-card-height) * .88)); margin-bottom: 1px; }
+    #vistaMenu .jm-grid-arrow { width: 15px; height: 15px; right: 5px; bottom: 9px; }
+    #vistaMenu .jm-grid-tutorial { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.mi-modos #vistaMenu .jm-grid-heading,
+    body.mi-modos #vistaMenu .jm-grid-card,
+    body.mi-modos #vistaMenu .jm-grid-footer { animation: none; opacity: 1; translate: none; }
+    #vistaMenu .jm-grid-card, #vistaMenu .jm-grid-art, #vistaMenu .jm-grid-arrow, #vistaMenu .jm-grid-back { transition: none; }
+    #vistaMenu .jm-grid-card:hover, #vistaMenu .jm-grid-card:hover .jm-grid-art { transform: none; }
+}

@@ -4,7 +4,7 @@
 // Un único componente (#phase-banner) reutilizable para todos los
 // títulos cinematográficos de la partida:
 //   preparation · combat · victory · defeat · draw
-//   finalRound · finalVictory · gameOver
+//   finalRound · finalVictory · gameOver · tournamentSeal
 //
 // · La posición se calcula sobre el TABLERO DE COMBATE (unión de
 //   #playerBoard y #enemigoBoard), ligeramente por encima de su
@@ -13,7 +13,8 @@
 //   reemplaza al anterior (o espera a que termine si se pide con
 //   `encolar: true`, usado por los títulos de fin de partida).
 // · Respeta prefers-reduced-motion (solo fundido, sin escala).
-// · No bloquea interacciones: pointer-events: none en el CSS.
+// · Los títulos de fase no bloquean interacciones. El sello de fin de torneo
+//   es el único que espera el botón Continuar.
 // ============================================================
 (function () {
     'use strict';
@@ -50,9 +51,14 @@
             color: '#D8E6ED', accent: '#9CBBC9'
         },
         finalRound: {
-            es: 'RONDA FINAL', en: 'FINAL ROUND',
-            subEs: 'EL ÚLTIMO DESAFÍO', subEn: 'THE FINAL CHALLENGE',
-            color: '#E5D3FF', accent: '#B59ADD'
+            es: 'FASE FINAL', en: 'FINAL STAGE',
+            subEs: 'TOP 4 · EL ÚLTIMO DESAFÍO', subEn: 'TOP 4 · THE FINAL CHALLENGE',
+            color: '#FFE8AD', accent: '#D7BB80'
+        },
+        tournamentSeal: {
+            es: 'FIN DEL TORNEO', en: 'TOURNAMENT COMPLETE',
+            subEs: '', subEn: '',
+            color: '#FFE8AD', accent: '#D7BB80'
         },
         finalVictory: {
             es: 'VICTORIA FINAL', en: 'FINAL VICTORY',
@@ -73,6 +79,11 @@
     let temporizador = null;
     let activo = null;     // { tipo, resolve, duracion }
     let pendiente = null;  // { tipo, opciones, resolve }
+    let sello = null;
+    let veloSello = null;
+    let botonSello = null;
+    const ACENTOS_SELLO = ['#e8ca85', '#c5d9ec', '#dca27d', '#80cfdb', '#9db0ca', '#9db0ca', '#9db0ca', '#9db0ca'];
+
 
     function _t(es, en) {
         try {
@@ -112,6 +123,122 @@
         return banner;
     }
 
+    // Sello geométrico del torneo: solo se crea cuando se necesita.
+    // El tablero real permanece detrás; no clonamos ni ocultamos cartas.
+    function _crearSello() {
+        if (sello && sello.parentNode === banner) return;
+        sello = document.createElement('div');
+        sello.className = 'tournament-seal';
+        sello.innerHTML = ''
+            + '<div class="seal-card">'
+            + '<span class="seal-wing seal-wing-left" aria-hidden="true"></span>'
+            + '<span class="seal-wing seal-wing-right" aria-hidden="true"></span>'
+            + '<span class="seal-crystal" aria-hidden="true"></span>'
+            + '<div class="seal-sparks" aria-hidden="true"></div>'
+            + '<div class="seal-content">'
+            + '<div class="seal-kicker"></div>'
+            + '<div class="seal-place"><span class="seal-digit"></span><sup class="seal-ordinal">º</sup></div>'
+            + '<div class="seal-rule" aria-hidden="true"><i></i></div>'
+            + '<div class="seal-result"></div>'
+            + '<div class="seal-name"></div>'
+            + '</div></div>'
+            + '<button type="button" class="seal-continue"></button>';
+        banner.appendChild(sello);
+        botonSello = sello.querySelector('.seal-continue');
+        botonSello.addEventListener('click', function () {
+            if (activo && activo.tipo === 'tournamentSeal') _terminar();
+        });
+        // Solo hay una acción de este diálogo. Mantener el foco en ella.
+        sello.addEventListener('keydown', function (e) {
+            if (activo && activo.tipo === 'tournamentSeal' && e.key === 'Tab') {
+                e.preventDefault();
+                botonSello.focus();
+            }
+        });
+        veloSello = document.createElement('div');
+        veloSello.className = 'tournament-seal-veil';
+        veloSello.hidden = true;
+        veloSello.setAttribute('aria-hidden', 'true');
+        banner.parentNode.insertBefore(veloSello, banner);
+    }
+
+    function _limpiarSello() {
+        if (veloSello) veloSello.hidden = true;
+        if (sello) sello.hidden = true;
+        if (banner && banner.dataset && banner.dataset.tipo === 'tournamentSeal') {
+            banner.setAttribute('role', 'status');
+            banner.removeAttribute('aria-modal');
+            banner.removeAttribute('aria-label');
+            banner.setAttribute('aria-live', 'polite');
+        }
+    }
+
+    function _pintarSello(opciones) {
+        _crearSello();
+        const puesto = Number(opciones && opciones.puesto);
+        if (!Number.isInteger(puesto) || puesto < 1 || puesto > 8) throw new Error('Puesto de torneo inválido');
+        const color = ACENTOS_SELLO[puesto - 1];
+        const es = ['CAMPEÓN DEL TORNEO', 'SUBCAMPEÓN', 'TERCER PUESTO', 'CUARTO PUESTO'];
+        const en = ['TOURNAMENT CHAMPION', 'RUNNER-UP', 'THIRD PLACE', 'FOURTH PLACE'];
+        const titulo = puesto <= 4 ? _t(es[puesto - 1], en[puesto - 1])
+            : _t('TORNEO FINALIZADO', 'TOURNAMENT COMPLETE');
+        sello.dataset.puesto = String(puesto);
+        sello.style.setProperty('--seal-accent', color);
+        sello.querySelector('.seal-kicker').textContent = _t('FIN DEL TORNEO', 'TOURNAMENT COMPLETE');
+        sello.querySelector('.seal-digit').textContent = String(puesto);
+        // Ordinal castellano / inglés, según la preferencia del juego.
+        const sufijoEn = puesto === 1 ? 'st' : puesto === 2 ? 'nd' : puesto === 3 ? 'rd' : 'th';
+        sello.querySelector('.seal-ordinal').textContent = _t('º', sufijoEn);
+        sello.querySelector('.seal-result').textContent = titulo;
+        sello.querySelector('.seal-name').textContent = String(opciones.nombre || '');
+        botonSello.textContent = _t('Continuar', 'Continue');
+
+        // Una sola ráfaga de estrellas de cuatro puntas. Sin confeti si
+        // no hay podio, y sin partículas en la preferencia de movimiento reducido.
+        const estrellas = sello.querySelector('.seal-sparks');
+        estrellas.textContent = '';
+        const cantidad = _movimientoReducido() ? 0 : (puesto === 1 ? 24 : puesto === 2 ? 11 : puesto === 3 ? 7 : 0);
+        // Pequeñas facetas suben hacia el cristal al principio, como en
+        // la previa aprobada. No se repiten ni recorren el tablero.
+        if (cantidad) {
+            for (let i = 0; i < 6; i++) {
+                const faceta = document.createElement('span');
+                faceta.className = 'seal-shard';
+                const a = i * 2.399963;
+                const r = 72 + (i * 21) % 70;
+                faceta.style.setProperty('--dx', (Math.cos(a) * r).toFixed(1) + 'px');
+                faceta.style.setProperty('--dy', (Math.sin(a) * r * .55 + 35).toFixed(1) + 'px');
+                faceta.style.setProperty('--shard-delay', (0.08 + i * .025).toFixed(3) + 's');
+                estrellas.appendChild(faceta);
+            }
+        }
+        for (let i = 0; i < cantidad; i++) {
+            const estrella = document.createElement('span');
+            estrella.className = 'seal-spark';
+            const angulo = i * 2.399963;
+            const radio = (puesto === 1 ? 158 : 125) + ((i * 37) % 70);
+            estrella.style.setProperty('--dx', (Math.cos(angulo) * radio).toFixed(1) + 'px');
+            estrella.style.setProperty('--dy', (Math.sin(angulo) * radio * .76).toFixed(1) + 'px');
+            estrella.style.setProperty('--spark-delay', (0.66 + (i % 9) * .022).toFixed(3) + 's');
+            estrella.style.setProperty('--spark-size', (5 + i % 4) + 'px');
+            estrellas.appendChild(estrella);
+        }
+        // El terreno se elige con el puesto congelado al terminar, incluso
+        // si el resto de eliminaciones ya dejan cuatro rivales o menos.
+        try {
+            if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(null, { puestoFinal: puesto });
+        } catch (e) { }
+        banner.dataset.tipo = 'tournamentSeal';
+        banner.setAttribute('role', 'dialog');
+        banner.setAttribute('aria-modal', 'true');
+        banner.setAttribute('aria-label', puesto + _t('º puesto. ', sufijoEn + ' place. ') + titulo);
+        banner.removeAttribute('aria-live');
+        sello.hidden = false;
+        veloSello.hidden = false;
+        // No hay expiración automática. Continúa por clic/teclado.
+        return { dur: 0, retraso: 0, manual: true };
+    }
+
     // Subida del conjunto (título + paneles) respecto al diseño inicial:
     // 90 px de referencia a 1920×1080, escalada proporcionalmente con la altura.
     const SUBIDA_REF_PX = 90;
@@ -147,13 +274,24 @@
     function _colocar() {
         if (!banner) return;
         const c = _centroTablero();
+        // El sello es más alto que el cartel de fase: proteger el botón y
+        // el cristal frente a recortes al redimensionar o girar la pantalla.
+        if (banner.dataset && banner.dataset.tipo === 'tournamentSeal') {
+            const vw = window.innerWidth || 1920, vh = window.innerHeight || 1080;
+            const mx = (banner.offsetWidth || 300) / 2 + 38;
+            const my = (banner.offsetHeight || 200) / 2 + 26;
+            c.cx = mx * 2 < vw ? Math.max(mx, Math.min(vw - mx, c.cx)) : vw / 2;
+            c.cy = my * 2 < vh ? Math.max(my, Math.min(vh - my, c.cy)) : vh / 2;
+        }
         banner.style.left = Math.round(c.cx) + 'px';
         banner.style.top = Math.round(c.cy) + 'px';
     }
 
     function _pintar(tipo, opciones) {
         const cfg = ESTILOS[tipo] || ESTILOS.combat;
-        if (!banner) return DURACION_MS;
+        if (!banner) return { dur: DURACION_MS, retraso: 0 };
+        _limpiarSello();
+        if (tipo === 'tournamentSeal') return _pintarSello(opciones);
 
         const ronda = (opciones && Number(opciones.ronda) > 0) ? Math.floor(Number(opciones.ronda)) : null;
         const titulo = (opciones && opciones.titulo != null && String(opciones.titulo) !== '')
@@ -204,7 +342,14 @@
 
     function _iniciar(tipo, opciones, resolve) {
         _crearBanner();
-        const tiempo = _pintar(tipo, opciones);
+        let tiempo;
+        try { tiempo = _pintar(tipo, opciones); }
+        catch (e) {
+            _limpiarSello();
+            if (banner && banner.classList) banner.classList.remove('active');
+            resolve({ tipo: tipo, ignorado: true });
+            return;
+        }
         const dur = tiempo.dur;
         const retraso = tiempo.retraso;
         _colocar();
@@ -218,12 +363,18 @@
         banner.classList.remove('active');
         void banner.offsetWidth;
         banner.classList.add('active');
-        temporizador = setTimeout(_terminar, dur + retraso + 30);
+        if (tiempo.manual) {
+            // El foco del botón permite continuar con Enter/Espacio.
+            try { botonSello.focus({ preventScroll: true }); } catch (e) { }
+        } else {
+            temporizador = setTimeout(_terminar, dur + retraso + 30);
+        }
     }
 
     function _terminar() {
         if (temporizador) { clearTimeout(temporizador); temporizador = null; }
         if (banner && banner.classList) banner.classList.remove('active');
+        _limpiarSello();
         const a = activo;
         activo = null;
         if (a && typeof a.resolve === 'function') {
@@ -290,6 +441,7 @@
     function ocultar() {
         if (temporizador) { clearTimeout(temporizador); temporizador = null; }
         if (banner && banner.classList) banner.classList.remove('active');
+        _limpiarSello();
         const a = activo;
         activo = null;
         _resolverCancelado(a, 'ocultar');

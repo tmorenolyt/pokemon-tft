@@ -139,7 +139,7 @@
                 ? '<button class="se-listo-chip" type="button" data-se-no-listo="1" title="Volver a No listo">Cancelar</button>'
                 : '<button class="se-listo-btn" type="button" data-se-listo="1">Listo</button>';
         }
-        return '<div class="se-slot' + (esTu ? ' se-slot-yo' : '') + '">' +
+        return '<div class="se-slot' + (esTu ? ' se-slot-yo' : '') + '" data-se-pid="' + esc(j.pid || '') + '">' +
             (esCreador ? '<span class="se-corona">\uD83D\uDC51</span>' : '') +
             '<span class="se-slot-avatar">' + img + '</span>' +
             '<span class="se-slot-datos"><b>' + esc(j.name || 'Jugador') + '</b>' +
@@ -258,6 +258,13 @@
             if (!r.ok) throw new Error('http ' + r.status);
             const d = await r.json();
             if (estado.sinServidor) { estado.sinServidor = false; pintarEstadoServidor(); }
+            if (d && Array.isArray(d.players) && !d.players.some(p => p.pid === window._onlinePid)) {
+                estado.allReady = false;
+                estado.sinServidor = true;
+                pintarEstadoServidor(); pintarBotonEmpezar();
+                return;
+            }
+            if (d && d.maxHumanos) window._salaMaxHumanos = d.maxHumanos;
             if (d && d.started === true) {
                 // La partida ya ha empezado en el servidor: cerrar la espera
                 if (document.getElementById('vistaSalaEspera') &&
@@ -275,9 +282,10 @@
                     return { pid: p.pid, name: p.name, avatar: p.avatar, ready: !!p.ready };
                 });
                 const hayLocal = delServidor.some(function (p) {
-                    return String(p.name || '').toLowerCase() === String(local.name).toLowerCase();
+                    return p.pid === window._onlinePid;
                 });
                 estado.jugadores = hayLocal ? delServidor : [local].concat(delServidor);
+                estado.yoListo = delServidor.some(p => p.pid === window._onlinePid && p.ready);
                 estado.host = d.host || null;
                 estado.allReady = d.allReady === true;
                 if (window._onlinePid && estado.host) estado.soyCreador = (estado.host === window._onlinePid);
@@ -375,7 +383,7 @@
         try { if (typeof window.combatir === 'function') window.combatir(); } catch (e) { }
         const yo = (window.nombreJugador || '').toLowerCase();
         estado.jugadores.forEach(function (j) {
-            if (String(j.name || '').toLowerCase() === yo) j.ready = true;
+            if (j.pid === window._onlinePid) j.ready = true;
         });
         pintarJugadores();
         pintarBotonEmpezar();
@@ -383,9 +391,10 @@
 
     function quitarListo() {
         estado.yoListo = false;
+        estado.allReady = false;
         const yo = (window.nombreJugador || '').toLowerCase();
         estado.jugadores.forEach(function (j) {
-            if (String(j.name || '').toLowerCase() === yo) j.ready = false;
+            if (j.pid === window._onlinePid) j.ready = false;
         });
         pintarJugadores();
         pintarBotonEmpezar();
@@ -436,10 +445,11 @@
         if (!b) return;
         const soyHost = estado.soyCreador === true;
         const listos = estado.allReady === true;
-        const puede = soyHost && listos;
+        const puede = soyHost && listos && estado.jugadores.length >= 2 && !estado.sinServidor;
         b.classList.toggle('se-empezar-esperando', !puede);
         b.disabled = !puede;
         if (!soyHost) b.innerHTML = '<span>\u25B6</span> Solo el anfitri\u00f3n';
+        else if (estado.jugadores.length < 2) b.innerHTML = '<span>▶</span> Falta otro jugador';
         else if (!listos) b.innerHTML = '<span>\u25B6</span> Esperando Jugadores';
         else b.innerHTML = '<span>\u25B6</span> Jugar';
     }

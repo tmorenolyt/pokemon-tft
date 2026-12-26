@@ -363,7 +363,20 @@ function generarEquipoPlaceholderRival(rival) {
 // Esta función es la ÚNICA que toca --terreno-actual.
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
-function aplicarTerrenoActual(rival) {
+function aplicarTerrenoActual(rival, opciones) {
+    // Al finalizar, manda el puesto real, NO el número de rivales que queden
+    // vivos después de la eliminación del jugador ni el mapa del rival.
+    const puestoFinal = Number(opciones && opciones.puestoFinal);
+    if (Number.isInteger(puestoFinal) && puestoFinal >= 1 && puestoFinal <= 8) {
+        const mapa = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function')
+            ? Logros.mapaActual() : null;
+        const archivo = puestoFinal <= 4 ? 'terreno-final.webp'
+            : (mapa && mapa.archivo ? mapa.archivo : 'terreno.webp');
+        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivo}')`);
+        const arena = document.querySelector('.arena-row');
+        if (arena) arena.style.backgroundImage = 'none';
+        return;
+    }
     // 🆕 MODO CREATIVO: terreno creativo por defecto.
     // Si en el laboratorio se ha elegido un rival concreto en el selector,
     // se aplica el terreno correspondiente a ese rival (y al volver a
@@ -390,20 +403,15 @@ function aplicarTerrenoActual(rival) {
         return;
     }
 
-    // 🏆 FASE FINAL DEL TORNEO: cuando quedan 4 rivales vivos o menos, la
-    // arena es siempre la del estadio final (terreno-final.webp), sin
-    // alternar con el mapa propio ni con el terreno del rival.
-    if (!rivalForzadoCreativo && window.modoCreativo !== true &&
-        window.modoDosJugadores !== true && window._modoOnline !== true &&
-        window.modoTutorial !== true &&
-        Array.isArray(window.torneoRivales) && window.torneoRivales.length > 0) {
-        const vivosFinal = window.torneoRivales.filter(function (r) { return r && !r.eliminado; }).length;
-        if (vivosFinal > 0 && vivosFinal <= 4) {
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
-            const arena = document.querySelector('.arena-row');
-            if (arena) arena.style.backgroundImage = 'none';
-            return;
-        }
+    // 🏆 Fase final: exactamente la misma condición que usan la música
+    // y el aviso de preparación: cuatro participantes EN TOTAL (incluido tú).
+    // El mapa de 1J se cambia al estadio; conservar el flujo online/creativo.
+    if (!rivalForzadoCreativo && window._modoOnline !== true &&
+        typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
+        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
+        const arena = document.querySelector('.arena-row');
+        if (arena) arena.style.backgroundImage = 'none';
+        return;
     }
 
     // 🕒 FASE DE PREPARACIÓN: el terreno del rival (o del monstruo PvE) no

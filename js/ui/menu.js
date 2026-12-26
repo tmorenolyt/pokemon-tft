@@ -271,7 +271,7 @@ window.actualizarLobbyOnlineMenu = function (info) {
     if (vista && vista.classList.contains('activa')) _aplicarEstadoLobbyOnline(_onlineLobbyUltimo);
 };
 
-function _iniciarSalaOnline(codigo) {
+async function _iniciarSalaOnline(codigo) {
     const code = String(codigo || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
     const status = document.getElementById('onlineLobbyStatus');
     if (!code) {
@@ -280,6 +280,21 @@ function _iniciarSalaOnline(codigo) {
     }
     if (!window.amistoso || typeof window.amistoso.iniciar !== 'function') {
         if (status) status.textContent = _txtMenu('⚠️ El modo online no está disponible.', '⚠️ Online mode is not available.');
+        return;
+    }
+    if (window._entradaSalaEnCurso) return;
+    window._entradaSalaEnCurso = true;
+    const creador = window._salaCreadaPorMi === true;
+    let entrada;
+    try { entrada = await window.amistoso.iniciar(code); }
+    catch (e) { entrada = { ok: false, error: 'No se puede conectar al servidor de salas' }; }
+    finally { window._entradaSalaEnCurso = false; }
+    if (!entrada || entrada.ok !== true) {
+        const mensaje = (entrada && entrada.error) || 'No se pudo entrar a la sala';
+        if (status) status.textContent = '⚠️ ' + mensaje;
+        if (creador && typeof window.abrirCrearSala === 'function') window.abrirCrearSala();
+        else if (typeof window.abrirUnirseSala === 'function') window.abrirUnirseSala();
+        alert(mensaje);
         return;
     }
     window._onlineSala = code;
@@ -294,7 +309,6 @@ function _iniciarSalaOnline(codigo) {
     const input = document.getElementById('onlineSalaInput');
     if (input) input.value = code;
     if (status) status.textContent = _txtMenu(`⏳ Conectando a la sala ${code}…`, `⏳ Connecting to room ${code}…`);
-    try { window.amistoso.iniciar(code); } catch (e) { }
     // Recordar la sala para poder reconectar si se recarga la pagina
     try { if (window.recOnline && window.recOnline.guardar) setTimeout(function () { window.recOnline.guardar(code, window._onlinePid); }, 600); } catch (e) { }
     try {

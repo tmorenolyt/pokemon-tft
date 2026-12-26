@@ -15,8 +15,8 @@
         return (window.torneoRivales || []).filter(r => r && !r.eliminado).length;
     }
 
-    function _posicion() {
-        if (_resultado === 'victoria' || window._torneoTerminado) return 1;
+    function _posicion(resultado) {
+        if (resultado === 'victoria') return 1;
         return Math.max(2, Math.min(8, _vivosRivales() + 1));
     }
 
@@ -24,7 +24,7 @@
     //    siguen vivos o que cayeron DESPUÉS que el jugador. Así el resumen
     //    y el historial guardan el puesto de verdad aunque el resultado se
     //    haya marcado antes de tiempo.
-    function _posicionReal() {
+    function _posicionReal(resultado) {
         // Modo online: el servidor ya sabe el puesto final
         try {
             const d = window._resumenDatos;
@@ -39,13 +39,13 @@
                 for (const r of rivales) {
                     if (!r) continue;
                     if (!r.eliminado) { porDelante++; continue; }
-                    const ordenRival = Number(r.ordenEliminacion) || 0;
+                    const ordenRival = Number(r._ordenEliminacion || r.ordenEliminacion) || 0;
                     if (ordenRival > ordenJugador) porDelante++;
                 }
                 return Math.max(1, Math.min(8, porDelante + 1));
             }
         } catch (e) { }
-        return _posicion();
+        return _posicion(resultado || _resultado);
     }
 
     function _avatarJugador() {
@@ -195,7 +195,7 @@
         }
     }
 
-    function mostrarResumenPartida(resultado) {
+    function mostrarResumenPartida(resultado, puestoFinal) {
         _resultado = (resultado === 'derrota') ? 'derrota' : 'victoria';
 
         try {
@@ -203,7 +203,8 @@
         } catch (e) { }
 
         const ov = _crearOverlay();
-        const puesto = _posicionReal();
+        const puesto = Number.isInteger(puestoFinal) && puestoFinal >= 1 && puestoFinal <= 8
+            ? puestoFinal : _posicionReal(resultado);
         const nombre = (window.nombreJugador && String(window.nombreJugador).trim())
             ? String(window.nombreJugador).trim()
             : 'Entrenador';
@@ -332,5 +333,6 @@
         requestAnimationFrame(function () { ov.classList.add('visible'); });
     }
 
+    window.obtenerPuestoFinalPartida = _posicionReal;
     window.mostrarResumenPartida = mostrarResumenPartida;
 })();
