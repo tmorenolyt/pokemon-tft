@@ -20,7 +20,7 @@ async function arrancarServidor() {
     if (servidor) return;
     servidor = spawn(process.execPath, ['servidor-online.js'], {
         cwd: ROOT,
-        env: Object.assign({}, process.env, { PORT: String(PORT), ACCESS_KEY: '' }),
+        env: Object.assign({}, process.env, { PORT: String(PORT), ACCESS_KEY: '', RENDER_GIT_COMMIT: '4a24dd2a1234567890' }),
         stdio: 'ignore'
     });
 
@@ -72,6 +72,17 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
     assert.ok(ver.version);
     const html = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     assert.equal(ver.build, html.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/)[1]);
+    // Probar el HTML después de la transformación HTTP, no solo el fichero.
+    // Reproduce un despliegue Render con un commit de 7 caracteres diferente al build.
+    assert.equal(ver.commit, '4a24dd2');
+    assert.notEqual(ver.commit, ver.build);
+    for (const ruta of ['/', '/index.html']) {
+        const respuesta = await fetch(BASE + ruta);
+        assert.equal(respuesta.status, 200);
+        const entregado = await respuesta.text();
+        assert.equal(entregado.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/)?.[1], ver.build);
+        assert.equal(entregado.match(/href="css\/bundle\.css\?v=([a-f0-9]{10})"/)?.[1], ver.build);
+    }
     const audio = await fetch(BASE + '/assets/sounds/ui/teleport-room.mp3');
     assert.equal(audio.status, 200);
     assert.ok((await audio.arrayBuffer()).byteLength > 0);

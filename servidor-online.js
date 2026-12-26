@@ -793,7 +793,7 @@ function loginPage(res, mensaje, modo) {
 // 📦 CACHÉ Y COMPRESIÓN DE ESTÁTICOS
 // Antes todo iba con `no-store`: cada visita descargaba ~22 MB
 // otra vez (fondos, sprites, JS...). Ahora:
-//   · HTML  -> no-store y versiona las URLs de js/css con ?v=<commit>
+//   · HTML  -> no-store; bundles con ?v=<hash compilado>, otros JS/CSS con ?v=<commit>
 //   · JS/CSS -> 7 días (la URL cambia en cada deploy, así no se queda viejo)
 //   · imágenes/sonidos/fuentes -> 7 días
 //   · JS/CSS/HTML/SVG/JSON -> brotli o gzip (bundle minificado: ~265 KB en br)
@@ -868,14 +868,17 @@ function serveStatic(req, res, pathname) {
         if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404'); return; }
         const ext = path.extname(fp).toLowerCase();
 
-        // 🔁 Cache-busting por commit: el HTML es no-store y sus <script>/<link>
-        // llevan ?v=<commit>. Así un deploy nuevo cambia la URL y el navegador
-        // no puede seguir usando el CSS/JS viejo (el banco de móvil se quedaba
-        // con la versión anterior por la caché de 10 min).
+        // Mantener el hash que genera build-bundle.js para los dos bundles.
+        // Es el identificador real que el menú compara con /api/version.
+        // Los demás JS/CSS conservan el cache-busting por commit de siempre.
         if (ext === '.html') {
             const s = buf.toString('utf8').replace(
-                /(\b(?:src|href)=")((?:js|css)\/[^"#]+\.(?:js|css))(?:\?[^"]*)?(")/g,
-                (m, pre, url, post) => pre + url + '?v=' + encodeURIComponent(COMMIT) + post
+                /(\b(?:src|href)=")((?:js|css)\/[^"#]+\.(?:js|css))(\?[^"]*)?(")/g,
+                (m, pre, url, query, post) => {
+                    const esBundle = url === 'js/bundle.js' || url === 'css/bundle.css';
+                    if (esBundle && /^\?v=[a-f0-9]{10}$/i.test(query || '')) return m;
+                    return pre + url + '?v=' + encodeURIComponent(COMMIT) + post;
+                }
             );
             buf = Buffer.from(s, 'utf8');
         }
