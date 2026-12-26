@@ -114,6 +114,31 @@ function playSonidoObjetos() { playUISound('click-v2.mp3', 0.3); }
 // 🔊 Click en un rival del ranking (clip propio, nivelado al del resto de clics)
 function playSonidoRankingRival() { playUISound('ranking-rival-v3.mp3', 0.5); }
 
+// Entrada de entrenadores en la sala de espera: efecto, no música.
+function playSonidoTeletransporteSala() {
+    const volumen = typeof window._volumenEfectosActual === 'number'
+        ? window._volumenEfectosActual : 0.1;
+    if (volumen <= 0) return;
+    try {
+        const url = CONFIG.UI_SOUND_URL + 'teleport-room.mp3';
+        const audio = uiAudioCache[url] || new Audio(url);
+        uiAudioCache[url] = audio;
+        audio.preload = 'auto';
+        audio.loop = false;
+        audio.volume = Math.max(0, Math.min(1, volumen));
+        audio.currentTime = 0;
+        // No sustituir el clip por un pitido si el navegador bloquea autoplay.
+        audio.play().catch(() => {});
+    } catch (e) { }
+}
+
+function detenerSonidoTeletransporteSala() {
+    try {
+        const audio = uiAudioCache[CONFIG.UI_SOUND_URL + 'teleport-room.mp3'];
+        if (audio) { audio.pause(); audio.currentTime = 0; }
+    } catch (e) { }
+}
+
 function playFusionSound() { playUISound('levelup.mp3', 0.35); }
 
 function playSonidoEvolucionCompleta() {

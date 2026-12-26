@@ -463,6 +463,7 @@
             s.actores.forEach(borrarActor);
             s.actores.clear();
         }
+        if (s.room && typeof detenerSonidoTeletransporteSala === 'function') detenerSonidoTeletransporteSala();
         s.room = '';
         s.ultimoMensaje = '';
         // El chat se mantiene abierto siempre. El registro y formulario
@@ -533,6 +534,7 @@
             if (!vistos.has(k)) { borrarActor(a); s.actores.delete(k); }
         });
         const ocupadas = new Set(Array.from(s.actores.values()).map(a => a.pos));
+        let nuevasEntradas = 0;
         entrada.forEach(({p,key}) => {
             let a = s.actores.get(key);
             if (!a) {
@@ -542,9 +544,15 @@
                 ocupadas.add(pos);
                 a = nuevoActor(v, p, pos);
                 s.actores.set(key, a);
+                nuevasEntradas++;
             } else cargarActor(a, p);
             pintarControlActor(a,p);
         });
+        // Un solo efecto por tanda de teletransportes simultáneos. Nunca al
+        // cambiar de estado Listo, avatar, nombre ni al refrescar el chat.
+        if (nuevasEntradas && typeof playSonidoTeletransporteSala === 'function') {
+            playSonidoTeletransporteSala();
+        }
         colocarActores(v);
         pintarInicioSala(v);
     }

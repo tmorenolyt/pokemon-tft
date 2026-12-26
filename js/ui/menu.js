@@ -686,58 +686,71 @@ function conectarBotonesHeaderPokedex(overlay) {
 // ============================================================
 function initVersionBadge() {
     const el = document.getElementById('appVersion');
-    if (!el) return;
-    let yaIniciado = false;
-    if (el.dataset.iniciado === '1') yaIniciado = true;
+    if (!el || el.dataset.iniciado === '1') return;
     el.dataset.iniciado = '1';
+    // El hash cargado por este navegador, no el del servidor. Funciona incluso
+    // al abrir index.html directamente y detecta clientes pendientes de recarga.
+    const extraerBuild = (selector, atributo) => {
+        const nodo = document.querySelector(selector);
+        const ruta = nodo && nodo.getAttribute(atributo) || '';
+        const match = ruta.match(/[?&]v=([a-f0-9]{10})(?:&|$)/i);
+        return match ? match[1].toLowerCase() : '';
+    };
+    const build = extraerBuild('script[src*="js/bundle.js"]', 'src');
+    const buildCss = extraerBuild('link[href*="css/bundle.css"]', 'href');
+    let peticion = 0;
+    const pintar = (cabecera, estado = '', clase = '') => {
+        el.textContent = cabecera + '\nCompilación: ' + (build || '—') + (estado ? ' · ' + estado : '');
+        el.classList.toggle('nueva', clase === 'ok');
+        el.classList.toggle('desactualizada', clase === 'aviso');
+    };
 
     async function refrescar() {
-        // Abriendo index.html con doble clic (file://) no hay servidor: el fetch
-        // a /api/version provocaba errores CORS en consola. Ahí no se consulta.
+        const turno = ++peticion;
+        pintar('v0.2.0 · ALPHA', 'Comprobando…');
         if (location.protocol === 'file:') {
-            el.textContent = 'v0.2.0 · ALPHA · local';
-            el.title = 'Abierto como archivo local: la versión del servidor no está disponible.';
+            pintar('v0.2.0 · ALPHA · local');
+            el.title = 'Compilación local: ' + (build || '—') + '\nNo se ha comprobado el servidor.';
             return;
         }
         try {
             const r = await fetch('/api/version', { cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
             const d = await r.json();
-            const clave = (d.commit || '') + '|' + (d.version || '');
+            if (turno !== peticion) return;
+            const servidor = String(d.build || '').toLowerCase();
+            const igual = !!build && build === buildCss && build === servidor;
+            const diferente = !!servidor && !igual;
+            const clave = (d.commit || '') + '|' + (d.version || '') + '|' + servidor;
             let prev = null;
             try { prev = localStorage.getItem('pktft_version'); } catch (e) { }
-            const nueva = !!(prev && prev !== clave);
             try { localStorage.setItem('pktft_version', clave); } catch (e) { }
-
             const arranque = d.bootedAt ? new Date(d.bootedAt).toLocaleString('es-ES') : '—';
-            el.textContent = `v${d.version || '?'} · ALPHA · ${d.commit || 'dev'}${nueva ? ' · 🆕 ACTUALIZADO' : ''}`;
+            pintar('v' + (d.version || '?') + ' · ALPHA · ' + (d.commit || 'dev'),
+                igual ? '✓ Actualizado' : (diferente ? 'Recarga necesaria' : 'Sin verificar'),
+                igual ? 'ok' : (diferente ? 'aviso' : ''));
             el.title =
-                `Versión: ${d.version || '?'}\n` +
-                `Commit: ${d.commit || 'dev'}${d.branch ? ' (' + d.branch + ')' : ''}\n` +
-                `Servidor arrancado: ${arranque}\n` +
-                `Entorno: ${d.env || '?'}\n\n` +
-                'Pulsa para comprobar si hay una versión nueva.';
-            el.classList.toggle('nueva', nueva);
-            if (nueva) console.log(`🆕 Nueva versión desplegada: v${d.version} (${d.commit})`);
+                'Compilación de este navegador: ' + (build || '—') + '\n' +
+                'Compilación CSS: ' + (buildCss || '—') + '\n' +
+                'Compilación desplegada: ' + (servidor || '—') + '\n' +
+                'Commit: ' + (d.commit || 'dev') + (d.branch ? ' (' + d.branch + ')' : '') + '\n' +
+                'Servidor arrancado: ' + arranque + '\n' +
+                'Entorno: ' + (d.env || '?') + '\n\n' +
+                (diferente ? 'Recarga la página para obtener los archivos actuales.\n' : '') +
+                'Pulsa para comprobar la versión desplegada.';
+            if (prev && prev !== clave) console.log('🆕 Nueva versión desplegada: v' + d.version + ' (' + d.commit + ') · build ' + servidor);
         } catch (e) {
-            el.textContent = 'versión no disponible (servidor apagado)';
-            el.title = String(e && e.message || e);
+            if (turno !== peticion) return;
+            pintar('v0.2.0 · ALPHA', 'Sin conexión');
+            el.title = 'Compilación local: ' + (build || '—') + '\nNo se ha podido comprobar el servidor. Pulsa para reintentar.';
         }
     }
 
-    el.addEventListener('click', async () => {
-        const txt = el.textContent;
-        el.textContent = 'comprobando…';
-        await refrescar();
-        setTimeout(() => { if (el.textContent === 'comprobando…') el.textContent = txt; }, 1500);
-    });
-
+    el.addEventListener('click', refrescar);
     refrescar();
-    // Re-comprobar al volver a la pestaña (útil tras desplegar)
-    if (!yaIniciado) {
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') refrescar();
-        });
-    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refrescar();
+    });
 }
 
 // ============================================================

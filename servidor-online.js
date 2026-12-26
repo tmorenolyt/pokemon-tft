@@ -51,6 +51,14 @@ const COMMIT = (() => {
     } catch (e) { return 'dev'; }
 })();
 const BRANCH = String(process.env.RENDER_GIT_BRANCH || '').trim();
+function compilacionDesplegada() {
+    try {
+        const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+        const js = html.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/i);
+        const css = html.match(/href="css\/bundle\.css\?v=([a-f0-9]{10})"/i);
+        return js && css && js[1] === css[1] ? js[1] : '';
+    } catch (e) { return ''; }
+}
 
 const MIME = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -952,6 +960,7 @@ const server = http.createServer((req, res) => {
             ok: true,
             version: APP_VERSION,
             commit: COMMIT,
+            build: compilacionDesplegada(),
             branch: BRANCH,
             bootedAt: BOOT_AT,
             now: Date.now(),

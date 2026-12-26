@@ -70,6 +70,11 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
     const ver = await fetch(BASE + '/api/version').then(r => r.json());
     assert.ok(ver.ok);
     assert.ok(ver.version);
+    const html = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert.equal(ver.build, html.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/)[1]);
+    const audio = await fetch(BASE + '/assets/sounds/ui/teleport-room.mp3');
+    assert.equal(audio.status, 200);
+    assert.ok((await audio.arrayBuffer()).byteLength > 0);
 
     // Entra el primero → es el anfitrión
     let r = await post('/api/join', { room, pid: p1, name: 'Uno', avatar: 'rojo' });
