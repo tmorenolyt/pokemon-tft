@@ -1636,7 +1636,7 @@ function actualizarInfoJugador() {
         // estamos espiando a otro jugador ni en una partida 2P (evita
         // falsas activaciones al cambiar de jugador observado).
         const esEspia = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual());
-        const puedeAnimarCap = !esEspia && !window.modoDosJugadores;
+        const puedeAnimarCap = !esEspia && !window.modoDosJugadores && !window._onlineJugadorObservado;
         const desbloqueoNuevo = puedeAnimarCap && nivelPrevio !== null &&
             nivelActual > nivelPrevio && capPrevia !== null && maxEnTablero > capPrevia;
         window._uiNivelPrevio = nivelActual;

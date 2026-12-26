@@ -316,6 +316,10 @@ function _nombreJugador(num) {
 // mostrar a J2 y el panel enemigo a J1. J1 usa los avatares de "jugador"
 // y J2 los de "rivales" (es el rival aleatorio asignado por el juego).
 function _identidadJugador(side) {
+    if (side === 'player' && window._onlineJugadorObservado) {
+        const p = window._onlineJugadorObservado;
+        return { nombre: p.nombre || 'Entrenador', avatar: p.avatar || 'rojo', carpeta: 'jugador' };
+    }
     const nombreJ1 = (window.nombreJugador || 'Entrenador');
     const avatarJ1 = (window.avatarJugador || 'rojo');
     // 👥 En 2P, J2 tiene su propio nombre/avatar elegidos en el menú

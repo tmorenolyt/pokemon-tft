@@ -608,13 +608,14 @@ function _hudQuitarOffsetFicha(ov) {
 
 // Datos reales de jugador y rival para los paneles de enfrentamiento.
 function _hudNombreJugador() {
+    if (window._onlineJugadorObservado) return window._onlineJugadorObservado.nombre || 'Entrenador';
     return (window.nombreJugador && String(window.nombreJugador).trim())
         ? String(window.nombreJugador)
         : 'Entrenador';
 }
 
 function _hudAvatarJugadorUrl() {
-    let idJug = window.avatarJugador;
+    let idJug = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador;
     if (idJug && typeof idJug === 'object') idJug = idJug.id;
     idJug = idJug || 'rojo';
     let archJug = idJug + '.webp';
@@ -634,7 +635,7 @@ function _hudAvatarRivalUrl(rival) {
 
 // El motor local mantiene enemyHealth como valor ficticio en online.
 function _hudVidaRivalVisual() {
-    const rv = window._rivalOnlineActual;
+    const rv = window._onlineRivalObservado || window._rivalOnlineActual;
     if (window._modoOnline && rv && Number.isFinite(rv.hp)) return rv.hp;
     return typeof enemyHealth !== 'undefined' ? enemyHealth : 0;
 }
@@ -868,7 +869,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 const oldRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
                 const danio = Math.max(0, Number(daño) || 0);
                 const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
-                const newRiv = victoria ? Math.max(0, oldRiv - danio) : oldRiv;
+                const newRiv = victoria && !(window._modoOnline && window.rivalActual.fantasma) ? Math.max(0, oldRiv - danio) : oldRiv;
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
                 datosPaneles = {
@@ -986,9 +987,8 @@ function _hudDebeAnunciarRondaFinal() {
     try {
         if (window._tituloRondaFinalMostrado === true) return false;
         if (window.modoCreativo === true
-            || window.modoDosJugadores === true
-            || window.modoTutorial === true
-            || window._modoOnline === true) return false;
+            || (window.modoDosJugadores === true && !window._modoOnline)
+            || window.modoTutorial === true) return false;
         const ronda = (typeof fase !== 'undefined') ? Number(fase) : 0;
         if (!(ronda > 1)) return false;
         if (typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {

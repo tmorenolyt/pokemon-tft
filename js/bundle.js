@@ -580,7 +580,7 @@ window.enModoEspiaVisual = enModoEspiaVisual;
 function equipoRivalOcultoEnPreparacion() {
     if (window._modoOnline === true) {
         return window._onlineCombateVisible !== true && !window._onlineEspiando
-            && !enModoEspiaVisual() && !window._modoSpectadorCombate
+            && !enModoEspiaVisual() && !window._modoSpectadorCombate && !window._onlineRivalObservado
             && window.enRondaPvE !== true;
     }
     if (window._fasePreparacionActiva !== true) return false;
@@ -8241,11 +8241,11 @@ window.resetHitosYaAnimados = resetHitosYaAnimados;
 //    - Se sincroniza también al final de aplicarSinergiasEnemigo.
 // ============================================================
 
-function getSinergiasActivas() {
+function getSinergiasActivas(unidades = tablero) {
     let tipoCount = {}, claseCount = {}, familiasProcesadas = new Set();
     let bonusChips = {};
 
-    for (let u of tablero) {
+    for (let u of unidades) {
         if (!u) continue;
         if (u.esZacian) continue;
         if (u.esArticuno) continue;
@@ -8261,9 +8261,9 @@ function getSinergiasActivas() {
     }
 
     // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
-    ajustarConteoEevee(tablero, tipoCount);
+    ajustarConteoEevee(unidades, tipoCount);
 
-    for (let u of tablero) {
+    for (let u of unidades) {
         if (!u) continue;
         if (u.esZacian) continue;
         if (u.esArticuno) continue;
@@ -26929,6 +26929,7 @@ function seleccionarObjetivoPrioridad(atacante, indiceAtacante, enemigos, esMele
 // ============================================================
 
 function puedeInteractuar() {
+    if (window._modoOnline && window._modoSpectador) return false;
     if (combatiendo) {
         addConsoleMessage("⛔ No puedes hacer eso durante el combate!", 'error');
         return false;
@@ -27783,13 +27784,14 @@ function _hudQuitarOffsetFicha(ov) {
 
 // Datos reales de jugador y rival para los paneles de enfrentamiento.
 function _hudNombreJugador() {
+    if (window._onlineJugadorObservado) return window._onlineJugadorObservado.nombre || 'Entrenador';
     return (window.nombreJugador && String(window.nombreJugador).trim())
         ? String(window.nombreJugador)
         : 'Entrenador';
 }
 
 function _hudAvatarJugadorUrl() {
-    let idJug = window.avatarJugador;
+    let idJug = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador;
     if (idJug && typeof idJug === 'object') idJug = idJug.id;
     idJug = idJug || 'rojo';
     let archJug = idJug + '.webp';
@@ -27809,7 +27811,7 @@ function _hudAvatarRivalUrl(rival) {
 
 // El motor local mantiene enemyHealth como valor ficticio en online.
 function _hudVidaRivalVisual() {
-    const rv = window._rivalOnlineActual;
+    const rv = window._onlineRivalObservado || window._rivalOnlineActual;
     if (window._modoOnline && rv && Number.isFinite(rv.hp)) return rv.hp;
     return typeof enemyHealth !== 'undefined' ? enemyHealth : 0;
 }
@@ -28043,7 +28045,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 const oldRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
                 const danio = Math.max(0, Number(daño) || 0);
                 const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
-                const newRiv = victoria ? Math.max(0, oldRiv - danio) : oldRiv;
+                const newRiv = victoria && !(window._modoOnline && window.rivalActual.fantasma) ? Math.max(0, oldRiv - danio) : oldRiv;
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
                 datosPaneles = {
@@ -28161,9 +28163,8 @@ function _hudDebeAnunciarRondaFinal() {
     try {
         if (window._tituloRondaFinalMostrado === true) return false;
         if (window.modoCreativo === true
-            || window.modoDosJugadores === true
-            || window.modoTutorial === true
-            || window._modoOnline === true) return false;
+            || (window.modoDosJugadores === true && !window._modoOnline)
+            || window.modoTutorial === true) return false;
         const ronda = (typeof fase !== 'undefined') ? Number(fase) : 0;
         if (!(ronda > 1)) return false;
         if (typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
@@ -28653,6 +28654,8 @@ async function combatir() {
     if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
         || window._bannerFinPartidaEnCurso || window._torneoTerminado) return;
     const generacionAlSolicitar = window._generacionTransicionPartida || 0;
+    const _esReplayEspectador = window._modoSpectadorCombate === true;
+    const _cancelarReplay = () => _esReplayEspectador && window._cancelarEspectadorCombate;
     // 🎉 Si quedara alguna celebración visual de un combate anterior, se corta
     //    (empieza un combate nuevo de verdad).
     try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('inicio de nuevo combate'); } catch (e) { }
@@ -28677,7 +28680,7 @@ async function combatir() {
 
     // 🛒 Primera tienda de Pokémon (ronda 2): si el jugador no ha comprado
     // ninguno de los 3 ofrecidos, se compra uno al azar antes de combatir.
-    if (typeof _autoComprarPokemonRonda2SiToca === 'function') {
+    if (!_esReplayEspectador && typeof _autoComprarPokemonRonda2SiToca === 'function') {
         try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
     }
     if ((window._generacionTransicionPartida || 0) !== generacionAlSolicitar || !puedeCombatir()) return;
@@ -29144,7 +29147,7 @@ async function combatir() {
         const _esperarCombate = async function (ms) {
             let restante = Math.max(0, ms);
             while (restante > 0) {
-                while (window._pausaJuego && window._pausaJuego.activa) {
+                while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
                     await new Promise(r => setTimeout(r, 100));
                 }
                 const inicio = performance.now();
@@ -29193,11 +29196,12 @@ async function combatir() {
             } catch (e) { }
         }, 250);
 
-        while (_partidaVigente() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
+        while (_partidaVigente() && !_cancelarReplay() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
             // ⏸️ Si Ajustes está abierto con la pausa activada, esperar sin avanzar ticks
             while (window._pausaJuego && window._pausaJuego.activa) {
                 await new Promise(r => setTimeout(r, 100));
             }
+            if (!_partidaVigente() || _cancelarReplay()) break;
             const tiempoTranscurrido = _tiempoCombateTranscurrido();
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
@@ -30506,6 +30510,16 @@ async function combatir() {
             }
         }
 
+        // El espectador reproduce equipos del servidor, no juega una segunda
+        // partida. El resultado verdadero llegará a través del ranking.
+        if (_esReplayEspectador) return;
+
+        if (window._modoOnline) {
+            window._onlineResultadoRonda = {
+                ronda: fase, victoria,
+                vivas: jugadoresVivosFinal.length
+            };
+        }
         let interes = getInteres();
         let rachaBonus = getRachaBonus();
 
@@ -30739,8 +30753,10 @@ async function combatir() {
                 enemyWinStreak = 0; enemyLossStreak++;
                 racha = racha > 0 ? racha + 1 : 1;
                 victorias++;
+                const hpVisible = window._modoOnline && typeof _hudVidaRivalVisual === 'function' ? _hudVidaRivalVisual() : enemyHealth;
                 enemyHealth = Math.max(0, enemyHealth - daño);
-                addConsoleMessage(`🎉 VICTORIA! +${gananciaReal}💰 (${enemyHealth} HP enemigo)`, 'success');
+                const hpResultado = Math.max(0, hpVisible - (window._modoOnline && window.rivalActual && window.rivalActual.fantasma ? 0 : daño));
+                addConsoleMessage(`🎉 VICTORIA! +${gananciaReal}💰 (${hpResultado} HP enemigo)`, 'success');
 
                 // 🆕 El resultado del rival se registra abajo, después del
                 // if/else de victoria/derrota. Antes el bloque estaba dentro
@@ -31042,6 +31058,9 @@ ronda = fase;
             }
         } catch (e) {}
 
+        if (_esReplayEspectador) {
+            liberarEstadoCombate();
+        }
         if (!combateFinalizado) {
             if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
             else if (typeof renderizar === 'function') renderizar();
@@ -50840,7 +50859,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             // entradas antiguas, guardadas con el banquillo, se muestran bien.
             let equipoEntrada = e.equipo || [];
             try {
-                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && j.equipo.length > 0)[0];
+                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && (e.modo === 'online' || j.equipo.length > 0))[0];
                 if (yo) equipoEntrada = yo.equipo;
             } catch (err) { }
 
@@ -52826,7 +52845,7 @@ function actualizarInfoJugador() {
         // estamos espiando a otro jugador ni en una partida 2P (evita
         // falsas activaciones al cambiar de jugador observado).
         const esEspia = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual());
-        const puedeAnimarCap = !esEspia && !window.modoDosJugadores;
+        const puedeAnimarCap = !esEspia && !window.modoDosJugadores && !window._onlineJugadorObservado;
         const desbloqueoNuevo = puedeAnimarCap && nivelPrevio !== null &&
             nivelActual > nivelPrevio && capPrevia !== null && maxEnTablero > capPrevia;
         window._uiNivelPrevio = nivelActual;
@@ -53884,6 +53903,10 @@ function renderizarPanelDatosCombate() {
     let avatarMostrar = (typeof window.avatarJugador !== 'undefined' && window.avatarJugador)
         ? window.avatarJugador : "rojo";
     let carpetaPlayer = 'jugador';
+    if (window._onlineJugadorObservado) {
+        nombreMostrar = window._onlineJugadorObservado.nombre || nombreMostrar;
+        avatarMostrar = window._onlineJugadorObservado.avatar || avatarMostrar;
+    }
 
         let nombreEnemigo = rivalActual ? rivalActual.nombre : "Rival";
     let avatarEnemigo = rivalActual ? rivalActual.avatar : null;
@@ -53897,7 +53920,7 @@ function renderizarPanelDatosCombate() {
 
     // Online: identificar al rival real (humano o CPU), nunca al primer conectado.
     if (window._modoOnline && !(rivalActual && rivalActual.esMonstruo)) {
-        const rivalOnline = window._rivalEspectado || window._rivalOnlineActual;
+        const rivalOnline = window._rivalEspectado || window._onlineRivalObservado || window._rivalOnlineActual;
         if (rivalOnline) {
             nombreEnemigo = rivalOnline.nombre || nombreEnemigo;
             avatarEnemigo = rivalOnline.avatar || avatarEnemigo;
@@ -53908,7 +53931,7 @@ function renderizarPanelDatosCombate() {
     // 👥 2P: lados FIJOS — J1 siempre a la izquierda, J2 a la derecha
     // (independientemente de quién tenga el turno activo).
     let ladosFijos2P = false;
-    if (window.modoDosJugadores) {
+    if (window.modoDosJugadores && !window._modoOnline) {
         const nombreJ1 = (window.nombreJugador || 'Jugador 1');
         const avatarJ1 = (window.avatarJugador || 'rojo');
         const nombreJ2 = (window.nombreJugador2 || 'Jugador 2');
@@ -59859,7 +59882,7 @@ const JUGADORES_FASE_FINAL = 4;
 
 function esFaseFinalTorneo() {
     // 2P, tutorial y creativo no son torneo de 8: mantienen la música normal.
-    try { if (window.modoDosJugadores === true || window.modoCreativo === true || window.modoTutorial === true) return false; } catch (e) { }
+    try { if ((window.modoDosJugadores === true && !window._modoOnline) || window.modoCreativo === true || window.modoTutorial === true) return false; } catch (e) { }
     try {
         // 🌐 Online: participantes del torneo que gobierna el servidor
         if (window._modoOnline && window._torneoOnline && Array.isArray(window._torneoOnline.participantes)) {
@@ -61269,8 +61292,8 @@ function aplicarTerrenoActual(rival, opciones) {
 
     // 🏆 Fase final: exactamente la misma condición que usan la música
     // y el aviso de preparación: cuatro participantes EN TOTAL (incluido tú).
-    // El mapa de 1J se cambia al estadio; conservar el flujo online/creativo.
-    if (!rivalForzadoCreativo && window._modoOnline !== true &&
+    // El estadio se comparte entre partida rápida y online, incluso al espectar.
+    if (!rivalForzadoCreativo &&
         typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
         document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
         const arena = document.querySelector('.arena-row');
@@ -61460,7 +61483,7 @@ function actualizarSpriteJugador() {
     const img = cont.querySelector('img');
     if (!img) return;
 
-    let av = window.avatarJugador || '';
+    let av = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador || '';
     if (!av) { try { av = localStorage.getItem('avatarJugador') || ''; } catch (e) { } }
     if (!av) av = 'rojo';
     const clave = AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
@@ -64662,6 +64685,10 @@ function _nombreJugador(num) {
 // mostrar a J2 y el panel enemigo a J1. J1 usa los avatares de "jugador"
 // y J2 los de "rivales" (es el rival aleatorio asignado por el juego).
 function _identidadJugador(side) {
+    if (side === 'player' && window._onlineJugadorObservado) {
+        const p = window._onlineJugadorObservado;
+        return { nombre: p.nombre || 'Entrenador', avatar: p.avatar || 'rojo', carpeta: 'jugador' };
+    }
     const nombreJ1 = (window.nombreJugador || 'Entrenador');
     const avatarJ1 = (window.avatarJugador || 'rojo');
     // 👥 En 2P, J2 tiene su propio nombre/avatar elegidos en el menú
@@ -67635,6 +67662,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     let jugadoresOnline = [];
     let rondaEnCombate = null;
     let inicioHistorialRegistrado = false;
+    let vistaEspectador = null, replayEspectador = null, firmaVistaEspectador = '', idEspectado = null;
     let iniciando = false;
     function jugadorOnline(id) { return jugadoresOnline.find(p => p.pid === id) || null; }
     function elegirHumanoRival(id) {
@@ -67660,15 +67688,17 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             costeOriginal: u.costeOriginal,
             spriteId: u.pokemon.spriteId,
             shiny: esShiny,
+            movSecundarioDesbloqueado: !!u.movSecundarioDesbloqueado,
+            movimientoActivo: u.movimientoActivo,
             objetos: (u.objetos || []).slice()
         };
     }
 
-    function serializarTablero() {
+    function serializarTablero(unidades = (typeof tablero !== 'undefined' ? tablero : [])) {
         const out = [];
-        if (typeof tablero === 'undefined' || !tablero) return out;
-        for (let i = 0; i < tablero.length; i++) {
-            const u = tablero[i];
+        if (!Array.isArray(unidades)) return out;
+        for (let i = 0; i < unidades.length; i++) {
+            const u = unidades[i];
             if (!u || u.esArticuno) continue;
             out.push(_serializarUnidad(u, i));
         }
@@ -67705,7 +67735,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         };
     }
 
-    function _crearUnidadEnemiga(item, nivelEquipo) {
+    function _crearUnidadEnemiga(item, nivelEquipo, lado = 'enemy') {
         if (!item) return null;
         const esZacian = (item.nombre === 'Zacian');
         const data = esZacian
@@ -67714,7 +67744,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (!data) return null;
         let u;
         try { u = new Unidad(data, item.nivel || 1, item.baseId || data.id, item.costeOriginal || data.coste); } catch (e) { return null; }
-        u.equipo = 'enemy';
+        u.equipo = lado;
         if (esZacian) {
             u.esZacian = true;
             u.noEquiparObjetos = true;
@@ -67788,13 +67818,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function enviarEstado() {
         try {
             fetch('/api/board', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ room: sala, pid, name: nombreActual(), avatar: avatarActual(), hp: hpActual(), nivel: (typeof nivelJugador !== 'undefined' ? nivelJugador : null), racha: (typeof racha !== 'undefined' ? racha : null), oro: (typeof oro !== 'undefined' ? oro : null), round: (typeof fase !== 'undefined' ? fase : null), board: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) });
+                body: JSON.stringify(window._modoSpectador ? {room: sala, pid} : { room: sala, pid, name: nombreActual(), avatar: avatarActual(), hp: hpActual(), nivel: (typeof nivelJugador !== 'undefined' ? nivelJugador : null), xp: (typeof experiencia !== 'undefined' ? experiencia : null), racha: (typeof racha !== 'undefined' ? racha : null), oro: (typeof oro !== 'undefined' ? oro : null), round: (typeof fase !== 'undefined' ? fase : null), board: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) });
         } catch (e) { }
     }
     function iniciarSync() { if (syncTimer) clearInterval(syncTimer); enviarEstado(); syncTimer = setInterval(enviarEstado, 1000); }
 
     function enviarReady() {
-        try { fetch('/api/ready', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: (typeof fase !== 'undefined' ? fase : null), team: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) }); } catch (e) { }
+        try { fetch('/api/ready', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: (typeof fase !== 'undefined' ? fase : null), team: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul(), nivel: nivelJugador }) }); } catch (e) { }
     }
 
     // ---------- COMBATIR = Listo ----------
@@ -67805,6 +67835,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         origCombatir = window.combatir;
         window.combatir = function () {
             if (!window._modoOnline) return origCombatir.apply(this, arguments);
+            if (window._modoSpectador) return;
             if (estadoOnline === 'combat') {
                 // Ya se está resolviendo la ronda: ignorar clics extra del botón.
                 if (_combateEnCursoLocal) return;
@@ -67835,10 +67866,11 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         estadoOnline = 'waiting';
         _combateEnCursoLocal = false;
         const hp = (typeof vidaJugador !== 'undefined') ? vidaJugador : null;
-        let vivas = 0;
-        try { vivas = (typeof tablero !== 'undefined' ? tablero : []).filter(u => u && !u.muerto).length; } catch (e) { }
+        const resultado = window._onlineResultadoRonda;
+        const exacto = resultado && resultado.ronda === rondaResuelta;
+        const vivas = exacto ? resultado.vivas : 0;
         // La siguiente preparación comienza cuando el SERVIDOR cierra la ronda de todos.
-        try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: rondaResuelta, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
+        try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: rondaResuelta, hp, won: exacto ? resultado.victoria : (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
         setStatus('⌛ Esperando a que terminen los demás combates…');
     }
 
@@ -67860,93 +67892,151 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // reproduce el combate. Tu estado se guarda y se restaura despues.
     // ============================================================
     function _crearUnidadObservada(item) {
-        const u = _crearUnidadEnemiga(item);
-        if (u) u.equipo = 'player';
-        return u;
+        return _crearUnidadEnemiga(item, undefined, 'player');
     }
 
-    async function _espectarCombateAmigo(msg) {
-        const pids = (msg && msg.players) || [];
-        const tor = window._torneoOnline || null;
-        const amigoPid = pids.find(x => x !== pid && (!tor || (tor.participantes || []).some(p => p.id === x && !p.eliminado)) && msg.asignaciones && msg.asignaciones[x]);
-        if (!amigoPid) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 no hay compa\u00f1ero al que espectar'); return; }
-
-        // Solo si tu amigo sigue vivo
-        const pAmigo = tor && (tor.participantes || []).find(function (p) { return p.id === amigoPid; });
-        if (pAmigo && pAmigo.eliminado) {
-            setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 tu amigo tambi\u00e9n ha ca\u00eddo');
-            return;
-        }
-
-        const boards = (msg && msg.boards) || {};
-        const boardAmigo = Array.isArray(boards[amigoPid]) ? boards[amigoPid] : [];
-        if (!boardAmigo.length) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 esperando el equipo de tu amigo'); return; }
-
-        const asig = (msg.asignaciones && msg.asignaciones[amigoPid]) || null;
-        if (!asig) { setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 tu amigo no combate esta ronda'); return; }
-
-        const nombreAmigo = (pAmigo && pAmigo.nombre) || (asig.nombre === undefined ? 'tu amigo' : 'tu amigo');
-        setStatus('\uD83D\uDC41\uFE0F Espectando el combate de ' + nombreAmigo + '\u2026');
-
-        // --- Guardar tu estado ---
-        const guardado = {
-            tablero: (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.slice() : [],
-            banquillo: (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) ? banquillo.slice() : [],
-            baul: (typeof baulObjetos !== 'undefined' && Array.isArray(baulObjetos)) ? baulObjetos.slice() : [],
-            hp: vidaJugador, oro: oro, nivel: nivelJugador, xp: experiencia,
-            racha: racha, victorias: victorias, fase: fase, ronda: ronda,
-            puedeCombatir: window.puedeCombatir, gameOver: window.gameOver
+    // La identidad del observado es visual: nunca se cambia el perfil local.
+    function guardarVistaEspectador() {
+        if (vistaEspectador) return;
+        vistaEspectador = {
+            tablero, banquillo, baul: baulObjetos,
+            enemyBoard: enemyBoard.slice(), enemyBanquillo: enemyBanquillo.slice(), enemyBaul: enemyBaulObjetos.slice(),
+            hp: vidaJugador, oro, nivel: nivelJugador, xp: experiencia, racha, victorias,
+            enemyHealth, enemyLevel, enemyGold, enemyWinStreak, enemyLossStreak,
+            rival: window.rivalActual, monstruo: window.monstruoActual, pve: window.enRondaPvE
         };
-
-        try {
-            // Tu amigo ocupa el lado "jugador"
-            for (let i = 0; i < tablero.length; i++) tablero[i] = null;
-            boardAmigo.forEach(function (item) {
+    }
+    function restaurarVistaEspectador() {
+        const g = vistaEspectador;
+        vistaEspectador = null; firmaVistaEspectador = '';
+        window._onlineJugadorObservado = null;
+        window._onlineRivalObservado = null;
+        window._modoSpectadorCombate = false;
+        window._observandoCombateAmigo = false;
+        if (!g) return;
+        tablero = g.tablero; banquillo = g.banquillo; baulObjetos = g.baul;
+        enemyBoard = g.enemyBoard; enemyBanquillo = g.enemyBanquillo; enemyBaulObjetos = g.enemyBaul;
+        vidaJugador = g.hp; oro = g.oro; nivelJugador = g.nivel; experiencia = g.xp;
+        racha = g.racha; victorias = g.victorias;
+        enemyHealth = g.enemyHealth; enemyLevel = g.enemyLevel; enemyGold = g.enemyGold;
+        enemyWinStreak = g.enemyWinStreak; enemyLossStreak = g.enemyLossStreak;
+        window.rivalActual = g.rival; window.monstruoActual = g.monstruo; window.enRondaPvE = g.pve;
+    }
+    function datosObservado(id, msg) {
+        const snapshot = msg && msg.jugadores && msg.jugadores[id];
+        const live = jugadorOnline(id) || {};
+        const p = _participanteTorneo(id) || {};
+        const d = snapshot || live;
+        return { id, nombre: d.nombre || d.name || p.nombre || 'Entrenador',
+            avatar: d.avatar || p.avatar || 'rojo',
+            hp: d.hp ?? p.hp ?? 50, oro: d.oro ?? p.oro ?? 0,
+            nivel: d.nivel ?? p.nivel ?? 1, xp: d.xp ?? 0,
+            racha: d.racha ?? p.racha ?? 0, victorias: p.victorias ?? 0,
+            board: (msg && msg.boards && msg.boards[id]) || d.board || [],
+            bench: d.bench || [], baul: d.baul || [] };
+    }
+    function elegirObservado(msg) {
+        const disponibles = (window._torneoOnline && window._torneoOnline.participantes || [])
+            .filter(p => p.tipo === 'humano' && p.id !== pid && !p.eliminado);
+        const anterior = idEspectado;
+        const elegible = p => !msg || (msg.players || []).includes(p.id);
+        return (disponibles.find(p => p.id === anterior && elegible(p)) || disponibles.find(elegible) || {}).id;
+    }
+    function cargarLadoObservado(d) {
+        guardarVistaEspectador();
+        window._onlineJugadorObservado = d;
+        idEspectado = d.id;
+        const crearLista = (datos, longitud) => {
+            const lista = Array(longitud).fill(null);
+            for (const item of datos || []) {
                 const u = _crearUnidadObservada(item);
-                if (!u) return;
-                const pos = Math.max(0, Math.min(tablero.length - 1, item.pos | 0));
-                if (!tablero[pos]) tablero[pos] = u;
-                else { const libre = tablero.findIndex(function (x) { return !x; }); if (libre >= 0) tablero[libre] = u; }
-            });
-
-            window._modoSpectadorCombate = true;
-            // Rival del amigo en el lado "enemigo"
-            if (asig.tipo === 'ia') {
-                cargarCPUOnline(asig);
-            } else if (asig.rivalId && boards[asig.rivalId]) {
-                cargarEnemigo(boards[asig.rivalId], [], []);
-            } else {
-                cargarEnemigo([], [], []);
+                if (!u) continue;
+                const idx = Math.max(0, Math.min(longitud - 1, item.pos | 0));
+                if (!lista[idx]) lista[idx] = u;
             }
-
-            try { window.rivalActual = { id: asig.rivalId, tipo: asig.tipo, nombre: asig.nombre || 'Rival', avatar: asig.avatar || 'rojo', esMonstruo: false }; } catch (e) { }
+            return lista;
+        };
+        tablero = crearLista(d.board, vistaEspectador.tablero.length);
+        banquillo = crearLista(d.bench, vistaEspectador.banquillo.length);
+        baulObjetos = d.baul.slice();
+        vidaJugador = d.hp; oro = d.oro; nivelJugador = d.nivel;
+        experiencia = d.xp; racha = d.racha; victorias = d.victorias;
+        firmaVistaEspectador = JSON.stringify(d);
+    }
+    function pintarPreparacionObservada() {
+        if (!window._modoSpectador || window._onlineEspiando || !window._modoOnline || replayEspectador || estadoOnline !== 'prep') return;
+        const id = elegirObservado();
+        if (!id) return;
+        const d = datosObservado(id);
+        if (JSON.stringify(d) === firmaVistaEspectador) return;
+        cargarLadoObservado(d);
+        window._onlineRivalObservado = null;
+        if (esPvERonda()) {
+            if (typeof spawnearMonstruoPvE === 'function') spawnearMonstruoPvE(fase);
+        } else {
+            window.enRondaPvE = false; window.monstruoActual = null; window.rivalActual = null;
+            cargarEnemigo([], [], []);
+        }
+        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+        try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+    }
+    async function detenerReplayEspectador() {
+        if (!replayEspectador) return;
+        window._cancelarEspectadorCombate = true;
+        try { await replayEspectador; } catch (e) { }
+        window._cancelarEspectadorCombate = false;
+    }
+    async function _espectarCombateAmigo(msg) {
+        const id = elegirObservado(msg);
+        if (!id) { setStatus('👁️ Eliminado · no hay compañero al que espectar'); return; }
+        const d = datosObservado(id, msg);
+        // Incluso un tablero vacío conserva la identidad y el baúl observados.
+        const asig = (msg.asignaciones && msg.asignaciones[id]) || null;
+        if (!asig && msg.roundType !== 'pve') return;
+        cerrarEspiaOnline(true);
+        estadoOnline = 'combat';
+        window._cancelarEspectadorCombate = false;
+        window._modoSpectadorCombate = true;
+        window._observandoCombateAmigo = true;
+        const permiso = window.puedeCombatir;
+        try {
+            cargarLadoObservado(d);
+            fase = ronda = msg.round;
+            if (msg.roundType === 'pve') {
+                window._onlineRivalObservado = null;
+                if (typeof spawnearMonstruoPvE === 'function') spawnearMonstruoPvE(msg.round);
+            } else {
+                window.enRondaPvE = false; window.monstruoActual = null;
+                const pt = _participanteTorneo(asig.rivalId) || {};
+                const humano = asig.tipo === 'humano' ? datosObservado(asig.rivalId, msg) : null;
+                const rv = { id: asig.rivalId, tipo: asig.tipo, nombre: asig.nombre || pt.nombre || 'Rival',
+                    avatar: asig.avatar || pt.avatar || 'rojo', hp: asig.hp ?? (humano && humano.hp) ?? pt.hp ?? 50,
+                    nivel: asig.nivel || pt.nivel || 1, oro: asig.oro ?? pt.oro ?? 0, racha: asig.racha ?? pt.racha ?? 0,
+                    estrategia: asig.estrategia || pt.estrategia, fantasma: !!asig.fantasma, esMonstruo: false };
+                window._onlineRivalObservado = rv;
+                window.rivalActual = rv;
+                enemyLevel = rv.nivel;
+                enemyHealth = 50;
+                if (asig.tipo === 'ia') cargarCPUOnline(asig);
+                else cargarEnemigo(humano.board, humano.bench, humano.baul, false, rv.nivel);
+            }
             try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
-
-            // Ver el combate sin que te afecte
+            try { actualizarPanel(); } catch (e) { }
+            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+            setStatus('👁️ Espectando a ' + d.nombre);
             window.puedeCombatir = function () { return true; };
-            window.gameOver = function () { };
-            window._observandoCombateAmigo = true;
-            window._modoSpectadorCombate = true;
-            vidaJugador = Math.max(1, (pAmigo && typeof pAmigo.hp === 'number') ? pAmigo.hp : 50);
-
-            await origCombatir();
-        } catch (e) { }
+            if (origCombatir && d.board.length) await origCombatir();
+        } catch (e) { console.warn('[ONLINE] Vista espectador:', e); }
         finally {
-            window._observandoCombateAmigo = false;
-            window._modoSpectadorCombate = false;
-            window.puedeCombatir = guardado.puedeCombatir;
-            window.gameOver = guardado.gameOver;
-            try {
-                if (typeof tablero !== 'undefined' && Array.isArray(tablero)) tablero = guardado.tablero;
-                if (typeof banquillo !== 'undefined' && Array.isArray(banquillo)) banquillo = guardado.banquillo;
-                if (typeof baulObjetos !== 'undefined') baulObjetos = guardado.baul;
-                vidaJugador = guardado.hp; oro = guardado.oro; nivelJugador = guardado.nivel;
-                experiencia = guardado.xp; racha = guardado.racha; victorias = guardado.victorias;
-                fase = guardado.fase; ronda = guardado.ronda;
-                if (typeof renderizar === 'function') renderizar();
-                if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador();
-            } catch (e) { }
-            setStatus('\uD83D\uDC41\uFE0F Eliminado \u00b7 has visto el combate de ' + nombreAmigo);
+            if (window._modoOnline && window._modoSpectador) {
+                window.puedeCombatir = permiso;
+                window._observandoCombateAmigo = false;
+                window._modoSpectadorCombate = false;
+                window._cancelarEspectadorCombate = false;
+                estadoOnline = 'waiting';
+                try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
+                setStatus('👁️ Espectando a ' + d.nombre + ' · esperando siguiente ronda');
+            }
         }
     }
 
@@ -67962,7 +68052,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
         // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
         try {
-            if (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {
+            if (!window._modoSpectador && typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(msg && msg.round)) {
                 if (typeof _autoComprarObjetoSiToca === 'function') _autoComprarObjetoSiToca();
             }
         } catch (e) { }
@@ -67973,7 +68063,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (window._modoSpectador) {
             _combateEnCursoLocal = false;
             // Espectar el combate del amigo (si sigue vivo)
-            try { _espectarCombateAmigo(msg); } catch (e) { setStatus('👁️ Eliminado · espectando la partida'); }
+            replayEspectador = _espectarCombateAmigo(msg).finally(() => { replayEspectador = null; });
             return;
         }
 
@@ -67992,6 +68082,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { if (typeof cerrarTienda === 'function') cerrarTienda(); } catch (e) { }
         // (En online no forzamos los candados de compra: dejamos que la tienda
         //  se abra normal en ronda 2/objetos. puedeCombatir ya está anulado.)
+        if (msg.roundType !== 'pve') { window.enRondaPvE = false; window.monstruoActual = null; }
+        window._onlineResultadoRonda = null;
         // 🏆 ¿Contra quién juegas esta ronda? (torneo de 8)
 
         if (msg.roundType !== 'pve' && asig && asig.tipo === 'ia') {
@@ -68000,7 +68092,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             window._rivalOnlineActual = {
                 id: asig.rivalId || ('ia-ronda-' + (msg.round || fase)), tipo: 'ia', fantasma: !!asig.fantasma,
                 nombre: asig.nombre, avatar: asig.avatar, nivel: asig.nivel || 2, seed: asig.seed || 0,
-                hp: (rvTorneo && typeof rvTorneo.hp === 'number') ? rvTorneo.hp : null,
+                hp: asig.hp ?? (rvTorneo && rvTorneo.hp) ?? null,
+                estrategia: asig.estrategia || (rvTorneo && rvTorneo.estrategia),
                 racha: (rvTorneo && typeof rvTorneo.racha === 'number') ? rvTorneo.racha : 0,
                 oro: (rvTorneo && typeof rvTorneo.oro === 'number') ? rvTorneo.oro : null
             };
@@ -68013,18 +68106,19 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             try {
                 const t = window._torneoOnline;
                 const rv = t && (t.participantes || []).find(p => p.id === otro);
+                const snap = datosObservado(otro, msg);
                 window._rivalOnlineActual = {
-                    id: otro, tipo: 'humano', fantasma: !!(asig && asig.fantasma), nombre: (rv && rv.nombre) || (amigo && amigo.name) || 'Tu amigo',
-                    avatar: (rv && rv.avatar) || (amigo && amigo.avatar) || 'rojo',
-                    nivel: (rv && rv.nivel) || (amigo && amigo.nivel) || 1,
-                    hp: (rv && rv.hp != null ? rv.hp : (amigo ? amigo.hp : null)),
-                    racha: amigo ? amigo.racha : 0, oro: amigo ? amigo.oro : null
+                    id: otro, tipo: 'humano', fantasma: !!(asig && asig.fantasma), nombre: snap.nombre,
+                    avatar: snap.avatar,
+                    nivel: snap.nivel,
+                    hp: (asig && asig.hp) ?? snap.hp,
+                    racha: snap.racha, oro: snap.oro
                 };
                 window.rivalActual = { ...window._rivalOnlineActual, esMonstruo: false };
                 cargarEnemigo(
                     (msg.boards && msg.boards[otro]) || [],
-                    (amigo && Array.isArray(amigo.bench)) ? amigo.bench : [],
-                    (amigo && Array.isArray(amigo.baul)) ? amigo.baul : [],
+                    snap.bench,
+                    snap.baul,
                     false, window._rivalOnlineActual.nivel
                 );
             } catch (e) { }
@@ -68185,7 +68279,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // 🔊 Sonido al pulsar un rival en el ranking
         if (typeof playSonidoRankingRival === 'function') playSonidoRankingRival();
         // No cambiar el tablero en mitad de un combate en vivo.
-        if (window._onlineCombateVisible && !window._modoSpectador) return;
+        if (estadoOnline === 'combat' || window._onlineCombateVisible) return;
         if (p.tipo === 'humano') {
             const observado = jugadorOnline(p.id);
             if (!observado || !Array.isArray(observado.board)) {
@@ -68265,7 +68359,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         } catch (e) { }
 
         es = new EventSource('/api/events?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid));
-        es.onmessage = (ev) => {
+        es.onmessage = async (ev) => {
             let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
             if (msg.type === 'state') {
                 jugadoresOnline = (msg.players || []).filter(p => p && p.pid);
@@ -68291,7 +68385,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     const yo = msg.torneo && (msg.torneo.participantes || []).find(p => p.id === pid);
                     const eliminado = !!(yo && yo.eliminado);
                     window._modoSpectador = eliminado;
-                    if (eliminado) {
+                    if (eliminado && !window._modoEspectadorActivo) {
+                        try { if (typeof cerrarTienda === 'function') cerrarTienda(); } catch (e) { }
                         try { cerrarEspiaOnline(true); } catch (e) { }
                         window._rivalOnlineActual = null;
                         window._onlineEspiando = false;
@@ -68304,9 +68399,13 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 } catch (e) { }
 
                 // Actualizar solamente los datos del próximo rival, sin revelar su equipo.
-                try { _mostrarRivalOnline(); } catch (e) { }
+                try { _mostrarRivalOnline(); pintarPreparacionObservada(); } catch (e) { }
                 actualizarPanel();
             } else if (msg.type === 'torneoFin') {
+                if (replayEspectador) await detenerReplayEspectador();
+                if (!window._modoOnline) return;
+                estadoOnline = 'ended';
+                restaurarVistaEspectador();
                 try { cerrarEspiaOnline(true); } catch (e) { }
                 try { clearTimeout(window._timerTicksOnline); } catch (e) { }
                 try {
@@ -68317,7 +68416,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                         const mia = msg.posiciones.findIndex(function (x) { return x && x.id === pid; });
                         puesto = mia >= 0 ? (mia + 1) : total;
                     }
-                    _registrarHistorialOnline({ victoria: puesto === 1, puesto: puesto, total: total, ronda: (typeof fase !== 'undefined' ? fase : 1), posiciones: msg.posiciones });
+                    _registrarHistorialOnline({ victoria: puesto === 1, puesto: puesto, total: total, ronda: msg.round || (typeof fase !== 'undefined' ? fase : 1), posiciones: msg.posiciones });
                 } catch (e) { }
                 try { mostrarFinTorneoOnline(msg.posiciones); } catch (e) { }
             } else if (msg.type === 'torneoReset') {
@@ -68326,6 +68425,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             } else if (msg.type === 'resolve') {
                 resolverRonda(msg);
             } else if (msg.type === 'nextRound') {
+                if (replayEspectador) await detenerReplayEspectador();
+                if (!window._modoOnline) return;
+                restaurarVistaEspectador();
                 // 🎉 Nueva ronda del servidor: se corta cualquier celebración pendiente.
                 try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('siguiente ronda (online)'); } catch (e) { }
                 try { cerrarEspiaOnline(true); } catch (e) { }
@@ -68337,6 +68439,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 window._rivalEspectado = null;
                 window._onlineEspiando = false;
                 window._ultimaVictoriaJugador = undefined;
+                window._onlineResultadoRonda = null;
                 window._ultimoDanoRecibidoJugador = 0;
                 window._ticksOnlineOcultos = false;
                 window._ultimaFirmaRankingOnline = '';
@@ -68364,6 +68467,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     _actualizarRivalOnline();
                     if (!esPvERonda()) {
                         window.enRondaPvE = false;
+                        window.monstruoActual = null;
+                        if (window.rivalActual && window.rivalActual.esMonstruo) window.rivalActual = null;
                         _mostrarRivalOnline();
                         cargarEnemigo([], [], []);
                     } else if (typeof spawnearMonstruoPvE === 'function' && !enemyBoard.some(u => u && u.esMonstruo)) {
@@ -68371,7 +68476,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                     }
                     if (typeof renderizar === 'function') renderizar();
                 } catch (e) { }
+                try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+                try { if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion(); } catch (e) { }
                 if (window._modoSpectador) {
+                    try { pintarPreparacionObservada(); } catch (e) { }
                     setStatus('👁️ Eliminado · espectando la partida');
                 } else if (typeof msg.round === 'number') {
                     setStatus('Ronda ' + msg.round + ': prepara y pulsa COMBATIR (Listo).');
@@ -68428,148 +68536,84 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
 
     // ---------- Historial + ultimas partidas (tambien en online) ----------
+    // Los datos de historial nunca dependen del tablero visible.
+    // Una fila final con board: [] es válida: no se rellena con otro equipo.
+    function _equipoHistorialOnline(board) {
+        return (Array.isArray(board) ? board : []).filter(it => it && it.nombre).map(it => {
+            const d = typeof getPokemonPorNombre === 'function' ? getPokemonPorNombre(it.nombre) : null;
+            return {
+                nombre: it.nombre, spriteId: it.spriteId || (d && d.spriteId) || it.baseId || (d && d.id),
+                nivel: it.nivel || 1, esShiny: it.shiny === true || it.esShiny === true,
+                objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
+            };
+        });
+    }
+
+    function _resultadoPropioOnline(posiciones) {
+        const miId = pid || window._onlinePid;
+        const fila = (Array.isArray(posiciones) ? posiciones : []).find(p => p && p.id === miId);
+        const remoto = jugadorOnline(miId);
+        const pt = _participanteTorneo(miId);
+        let board;
+        if (fila && Array.isArray(fila.board)) board = fila.board;
+        else if (remoto && Array.isArray(remoto.board)) board = remoto.board;
+        else if (vistaEspectador) board = serializarTablero(vistaEspectador.tablero);
+        else if (!window._onlineJugadorObservado && !window._modoSpectador) board = serializarTablero();
+        else board = []; // No atribuir el equipo observado al propietario local.
+        const equipo = _equipoHistorialOnline(board);
+        const sinergias = _sinergiasDeEquipo(equipo);
+        return {
+            id: miId, fila, equipo, sinergias,
+            nivel: (fila && fila.nivel) ?? (remoto && remoto.nivel) ?? (vistaEspectador && vistaEspectador.nivel)
+                ?? (pt && pt.nivel) ?? (!window._onlineJugadorObservado && !window._modoSpectador && typeof nivelJugador !== 'undefined' ? nivelJugador : 0)
+        };
+    }
+
+    function _listaSinergiasHistorialOnline(mapa) {
+        return Object.keys(mapa || {}).map(nombre => ({
+            nombre, nivel: mapa[nombre].nivel, esClase: !!mapa[nombre].esClase
+        }));
+    }
+
     function _registrarHistorialOnline(opts) {
         opts = opts || {};
         try {
-            const gane = (opts.victoria === true);
-            // Panel "Ultimas partidas"
-            if (typeof window.upRegistrarFin === 'function') {
-                window.upRegistrarFin(gane ? 'victoria' : 'derrota');
+            const propio = _resultadoPropioOnline(opts.posiciones);
+            const puestoReal = propio.fila && Number(propio.fila.pos);
+            const gane = puestoReal > 0 ? puestoReal === 1 : opts.victoria === true;
+            if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin(gane ? 'victoria' : 'derrota');
+            if (!window.HistorialPartidas || typeof window.HistorialPartidas.registrar !== 'function') return;
+            const posFinales = Array.isArray(opts.posiciones) ? opts.posiciones : null;
+            const tor = window._torneoOnline || null;
+            const parts = (posFinales || (tor && tor.participantes) || []).filter(Boolean).slice();
+            if (posFinales) {
+                if (parts.every(p => Number(p.pos) > 0)) parts.sort((a,b) => a.pos - b.pos);
+            } else {
+                parts.sort((a,b) => (Number(!!a.eliminado) - Number(!!b.eliminado)) ||
+                    (a.eliminado && b.eliminado ? (b.orden || 0) - (a.orden || 0) : (b.hp || 0) - (a.hp || 0)));
             }
-            // Historial del Panel de Usuario
-            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
-                const unidadAJson = function (u) {
-                    const poke = (u && u.pokemon) ? u.pokemon : {};
-                    return {
-                        nombre: poke.nombre || '',
-                        spriteId: poke.spriteId || poke.id,
-                        nivel: u ? u.nivel : 1,
-                        esShiny: (u && u.esShiny === true) || poke.shiny === true,
-                        objetos: (u && Array.isArray(u.objetos)) ? u.objetos.slice() : []
-                    };
+            const jugadoresSnap = parts.map(p => {
+                const esYo = p.id === propio.id;
+                const remoto = p.tipo === 'humano' ? jugadorOnline(p.id) : null;
+                const board = Array.isArray(p.board) ? p.board
+                    : (p.tipo === 'humano' ? (remoto && remoto.board) : equipoCPUOnline(p).board);
+                const equipo = esYo ? propio.equipo : _equipoHistorialOnline(board);
+                return {
+                    id: p.id, esJugador: esYo, nombre: p.nombre || '?', avatar: p.avatar || 'rojo',
+                    carpeta: p.tipo === 'humano' ? 'jugador' : 'rivales',
+                    vida: typeof p.hp === 'number' ? p.hp : null,
+                    equipo, sinergias: esYo ? propio.sinergias : _sinergiasDeEquipo(equipo)
                 };
-                const equipo = (typeof tablero !== 'undefined' && Array.isArray(tablero))
-                    ? tablero.filter(Boolean).map(unidadAJson) : [];
-                // Solo sinergias realmente activas (nivel 2 o más)
-                const sinergias = ((window.sinergiasActuales && window.sinergiasActuales.player) || [])
-                    .map(function (x) {
-                        return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
-                    })
-                    .filter(function (x) { return (Number(x.nivel) || 0) >= 2; });
-                // Snapshot del ranking COMPLETO (los 8 participantes) para que
-                // la lupa del historial muestre todos los equipos de la partida.
-                let jugadoresSnap = [];
-                try {
-                    const tor = window._torneoOnline || null;
-                    // El servidor manda el ranking final con el tablero real de cada humano
-                    const posFinales = Array.isArray(opts.posiciones) ? opts.posiciones.slice() : null;
-                    const parts = posFinales
-                        ? posFinales.map(function (p3) {
-                            return { id: p3.id, pos: p3.pos, tipo: p3.tipo, nombre: p3.nombre, avatar: p3.avatar,
-                                     hp: p3.hp, nivel: p3.nivel, seed: p3.seed, board: p3.board, eliminado: false };
-                          })
-                        : ((tor && Array.isArray(tor.participantes)) ? tor.participantes.slice() : []);
-                    const rondaFin = (typeof fase !== 'undefined') ? fase : (opts.ronda || 1);
-                    // 🏅 El servidor manda `posiciones` YA ordenadas por puesto.
-                    // Antes se reordenaba por HP y el historial podía mostrar
-                    // a los rivales (y a ti) en un orden incorrecto.
-                    let orden;
-                    if (posFinales) {
-                        const tienenPos = parts.length > 0 && parts.every(function (p) { return Number(p.pos) > 0; });
-                        orden = tienenPos
-                            ? parts.slice().sort(function (a, b) { return (Number(a.pos) || 0) - (Number(b.pos) || 0); })
-                            : parts.slice(); // ya vienen en orden de posición
-                    } else {
-                        orden = parts.slice().sort(function (a, b) {
-                            const ea = a.eliminado ? 1 : 0, eb = b.eliminado ? 1 : 0;
-                            if (ea !== eb) return ea - eb;
-                            return (b.hp || 0) - (a.hp || 0);
-                        });
-                    }
-                    jugadoresSnap = orden.map(function (p2) {
-                        // Cada participante va protegido: si uno falla (p. ej. un
-                        // tablero humano antiguo con huecos) no se pierden los demas.
-                        try {
-                            const esYo = (p2.id === pid);
-                            let equipoJ = [];
-                            if (esYo) {
-                                equipoJ = equipo;
-                            } else if (p2.tipo === 'humano') {
-                                const amigoObj = jugadorOnline(p2.id);
-                                const boardJ = (Array.isArray(p2.board) && p2.board.length)
-                                    ? p2.board
-                                    : ((amigoObj && Array.isArray(amigoObj.board)) ? amigoObj.board : []);
-                                equipoJ = boardJ.filter(Boolean).map(function (it) {
-                                    const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
-                                    return {
-                                        nombre: it.nombre, spriteId: (it.spriteId || (d && d.spriteId) || it.baseId),
-                                        nivel: it.nivel || 1, esShiny: it.shiny === true,
-                                        objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
-                                    };
-                                }).filter(function (u) { return u && u.nombre; });
-                            } else {
-                                try {
-                                    const eq = equipoCPUOnline(p2).board;
-                                    equipoJ = (eq || []).map(function (u) {
-                                        const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(u.nombre) : null;
-                                        return {
-                                            nombre: u.nombre, spriteId: u.spriteId || (d && d.spriteId) || u.baseId || 0,
-                                            nivel: u.nivel || 1, esShiny: u.shiny === true,
-                                            objetos: Array.isArray(u.objetos) ? u.objetos.slice() : []
-                                        };
-                                    }).filter(function (u) { return u && u.nombre; });
-                                } catch (e) { equipoJ = []; }
-                            }
-                            const sinMap = {};
-                            // Solo las sinergias ACTIVAS de cada equipo (tambien las de los rivales)
-                            if (esYo && Array.isArray(sinergias) && sinergias.length) {
-                                sinergias.forEach(function (x) {
-                                    if (x && x.nombre) sinMap[x.nombre] = { nivel: x.nivel || 1, esClase: !!x.esClase };
-                                });
-                            } else {
-                                const mapaSin = _sinergiasDeEquipo(equipoJ) || {};
-                                Object.keys(mapaSin).forEach(function (k) {
-                                    if (!k) return;
-                                    sinMap[k] = { nivel: (mapaSin[k] && mapaSin[k].nivel) || 1, esClase: !!(mapaSin[k] && mapaSin[k].esClase) };
-                                });
-                            }
-                            return {
-                                esJugador: esYo,
-                                nombre: p2.nombre || '?',
-                                avatar: p2.avatar || 'rojo',
-                                carpeta: esYo ? 'jugador' : 'rivales',
-                                vida: (typeof p2.hp === 'number') ? p2.hp : null,
-                                equipo: equipoJ,
-                                sinergias: sinMap
-                            };
-                        } catch (err) {
-                            try { window._histSnapshotErr = (err && err.message) || String(err); } catch (e2) { }
-                            return {
-                                esJugador: p2.id === pid,
-                                nombre: p2.nombre || '?',
-                                avatar: p2.avatar || 'rojo',
-                                carpeta: p2.id === pid ? 'jugador' : 'rivales',
-                                vida: (typeof p2.hp === 'number') ? p2.hp : null,
-                                equipo: [],
-                                sinergias: {}
-                            };
-                        }
-                    });
-                } catch (e) { window._histSnapshotErr = (e && e.message) || String(e); }
-
-                window.HistorialPartidas.registrar({
-                    puesto: opts.puesto || 1,
-                    total: opts.total || 2,
-                    ronda: (typeof fase !== 'undefined') ? fase : (opts.ronda || 1),
-                    modo: 'online',
-                    victoria: gane,
-                    nivel: (typeof nivelJugador !== 'undefined') ? nivelJugador : 0,
-                    equipo: equipo,
-                    sinergias: sinergias,
-                    jugadores: jugadoresSnap
-                });
-            }
-        } catch (e) { }
+            });
+            window.HistorialPartidas.registrar({
+                puesto: puestoReal || opts.puesto || 1, total: opts.total || 2,
+                ronda: opts.ronda || (typeof fase !== 'undefined' ? fase : 1),
+                modo: 'online', victoria: gane, nivel: propio.nivel,
+                equipo: propio.equipo,
+                sinergias: _listaSinergiasHistorialOnline(propio.sinergias),
+                jugadores: jugadoresSnap
+            });
+        } catch (e) { console.warn('[ONLINE] Historial:', e); }
     }
 
     // ---------- UI ----------
@@ -68794,8 +68838,27 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     // Sinergias (tipos + clases) a partir de un equipo del resumen
     function _sinergiasDeEquipo(equipo) {
+        // Reconstrucción de solo datos: ni crear unidades de combate ni tocar el tablero.
+        if (typeof getSinergiasActivas === 'function' && typeof getPokemonPorNombre === 'function') {
+            try {
+                const unidades = (equipo || []).filter(Boolean).map(it => {
+                    const d = getPokemonPorNombre(it.nombre);
+                    return d ? { pokemon: d, objetos: it.objetos || [], esZacian: it.nombre === 'Zacian', esArticuno: it.nombre === 'Articuno' } : null;
+                }).filter(Boolean);
+                const activas = getSinergiasActivas(unidades);
+                const out = {};
+                for (const [nombre, v] of Object.entries(activas.types || {})) {
+                    if (v.nivel >= 2) out[nombre] = { nivel: v.nivel, esClase: false };
+                }
+                for (const [nombre, v] of Object.entries(activas.classes || {})) {
+                    if (v.nivel >= 2) out[nombre] = { nivel: v.nivel, esClase: true };
+                }
+                return out;
+            } catch (e) { }
+        }
+        // Compatibilidad si falta el catálogo completo.
         const tipos = {}, clases = {};
-        (equipo || []).forEach(it => {
+        (equipo || []).filter(Boolean).forEach(it => {
             const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
             (it.tipos || (d && d.tipos) || []).forEach(t => tipos[t] = (tipos[t] || 0) + 1);
             const cl = it.clase || (d && d.clase) || '';
@@ -68828,9 +68891,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             // Tu equipo
             let equipoHtml = '';
             try {
-                const t = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.filter(Boolean) : [];
+                const t = _resultadoPropioOnline(posiciones).equipo;
                 t.slice(0, 10).forEach(function (u) {
-                    const poke = (u && u.pokemon) ? u.pokemon : {};
+                    const poke = u;
                     const nombre = poke.nombre || '';
                     const spr = (typeof getSpriteUrl === 'function') ? getSpriteUrl(poke.spriteId || poke.id, nombre, u.esShiny === true || poke.shiny === true) : '';
                     let est = '';
@@ -68844,8 +68907,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             // Tus sinergias
             let sinHtml = '';
             try {
-                const sin = ((window.sinergiasActuales && window.sinergiasActuales.player) || [])
-                    .filter(function (x) { return (Number(x.nivelActual || x.nivel) || 0) >= 2; })
+                const sin = _listaSinergiasHistorialOnline(_resultadoPropioOnline(posiciones).sinergias)
+                    .filter(function (x) { return x.nivel >= 2; })
                     .slice(0, 8);
                 sin.forEach(function (x) {
                     let ico = '';
@@ -68957,9 +69020,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 else if (p.pos === 3) rango = '🥉';
 
                 // Equipo: instantánea final real de cada participante.
-                const equipo = (p.tipo === 'humano')
+                const equipo = ((p.tipo === 'humano')
                     ? (Array.isArray(p.board) ? p.board : [])
-                    : equipoCPUOnline(p).board;
+                    : equipoCPUOnline(p).board).filter(Boolean);
 
                 let equipoHtml = '';
                 equipo.forEach(it => {
@@ -69045,34 +69108,20 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try {
             const miId = (typeof pid !== 'undefined' && pid) ? pid : (window._onlinePid || '');
             const mia = Array.isArray(posiciones)
-                ? posiciones.findIndex(function (x) { return x && (x.id === miId || x.id === window._onlinePid); })
+                ? posiciones.findIndex(function (x) { return x && (x.id === miId); })
                 : -1;
-            const puesto = mia >= 0 ? (mia + 1) : ((posiciones && posiciones.length) || 1);
+            const puesto = mia >= 0 ? (Number(posiciones[mia].pos) || mia + 1) : ((posiciones && posiciones.length) || 1);
             const total = (Array.isArray(posiciones) ? posiciones.length : 8) || 8;
-            const miFila = (mia >= 0) ? posiciones[mia] : null;
-            const equipoResumen = (miFila && Array.isArray(miFila.board)) ? miFila.board.map(function (it) {
-                const d = (typeof getPokemonPorNombre === 'function') ? getPokemonPorNombre(it.nombre) : null;
-                return {
-                    pokemon: { nombre: it.nombre, spriteId: it.spriteId || (d && d.spriteId) || it.baseId },
-                    nivel: it.nivel || 1,
-                    esShiny: it.shiny === true,
-                    objetos: Array.isArray(it.objetos) ? it.objetos.slice() : []
-                };
-            }) : null;
-    
-            // Sinergias del equipo online (para la seccion COMBINACION)
-            let sinResumen = null;
-            try {
-                const sinAct = (window.sinergiasActuales && window.sinergiasActuales.player) || null;
-                if (Array.isArray(sinAct) && sinAct.length) {
-                    sinResumen = sinAct.map(function (x) {
-                        return { nombre: x.nombre, nivel: x.nivelActual || 1, esClase: (x.tipo === 'clase') };
-                    }).filter(function (x) { return (Number(x.nivel) || 0) >= 2; });
-                }
-            } catch (e) { }
+            const propio = _resultadoPropioOnline(posiciones);
+            const equipoResumen = propio.equipo.map(it => ({
+                pokemon: { nombre: it.nombre, spriteId: it.spriteId },
+                nivel: it.nivel, esShiny: it.esShiny, objetos: it.objetos.slice()
+            }));
+            const sinResumen = _listaSinergiasHistorialOnline(propio.sinergias);
 
             window._resumenDatos = {
-                puesto: puesto,
+                historialGestionadoOnline: true,
+                puesto: propio.fila && propio.fila.pos || puesto,
                 total: total,
                 sinergias: sinResumen,
                 sub: (puesto === 1)
@@ -69308,7 +69357,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     // En PvE se debe ver el MONSTRUO, no el tablero del rival
     function asegurarMonstruoPve() {
-        if (window._onlineEspiando || window._onlineCombateVisible) return;
+        if (window._onlineEspiando || window._onlineCombateVisible || window._modoSpectador) return;
         if (!esPvERonda()) { _rondaPveAsegurada = -1; return; }
         if (typeof fase === 'undefined') return;
         if (_rondaPveAsegurada === fase) return;
@@ -69350,6 +69399,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
 
     function actualizarPanel() {
+        if (estadoOnline === 'ended') return;
         // 🏆 El ranking del torneo online se pinta desde el estado del servidor
         const rk = document.getElementById('rankingTorneo');
         if (rk && !window._torneoOnline) rk.style.display = 'none';
@@ -69361,7 +69411,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const hpEl = document.getElementById('amistosoAmigoHp'); if (hpEl) hpEl.textContent = (amigo && typeof amigo.hp === 'number') ? (amigo.hp + ' HP') : '—';
 
         // Rival que se está mostrando: el espiado o el de esta ronda.
-        const rv = window._rivalEspectado || window._rivalOnlineActual || null;
+        const rv = window._rivalEspectado || window._onlineRivalObservado || window._rivalOnlineActual || null;
 
         // Nivel real: para un humano usar el suyo (en vivo), no el del torneo
         // (que hasta el cambio de ronda podía seguir en 1 → banco "3/1").
@@ -69457,7 +69507,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         }
         // Aviso persistente si toca comprar objeto y no se ha comprado
         try {
-            if (estadoOnline === 'prep' && typeof fase !== 'undefined' && fase > 1
+            if (!window._modoSpectador && estadoOnline === 'prep' && typeof fase !== 'undefined' && fase > 1
                 && typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(fase)
                 && !objetoCompradoEstaRonda && !tiendaAbierta) {
                 setStatus(`🎁 Ronda ${fase}: te falta comprar tu OBJETO gratis (botón Tienda)`);
@@ -69538,6 +69588,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             return { ok: false, error: 'No se puede conectar al servidor de salas' };
         } finally { iniciando = false; }
         window._modoOnline = true;
+        window._cancelarEspectadorCombate = false;
         window._onlineCombateVisible = false;
         window._onlinePid = pid;
         rondaEnCombate = null;
@@ -69573,9 +69624,18 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
         if (_syncSondeoTimer) { clearInterval(_syncSondeoTimer); _syncSondeoTimer = null; }
         if (panelTimer) { clearInterval(panelTimer); panelTimer = null; }
+        window._cancelarEspectadorCombate = !!replayEspectador;
+        if (replayEspectador) {
+            window._generacionTransicionPartida = (window._generacionTransicionPartida || 0) + 1;
+            try { liberarEstadoCombate(); } catch (e) { }
+        }
+        restaurarVistaEspectador();
         sala = '';
+        idEspectado = null;
         estadoOnline = 'prep';
         window._modoOnline = false;
+        window._resumenDatos = null;
+        window._resumenSiguiente = null;
         window._onlineCombateVisible = false;
         window._onlineSala = null;
         window._modoSpectador = false;
@@ -70576,7 +70636,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         // 📜 Guardar la partida en el historial del Panel de Usuario
         try {
-            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
+            if (!window._modoOnline && !(window._resumenDatos && window._resumenDatos.historialGestionadoOnline)
+                && window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
                 // 🧑‍🤝‍🧑 Snapshot de TODOS los participantes (tú + rivales) con sus
                 // equipos, para poder abrir la "victoria total" desde el historial.
                 let jugadoresSnapshot = null;
@@ -70736,6 +70797,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // pantalla de resultados finales al pulsar 🔍 en el historial).
         const jugadores = Array.isArray(datos.jugadores) ? datos.jugadores.slice(0, 10).map(function (j) {
             return {
+                id: j.id || '',
                 esJugador: !!j.esJugador,
                 nombre: j.nombre || '',
                 avatar: j.avatar || '',

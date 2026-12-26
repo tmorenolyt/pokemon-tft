@@ -55,11 +55,11 @@
 //    - Se sincroniza también al final de aplicarSinergiasEnemigo.
 // ============================================================
 
-function getSinergiasActivas() {
+function getSinergiasActivas(unidades = tablero) {
     let tipoCount = {}, claseCount = {}, familiasProcesadas = new Set();
     let bonusChips = {};
 
-    for (let u of tablero) {
+    for (let u of unidades) {
         if (!u) continue;
         if (u.esZacian) continue;
         if (u.esArticuno) continue;
@@ -75,9 +75,9 @@ function getSinergiasActivas() {
     }
 
     // 🦊 Eevee + Jolteon/Vaporeon/Flareon cuentan como 1 para Eevee.
-    ajustarConteoEevee(tablero, tipoCount);
+    ajustarConteoEevee(unidades, tipoCount);
 
-    for (let u of tablero) {
+    for (let u of unidades) {
         if (!u) continue;
         if (u.esZacian) continue;
         if (u.esArticuno) continue;

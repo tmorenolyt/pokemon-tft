@@ -4,6 +4,7 @@
 // ============================================================
 
 function puedeInteractuar() {
+    if (window._modoOnline && window._modoSpectador) return false;
     if (combatiendo) {
         addConsoleMessage("⛔ No puedes hacer eso durante el combate!", 'error');
         return false;

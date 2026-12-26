@@ -277,6 +277,8 @@ async function combatir() {
     if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
         || window._bannerFinPartidaEnCurso || window._torneoTerminado) return;
     const generacionAlSolicitar = window._generacionTransicionPartida || 0;
+    const _esReplayEspectador = window._modoSpectadorCombate === true;
+    const _cancelarReplay = () => _esReplayEspectador && window._cancelarEspectadorCombate;
     // 🎉 Si quedara alguna celebración visual de un combate anterior, se corta
     //    (empieza un combate nuevo de verdad).
     try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('inicio de nuevo combate'); } catch (e) { }
@@ -301,7 +303,7 @@ async function combatir() {
 
     // 🛒 Primera tienda de Pokémon (ronda 2): si el jugador no ha comprado
     // ninguno de los 3 ofrecidos, se compra uno al azar antes de combatir.
-    if (typeof _autoComprarPokemonRonda2SiToca === 'function') {
+    if (!_esReplayEspectador && typeof _autoComprarPokemonRonda2SiToca === 'function') {
         try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
     }
     if ((window._generacionTransicionPartida || 0) !== generacionAlSolicitar || !puedeCombatir()) return;
@@ -768,7 +770,7 @@ async function combatir() {
         const _esperarCombate = async function (ms) {
             let restante = Math.max(0, ms);
             while (restante > 0) {
-                while (window._pausaJuego && window._pausaJuego.activa) {
+                while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
                     await new Promise(r => setTimeout(r, 100));
                 }
                 const inicio = performance.now();
@@ -817,11 +819,12 @@ async function combatir() {
             } catch (e) { }
         }, 250);
 
-        while (_partidaVigente() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
+        while (_partidaVigente() && !_cancelarReplay() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
             // ⏸️ Si Ajustes está abierto con la pausa activada, esperar sin avanzar ticks
             while (window._pausaJuego && window._pausaJuego.activa) {
                 await new Promise(r => setTimeout(r, 100));
             }
+            if (!_partidaVigente() || _cancelarReplay()) break;
             const tiempoTranscurrido = _tiempoCombateTranscurrido();
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
@@ -2130,6 +2133,16 @@ async function combatir() {
             }
         }
 
+        // El espectador reproduce equipos del servidor, no juega una segunda
+        // partida. El resultado verdadero llegará a través del ranking.
+        if (_esReplayEspectador) return;
+
+        if (window._modoOnline) {
+            window._onlineResultadoRonda = {
+                ronda: fase, victoria,
+                vivas: jugadoresVivosFinal.length
+            };
+        }
         let interes = getInteres();
         let rachaBonus = getRachaBonus();
 
@@ -2363,8 +2376,10 @@ async function combatir() {
                 enemyWinStreak = 0; enemyLossStreak++;
                 racha = racha > 0 ? racha + 1 : 1;
                 victorias++;
+                const hpVisible = window._modoOnline && typeof _hudVidaRivalVisual === 'function' ? _hudVidaRivalVisual() : enemyHealth;
                 enemyHealth = Math.max(0, enemyHealth - daño);
-                addConsoleMessage(`🎉 VICTORIA! +${gananciaReal}💰 (${enemyHealth} HP enemigo)`, 'success');
+                const hpResultado = Math.max(0, hpVisible - (window._modoOnline && window.rivalActual && window.rivalActual.fantasma ? 0 : daño));
+                addConsoleMessage(`🎉 VICTORIA! +${gananciaReal}💰 (${hpResultado} HP enemigo)`, 'success');
 
                 // 🆕 El resultado del rival se registra abajo, después del
                 // if/else de victoria/derrota. Antes el bloque estaba dentro
@@ -2666,6 +2681,9 @@ ronda = fase;
             }
         } catch (e) {}
 
+        if (_esReplayEspectador) {
+            liberarEstadoCombate();
+        }
         if (!combateFinalizado) {
             if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
             else if (typeof renderizar === 'function') renderizar();

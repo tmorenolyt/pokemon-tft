@@ -86,7 +86,7 @@ function roomState(room) {
             pid, name: p.name, avatar: p.avatar || null,
             hp: (typeof p.hp === 'number' ? p.hp : null),
             nivel: (typeof p.nivel === 'number' ? p.nivel : null),
-            racha: (typeof p.racha === 'number' ? p.racha : null),
+            racha: (typeof p.racha === 'number' ? p.racha : null), xp: (typeof p.xp === 'number' ? p.xp : null),
             oro: (typeof p.oro === 'number' ? p.oro : null),
             ready: !!p.ready, board: p.board || null,
             bench: p.bench || null, baul: p.baul || null
@@ -101,7 +101,7 @@ function roomState(room) {
 // ============================================================
 
 function _esRondaPvETorneo(r) {
-    return (r === 1) || (r >= 6 && (r - 6) % 6 === 0);
+    return [1, 6, 12, 18].includes(Number(r));
 }
 
 function _danoBaseTorneo(r) {
@@ -141,6 +141,7 @@ function actualizarParticipanteHumano(room, pid, name, avatar) {
 }
 
 function crearTorneoOnline(room) {
+    room._equiposHistorial = Object.create(null);
     const partes = [];
     Object.entries(room.players).forEach(([pid, p]) => {
         partes.push({
@@ -217,13 +218,14 @@ function emparejarTorneoOnline(room) {
     }
 
     // Métricas de una combinación, en orden de prioridad:
-    //   1) humanos que repiten rival
-    //   2) humanos que descansan
-    //   3) repeticiones totales de humanos
-    //   4) repeticiones entre IA
-    //   5) revanchas inmediatas
+    //   1) revanchas inmediatas de humanos
+    //   2) humanos que repiten rival
+    //   3) humanos sin pareja real
+    //   4) repeticiones totales de humanos
+    //   5) repeticiones entre IA
+    //   6) revanchas inmediatas totales
     function stats(pares, byeId) {
-        let hr = 0, hrt = 0, ar = 0, imm = 0;
+        let hr = 0, hrt = 0, ar = 0, imm = 0, immHum = 0;
         for (const par of pares) {
             const a = par[0], b = par[1];
             const v = veces(a, b);
@@ -233,10 +235,13 @@ function emparejarTorneoOnline(room) {
             } else {
                 ar += v;
             }
-            if (ultimoRival[a] === b || ultimoRival[b] === a) imm++;
+            if (ultimoRival[a] === b || ultimoRival[b] === a) {
+                imm++;
+                if (esHumano(a) || esHumano(b)) immHum++;
+            }
         }
         const hb = (byeId && esHumano(byeId)) ? 1 : 0;
-        return [hr, hb, hrt, ar, imm];
+        return [immHum, hr, hb, hrt, ar, imm];
     }
 
     function cmpStats(A, B) {
@@ -360,7 +365,8 @@ function emparejarTorneoOnline(room) {
     try {
         const stSchedule = stats(pares, byeId);
         const mejor = mejorGlobal();
-        if (mejor && mejor.stats[0] === 0 && stSchedule[0] > 0) {
+        if (mejor && (mejor.stats[0] < stSchedule[0] ||
+                (mejor.stats[0] === stSchedule[0] && mejor.stats[1] === 0 && stSchedule[1] > 0))) {
             pares = mejor.parejas;
             byeId = mejor.bye;
         }
@@ -453,7 +459,7 @@ function simularTorneoOnline(room, rondaJugada) {
                     if (ganoHumano) {
                         ia.racha = (ia.racha < 0) ? ia.racha - 1 : -1;
                         ia.derrotas++;
-                        const vivas = Math.max(1, Number(room._vivas && room._vivas[h.id]) || 1);
+                        const vivas = room._vivas && Number.isFinite(room._vivas[h.id]) ? room._vivas[h.id] : 1;
                         const dano = Math.min(20, _danoBaseTorneo(r) + vivas);
                         ia.hp = Math.max(0, ia.hp - dano);
                         ia.danoRonda = dano;
@@ -586,6 +592,18 @@ function marcarEliminadoTorneo(t, p) {
     p.orden = t._contadorElim;
 }
 
+// Instantánea de la última formación con la que cada humano entró en combate.
+// No se vuelve a actualizar al quedar eliminado, ni se borra al salir de la sala.
+function _guardarEquipoHistorial(room, pid, jugador, ronda) {
+    if (!jugador) return;
+    if (!room._equiposHistorial) room._equiposHistorial = Object.create(null);
+    const copia = datos => Array.isArray(datos) ? JSON.parse(JSON.stringify(datos)) : [];
+    room._equiposHistorial[pid] = {
+        board: copia(jugador.board), bench: copia(jugador.bench), baul: copia(jugador.baul),
+        nivel: Number(jugador.nivel) || 1, ronda: Number(ronda) || 1
+    };
+}
+
 // Si los dos humanos han caído → fin del torneo (opción A)
 function finalizarTorneoSiProcede(room) {
     const t = room.torneo;
@@ -604,19 +622,21 @@ function finalizarTorneoSiProcede(room) {
     const orden = vivos.concat(caidos);
     t.posiciones = orden.map((p, i) => {
         const pl = room.players[p.id] || null;
+        const ultimo = p.tipo === 'humano' && room._equiposHistorial && room._equiposHistorial[p.id];
+        const eq = ultimo || pl || {};
         return {
             pos: i + 1, id: p.id, nombre: p.nombre, tipo: p.tipo, avatar: p.avatar,
             hp: Math.max(0, p.hp),
-            nivel: p.nivel || 1,
+            nivel: ultimo ? ultimo.nivel : (p.nivel || 1),
             seed: p.seed || 0,                 // semilla estable del equipo de IA
-            board: p.tipo === 'ia' ? p.board : (pl && Array.isArray(pl.board) ? pl.board : []),
-            bench: p.tipo === 'ia' ? p.bench : (pl && pl.bench || []),
-            baul: p.tipo === 'ia' ? p.baul : (pl && pl.baul || []),
-            equipoRonda: p.equipoRonda || t.ronda
+            board: p.tipo === 'ia' ? p.board : (Array.isArray(eq.board) ? eq.board : []),
+            bench: p.tipo === 'ia' ? p.bench : (eq.bench || []),
+            baul: p.tipo === 'ia' ? p.baul : (eq.baul || []),
+            equipoRonda: ultimo ? ultimo.ronda : (p.equipoRonda || t.ronda)
         };
     });
 
-    broadcast(room, { type: 'torneoFin', torneo: t, posiciones: t.posiciones });
+    broadcast(room, { type: 'torneoFin', round: room.round || t.ronda, torneo: t, posiciones: t.posiciones });
 }
 
 function send(res, obj, code) {
@@ -1031,7 +1051,13 @@ const server = http.createServer((req, res) => {
             const room = getRoom(body.room);
             const pid = String(body.pid || '');
             const _nombreSale = (pid && room.players[pid]) ? room.players[pid].name : '';
-            if (pid && room.players[pid]) delete room.players[pid];
+            if (pid && room.players[pid]) {
+                // Si aún no combatió, preservar la formación propia al abandonar.
+                if (room.started && !(room._equiposHistorial && room._equiposHistorial[pid])) {
+                    _guardarEquipoHistorial(room, pid, room.players[pid], room.round);
+                }
+                delete room.players[pid];
+            }
             if (_nombreSale) {
                 try { _chatSistema(room, _nombreSale + ' ha salido de la sala'); } catch (e) { }
             }
@@ -1091,9 +1117,22 @@ const server = http.createServer((req, res) => {
             room.phase = 'combat';
             room.prepUntil = 0;
             const r = room.round || 1;
-            const pve = (r === 1 || (r >= 6 && (r - 6) % 6 === 0));
+            const pve = _esRondaPvETorneo(r);
             room._roundType = pve ? 'pve' : 'pvp';
-            const boards = {}; pids.forEach(x => boards[x] = room.players[x].board || []);
+            const boards = {}, jugadores = {};
+            room._hpInicioRonda = {};
+            pids.forEach(x => {
+                const pl = room.players[x];
+                const pt = (room.torneo && room.torneo.participantes || []).find(p => p.id === x);
+                const hp = typeof pl.hp === 'number' ? pl.hp : 50;
+                room._hpInicioRonda[x] = hp;
+                boards[x] = pl.board || [];
+                jugadores[x] = { id: x, nombre: pl.name, avatar: pl.avatar, hp,
+                    nivel: pl.nivel, racha: pl.racha, oro: pl.oro, xp: pl.xp,
+                    board: boards[x], bench: pl.bench || [], baul: pl.baul || [],
+                    eliminado: !!(pt && pt.eliminado) };
+                if (pidsActivos.includes(x)) _guardarEquipoHistorial(room, x, jugadores[x], r);
+            });
 
             // 🏆 ¿Contra quién juega cada humano? (rival del torneo)
             const asignaciones = {};
@@ -1108,7 +1147,7 @@ const server = http.createServer((req, res) => {
                         const seed = rv.seed || 1;
                         asignaciones[hpid] = {
                             tipo: rv.tipo, rivalId: rv.id, nombre: rv.nombre, avatar: rv.avatar,
-                            nivel: rv.nivel || 1, seed,
+                            nivel: rv.nivel || 1, seed, hp: rv.tipo === 'humano' ? room._hpInicioRonda[rv.id] : rv.hp, racha: rv.racha, oro: rv.oro, estrategia: rv.estrategia,
                             ...(rv.tipo === 'ia' ? {board: rv.board, bench: rv.bench, baul: rv.baul, equipoRonda: rv.equipoRonda} : {})
                         };
                     });
@@ -1124,15 +1163,25 @@ const server = http.createServer((req, res) => {
                     pidsActivos.forEach(hpid => {
                         if (asignaciones[hpid]) return;
                         const usados = Object.keys(asignaciones).map(k => asignaciones[k] && asignaciones[k].rivalId);
-                        let cands = vivos.filter(p => p.id !== hpid && usados.indexOf(p.id) === -1);
-                        if (!cands.length) cands = vivos.filter(p => p.id !== hpid);
+                        let cands = vivos.filter(p => p.id !== hpid);
+                        const ultimo = room.torneo._ultimoRival && room.torneo._ultimoRival[hpid];
+                        const alternos = cands.filter(p => p.id !== ultimo);
+                        if (alternos.length) cands = alternos;
+                        const libres = cands.filter(p => usados.indexOf(p.id) === -1);
+                        if (libres.length) cands = libres;
                         if (!cands.length) cands = vivos.slice();
                         const rv = cands.length ? cands[Math.floor(Math.random() * cands.length)] : null;
+                        if (rv && room.torneo) {
+                            const ult = room.torneo._ultimoRival || (room.torneo._ultimoRival = {});
+                            const hist = room.torneo._historialRivales || (room.torneo._historialRivales = {});
+                            ult[hpid] = rv.id;
+                            (hist[hpid] = hist[hpid] || []).push(rv.id);
+                        }
                         if (rv) {
                             asignaciones[hpid] = {
                                 tipo: rv.tipo, rivalId: rv.id, nombre: rv.nombre, avatar: rv.avatar,
                                 nivel: rv.nivel || Math.max(2, Math.min(8, room.round || 2)),
-                                seed: rv.seed || 1, fantasma: true,
+                                seed: rv.seed || 1, fantasma: true, hp: rv.tipo === 'humano' ? room._hpInicioRonda[rv.id] : rv.hp, racha: rv.racha, oro: rv.oro, estrategia: rv.estrategia,
                                 ...(rv.tipo === 'ia' ? {board: rv.board, bench: rv.bench, baul: rv.baul, equipoRonda: rv.equipoRonda} : {})
                             };
                         } else {
@@ -1147,7 +1196,7 @@ const server = http.createServer((req, res) => {
             } catch (e) { }
 
             room._asignaciones = asignaciones;
-            broadcast(room, { type: 'resolve', round: r, roundType: pve ? 'pve' : 'pvp', boards, players: pids, asignaciones });
+            broadcast(room, { type: 'resolve', round: r, roundType: pve ? 'pve' : 'pvp', boards, jugadores, players: pids, asignaciones });
             // Si algun jugador no termina la ronda, se cierra sola pasado un tiempo
             try {
                 if (room._autoFinTimer) { clearTimeout(room._autoFinTimer); room._autoFinTimer = null; }
@@ -1209,6 +1258,7 @@ const server = http.createServer((req, res) => {
                 return;
             }
             if (Array.isArray(body.team)) room.players[pid].board = body.team;
+            if (Number.isFinite(body.nivel) && body.nivel > 0) room.players[pid].nivel = body.nivel;
             if (Array.isArray(body.bench)) room.players[pid].bench = body.bench;
             if (Array.isArray(body.baul)) room.players[pid].baul = body.baul;
             room.players[pid].ready = true;
@@ -1334,14 +1384,14 @@ const server = http.createServer((req, res) => {
             if (!room.started || room.phase !== 'combat' || _humanoEliminado(room, pid) || room.done[pid] ||
                 (Number.isInteger(body.round) && body.round !== room.round)) { send(res, { ok: true, ignorado: true }); return; }
             // 🩸 Guardar el daño real de la ronda (HP anterior - HP reportado)
-            const hpAnterior = room.players[pid].hp;
+            const hpAnterior = (room._hpInicioRonda && room._hpInicioRonda[pid] != null) ? room._hpInicioRonda[pid] : room.players[pid].hp;
             if (typeof body.hp === 'number') room.players[pid].hp = body.hp;
             room._danoReportado = room._danoReportado || {};
             room._danoReportado[pid] = (typeof hpAnterior === 'number' && typeof body.hp === 'number')
                 ? Math.max(0, hpAnterior - body.hp) : 0;
             room.done = room.done || {}; room.done[pid] = true;
             room._won = room._won || {}; room._won[pid] = (body.won === true);
-            room._vivas = room._vivas || {}; room._vivas[pid] = (typeof body.vivas === 'number') ? body.vivas : 1;
+            room._vivas = room._vivas || {}; room._vivas[pid] = Number.isFinite(body.vivas) ? Math.max(0, Math.min(20, Math.floor(body.vivas))) : 1;
             _cerrarRondaServidor(room);
             send(res, { ok: true });
         });
@@ -1358,10 +1408,12 @@ const server = http.createServer((req, res) => {
             const pl = room.players[pid];
             pl.lastSeen = Date.now();
             if (!pl.joinedAt) pl.joinedAt = Date.now();
+            if (_humanoEliminado(room, pid)) { send(res, { ok: true, espectador: true }); return; }
             if (body.name) pl.name = nombreSeguro(body.name);
             if (body.avatar) pl.avatar = body.avatar;
             if (typeof body.hp === 'number' && !_humanoEliminado(room, pid)) pl.hp = body.hp;
             if (typeof body.nivel === 'number') pl.nivel = body.nivel;
+            if (typeof body.xp === 'number') pl.xp = body.xp;
             if (typeof body.racha === 'number') pl.racha = body.racha;
             if (typeof body.oro === 'number') pl.oro = body.oro;
             if (typeof body.round === 'number') pl.round = body.round;
@@ -1427,6 +1479,7 @@ const server = http.createServer((req, res) => {
             if (!room.players[String(body.pid || '')]) { send(res, { ok: false, error: 'no join' }, 403); return; }
             room.started = false; room.seed = null; room.results = {};
             room.torneo = null;
+            room._equiposHistorial = Object.create(null);
             room._motorCPU = null;
             room.round = 1; room.phase = 'prep';
  _programarAutoPrep(room);

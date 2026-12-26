@@ -239,7 +239,7 @@ window.enModoEspiaVisual = enModoEspiaVisual;
 function equipoRivalOcultoEnPreparacion() {
     if (window._modoOnline === true) {
         return window._onlineCombateVisible !== true && !window._onlineEspiando
-            && !enModoEspiaVisual() && !window._modoSpectadorCombate
+            && !enModoEspiaVisual() && !window._modoSpectadorCombate && !window._onlineRivalObservado
             && window.enRondaPvE !== true;
     }
     if (window._fasePreparacionActiva !== true) return false;

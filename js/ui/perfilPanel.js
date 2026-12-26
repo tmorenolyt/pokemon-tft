@@ -820,7 +820,7 @@
             // entradas antiguas, guardadas con el banquillo, se muestran bien.
             let equipoEntrada = e.equipo || [];
             try {
-                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && j.equipo.length > 0)[0];
+                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && (e.modo === 'online' || j.equipo.length > 0))[0];
                 if (yo) equipoEntrada = yo.equipo;
             } catch (err) { }
 

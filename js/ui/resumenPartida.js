@@ -266,7 +266,8 @@
 
         // 📜 Guardar la partida en el historial del Panel de Usuario
         try {
-            if (window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
+            if (!window._modoOnline && !(window._resumenDatos && window._resumenDatos.historialGestionadoOnline)
+                && window.HistorialPartidas && typeof window.HistorialPartidas.registrar === 'function') {
                 // 🧑‍🤝‍🧑 Snapshot de TODOS los participantes (tú + rivales) con sus
                 // equipos, para poder abrir la "victoria total" desde el historial.
                 let jugadoresSnapshot = null;

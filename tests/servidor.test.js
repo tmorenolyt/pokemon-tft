@@ -406,7 +406,11 @@ test('Torneos de 2, 3 y 4 humanos: preparación, rondas PvE/PvP, reconexión y e
         // Un reenvío de fin de la ronda anterior no altera la siguiente.
         await fin(pids[0],1,0);
         assert.equal((await state(room)).players.find(p=>p.pid===pids[0]).hp,50);
-        for (const pid of pids) await ready(pid);
+        for (const pid of pids.slice(1)) await ready(pid);
+        const equipoEliminado = [{nombre:'Equipo propio', nivel:2, shiny:true, objetos:['Objeto propio'], pos:1}];
+        await post('/api/ready',{room,pid:pids[0],team:equipoEliminado,bench:[{nombre:'Reserva propia'}],baul:['Baúl propio'],nivel:3});
+        // Un tablero temporal durante el combate no altera la formación inicial guardada.
+        await post('/api/board',{room,pid:pids[0],board:[{nombre:'Temporal de combate'}],nivel:5});
         // Terminar una ronda PvP con eliminación del primer humano.
         await fin(pids[0],2,0);
         for (const pid of pids.slice(1)) await fin(pid,2);
@@ -414,6 +418,14 @@ test('Torneos de 2, 3 y 4 humanos: preparación, rondas PvE/PvP, reconexión y e
         assert.equal(s.round,3);
         assert.equal(s.torneo.participantes.find(p=>p.id===pids[0]).eliminado,true);
         assert.equal(s.torneo.participantes.length,8);
+        // Los datos visuales observados jamás sustituyen al perfil eliminado.
+        const muerto = s.players.find(p=>p.pid===pids[0]);
+        const respuesta = await post('/api/board',{room,pid:pids[0],hp:50,name:'Otro nombre',baul:['Otro objeto']});
+        assert.equal(respuesta.status,200);
+        const guardado = (await state(room)).players.find(p=>p.pid===pids[0]);
+        assert.equal(guardado.hp,0);
+        assert.equal(guardado.name,muerto.name);
+        assert.deepEqual(guardado.baul,muerto.baul);
         // El espectador no bloquea la siguiente ronda.
         for (const pid of pids.slice(1)) await ready(pid);
         assert.equal((await state(room)).phase,'combat');
@@ -426,6 +438,22 @@ test('Torneos de 2, 3 y 4 humanos: preparación, rondas PvE/PvP, reconexión y e
         assert.equal(s.torneo.participantes.length,8);
         assert.equal(s.players.length,n-1);
         assert.equal(s.started,true);
+        // Terminar con los humanos restantes: la formación del eliminado se conserva aun tras salir.
+        for (const pid of pids.slice(1)) await ready(pid);
+        for (const pid of pids.slice(1)) await fin(pid,4,0);
+        const final = await state(room);
+        assert.equal(final.torneo.finalizado,true);
+        const filaEliminado = final.torneo.posiciones.find(p=>p.id===pids[0]);
+        assert.deepEqual(filaEliminado.board,equipoEliminado);
+        assert.deepEqual(filaEliminado.bench,[{nombre:'Reserva propia'}]);
+        assert.deepEqual(filaEliminado.baul,['Baúl propio']);
+        assert.equal(filaEliminado.nivel,3);
+        assert.equal(filaEliminado.equipoRonda,2);
+        for (const pid of pids.slice(1)) {
+            const fila = final.torneo.posiciones.find(p=>p.id===pid);
+            assert.equal(fila.board[0].nombre,pid);
+            assert.equal(fila.equipoRonda,4);
+        }
         for (const pid of pids.slice(1)) await post('/api/leave',{room,pid});
     }
 });

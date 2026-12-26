@@ -84,6 +84,7 @@
         // pantalla de resultados finales al pulsar 🔍 en el historial).
         const jugadores = Array.isArray(datos.jugadores) ? datos.jugadores.slice(0, 10).map(function (j) {
             return {
+                id: j.id || '',
                 esJugador: !!j.esJugador,
                 nombre: j.nombre || '',
                 avatar: j.avatar || '',

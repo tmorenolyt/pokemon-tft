@@ -424,7 +424,7 @@ const JUGADORES_FASE_FINAL = 4;
 
 function esFaseFinalTorneo() {
     // 2P, tutorial y creativo no son torneo de 8: mantienen la música normal.
-    try { if (window.modoDosJugadores === true || window.modoCreativo === true || window.modoTutorial === true) return false; } catch (e) { }
+    try { if ((window.modoDosJugadores === true && !window._modoOnline) || window.modoCreativo === true || window.modoTutorial === true) return false; } catch (e) { }
     try {
         // 🌐 Online: participantes del torneo que gobierna el servidor
         if (window._modoOnline && window._torneoOnline && Array.isArray(window._torneoOnline.participantes)) {

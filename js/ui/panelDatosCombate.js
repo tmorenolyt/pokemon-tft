@@ -260,6 +260,10 @@ function renderizarPanelDatosCombate() {
     let avatarMostrar = (typeof window.avatarJugador !== 'undefined' && window.avatarJugador)
         ? window.avatarJugador : "rojo";
     let carpetaPlayer = 'jugador';
+    if (window._onlineJugadorObservado) {
+        nombreMostrar = window._onlineJugadorObservado.nombre || nombreMostrar;
+        avatarMostrar = window._onlineJugadorObservado.avatar || avatarMostrar;
+    }
 
         let nombreEnemigo = rivalActual ? rivalActual.nombre : "Rival";
     let avatarEnemigo = rivalActual ? rivalActual.avatar : null;
@@ -273,7 +277,7 @@ function renderizarPanelDatosCombate() {
 
     // Online: identificar al rival real (humano o CPU), nunca al primer conectado.
     if (window._modoOnline && !(rivalActual && rivalActual.esMonstruo)) {
-        const rivalOnline = window._rivalEspectado || window._rivalOnlineActual;
+        const rivalOnline = window._rivalEspectado || window._onlineRivalObservado || window._rivalOnlineActual;
         if (rivalOnline) {
             nombreEnemigo = rivalOnline.nombre || nombreEnemigo;
             avatarEnemigo = rivalOnline.avatar || avatarEnemigo;
@@ -284,7 +288,7 @@ function renderizarPanelDatosCombate() {
     // 👥 2P: lados FIJOS — J1 siempre a la izquierda, J2 a la derecha
     // (independientemente de quién tenga el turno activo).
     let ladosFijos2P = false;
-    if (window.modoDosJugadores) {
+    if (window.modoDosJugadores && !window._modoOnline) {
         const nombreJ1 = (window.nombreJugador || 'Jugador 1');
         const avatarJ1 = (window.avatarJugador || 'rojo');
         const nombreJ2 = (window.nombreJugador2 || 'Jugador 2');

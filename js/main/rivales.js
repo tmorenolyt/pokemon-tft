@@ -405,8 +405,8 @@ function aplicarTerrenoActual(rival, opciones) {
 
     // 🏆 Fase final: exactamente la misma condición que usan la música
     // y el aviso de preparación: cuatro participantes EN TOTAL (incluido tú).
-    // El mapa de 1J se cambia al estadio; conservar el flujo online/creativo.
-    if (!rivalForzadoCreativo && window._modoOnline !== true &&
+    // El estadio se comparte entre partida rápida y online, incluso al espectar.
+    if (!rivalForzadoCreativo &&
         typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
         document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
         const arena = document.querySelector('.arena-row');
@@ -596,7 +596,7 @@ function actualizarSpriteJugador() {
     const img = cont.querySelector('img');
     if (!img) return;
 
-    let av = window.avatarJugador || '';
+    let av = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador || '';
     if (!av) { try { av = localStorage.getItem('avatarJugador') || ''; } catch (e) { } }
     if (!av) av = 'rojo';
     const clave = AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
