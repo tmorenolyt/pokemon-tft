@@ -643,29 +643,12 @@ function _hudDatosLado(nombre, avatar, nivel, vidaAnterior, vidaNueva, vidaMax) 
     };
 }
 
-// 🎬 Tiempos de la secuencia visual del resultado (solo presentación):
-//   cartas  → se desvanecen las cartas del tablero (fondo limpio)
-//   titulo  → empieza la animación del cartel VICTORIA/DERROTA
-//   paneles → se montan los paneles de enfrentamiento bajo el título
-function _hudTiemposResultado() {
-    let reducido = false;
-    try { reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
-    if (reducido) return { cartas: 0, titulo: 0, paneles: 0, reducido: true };
-    return { cartas: 400, titulo: 650, paneles: 830, reducido: false };
-}
-
-function _hudLimpiarTemporizadoresResultado(ov) {
-    if (!ov) return;
-    if (ov._tResultadoCartas) { clearTimeout(ov._tResultadoCartas); ov._tResultadoCartas = null; }
-    if (ov._tResultadoPaneles) { clearTimeout(ov._tResultadoPaneles); ov._tResultadoPaneles = null; }
-}
-
 // Restaura el tablero (cartas visibles) y cierra el diálogo del entrenador.
 // Solo visual: no toca el estado, las posiciones ni la vida de las unidades.
-function _hudRestaurarTableroResultado() {
+function _hudRestaurarTableroResultado(conservarCelebracion = false) {
     // 🎉 Un cartel de fase / resultado nuevo nunca debe convivir con una
     //    celebración de fin de combate pendiente.
-    try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('nuevo cartel de resultado/fase'); } catch (e) { }
+    try { if (!conservarCelebracion && window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('nuevo cartel de resultado/fase'); } catch (e) { }
     try { document.body.classList.remove('is-showing-result'); } catch (e) { }
     _hudIntroCombatTerminar();
     try { if (typeof window.cerrarComicBubble === 'function') window.cerrarComicBubble(true); } catch (e) { }
@@ -675,7 +658,7 @@ function _hudRestaurarTableroResultado() {
 // 🎬 PRESENTACIÓN DE INICIO DE COMBATE (solo visual)
 // ------------------------------------------------------------
 // Al aparecer el cartel COMBATE (PvP con paneles y PvE solo título):
-//   · Las cartas de los tableros se ocultan con una clase en <body>
+//   · Desde la ronda 2, las cartas se ocultan con una clase en <body>
 //     (`is-showing-combat-intro`), igual que en el resultado.
 //   · El título y los paneles entran escalonados (lo ritma el CSS de
 //     ui-inicio-combate.css).
@@ -748,10 +731,15 @@ function _hudIntroCombateRevelar() {
     }
 }
 
-function _hudIntroCombatIniciar(dueno) {
+function _hudIntroCombatIniciar(dueno, rondaCartel) {
     _hudIntroCombatTerminar();
     const ctrl = { dueno: dueno, timers: [], terminado: false };
     _introCombatActivo = ctrl;
+    // Ronda 1: conservar el cartel y su duración, sin ocultar las cartas
+    // de ninguno de los dos equipos ni programar su animación de entrada.
+    // Durante el anticipo todavía se puede jugar la preparación. El
+    // cartel no debe ocultar las unidades ni impedir moverlas al final.
+    if (Number(rondaCartel) === 1 || document.body.classList.contains('anticipo-combate')) return ctrl;
     try { document.body.classList.add('is-showing-combat-intro'); } catch (e) { }
     // Con movimiento reducido no hay animación: las cartas se quedan
     // ocultas hasta que termina el cartel y se restauran al cerrarlo.
@@ -785,15 +773,32 @@ function _hudIntroCombatTerminar(dueno) {
     _hudIntroCombateQuitarRevelado();
 }
 
-function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esSandbox = false) {
+// Cancelación explícita de un resultado al salir de la partida. Resuelve
+// la espera del combate viejo sin iniciar otra ronda ni entregar monedas.
+function cancelarResultadoCombate() {
+    const ov = document.getElementById("combatOverlay");
+    if (!ov || !ov._resultadoCerrar) return;
+    const cerrar = ov._resultadoCerrar;
+    ov._resultadoGen = (ov._resultadoGen || 0) + 1;
+    clearTimeout(ov._timeout);
+    clearTimeout(ov._tResultadoSalida);
+    try { if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov); } catch (e) {}
+    ov.className = "combat-overlay";
+    ov.style.display = 'none';
+    ov.style.opacity = '0';
+    _hudRestaurarTableroResultado();
+    cerrar(false);
+}
+
+function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esSandbox = false, opciones = {}) {
     let ov = document.getElementById("combatOverlay");
     if (!ov) {
         console.error("❌ Elementos del overlay de combate no encontrados");
         if (callback) callback();
         return;
     }
+    cancelarResultadoCombate();
     _hudQuitarOffsetFicha(ov);
-    _hudLimpiarTemporizadoresResultado(ov);
     _hudRestaurarTableroResultado();
     try {
         if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
@@ -881,8 +886,6 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
             : '';
     }
     if (usarVictoria) {
-        // 🚫 Sin confeti ni destellos de celebración: al terminar el combate
-        //    solo se muestran los paneles informativos de VICTORIA / DERROTA.
         ov.className = "combat-overlay victoria active";
     } else {
         ov.className = "combat-overlay derrota active";
@@ -893,61 +896,51 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
         sandbox: !!esSandbox,
         ronda: (typeof fase !== 'undefined') ? fase : null
     });
-    const _tRes = _hudTiemposResultado();
     // Token para que los temporizadores visuales de este resultado no afecten
     // a un resultado/cartel posterior que reutilice el mismo overlay.
     const _genResultado = (ov._resultadoGen = (ov._resultadoGen || 0) + 1);
+    const terminar = function (normal) {
+        if (ov._resultadoCerrar !== terminar) return;
+        ov._resultadoCerrar = null;
+        if (callback) callback(normal);
+    };
+    ov._resultadoCerrar = terminar;
     // 🎬 Título cinematográfico de resultado de ronda (victoria / derrota).
     //    En 2P se indica el ganador en la línea extra del título.
     //    El título reserva su turno ya (retraso solo de animación) para que
     //    el fin de partida pueda encolarse detrás.
+    // Dar 1,5 s más de lectura al resultado, dentro de la duración
+    // existente de la celebración. En PvP normal el título y las fichas
+    // terminan juntos (5500 ms + 400 ms de salida de las fichas).
+    const extraTituloResultadoMs = 1500;
+    const duracionOverlayMs = esSandbox ? 3800 : (Number(opciones.duracionMs) || 4800);
     if (_hayBanner) {
         try {
             window.mostrarTituloFase(usarVictoria ? 'victory' : 'defeat', {
                 nota: ganadorNombre2P ? `${_gana} ${ganadorNombre2P}` : '',
-                retraso: _tRes.titulo
+                retraso: 0,
+                duracion: Math.min(duracionOverlayMs, (montarPaneles ? 4400 : 2800) + extraTituloResultadoMs),
+                duracionReducida: 1600 + extraTituloResultadoMs
             });
         } catch (e) { }
     }
-    // 🫥 Cartas del tablero: se desvanecen a los 400 ms para que el resultado
-    //    se vea sobre el terreno limpio. Solo visual (opacidad/visibilidad).
-    if (!esSandbox) {
-        const _ocultarCartas = function () {
-            ov._tResultadoCartas = null;
-            if (ov._resultadoGen !== _genResultado) return;
-            if (ov.classList.contains('active')) {
-                document.body.classList.add('is-showing-result');
-                console.log('[RESULTADO] Ocultando cartas', {
-                    resultado: usarVictoria ? 'victoria' : 'derrota',
-                    ronda: (typeof fase !== 'undefined') ? fase : null
-                });
-            }
-        };
-        if (_tRes.cartas > 0) ov._tResultadoCartas = setTimeout(_ocultarCartas, _tRes.cartas);
-        else _ocultarCartas();
-    }
-    // 🤝 Paneles de enfrentamiento debajo del título (se montan a los 830 ms;
-    //    su daño arranca 300 ms después, cuando ya han entrado).
+    // Montar antes de colocar a los supervivientes para poder medir el
+    // espacio ocupado. Sin paneles (p. ej. PvE) se mantiene el tablero.
     if (montarPaneles && datosPaneles) {
-        const _montarPaneles = function () {
-            ov._tResultadoPaneles = null;
-            if (ov._resultadoGen !== _genResultado) return;
-            if (!ov.classList.contains('active')) return;
-            try {
-                window.PanelEnfrentamiento.montarResultado(ov, datosPaneles);
-                if (_hayBanner) _hudPanelesBajoTitulo(ov);
-            } catch (e) {
-                console.error('❌ mostrarResultadoCombate (paneles):', e);
-            }
-        };
-        if (_tRes.paneles > 0) ov._tResultadoPaneles = setTimeout(_montarPaneles, _tRes.paneles);
-        else _montarPaneles();
+        try {
+            datosPaneles.salidaMs = opciones.despedida ? 6500 : 5500;
+            window.PanelEnfrentamiento.montarResultado(ov, datosPaneles);
+            if (_hayBanner) _hudPanelesBajoTitulo(ov);
+            document.body.classList.add('is-showing-result');
+        } catch (e) {
+            console.error('❌ mostrarResultadoCombate (paneles):', e);
+        }
     }
     clearTimeout(ov._timeout);
     ov._timeout = setTimeout(() => {
         ov.classList.remove("active");
-        _hudLimpiarTemporizadoresResultado(ov);
-        setTimeout(() => {
+        ov._tResultadoSalida = setTimeout(() => {
+            if (ov._resultadoGen !== _genResultado) return;
             // Si otro cartel (p. ej. el de ENFRENTAMIENTO) ha reutilizado el
             // overlay mientras tanto, no pisarlo ni ocultarlo.
             if (String(ov.className).indexOf('victoria') !== -1 || String(ov.className).indexOf('derrota') !== -1) {
@@ -960,12 +953,11 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 ov.style.opacity = '0';
             }
             // Restaurar el tablero y cerrar el diálogo antes de continuar.
-            _hudRestaurarTableroResultado();
-            if (callback) callback();
+            _hudRestaurarTableroResultado(true);
+            terminar(true);
         }, 350);
-        // 🕒 El panel de resultado se queda 1 s más en pantalla (4,8 s).
-        //    En sandbox se mantiene en 3,8 s para no alargar la prueba.
-    }, esSandbox ? 3800 : 4800);
+        // El modo creativo conserva su duración propia.
+    }, duracionOverlayMs);
 }
 
 // ============================================================
@@ -980,8 +972,8 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
 // la ficha del duelo se queda en #combatOverlay, debajo del título.
 // ============================================================
 
-// 🎬 ¿Toca anunciar la entrada en la fase final del torneo? (≤ 4 rivales
-// vivos). Se anuncia UNA sola vez por partida, sustituyendo ese turno al
+// 🎬 ¿Toca anunciar la entrada en la fase final del torneo? (≤ 4 participantes
+// vivos, incluido el jugador). Se anuncia UNA sola vez por partida, sustituyendo ese turno al
 // título de preparación para no alargar la transición.
 function _hudDebeAnunciarRondaFinal() {
     try {
@@ -992,8 +984,7 @@ function _hudDebeAnunciarRondaFinal() {
             || window._modoOnline === true) return false;
         const ronda = (typeof fase !== 'undefined') ? Number(fase) : 0;
         if (!(ronda > 1)) return false;
-        const vivos = (window.torneoRivales || []).filter(function (r) { return r && !r.eliminado; }).length;
-        if (vivos > 0 && vivos <= 4) {
+        if (typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
             window._tituloRondaFinalMostrado = true;
             return true;
         }
@@ -1011,7 +1002,6 @@ function _hudPintarCartelFase(ov, html, msDuracion, finalizar, duracionPorDefect
     ov._timeout = null;
     // Un cartel de fase (preparación/combate) nunca debe heredar el ocultado
     // de cartas ni los temporizadores visuales de un resultado anterior.
-    _hudLimpiarTemporizadoresResultado(ov);
     _hudRestaurarTableroResultado();
     try {
         if (window.PanelEnfrentamiento) window.PanelEnfrentamiento.desmontar(ov);
@@ -1032,7 +1022,7 @@ function _hudPintarCartelFase(ov, html, msDuracion, finalizar, duracionPorDefect
         try {
             // 🎬 Presentación de inicio de combate: ocultar las cartas del
             //    tablero y revelarlas progresivamente (solo visual).
-            if (tipoBanner === 'combat') _hudIntroCombatIniciar(gen);
+            if (tipoBanner === 'combat') _hudIntroCombatIniciar(gen, opcionesBanner && opcionesBanner.ronda);
             promesaBanner = window.mostrarTituloFase(tipoBanner, opcionesBanner || {});
             tituloPintado = true;
         } catch (e) {
@@ -1108,7 +1098,7 @@ function _hudMostrarTituloFase(tipo, opciones) {
             try {
                 // 🎬 Presentación de inicio de combate (PvE): mismas cartas
                 //    ocultas y aparición progresiva que en PvP.
-                if (tipo === 'combat') _hudIntroCombatIniciar('pve');
+                if (tipo === 'combat') _hudIntroCombatIniciar('pve', opciones && opciones.ronda);
                 Promise.resolve(window.mostrarTituloFase(tipo, opciones || {})).then(finalizar, finalizar);
             } catch (e) {
                 console.error('❌ _hudMostrarTituloFase:', e);

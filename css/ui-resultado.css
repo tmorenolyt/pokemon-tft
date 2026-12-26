@@ -165,15 +165,15 @@ html body #matchup-overlay.matchup-result.matchup-leaving .matchup-panels {
 }
 
 html body #matchup-overlay.matchup-result .matchup-slot.player-slot {
-    animation: resultOwnEnter 300ms ease-out 180ms both;
+    animation: resultOwnEnter 300ms ease-out 480ms both;
 }
 
 html body #matchup-overlay.matchup-result .matchup-slot.enemy-slot {
-    animation: resultRivalEnter 300ms ease-out 180ms both;
+    animation: resultRivalEnter 300ms ease-out 480ms both;
 }
 
 html body #matchup-overlay.matchup-result .matchup-versus {
-    animation: resultVsEnter 220ms ease-out 250ms both;
+    animation: resultVsEnter 220ms ease-out 550ms both;
 }
 
 @keyframes resultOwnEnter {
@@ -205,8 +205,15 @@ html body #enemigoBoard .board-cell.has-unit {
     transition: opacity 250ms ease, visibility 0s linear;
 }
 
-html body.is-showing-result #playerBoard .board-cell.has-unit,
-html body.is-showing-result #enemigoBoard .board-cell.has-unit {
+/* El desplazamiento es visual. El hueco real de la carta se conserva. */
+html body #juegoContainer .board-cell.celebracion-destino {
+    translate: var(--destino-x) var(--destino-y);
+    z-index: 4;
+    pointer-events: none !important;
+    transition: none !important;
+}
+html body.is-showing-result #playerBoard .board-cell.has-unit:not(.celebracion-destino),
+html body.is-showing-result #enemigoBoard .board-cell.has-unit:not(.celebracion-destino) {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;

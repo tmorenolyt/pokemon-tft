@@ -566,6 +566,10 @@
     // conserva exactamente su aspecto aunque salga de la rejilla para animar
     // el encaje o la vuelta al origen (moverUnidad repinta las casillas).
     function _copiarEstilosComputados(root) {
+        // El banco usa reglas !important ligadas a #banquilloGrid. Conservar
+        // su aspecto al salir del contenedor sin recalcular por cada frame.
+        const banco = root.classList.contains('bank-cell');
+        const estilos = [];
         const nodos = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
         for (let ni = 0; ni < nodos.length; ni++) {
             const nodo = nodos[ni];
@@ -579,9 +583,19 @@
                 if (prop === 'animation' || prop.startsWith('animation-')) continue;
                 if (ni === 0 && prop === 'transform') continue;
                 const valor = cs.getPropertyValue(prop);
-                if (valor) partes.push(prop + ':' + valor);
+                if (valor) {
+                    const fijar = banco && (ni > 0 || /^(background|border|padding|width|height|min-|max-|box-sizing)/.test(prop));
+                    partes.push(prop + ':' + valor + (fijar ? ' !important' : ''));
+                }
             }
-            nodo.style.cssText = partes.join(';');
+            estilos[ni] = partes.join(';');
+        }
+        // Leer el árbol completo antes de modificarlo. Los hijos conservan
+        // los estilos heredados y no se fuerza un recálculo por cada nodo.
+        for (let ni = 0; ni < nodos.length; ni++) {
+            const nodo = nodos[ni];
+            if (estilos[ni] === undefined) continue;
+            nodo.style.cssText = estilos[ni];
             if (ni > 0) nodo.style.setProperty('pointer-events', 'none', 'important');
         }
     }
@@ -590,6 +604,8 @@
     // congelados. Así sobrevive al repintado de moverUnidad() y puede animar.
     function _desacoplarFantasma(ghost) {
         if (!ghost || ghost.dataset.dragDesacoplado === '1') return;
+        // Al soltar antes del primer frame no congelar un clon oculto.
+        ghost.classList.remove('ghost-pendiente');
         const x = dragState.ghostX;
         const y = dragState.ghostY;
         _copiarEstilosComputados(ghost);
@@ -597,7 +613,12 @@
         ghost.style.left = '0';
         ghost.style.top = '0';
         ghost.style.margin = '0';
-        ghost.style.zIndex = '100000';
+        ghost.style.zIndex = '100001';
+        if (ghost.classList.contains('bank-cell') && dragState.origenRect) {
+            ghost.style.setProperty('box-sizing', 'border-box', 'important');
+            ghost.style.setProperty('width', dragState.origenRect.width + 'px', 'important');
+            ghost.style.setProperty('height', dragState.origenRect.height + 'px', 'important');
+        }
         ghost.style.pointerEvents = 'none';
         ghost.style.opacity = '1';
         ghost.style.visibility = 'visible';
@@ -688,6 +709,7 @@
         ghost.removeAttribute('id');
         ghost.removeAttribute('data-drag-enganchado');
         ghost.dataset.dragClon = '1';
+        ghost.setAttribute('aria-hidden', 'true');
         ghost.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
         ghost.querySelectorAll('.sprite-drag-derecha').forEach(function (el) {
             el.classList.remove('sprite-drag-derecha');
@@ -696,10 +718,10 @@
             el.style.removeProperty('--sprite-drag-scale');
         });
 
-        // 🎞️ Durante el arrastre la carta usa SIEMPRE el sprite WebP estático
-        // (aunque estemos en combate con GIF animados), sin tocar su tamaño ni
-        // su posición. Si el formato animado no existe, se queda como está.
+        // El banco conserva la imagen ya cargada (también si usó el
+        // formato alternativo). El tablero mantiene su vista estática.
         ghost.querySelectorAll('.unit-sprite').forEach(function (img) {
+            if (ghost.classList.contains('bank-cell')) return;
             const src = img.getAttribute('src') || '';
             if (!src) return;
             const estatico = (typeof window.getSpriteUrlEstaticoDesdeUrl === 'function')
@@ -714,8 +736,8 @@
         ghost.style.setProperty('height', altoFantasma + 'px', 'important');
 
         // El clon se cuelga del mismo grid para que sigan aplicándole los
-        // selectores #playerBoard / #enemigoBoard / #banquilloGrid. Al soltar
-        // se pasa a body con los estilos ya congelados antes de repintar.
+        // selectores del tablero y banco. Al activar el arrastre desde el
+        // banco, se usa body desde el primer frame visible.
         const parent = celdaOrigen.parentNode || document.body;
         parent.appendChild(ghost);
 
@@ -749,6 +771,11 @@
         if (ghost) {
             ghost.classList.remove('ghost-pendiente');
             ghost.classList.add('drag-clon-activo');
+            // El banco se centra con transform y usa backdrop-filter. Dentro
+            // de él, position:fixed toma el banco como referencia y suma su
+            // posición a clientX/clientY. El clon debe seguir al puntero en
+            // coordenadas de la ventana antes de ocultar el original.
+            if (ghost.classList.contains('bank-cell')) _desacoplarFantasma(ghost);
         }
 
         document.body.classList.add('dragging-active');
@@ -835,6 +862,7 @@
     }
 
     function onPointerDown(e, tipo, indice, cell) {
+        if (dragState.activo) return;
         if (e.button !== undefined && e.button !== 0) return;
 
         // ============================================================
@@ -917,6 +945,7 @@
         window.addEventListener('pointermove', onPointerMove);
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerUp);
+        window.addEventListener('blur', onPointerUp);
     }
 
     function onPointerMove(e) {
@@ -1006,6 +1035,7 @@
 
     function onPointerUp(e) {
         if (!dragState.activo) return;
+        if (e.type !== 'blur' && dragState.pointerId != null && e.pointerId !== dragState.pointerId) return;
 
         if (dragState.rafPendiente) {
             cancelAnimationFrame(dragState.rafPendiente);
@@ -1017,6 +1047,7 @@
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
+        window.removeEventListener('blur', onPointerUp);
 
         const superoUmbral = dragState.umbralSuperado;
 
@@ -1034,7 +1065,8 @@
             if (dragState.fantasma) { try { dragState.fantasma.remove(); } catch (e) { } }
         };
 
-        if (!superoUmbral) {
+        // Cancelar nunca debe ejecutar una venta ni un movimiento.
+        if (!superoUmbral || e.type === 'pointercancel' || e.type === 'blur') {
             quitarFantasma();
             if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
             limpiarResaltados();
@@ -1116,8 +1148,6 @@
                 } catch (e) { }
                 _encajarFantasma(celdaFinal || rectDestino, ghost, esIntercambio ? 180 : 120);
 
-                const resto = document.querySelector('.drag-origen');
-                if (resto) resto.classList.remove('drag-origen');
                 return;
             }
         }
@@ -1133,6 +1163,9 @@
 
     function resetEstado() {
         if (dragState.celdaOrigen) {
+            // También se restaura si moverUnidad rechaza el destino o si
+            // el render de la partida se aplaza durante la celebración.
+            dragState.celdaOrigen.classList.remove('drag-origen');
             const spriteOrigen = dragState.celdaOrigen.querySelector('.unit-sprite');
             if (spriteOrigen) {
                 spriteOrigen.classList.remove('sprite-drag-derecha');
@@ -1187,10 +1220,8 @@
     }
 
     function initDragDrop() {
-        // 🔎 Marca de versión: si en consola ves v23, el navegador ya cargó
-        //    el clon real de carta + encaje y retorno animados.
-        window.__dragPerfV = 23;
-        console.log('🎴 DragDrop estilo Solitario inicializado (v23 - clon de carta)');
+        window.__dragPerfV = 24;
+        console.log('🎴 DragDrop inicializado (v24 - arrastre de banco en pantalla)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
@@ -1253,5 +1284,5 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    console.log('✅ dragDrop.js cargado (v23 - clon de carta + casillas suaves)');
+    console.log('✅ dragDrop.js cargado (v24 - arrastre de banco en pantalla)');
 })();

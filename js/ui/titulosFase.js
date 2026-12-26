@@ -181,8 +181,13 @@
         if (opciones && typeof opciones.duracion === 'number' && opciones.duracion > 0) {
             dur = opciones.duracion;
         }
-        if (_movimientoReducido() && dur > DURACION_REDUCIDA_MS) {
-            dur = Math.min(dur, DURACION_REDUCIDA_MS);
+        if (_movimientoReducido()) {
+            // Permite mantener el resultado legible más tiempo sin
+            // recuperar los movimientos de escala. Los otros títulos
+            // conservan el límite reducido de siempre.
+            const limite = opciones && Number.isFinite(opciones.duracionReducida) && opciones.duracionReducida > 0
+                ? opciones.duracionReducida : DURACION_REDUCIDA_MS;
+            dur = Math.min(dur, limite);
         }
         // `retraso` (ms): la animación empieza más tarde, pero el título ya
         // está reservado (así el fin de partida puede encolarse detrás sin
@@ -244,6 +249,7 @@
     //   subtitulo  → texto de subtítulo personalizado
     //   nota       → línea extra opcional bajo la decoración
     //   duracion   → duración en ms (por defecto 2800)
+    //   duracionReducida → límite en ms con movimiento reducido (por defecto 1600)
     //   retraso    → ms de espera antes de que empiece la animación (0 por defecto)
     //   encolar    → true: espera a que termine el título actual en vez
     //                de reemplazarlo (lo usan los títulos de fin de partida)

@@ -26,9 +26,9 @@
 
     const RESULTADO_SALIDA_MS = 3000;   // 3 s (desde el montaje): empiezan a desaparecer los paneles
     const RESULTADO_FIN_MS = 3400;      // 3,4 s: paneles desmontados
-    const DANIO_INICIO_MS = 300;        // 0,3 s (desde el montaje): empieza a bajar la barra verde
+    const DANIO_INICIO_MS = 950;        // Desplazamiento, entrada y pérdida de vida
     const DANIO_DURACION_MS = 650;      // 0,65 s: valor definitivo
-    const DANIO_ROJO_FADE_MS = 950;     // 0,95 s (desde el montaje): empieza a desaparecer el tramo rojo
+    const DANIO_ROJO_FADE_MS = DANIO_INICIO_MS + DANIO_DURACION_MS;
 
     const controladores = new WeakMap();
 
@@ -265,7 +265,7 @@
         return _montar(contenedor, datos, 'pre');
     }
 
-    // Después del combate: barras, daño, ganador y salida a los 3 s.
+    // Después del combate: barras, daño, ganador y salida al terminar el diálogo.
     function montarResultado(contenedor, datos) {
         const d = datos || {};
         const montado = _montar(contenedor, d, 'result');
@@ -297,13 +297,13 @@
             ctrl.timers.push(setTimeout(iniciarDanio, DANIO_INICIO_MS));
         }
 
-        // 3 s: comienzan a desaparecer los paneles; 3,4 s: desmontados.
+        const salida = Number(d.salidaMs) > 0 ? Number(d.salidaMs) : RESULTADO_SALIDA_MS;
         ctrl.timers.push(setTimeout(function () {
             if (ctrl.root === root) root.classList.add('matchup-leaving');
-        }, RESULTADO_SALIDA_MS));
+        }, salida));
         ctrl.timers.push(setTimeout(function () {
             if (ctrl.root === root) desmontar(host);
-        }, RESULTADO_FIN_MS));
+        }, salida + (RESULTADO_FIN_MS - RESULTADO_SALIDA_MS)));
 
         return montado;
     }

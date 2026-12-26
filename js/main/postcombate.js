@@ -190,7 +190,9 @@ function _mostrarTituloFinPartida(tipo, continuar) {
 function gameOver() {
     // 🌐 Online: un humano eliminado pasa a espectador; el final del torneo
     // lo pinta el servidor con las 8 posiciones (torneoFin).
-    if (window._modoOnline) return;
+    if (window._modoOnline || window._bannerFinPartidaEnCurso) return;
+    if (typeof pararPrepAuto === 'function') pararPrepAuto();
+    if (typeof pausarFondoPreparacion === 'function') pausarFondoPreparacion();
 
     // 🏅 Posición final del jugador: se apunta el orden de eliminación para
     //    que el resumen final ordene a los eliminados por cuándo cayeron.
@@ -209,7 +211,7 @@ function gameOver() {
     }
 
     if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin('derrota');
-    playDerrotaSound();
+    if (window._resultadoMusicalCombate !== 'derrota') playDerrotaSound();
     addConsoleMessage('💀 GAME OVER! Has sido derrotado...', 'error');
 
     // 🏅 El jugador local acaba de caer: revelar su resultado en el ranking
@@ -237,7 +239,9 @@ function gameOver() {
 
 function mostrarVictoriaJuego() {
     // 🌐 Online: la victoria final la pinta el servidor (torneoFin).
-    if (window._modoOnline) return;
+    if (window._modoOnline || window._bannerFinPartidaEnCurso) return;
+    if (typeof pararPrepAuto === 'function') pararPrepAuto();
+    if (typeof pausarFondoPreparacion === 'function') pausarFondoPreparacion();
 
     const overlayAntiguo = document.getElementById('gameOverOverlay');
     if (overlayAntiguo) {
@@ -246,7 +250,7 @@ function mostrarVictoriaJuego() {
     }
 
     if (typeof window.upRegistrarFin === 'function') window.upRegistrarFin('victoria');
-    playVictoriaSound();
+    if (window._resultadoMusicalCombate !== 'victoria') playVictoriaSound();
     addConsoleMessage('🏆 ¡VICTORIA TOTAL!', 'success');
 
     // 🎬 «VICTORIA FINAL · CAMPEÓN DE LA PARTIDA» y después el resumen.

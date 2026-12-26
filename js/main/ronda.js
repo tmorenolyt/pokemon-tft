@@ -48,12 +48,15 @@ function esperar(ms) {
     });
 }
 
-async function ejecutarFinDeRonda(victoria, esPvE) {
+async function ejecutarFinDeRonda(victoria, esPvE, opciones = {}) {
     if (window._finRondaEnCurso) {
         console.warn('⚠️ ejecutarFinDeRonda ya en curso, ignorando llamada');
         return;
     }
     window._finRondaEnCurso = true;
+    const generacion = window._generacionTransicionPartida || 0;
+    const vigente = () => (window._generacionTransicionPartida || 0) === generacion;
+    const rondaNueva = fase;
     // 🎓 Tutorial: las rondas avanzan (para ver la tienda, objetos...), pero
     // no hay simulación de rivales ni final de torneo ni game over.
     const esTutorialRonda = (window.modoTutorial === true);
@@ -142,6 +145,7 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         // Si la simulación ha eliminado al último rival, se gana el torneo
         // aquí mismo (sin asignar un rival nuevo que ya no existe).
         if (!esTutorialRonda && typeof comprobarFinTorneo === 'function' && comprobarFinTorneo()) {
+            window._torneoTerminado = true;
             try { if (typeof snapshotRivalActivo === 'function') snapshotRivalActivo(); } catch (e) { }
             try { if (typeof igualarObjetosRivales === 'function') igualarObjetosRivales(); } catch (e) { }
             window._finRondaEnCurso = false;
@@ -153,11 +157,17 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
 
     try {
         // 🆕 FIX: solapar overlay y bocadillo.
-        await esperar(Math.max(TIEMPOS_FIN_RONDA.RESULTADO_MS, TIEMPOS_FIN_RONDA.BOCADILLO_MS));
+        // El combate local ya esperó el cierre real del resultado y del audio.
+        // Conservamos la espera anterior para otros llamadores antiguos.
+        if (!opciones.presentacionTerminada) {
+            await esperar(Math.max(TIEMPOS_FIN_RONDA.RESULTADO_MS, TIEMPOS_FIN_RONDA.BOCADILLO_MS));
+            if (!vigente()) return;
+        }
 
         if (es2PFinRonda) {
             // 👥 2P: no se toca el torneo, no se spawnea PvE y no se
             // simulan rivales. Solo se abre la tienda del jugador activo.
+            if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
             if (typeof mostrarTiendaPostRonda === 'function') mostrarTiendaPostRonda();
             if (typeof renderizar === 'function') renderizar();
             if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();
@@ -205,45 +215,38 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             if (!esTutorialRonda && window.torneoRivales && window.torneoRivales.length > 0
                 && typeof comprobarFinTorneo === 'function'
                 && comprobarFinTorneo()) {
+                window._torneoTerminado = true;
                 return;
             }
             if (typeof cambiarTerrenoPorRival === 'function' && window.rivalActual) {
                 cambiarTerrenoPorRival(window.rivalActual);
             }
-            if (typeof reanudarMusicaPreparacion === 'function') {
-                reanudarMusicaPreparacion();
-            } else if (typeof reanudarFondoPreparacion === 'function') {
-                reanudarFondoPreparacion();
-            }
-
             await esperar(TIEMPOS_FIN_RONDA.CAMBIO_RIVAL_MS);
+            if (!vigente()) return;
 
             // 4) 🆕 El equipo ya lo restauró asignarRivalAleatorioInmediato()
             //    (llamado en el paso 3). Aquí solo renderizamos para que
             //    se vea actualizado antes de la IA.
             if (typeof renderizar === 'function') renderizar();
             await esperar(TIEMPOS_FIN_RONDA.RESET_TABLERO_MS);
+            if (!vigente()) return;
+        } else if (typeof spawnearMonstruoPvE === 'function') {
+            // El resultado ya se cerró y la simulación ya ha terminado.
+            spawnearMonstruoPvE(rondaNueva);
         }
 
         // 🆕 FIX: upgradeEnemyTeam hace que el rival compre Pokémon,
         //    suba de nivel, fusione y equipe objetos del baúl.
         if (!nuevaRondaEsPvE && typeof upgradeEnemyTeam === 'function') {
             await upgradeEnemyTeam();
+            if (!vigente()) return;
             await esperar(TIEMPOS_FIN_RONDA.IA_MS);
+            if (!vigente()) return;
         }
 
         // 🆕 FIX: compra de objeto GARANTIZADA en rondas de tienda de objetos.
         if (!nuevaRondaEsPvE && typeof enemyComprarObjetoGarantizado === 'function') {
             enemyComprarObjetoGarantizado();
-        }
-
-        // 🕒 Cartel de FASE DE PREPARACIÓN: anuncia el inicio de la cuenta
-        //    atrás (solo título, mismo estilo que «Fase de combate»).
-        //    Espera a que el cartel de resultado termine de cerrarse y
-        //    mantiene la tienda cerrada hasta que desaparece. El cartel de
-        //    «Fase de combate» (con ficha) sale al llegar la cuenta atrás a 0.
-        if (!esTutorialRonda && typeof mostrarPanelFasePreparacion === 'function') {
-            try { await mostrarPanelFasePreparacion(); } catch (e) { }
         }
 
         // 🆕 FIX ECONOMÍA: En rondas PvE los rivales NO combaten entre sí
@@ -349,11 +352,13 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         }
 
         await esperar(TIEMPOS_FIN_RONDA.TORNEO_MS);
+        if (!vigente()) return;
 
         // 🆕 Después de unos segundos, ocultar los ✔ / ✖ / -X de los rivales
         // y también los del jugador (solo los visuales; los datos de vida
         // y el daño ya están aplicados en el HP de cada uno).
         setTimeout(() => {
+            if (!vigente() || fase !== rondaNueva || combatiendo) return;
             window._ultimaVictoriaJugador = undefined;
             window._ultimoDanoRecibidoJugador = 0;
             // 🏅 Preparado para la próxima ronda: sin marcas pendientes.
@@ -369,35 +374,13 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
 
         if (!esTutorialRonda && typeof comprobarFinTorneo === 'function') {
             if (comprobarFinTorneo()) {
+                window._torneoTerminado = true;
                 return;
             }
         }
 
-        if (typeof mostrarContadorRonda === 'function') mostrarContadorRonda();
-        await esperar(TIEMPOS_FIN_RONDA.TIENDA_DELAY_MS);
-
-        // 🆕 FIX: llamar SIEMPRE a mostrarTiendaPostRonda, aunque la tienda
-        if (typeof mostrarTiendaPostRonda === 'function') {
-            // PvE: la tienda espera 3 s para que de tiempo a leer el mensaje
-            // del monstruo antes de abrirse.
-            if (rondaRecienTerminadaEsPvE) {
-                setTimeout(() => {
-                    if (typeof mostrarTiendaPostRonda === 'function') {
-                        mostrarTiendaPostRonda(true);
-                    }
-                }, 3000);
-            } else {
-                mostrarTiendaPostRonda(true);
-            }
-        }
-
-        if (typeof renderizar === 'function') renderizar();
-
-        if (typeof reanudarFondoPreparacion === 'function') {
-            reanudarFondoPreparacion();
-        }
-
-        if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
+        // Se prepara primero el estado completo; la tienda y el reloj
+        // arrancan juntos después de mostrar el título de preparación.
 
         // ============================================================
         // 🆕 SNAPSHOT de TODOS los rivales vivos al final de la ronda
@@ -469,7 +452,23 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
             try { igualarObjetosRivales(); } catch (e) { console.warn('⚠️ igualarObjetosRivales:', e); }
         }
 
+        if (!vigente() || window._torneoTerminado || vidaJugador <= 0) return;
+        if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
+        if (typeof renderizar === 'function') renderizar();
+        // El número de ronda no depende de que Audio.play() tenga éxito.
+        if (typeof actualizarContadorRondaVisual === 'function') actualizarContadorRondaVisual();
+        if (typeof reanudarFondoPreparacion === 'function') reanudarFondoPreparacion();
+
+        if (!esTutorialRonda && typeof mostrarPanelFasePreparacion === 'function') {
+            try { await mostrarPanelFasePreparacion(); } catch (e) {}
+        }
+        if (!vigente()) return;
+        await esperar(TIEMPOS_FIN_RONDA.TIENDA_DELAY_MS);
+        if (!vigente()) return;
+        if (typeof mostrarTiendaPostRonda === 'function') mostrarTiendaPostRonda(true);
+
     } finally {
+        if (!vigente()) return;
         // 🆕 FIX: el contador de ronda SIEMPRE debe quedar visible al terminar la ronda
         if (typeof mostrarContadorRonda === 'function') {
             mostrarContadorRonda();
@@ -477,14 +476,14 @@ async function ejecutarFinDeRonda(victoria, esPvE) {
         window._finRondaEnCurso = false;
         // 🕒 Ronda automática: al terminar la ronda empieza la preparación
         //    de la siguiente (29 s) y el combate arranca solo al llegar a 0.
-        if (typeof iniciarPrepAuto === 'function') {
+        if (!(window._torneoTerminado || vidaJugador <= 0 || window._bannerFinPartidaEnCurso) && typeof iniciarPrepAuto === 'function') {
             try { iniciarPrepAuto(); } catch (e) { }
         }
         // 🆕 El panel de sinergias se vuelve a abrir al empezar la ronda
         //    (algunas transiciones de ronda lo cerraban y ya no volvía).
         setTimeout(function () {
             try {
-                if (typeof window.mantenerPanelSinergias === 'function') window.mantenerPanelSinergias();
+                if (vigente() && fase === rondaNueva && !window._bannerFinPartidaEnCurso && !window._torneoTerminado && typeof window.mantenerPanelSinergias === 'function') window.mantenerPanelSinergias();
             } catch (e) { }
         }, 600);
     }

@@ -4,15 +4,15 @@
 // ------------------------------------------------------------
 // Recupera la celebración que hacía saltar a los Pokémon ganadores
 // al acabar un combate y la integra con el sistema actual de
-// resultado (VICTORIA / DERROTA), antes de que aparezca el panel:
+// resultado (VICTORIA / DERROTA), al mismo tiempo que el panel:
 //
 //   · Solo celebran las unidades supervivientes del ganador real
 //     (las que el motor de combate entrega como vivas al terminar).
 //     Nunca banquillo, derrotados ni el equipo perdedor.
 //   · Los efectos se montan en capas externas ancladas a la posición
 //     real de cada carta: haz de luz/aura/halo/anillo DETRÁS y
-//     borde dorado/confeti DELANTE. La carta no se mueve ni se
-//     reconstruye: solo recibe la clase .is-celebrating mientras dura.
+//     borde dorado/confeti DELANTE. En duelos las cartas se desplazan
+//     visualmente hacia el entrenador derrotado, sin cambiar de casilla real.
 //   · El sprite saltita (tres saltos o más) y su sombra se encoge/atenúa.
 //   · La celebración dura lo mismo que la música de resultado (victoria /
 //     derrota: 7,5 s + 1,2 s de fade = 8,7 s, constante de audio.js): el
@@ -100,6 +100,108 @@
             return el.getBoundingClientRect();
         } catch (e) {
             return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
+        }
+    }
+
+    // Destinos visuales, sin tocar índices, ocupación ni formación de combate.
+    // Medimos antes de mover las cartas y repetimos el cálculo al redimensionar.
+    function centro(r) {
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    function distancia2(a, b) {
+        return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    }
+
+    function cabeEnCasilla(p, ancho, alto, reservas) {
+        const w = ancho / 2, h = alto / 2;
+        if (p.x < w || p.y < h || p.x + w > window.innerWidth || p.y + h > window.innerHeight) return false;
+        return !reservas.some(r => p.x + w > r.left - 10 && p.x - w < r.right + 10 &&
+            p.y + h > r.top - 10 && p.y - h < r.bottom + 10);
+    }
+
+    function retirarDesplazamiento(s) {
+        for (const anim of s.vuelos) anim.cancel();
+        s.vuelos.length = 0;
+        for (const c of s.celdas) {
+            c.classList.remove('celebracion-destino');
+            c.style.removeProperty('--destino-x');
+            c.style.removeProperty('--destino-y');
+        }
+        s.destinos.clear();
+    }
+
+    function prepararDestinos(s) {
+        if (!s.duelo) return;
+        retirarDesplazamiento(s);
+        const haciaDerecha = s.ganador === 'jugador';
+        const entrenador = document.getElementById(haciaDerecha ? 'entrenadorSpriteEnemy' : 'entrenadorSpritePlayer');
+        const avatar = entrenador && medirRect(entrenador);
+        const elementos = Array.from(document.querySelectorAll('#playerBoard > .board-cell, #enemigoBoard > .board-cell'));
+        const casillas = elementos.map(medirRect).filter(r => r.width > 1 && r.height > 1);
+        if (!casillas.length) return;
+        const objetivo = avatar && avatar.width > 1 && avatar.height > 1 ? centro(avatar) : {
+            x: haciaDerecha ? Math.max(...casillas.map(r => r.right)) : Math.min(...casillas.map(r => r.left)),
+            y: Math.max(...casillas.map(r => r.bottom))
+        };
+        const panel = document.getElementById('matchup-overlay');
+        const titulo = window.TitulosFase && typeof window.TitulosFase.rectActual === 'function'
+            ? window.TitulosFase.rectActual() : null;
+        const reservas = [titulo, panel && medirRect(panel), avatar].filter(r => r && r.width && r.height);
+        const origenes = s.celdas.map(celda => ({ celda, rect: medirRect(celda) }));
+        const ancho = Math.max(...origenes.map(o => o.rect.width));
+        const alto = Math.max(...origenes.map(o => o.rect.height));
+        const opciones = casillas.map(centro).filter(p => cabeEnCasilla(p, ancho, alto, reservas))
+            .sort((a, b) => distancia2(a, objetivo) - distancia2(b, objetivo));
+        const destinos = [];
+        for (const p of opciones) {
+            if (destinos.some(q => Math.abs(q.x - p.x) < ancho - 1 && Math.abs(q.y - p.y) < alto - 1)) continue;
+            destinos.push(p);
+            if (destinos.length === origenes.length) break;
+        }
+        // Si en una pantalla muy pequeña no cabe el grupo, se conserva el
+        // resultado despejado. No apilar cartas ni dejarlas debajo del panel.
+        if (destinos.length !== origenes.length) return;
+        // Intercambiar pares de destinos cuando reduce los cruces del recorrido.
+        const puntos = origenes.map(o => centro(o.rect));
+        for (let k = 0; k < destinos.length; k++) {
+            let cambio = false;
+            for (let i = 0; i < destinos.length; i++) {
+                for (let j = i + 1; j < destinos.length; j++) {
+                    const a = destinos[i], b = destinos[j];
+                    if (distancia2(puntos[i], b) + distancia2(puntos[j], a) + 1 <
+                        distancia2(puntos[i], a) + distancia2(puntos[j], b)) {
+                        destinos[i] = b; destinos[j] = a; cambio = true;
+                    }
+                }
+            }
+            if (!cambio) break;
+        }
+        origenes.forEach(({celda, rect}, i) => {
+            const dx = (destinos[i].x - puntos[i].x) * (celda.offsetWidth || rect.width) / rect.width;
+            const dy = (destinos[i].y - puntos[i].y) * (celda.offsetHeight || rect.height) / rect.height;
+            if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+            celda.style.setProperty('--destino-x', dx + 'px');
+            celda.style.setProperty('--destino-y', dy + 'px');
+            celda.classList.add('celebracion-destino');
+            s.destinos.set(celda, {dx, dy});
+        });
+    }
+
+    // Los efectos externos ya están anclados al punto de llegada. Cada
+    // grupo viaja con su carta usando el mismo reloj y la misma curva.
+    function animarDestinos(s) {
+        if (!s.duelo) return;
+        const opciones = {duration: 440, easing: 'cubic-bezier(.22,.72,.24,1)'};
+        for (const g of s.grupos) {
+            const d = s.destinos.get(g.celda);
+            if (!d || typeof g.celda.animate !== 'function') continue;
+            const {dx, dy} = d;
+            const animar = (nodo, desde, hasta) => {
+                if (nodo && nodo.animate) s.vuelos.push(nodo.animate([{translate: desde}, {translate: hasta}], opciones));
+            };
+            animar(g.celda, '0px 0px', dx + 'px ' + dy + 'px');
+            for (const el of [g.foco, g.borde, g.confeti]) animar(el, -dx + 'px ' + -dy + 'px', '0px 0px');
         }
     }
 
@@ -397,6 +499,7 @@
     // ========================================================
     function limpiarSesion(sesion) {
         if (!sesion) return;
+        if (sesion.duelo) retirarDesplazamiento(sesion);
         try {
             if (sesion.alRedimensionar) {
                 window.removeEventListener('resize', sesion.alRedimensionar);
@@ -575,6 +678,10 @@
             ronda: ronda,
             controlador: controlador,
             celdas: celdas,
+            duelo: document.body.classList.contains('is-showing-result'),
+            ganador: op.ganador,
+            destinos: new Map(),
+            vuelos: [],
             capas: [],
             grupos: [],
             renderDiferido: [],
@@ -593,7 +700,13 @@
         });
 
         try {
+            prepararDestinos(sesion);
+            if (sesion.duelo && sesion.destinos.size !== celdas.length) {
+                console.warn('[CELEBRACIÓN] Sin espacio libre para todo el equipo');
+                return { estado: 'skipped', duracion: 0 };
+            }
             montar(sesion, compresion);
+            animarDestinos(sesion);
 
             // Arrancar las animaciones de las cartas desde su fotograma inicial.
             void document.body.offsetWidth;
@@ -617,6 +730,11 @@
                 raf = pedir(function () {
                     raf = 0;
                     if (sesionActiva !== sesion) return;
+                    prepararDestinos(sesion);
+                    if (sesion.duelo && sesion.destinos.size !== celdas.length) {
+                        cancelar('sin sitio tras cambiar el tamaño de pantalla');
+                        return;
+                    }
                     for (let i = 0; i < sesion.grupos.length; i++) colocarGrupo(sesion.grupos[i]);
                 });
             };

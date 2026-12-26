@@ -163,15 +163,8 @@ function asignarRivalAleatorioInmediato() {
                 enemyObjetoCompradoEstaRonda = false;
             }
 
-            // 🆕 FIX TORNEO: restaurar el equipo COMPLETO del rival
-            //    (no solo 1 Pokémon inicial). Si es la primera vez que
-            //    sale, restaurarEquipoRival genera el equipo completo a
-            //    partir de su nivel.
-                        if (typeof restaurarEquipoRival === 'function') {
-                restaurarEquipoRival(elegidoTorneo, `(entrando en ronda ${fase})`);
-            } else {
-                console.warn('⚠️ restaurarEquipoRival no está definida. ¿torneo.js v3 cargado?');
-            }
+            // El equipo ya se restauró arriba, antes de generar la tienda.
+            // No volver a equipar ni clonar las unidades por segunda vez.
 
             // 🆕 Preparar parejas del ranking (solo si hay torneo real)
             if (window.torneoRivales && window.torneoRivales.length > 0) {

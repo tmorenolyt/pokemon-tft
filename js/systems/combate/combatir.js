@@ -272,6 +272,11 @@ async function _combatirCelebrarGanadores(datos, duracionMaxima) {
 }
 
 async function combatir() {
+    // Comprobar el bloqueo ANTES de cancelar efectos o comprar unidades.
+    // Una pulsación de C durante el resultado no debe cortar la celebración.
+    if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
+        || window._bannerFinPartidaEnCurso || window._torneoTerminado) return;
+    const generacionAlSolicitar = window._generacionTransicionPartida || 0;
     // 🎉 Si quedara alguna celebración visual de un combate anterior, se corta
     //    (empieza un combate nuevo de verdad).
     try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('inicio de nuevo combate'); } catch (e) { }
@@ -299,7 +304,7 @@ async function combatir() {
     if (typeof _autoComprarPokemonRonda2SiToca === 'function') {
         try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
     }
-    if (!puedeCombatir()) return;
+    if ((window._generacionTransicionPartida || 0) !== generacionAlSolicitar || !puedeCombatir()) return;
 
     // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
     //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
@@ -320,6 +325,9 @@ async function combatir() {
     //    celebración (un resultado duplicado no la repite); no toca la
     //    lógica ni el reloj del combate.
     window._combateSeq = (window._combateSeq || 0) + 1;
+    const _generacionPartida = window._generacionTransicionPartida || 0;
+    const _partidaVigente = () => (window._generacionTransicionPartida || 0) === _generacionPartida;
+    window._resultadoMusicalCombate = null;
     const _batallaId = 'r' + ((typeof fase === 'number') ? fase : '?') + '-c' + window._combateSeq;
 
     // 🧪 SANDBOX: en modo creativo el combate no debe avanzar ronda,
@@ -809,7 +817,7 @@ async function combatir() {
             } catch (e) { }
         }, 250);
 
-        while (jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
+        while (_partidaVigente() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
             // ⏸️ Si Ajustes está abierto con la pausa activada, esperar sin avanzar ticks
             while (window._pausaJuego && window._pausaJuego.activa) {
                 await new Promise(r => setTimeout(r, 100));
@@ -2064,6 +2072,7 @@ async function combatir() {
         addConsoleMessage(`⏱️ Combate terminado en ${duracionReal.toFixed(1)}s (tick=${tickCounter})`, 'battle');
         if (typeof ocultarTimerCombate === 'function') ocultarTimerCombate();
         clearInterval(_combatTimerInterval);
+        if (!_partidaVigente()) return;
         actualizarStatsEnVivo(jugadores, rivales);
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
 
@@ -2166,12 +2175,7 @@ async function combatir() {
         const _oroAntesGanancia = oro;
         oro += gananciaReal;
 
-        // 🪙 Moneda cayendo al botón de la tienda: en las rondas sin cartel
-        // de resultado (PvE) se lanza al momento; en las demás, cuando se
-        // cierra el cartel (ver el callback de mostrarResultadoCombate).
-        if (!_esSandbox && gananciaReal > 0 && _pveSinFanfarria && typeof animarMonedaTienda === 'function') {
-            setTimeout(function () { animarMonedaTienda(gananciaReal, _oroAntesGanancia); }, 1000);
-        }
+        // La moneda se anima cuando termine la presentación del resultado.
 
         if (window.modoDosJugadores && fase > 1) {
             const interesEnemigo = Math.min(3, Math.floor(enemyGold / 10));
@@ -2205,18 +2209,8 @@ async function combatir() {
             enemyObjetoCompradoEstaRonda = false;
             sonidoObjetosReproducido = false;
 
-            // Limpiar el monstruo del tablero
-            if (typeof limpiarMonstruoPvE === 'function') {
-                limpiarMonstruoPvE();
-            }
+            // Mantener el monstruo y sus cartas hasta cerrar la presentación.
 
-            // Comprobar game over por HP
-            if (vidaJugador <= 0) {
-                setTimeout(() => { gameOver(); playDerrotaSound(); }, 500);
-                combateFinalizado = true;
-                liberarEstadoCombate();
-                return;
-            }
         }
 
         if (zacianUnidad) {
@@ -2263,85 +2257,48 @@ async function combatir() {
             }
             : null;
 
-        try {
-            if (typeof combateAudioActual !== 'undefined' && combateAudioActual) {
-                combateAudioActual.pause(); combateAudioActual.currentTime = 0; combateAudioActual = null;
-            }
-            if (typeof uiAudioCache !== 'undefined' && typeof CONFIG !== 'undefined' && CONFIG.UI_SOUND_URL) {
-                // 🏆 Parar también la pista de combate FINAL.
-                ['combate.mp3', 'combate-final.mp3'].forEach(function (nombre) {
-                    const urlCombate = CONFIG.UI_SOUND_URL + nombre;
-                    if (uiAudioCache[urlCombate]) { uiAudioCache[urlCombate].pause(); uiAudioCache[urlCombate].currentTime = 0; }
-                });
-            }
-        } catch (e) {}
+        if (typeof pararMusicaCombate === 'function') pararMusicaCombate();
 
-        // 🎵 Música de resultado (victoria / derrota): UNA sola vez por combate.
-        //    Si hay celebración, arranca a la vez que el foco de luz (antes de
-        //    que aparezca el panel); si no la hay aquí (PvE sin cartel, sandbox),
-        //    se dispara en el punto de siempre. Mismas condiciones que antes:
-        //    2P → victoria; derrota sin game over → derrota.
-        let _musicaResultadoReproducida = false;
-        const _reproducirMusicaResultado = function () {
-            if (_musicaResultadoReproducida) return;
-            _musicaResultadoReproducida = true;
-            if (window.modoDosJugadores) {
-                // 👥 En 2P SIEMPRE hay un ganador visible → sonido de victoria.
-                playVictoriaSound();
-            } else if (victoria) {
-                // 🎵 PvE: al vencer al monstruo también suena la música de victoria
-                if (_pveSinFanfarria) {
-                    playVictoriaSound();
-                } else if (enemyHealth > 0) {
-                    playVictoriaSound();
-                }
-            } else {
-                if (vidaJugador > 0) playDerrotaSound();
-            }
-        };
+        // Una fanfarria y una celebración por batalla, también en PvE.
+        // Las cartas siguen siendo las del combate, incluso cuando gana el monstruo.
+        const _tipoMusica = (window.modoDosJugadores || victoria) ? 'victoria' : 'derrota';
+        window._resultadoMusicalCombate = _tipoMusica;
+        if (_tipoMusica === 'victoria') playVictoriaSound();
+        else playDerrotaSound();
 
-        // 🎉 CELEBRACIÓN DE FIN DE COMBATE (solo visual): los Pokémon
-        //    supervivientes del ganador celebran sobre sus cartas ANTES de
-        //    que aparezca el panel de VICTORIA / DERROTA. En PvE sin cartel
-        //    y en sandbox no se ejecuta aquí (en PvE se aprovecha su pausa).
-        if (!_pveSinFanfarria && !_esSandbox) {
-            // 🎵 La música de celebración ya suena cuando salta el foco de victoria
-            //    y la celebración dura exactamente lo que dura la música.
-            _reproducirMusicaResultado();
-            await _combatirCelebrarGanadores({
-                batallaId: _batallaId,
-                jugadores: jugadores,
-                rivales: rivales,
-                jugadoresIndices: jugadoresIndices,
-                rivalesIndices: rivalesIndices,
-                jugadoresVivosFinal: jugadoresVivosFinal,
-                rivalesVivosFinal: rivalesVivosFinal,
-                victoria: victoria,
+        // La presentación y la música comparten el mismo comienzo.
+        let _resultadoCerrado = Promise.resolve();
+        const _rivalResultado = window.rivalActual;
+        if (!_pveSinFanfarria) {
+            const _hayReaccion = !esPvE && !_esSandbox && !window.modoDosJugadores;
+            const _despedida = _hayReaccion && victoria && enemyHealth - daño <= 0;
+            // Los últimos 350 ms corresponden al cierre del overlay.
+            const duracionMs = _esSandbox ? 3800 : _combatirDuracionMusicaResultado() - 350;
+            _resultadoCerrado = new Promise(resolve => {
+                mostrarResultadoCombate(victoria, gananciaReal, daño, racha, function(normal) {
+                    if (normal !== false && _partidaVigente() && !_esSandbox && gananciaReal > 0 && typeof animarMonedaTienda === 'function') {
+                        setTimeout(function () { if (_partidaVigente()) animarMonedaTienda(gananciaReal, _oroAntesGanancia); }, 300);
+                    }
+                    resolve();
+                }, _esSandbox, { duracionMs, despedida: _despedida });
+            });
+        }
+
+        // El HUD limpia la sesión anterior al abrirse. Arrancar los efectos
+        // DESPUÉS de montar el HUD, en el mismo turno que la música.
+        const _celebracionCerrada = _esSandbox ? Promise.resolve() :
+            _combatirCelebrarGanadores({
+                batallaId: _batallaId, jugadores, rivales, jugadoresIndices, rivalesIndices,
+                jugadoresVivosFinal, rivalesVivosFinal, victoria,
                 fase: (typeof fase !== 'undefined') ? fase : 1
             }, _combatirDuracionMusicaResultado());
-        }
-
-        // PvE: sin letrero de resultado al derrotar al monstruo.
-        if (!_pveSinFanfarria) {
-        mostrarResultadoCombate(victoria, gananciaReal, daño, racha, function() {
-            debugLogCombate("Overlay de combate cerrado");
-            // 🪙 Ya se ve el botón de la tienda: la moneda cae sobre el oro
-            //    (un pelín después, cuando la transición ya ha terminado)
-            if (!_esSandbox && gananciaReal > 0 && typeof animarMonedaTienda === 'function') {
-                setTimeout(function () { animarMonedaTienda(gananciaReal, _oroAntesGanancia); }, 300);
-            }
-        }, _esSandbox);
-        }
-
-        // 🎵 Música de resultado: si ya arrancó con la celebración, no se repite.
-        //    (PvE sin cartel / sandbox: se dispara aquí, como hasta ahora.)
-        _reproducirMusicaResultado();
 
         // 🧪 SANDBOX: en modo creativo no se avanza ronda, no se abre la
         // tienda y no se toca el torneo. Se restaura el estado y se deja
         // el mismo tablero para poder repetir el combate.
         if (_esSandbox) {
-            await _esperarCombate(2200);
+            await _resultadoCerrado;
+            if (!_partidaVigente()) return;
 
             // 🧪 Rondas ficticias: cada combate en creativo cuenta para la
             // racha igual que en una partida normal (victoria → suma o pasa a
@@ -2424,14 +2381,8 @@ async function combatir() {
                     vidaJugador = Math.max(0, vidaJugador - daño);
                     addConsoleMessage(`💀 DERROTA! -${daño} HP (${vidaJugador} HP restantes)`, 'error');
 
-                    // 🆕 FIX: comprobar game over INMEDIATAMENTE tras restar HP
-                    // (bloque duplicado eliminado: gameOver() se disparaba dos veces)
-                    if (vidaJugador <= 0) {
-                        addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
-                        setTimeout(() => {
-                            if (typeof gameOver === 'function') gameOver();
-                        }, 500);
-                    }
+                    // El orquestador mostrará Game Over una sola vez, después del panel.
+                    if (vidaJugador <= 0) addConsoleMessage(`💀 ¡GAME OVER! Has sido derrotado en ronda ${fase}`, 'error');
                 }
 
                 let expExtra = 0;
@@ -2497,8 +2448,27 @@ async function combatir() {
                 mostrarReaccionEnemigo(victoria);
             } else {
                 setTimeout(function () {
-                    try { mostrarReaccionEnemigo(victoria); } catch (e) { }
+                    try { if (_partidaVigente()) mostrarReaccionEnemigo(victoria, _rivalResultado); } catch (e) { }
                 }, _reducidoReaccion ? 400 : 2150);
+            }
+        }
+
+        // Esperar al panel y a la fanfarria (si no hubo celebración, por
+        // ejemplo en empate o movimiento reducido). No reiniciar el reloj antes.
+        await Promise.all([_resultadoCerrado, _celebracionCerrada, typeof esperarFinMusicaResultado === 'function'
+            ? esperarFinMusicaResultado() : Promise.resolve()]);
+        if (!_partidaVigente()) return;
+
+        if (esPvE) {
+            if (typeof limpiarMonstruoPvE === 'function') limpiarMonstruoPvE();
+            if (_pveSinFanfarria && gananciaReal > 0 && typeof animarMonedaTienda === 'function') {
+                animarMonedaTienda(gananciaReal, _oroAntesGanancia);
+            }
+            if (vidaJugador <= 0) {
+                combateFinalizado = true;
+                liberarEstadoCombate();
+                gameOver();
+                return;
             }
         }
 
@@ -2579,19 +2549,9 @@ ronda = fase;
                 const esPvEProximaRonda = (window.modoDosJugadores !== true
                     && typeof esRondaPvE === 'function'
                     && esRondaPvE(fase));
-        if (esPvEProximaRonda) {
-            // 🕒 El panel del rival anterior y sus Pokémon se quedan en
-            //    pantalla durante toda la celebración (5,5 s) para poder leer
-            //    el mensaje del rival; después aparece el monstruo.
-            if (typeof spawnearMonstruoPvEConRetraso === 'function') {
-                spawnearMonstruoPvEConRetraso(fase, 6000);
-            } else if (typeof spawnearMonstruoPvE === 'function') {
-                spawnearMonstruoPvE(fase);
-            }
-        } else {
-            if (typeof window.enRondaPvE !== 'undefined' && window.enRondaPvE === true) {
-                if (typeof limpiarMonstruoPvE === 'function') limpiarMonstruoPvE();
-            }
+        // El monstruo de la siguiente ronda se crea en ejecutarFinDeRonda,
+        // una vez simulado el torneo, nunca con un timeout sobre la celebración.
+        if (!esPvEProximaRonda) {
             if (typeof generarTiendaEnemigo === 'function') generarTiendaEnemigo();
         }
 
@@ -2609,70 +2569,7 @@ ronda = fase;
 
         if (typeof window.prepararTurnoDespuesDeCombate === 'function') window.prepararTurnoDespuesDeCombate(victoria);
 
-        document.body.classList.add('celebrando');
-
-        // 🎉 La celebración de los Pokémon ganadores ya se ejecutó (antes del
-        //    panel de VICTORIA / DERROTA en PvP; dentro de estas esperas en
-        //    PvE). No se usa la clase antigua .salto-victoria: solo se animan
-        //    los sprites de las cartas supervivientes (CelebracionCombate).
-        //    `celebrando` se conserva porque bloquea la interacción durante
-        //    la secuencia de fin de ronda.
-
-        document.querySelectorAll('.board-cell.muerto').forEach(cell => { cell.style.display = 'none'; });
-
-        // 🆕 PvE: al derrotar al monstruo no hay mensaje de victoria ni se
-        // corta la cuenta atrás: se abre la tienda de objetos al instante y
-        // se espera a que terminen los 44 s del combate.
-        const _esPvEVictoria = (esPvE && victoria && ((typeof fase === 'number' ? fase - 1 : 1) > 1));
-        if (_esPvEVictoria) {
-            document.body.classList.remove('celebrando');
-            document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
-            // 🎵 Victoria PvE: se pasa a la SIGUIENTE RONDA enseguida, sin
-            // esperar al reloj restante del monstruo. Así la tienda que toque
-            // (objetos primero y luego Pokémon) se abre automáticamente al
-            // empezar la ronda, en vez de quedarse mirando el tablero.
-            window._pvEventanaObjetos = false;
-            // Pausa breve para ver la victoria; la música de preparación la
-            // reanuda el orquestador de fin de ronda (así no se pisa con la
-            // fanfarria de victoria).
-            // 🎉 La celebración dura lo mismo que la música de resultado
-            //    (que arranca en _reproducirMusicaResultado, antes de esta rama);
-            //    la espera de 1800 ms queda cubierta por ella.
-            let _durCelebPve = await _combatirCelebrarGanadores({
-                batallaId: _batallaId,
-                jugadores: jugadores,
-                rivales: rivales,
-                jugadoresIndices: jugadoresIndices,
-                rivalesIndices: rivalesIndices,
-                jugadoresVivosFinal: jugadoresVivosFinal,
-                rivalesVivosFinal: rivalesVivosFinal,
-                victoria: victoria,
-                fase: (typeof fase === 'number') ? (fase - 1) : 1
-            }, _combatirDuracionMusicaResultado());
-            await _esperarCombate(Math.max(0, 1800 - (_durCelebPve || 0)));
-        } else {
-            // Si el torneo ha terminado se mantiene la celebración completa
-            // para ver al rival y a los Pokémon celebrando antes del resumen.
-            // 🎉 En PvE sin cartel (derrota contra el monstruo) la celebración
-            //    dura lo mismo que la música de resultado (la espera de 5500 ms
-            //    queda cubierta por ella). En el resto de casos ya se celebró
-            //    antes del panel de resultado.
-            let _durCelebPve = 0;
-            if (_pveSinFanfarria) {
-                _durCelebPve = await _combatirCelebrarGanadores({
-                    batallaId: _batallaId,
-                    jugadores: jugadores,
-                    rivales: rivales,
-                    jugadoresIndices: jugadoresIndices,
-                    rivalesIndices: rivalesIndices,
-                    jugadoresVivosFinal: jugadoresVivosFinal,
-                    rivalesVivosFinal: rivalesVivosFinal,
-                    victoria: victoria,
-                    fase: (typeof fase === 'number') ? (fase - 1) : 1
-                }, _combatirDuracionMusicaResultado());
-            }
-            await _esperarCombate(Math.max(0, 5500 - (_durCelebPve || 0)));
-        }
+        window._pvEventanaObjetos = false;
 
         document.querySelectorAll('.salto-victoria').forEach(cell => { cell.classList.remove('salto-victoria'); cell.style.animationDelay = ''; });
         document.body.classList.remove('celebrando');
@@ -2695,7 +2592,8 @@ ronda = fase;
         // ============================================================
         // 🆕 ORQUESTADOR: toda la coreografía de fin de ronda
         // ============================================================
-        await ejecutarFinDeRonda(victoria, esPvE);
+        await ejecutarFinDeRonda(victoria, esPvE, { presentacionTerminada: true });
+        if (!_partidaVigente()) return;
 
         // 🆕 FIX: fin de la ventana de bloqueo. Si `ejecutarFinDeRonda` salió
         // antes de tiempo (game over, fin de torneo, 2P), este punto sigue
@@ -2712,6 +2610,9 @@ ronda = fase;
         addConsoleMessage(victoria ? "🎉 ¡VICTORIA! 🎉" : "💀 ¡DERROTA! 💀", victoria ? 'success' : 'error');
 
     } catch (error) {
+        if (!_partidaVigente()) return;
+        window._celebrandoFinRonda = false;
+        if (typeof pararMusicasPartida === 'function') pararMusicasPartida();
         console.error("❌ ERROR en combate:", error);
         addConsoleMessage(`❌ Error en combate: ${error.message}`, 'error');
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
@@ -2719,6 +2620,8 @@ ronda = fase;
         try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('error en combate'); } catch (e) { }
         liberarEstadoCombate();
         } finally {
+        // Un combate antiguo no puede limpiar la música/tablero de una partida nueva.
+        if (!_partidaVigente()) return;
         // 🎉 La celebración termina siempre con el combate (nunca deja capas,
         //    partículas ni clases colgando en el tablero).
         try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('fin de combatir()'); } catch (e) { }

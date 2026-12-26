@@ -7,6 +7,10 @@
 
 const RONDA_AUTO_PREP = 29;
 const RONDA_AUTO_COMBATE = 44;
+// Solo adelanta el cartel. La compra, el cierre de tienda, la colocación
+// automática, el terreno y la pelea siguen dependiendo del final del reloj.
+const ANTICIPO_COMBATE_SEG = 2;
+let _raAnticipo = null;
 
 let _raTimerPrep = null;   // interval de la cuenta atras de preparacion
 let _raPrepFin = 0;        // instante (performance.now) en que acaba
@@ -74,7 +78,60 @@ function _raPintarPrep(restante) {
     } catch (e) { }
 }
 
+// El título y la ficha tardan 1750 ms en salir. En la variante corta
+// ajustamos únicamente sus animaciones, sin acelerar el reloj de juego.
+function _raAjustarEntrada(ms) {
+    const ritmo = Math.max(1, 2000 / Math.max(1, ms));
+    for (const id of ['phase-banner', 'matchup-overlay']) {
+        const nodo = document.getElementById(id);
+        if (!nodo || typeof nodo.getAnimations !== 'function') continue;
+        for (const anim of nodo.getAnimations({ subtree: true })) {
+            if (/^(combatIntro|combatTitle|combatSubtitle|combatOwn|combatRival|combatVs|phaseTransitionReduced)/.test(anim.animationName || '')) {
+                anim.playbackRate = ritmo;
+            }
+        }
+    }
+}
+
+function _raAnticiparPanel(ms) {
+    if (_raAnticipo || _raLanzandoCombate || ms <= 0 || ms > ANTICIPO_COMBATE_SEG * 1000) return;
+    if (window.modoCreativo || window.modoTutorial || window._modoOnline || window.modoDosJugadores ||
+        window._finPartidaMostrada || document.body.classList.contains('modo-espia') ||
+        typeof mostrarPanelFaseCombate !== 'function' || typeof window.mostrarTituloFase !== 'function') return;
+    const ov = document.getElementById('combatOverlay');
+    if (!ov || ov.classList.contains('active') || (!window.rivalActual && !window.enRondaPvE)) return;
+    const anticipo = { pendiente: true };
+    _raAnticipo = anticipo;
+    document.body.classList.add('anticipo-combate');
+    try {
+        // El HUD monta el cartel en esta misma llamada. No adelantar la
+        // revelación del equipo rival ni arrancar aquí la lógica de combate.
+        Promise.resolve(mostrarPanelFaseCombate()).then(function () {
+            anticipo.pendiente = false;
+        }, function () {
+            if (_raAnticipo === anticipo) _raCerrarAnticipo();
+        });
+    } catch (e) {
+        _raCerrarAnticipo();
+        return;
+    }
+    try { _raAjustarEntrada(ms); } catch (e) { /* CSS normal si el navegador no permite ajustar el ritmo. */ }
+}
+
+function _raCerrarAnticipo() {
+    const anticipo = _raAnticipo;
+    if (!anticipo) return;
+    _raAnticipo = null;
+    document.body.classList.remove('anticipo-combate');
+    const banner = document.getElementById('phase-banner');
+    if (anticipo.pendiente && banner && banner.dataset.tipo === 'combat' &&
+        window.TitulosFase && typeof window.TitulosFase.ocultar === 'function') {
+        window.TitulosFase.ocultar();
+    }
+}
+
 function pararPrepAuto() {
+    _raCerrarAnticipo();
     _raPausado = false;
     _raRestantePausaMs = 0;
     _raUltimoSegSonado = -1;
@@ -89,15 +146,19 @@ function pararPrepAuto() {
 
 function _raArrancarPrep() {
     const tick = function () {
-        const restante = Math.ceil((_raPrepFin - performance.now()) / 1000);
+        const ms = _raPrepFin - performance.now();
+        const restante = Math.max(0, Math.ceil(ms / 1000));
         _raPintarPrep(restante);
-        if (restante <= 0) {
-            pararPrepAuto();
-            lanzarCombateAuto();
+        if (restante > 0) {
+            _raAnticiparPanel(ms);
+            return;
         }
+        const presentado = !!_raAnticipo;
+        pararPrepAuto();
+        lanzarCombateAuto(presentado);
     };
-    tick();
     _raTimerPrep = setInterval(tick, 250);
+    tick();
 }
 
 // ⏸️ Pausar / reanudar la cuenta atras de preparacion (al abrir Ajustes)
@@ -107,6 +168,8 @@ function pausarPrepAuto() {
     _raTimerPrep = null;
     _raRestantePausaMs = Math.max(0, _raPrepFin - performance.now());
     _raPausado = true;
+    // Si Ajustes tapa el cartel, al reanudar se ajusta al tiempo restante.
+    _raCerrarAnticipo();
 }
 
 function reanudarPrepAuto() {
@@ -117,7 +180,7 @@ function reanudarPrepAuto() {
     _raArrancarPrep();
 }
 
-async function lanzarCombateAuto() {
+async function lanzarCombateAuto(panelPresentado = false) {
     if (_raLanzandoCombate) return;
     try {
         if (typeof combatiendo !== 'undefined' && combatiendo) return;
@@ -128,6 +191,11 @@ async function lanzarCombateAuto() {
         if (overlay && overlay.classList.contains('active') && !overlay.classList.contains('enfrentamiento')) return;
 
         _raLanzandoCombate = true;
+        const generacion = window._generacionTransicionPartida || 0;
+        if (_raAnticipo) {
+            panelPresentado = true;
+            pararPrepAuto();
+        }
 
         // 👀 Si estaba espiando a otro rival, salir del espía ANTES de revelar
         //    equipo/terreno: así lo que se muestra es el rival real de la ronda.
@@ -207,12 +275,15 @@ async function lanzarCombateAuto() {
             cerrarTienda();
         }
 
-        // ⚔️ Cartel de FASE DE COMBATE antes de arrancar la pelea: ficha de
-        //    duelo en PvP y solo título en PvE. Después empieza el combate.
-        try {
-            if (typeof mostrarPanelFaseCombate === 'function') await mostrarPanelFaseCombate(undefined, 2200);
-            else if (typeof mostrarPanelEnfrentamiento === 'function') await mostrarPanelEnfrentamiento(undefined, 2200);
-        } catch (e) { }
+        // Solo queda la presentación normal al adelantar manualmente la
+        // pelea o si no se pudo mostrar el panel durante la preparación.
+        if (panelPresentado !== true) {
+            try {
+                if (typeof mostrarPanelFaseCombate === 'function') await mostrarPanelFaseCombate(undefined, 2200);
+                else if (typeof mostrarPanelEnfrentamiento === 'function') await mostrarPanelEnfrentamiento(undefined, 2200);
+            } catch (e) { }
+        }
+        if (generacion !== (window._generacionTransicionPartida || 0) || window._finPartidaMostrada) return;
         if (typeof combatir === 'function') await combatir();
     } catch (e) {
         console.warn('rondaAuto: no se pudo lanzar el combate', e);

@@ -2388,7 +2388,9 @@ function comprobarFinTorneo() {
             if (typeof Logros !== 'undefined') Logros.evento('torneo_ganado');
         }
 
+        const generacion = window._generacionTransicionPartida || 0;
         setTimeout(() => {
+            if ((window._generacionTransicionPartida || 0) !== generacion) return;
             if (typeof mostrarVictoriaJuego === 'function') {
                 mostrarVictoriaJuego();
             }

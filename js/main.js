@@ -550,8 +550,23 @@ window.darDiscoDefinitivo = darDiscoDefinitivo;
 // 🧹 `opts.soloLimpiar` (usado al VOLVER AL MENÚ): reinicia el estado de la
 // partida pero NO prepara una partida nueva (ni rival, ni tienda, ni el
 // Pokémon inicial, que hacía sonar su grito como si empezara otra partida).
+function cancelarTransicionPartida() {
+    window._generacionTransicionPartida = (window._generacionTransicionPartida || 0) + 1;
+    window._resultadoMusicalCombate = null;
+    window._finRondaEnCurso = false;
+    window._celebrandoFinRonda = false;
+    if (typeof cancelarResultadoCombate === 'function') cancelarResultadoCombate();
+    if (typeof pararMusicasPartida === 'function') pararMusicasPartida();
+    if (typeof pararPrepAuto === 'function') pararPrepAuto();
+    if (window._spawnPvEPendiente) {
+        clearTimeout(window._spawnPvEPendiente);
+        window._spawnPvEPendiente = null;
+    }
+}
+
 function reiniciarJuego(opts) {
     const soloLimpiar = !!(opts && opts.soloLimpiar);
+    cancelarTransicionPartida();
     // 🎉 Al abandonar / reiniciar la partida se corta cualquier celebración
     //    visual de fin de combate que siguiera activa y se olvidan los
     //    combates ya celebrados (partida nueva).
@@ -788,6 +803,7 @@ function reiniciarJuego(opts) {
         if (ranking2pReinicioFinal) ranking2pReinicioFinal.style.display = 'none';
     }
 
+    if (!soloLimpiar && typeof iniciarFondoPreparacion === 'function') iniciarFondoPreparacion();
     addConsoleMessage("🔄 Juego reiniciado correctamente", 'success');
 }
 
@@ -823,6 +839,7 @@ function prepararJugador2Inicial() {
 }
 
 function init() {
+    cancelarTransicionPartida();
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     // ❄️ Nueva partida: limpiar el estado de Articuno (flag de Ventisca incluido)
     if (typeof resetArticunoAlTerminarCombate === 'function') resetArticunoAlTerminarCombate();
