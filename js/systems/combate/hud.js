@@ -629,7 +629,14 @@ function _hudAvatarJugadorUrl() {
 
 function _hudAvatarRivalUrl(rival) {
     const a = (rival && rival.avatar) ? rival.avatar : 'rojo';
-    return 'assets/avatars/rivales/' + a + '.webp';
+    return 'assets/avatars/' + (window._modoOnline && rival && rival.tipo === 'humano' ? 'jugador/' : 'rivales/') + a + '.webp';
+}
+
+// El motor local mantiene enemyHealth como valor ficticio en online.
+function _hudVidaRivalVisual() {
+    const rv = window._rivalOnlineActual;
+    if (window._modoOnline && rv && Number.isFinite(rv.hp)) return rv.hp;
+    return typeof enemyHealth !== 'undefined' ? enemyHealth : 0;
 }
 
 function _hudDatosLado(nombre, avatar, nivel, vidaAnterior, vidaNueva, vidaMax) {
@@ -824,7 +831,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
     // 🧹 En el cartel de resultado NO se muestra oro, ni racha, ni copa:
     //    solo el VICTORIA/DERROTA y los paneles del enfrentamiento.
     // 👥 En 2P SIEMPRE se muestra al GANADOR (nunca "DERROTA").
-    const es2P = window.modoDosJugadores === true;
+    const es2P = window.modoDosJugadores === true && !window._modoOnline;
     const usarVictoria = es2P || victoria;
     const claseVictoria = usarVictoria ? 'victoria' : 'derrota';
     const texto = es2P ? textoVictoria : (victoria ? textoVictoria : textoDerrota);
@@ -858,7 +865,7 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 // pinta la vida anterior y la que le queda al perdedor. La
                 // animación es SOLO visual (no aplica daño ni lo duplica).
                 const oldJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
-                const oldRiv = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
+                const oldRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
                 const danio = Math.max(0, Number(daño) || 0);
                 const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
                 const newRiv = victoria ? Math.max(0, oldRiv - danio) : oldRiv;
@@ -1080,9 +1087,8 @@ function _hudMostrarTituloFase(tipo, opciones) {
 
         const ov = document.getElementById('combatOverlay');
         if (window.modoCreativo === true
-            || window.modoDosJugadores === true
+            || (window.modoDosJugadores === true && !window._modoOnline)
             || window.modoTutorial === true
-            || window._modoOnline === true
             || typeof window.mostrarTituloFase !== 'function') {
             finalizar();
             return;
@@ -1144,9 +1150,8 @@ function mostrarPanelEnfrentamiento(callback, msDuracion) {
         const rival = window.rivalActual;
         // Solo en duelos reales de torneo: ni PvE/monstruo, ni tutorial, ni 2P.
         if (!ov || !rival || rival.esMonstruo
-            || window.modoDosJugadores === true
-            || window.modoTutorial === true
-            || window._modoOnline === true) {
+            || (window.modoDosJugadores === true && !window._modoOnline)
+            || window.modoTutorial === true) {
             finalizar();
             return;
         }
@@ -1155,7 +1160,7 @@ function mostrarPanelEnfrentamiento(callback, msDuracion) {
             try {
                 const hpMax = (typeof CONFIG !== 'undefined' && CONFIG.VIDA_MAX_JUGADOR) ? CONFIG.VIDA_MAX_JUGADOR : 50;
                 const hpJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
-                const hpRiv = Math.max(0, Math.min(hpMax, Number(enemyHealth) || 0));
+                const hpRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
 

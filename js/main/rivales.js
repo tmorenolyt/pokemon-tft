@@ -525,10 +525,14 @@ function actualizarSpriteRival() {
     // 🕒 FASE DE PREPARACIÓN: el sprite del entrenador rival tampoco se
     //    muestra hasta que empieza el combate.
     const ocultoEnPrep = (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion());
-    if (rival && !rival.esMonstruo && !window.modoDosJugadores && !window._modoOnline && !ocultoEnPrep) {
+    let humano = false;
+    if (rival && !rival.esMonstruo && (!window.modoDosJugadores || window._modoOnline) && !ocultoEnPrep) {
         const av = String(rival.avatar || '').toLowerCase();
-        if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
+        humano = window._modoOnline === true && rival.tipo === 'humano';
+        if (humano) clave = 'humano:' + (AVATAR_ENTRENADOR_SPRITES[av] || 'rojo');
+        else if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
     }
+    cont.classList.toggle('sprite-rival-humano', humano);
 
     if (!clave) {
         if (cont.dataset.clave) {
@@ -553,7 +557,7 @@ function actualizarSpriteRival() {
             cont.dataset.clave = '';
         }
     };
-    img.src = `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
+    img.src = humano ? `assets/avatars/entrenador-${clave.slice(7)}.webp?v=2` : `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
 }
 window.actualizarSpriteRival = actualizarSpriteRival;
 

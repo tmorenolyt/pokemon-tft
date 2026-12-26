@@ -142,6 +142,23 @@ function crearMotorCPU(opciones = {}) {
     };
     // El método común del torneo rellena con el límite anterior a una subida.
     // Completar los nuevos huecos sin regenerar el equipo ni regalar unidades.
+    function rolInicial(p) {
+        const alcance = Number(p && p.rangoAtaque);
+        return alcance > 0 ? (alcance > 1 ? 'backline' : 'melee') : c.rolColocacionDesdePokemonData(p);
+    }
+    function colocarPrimerasRondas(r, ronda) {
+        contexto(r, ronda);
+        const tab = c.enemyBoard;
+        const unidades = tab.filter(Boolean);
+        tab.fill(null);
+        const usados = { melee: 0, backline: 0 };
+        for (const u of unidades) {
+            const rol = rolInicial(u.pokemon);
+            let pos = c.obtenerIndiceColocacionInicial('enemy', rol, usados[rol]++);
+            if (pos < 0 || pos >= tab.length || tab[pos]) pos = tab.findIndex(x => !x);
+            if (pos >= 0) tab[pos] = u;
+        }
+    }
     function rellenar(r, ronda) {
         contexto(r, ronda);
         const tab = c.enemyBoard, banco = c.enemyBanquillo;
@@ -173,8 +190,8 @@ function crearMotorCPU(opciones = {}) {
                 r.oro -= p.coste;
                 c.enemyGold = r.oro;
             }
-            const rol = c.rolColocacionDesdePokemonData(u.pokemon);
-            const n = tab.filter(x => x && c.rolColocacionDesdePokemonData(x.pokemon) === rol).length;
+            const rol = rolInicial(u.pokemon);
+            const n = tab.filter(x => x && rolInicial(x.pokemon) === rol).length;
             let pos = c.obtenerIndiceColocacionInicial('enemy', rol, n);
             if (pos < 0 || pos >= tab.length || tab[pos]) pos = tab.findIndex(x => !x);
             if (pos < 0) throw new Error('Sin hueco para CPU ' + r.id);
@@ -230,6 +247,7 @@ function crearMotorCPU(opciones = {}) {
             estrategia: info.estrategia || { tipos: [], clases: [], prioridad: [] },
             objetosAcumulados: [], _avisos: [], victorias: 0, derrotas: 0, racha: 0 };
         r._equipoGuardado = c.generarEquipoPlaceholderRival(r);
+        colocarPrimerasRondas(r, 1);
         for (const u of equipo(r)) c.consumirDelPool(u.baseId);
         internos.set(p.id, r);
         p.estrategia = JSON.parse(JSON.stringify(r.estrategia));
@@ -277,6 +295,7 @@ function crearMotorCPU(opciones = {}) {
                 r.objetosAcumulados = c.enemyBaulObjetos;
             }
             rellenar(r, ronda);
+            if (ronda === 2) colocarPrimerasRondas(r, ronda);
             if (ronda > 2) {
                 contexto(r, ronda);
                 // Las mismas decisiones de sustitución, banco y colocación

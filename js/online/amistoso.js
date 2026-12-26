@@ -19,6 +19,7 @@
     let es = null, amigo = null, syncTimer = null, panelTimer = null;
     let jugadoresOnline = [];
     let rondaEnCombate = null;
+    let inicioHistorialRegistrado = false;
     let iniciando = false;
     function jugadorOnline(id) { return jugadoresOnline.find(p => p.pid === id) || null; }
     function elegirHumanoRival(id) {
@@ -222,8 +223,6 @@
         let vivas = 0;
         try { vivas = (typeof tablero !== 'undefined' ? tablero : []).filter(u => u && !u.muerto).length; } catch (e) { }
         // La siguiente preparación comienza cuando el SERVIDOR cierra la ronda de todos.
-        // Registro local de la partida (ultimas partidas)
-        try { if (typeof window.upRegistrarInicio === 'function') window.upRegistrarInicio(nombreActual()); } catch (e) { }
         try { fetch('/api/roundEnd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: sala, pid, round: rondaResuelta, hp, won: (window._ultimaVictoriaJugador === true), vivas }) }); } catch (e) { }
         setStatus('⌛ Esperando a que terminen los demás combates…');
     }
@@ -295,6 +294,7 @@
                 else { const libre = tablero.findIndex(function (x) { return !x; }); if (libre >= 0) tablero[libre] = u; }
             });
 
+            window._modoSpectadorCombate = true;
             // Rival del amigo en el lado "enemigo"
             if (asig.tipo === 'ia') {
                 cargarCPUOnline(asig);
@@ -304,7 +304,7 @@
                 cargarEnemigo([], [], []);
             }
 
-            try { window.rivalActual = { nombre: asig.nombre || 'Rival', avatar: asig.avatar || 'rojo', esMonstruo: false }; } catch (e) { }
+            try { window.rivalActual = { id: asig.rivalId, tipo: asig.tipo, nombre: asig.nombre || 'Rival', avatar: asig.avatar || 'rojo', esMonstruo: false }; } catch (e) { }
             try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
 
             // Ver el combate sin que te afecte
@@ -338,6 +338,11 @@
     function resolverRonda(msg) {
         if (rondaEnCombate === msg.round) return;
         rondaEnCombate = msg.round;
+        // Una partida, una entrada de historial. No cerrar y abrir una por ronda.
+        if (!inicioHistorialRegistrado) {
+            inicioHistorialRegistrado = true;
+            try { if (typeof window.upRegistrarInicio === 'function') window.upRegistrarInicio(nombreActual()); } catch (e) { }
+        }
         // Al empezar el combate: si el baul estaba abierto, pasar a sinergias
         try { if (typeof window.cerrarBaulAlEmpezarCombate === 'function') window.cerrarBaulAlEmpezarCombate(); } catch (e) { }
         // Si es ronda de objetos y no te dio tiempo a comprar, se compra uno al azar
@@ -361,6 +366,7 @@
         window._rivalEspectado = null;
         window._onlineEspiando = false;
         estadoOnline = 'combat';
+        window._onlineCombateVisible = true;
         try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
         _combateEnCursoLocal = true;
         try { const b = document.getElementById('btnCombatirFijo'); if (b) b.disabled = true; } catch (e) { }
@@ -375,7 +381,6 @@
 
         if (msg.roundType !== 'pve' && asig && asig.tipo === 'ia') {
             // 🤖 Contra una IA del torneo: carga su equipo y pelea en vivo
-            cargarCPUOnline(asig);
             const rvTorneo = (window._torneoOnline && (window._torneoOnline.participantes || []).find(p => p.id === asig.rivalId)) || null;
             window._rivalOnlineActual = {
                 id: asig.rivalId || ('ia-ronda-' + (msg.round || fase)), tipo: 'ia', fantasma: !!asig.fantasma,
@@ -385,16 +390,11 @@
                 oro: (rvTorneo && typeof rvTorneo.oro === 'number') ? rvTorneo.oro : null
             };
             try {
-                window.rivalActual = { nombre: asig.nombre, avatar: asig.avatar, esMonstruo: false };
-                if (typeof renderizar === 'function') renderizar();
+                window.rivalActual = { ...window._rivalOnlineActual, esMonstruo: false };
+                cargarCPUOnline(asig);
             } catch (e) { }
             setStatus('⚔️ Combate contra ' + asig.nombre + ' (IA)');
         } else if (msg.roundType === 'pvp') {
-            cargarEnemigo(
-                (msg.boards && msg.boards[otro]) || [],
-                (amigo && Array.isArray(amigo.bench)) ? amigo.bench : [],
-                (amigo && Array.isArray(amigo.baul)) ? amigo.baul : []
-            );
             try {
                 const t = window._torneoOnline;
                 const rv = t && (t.participantes || []).find(p => p.id === otro);
@@ -405,8 +405,13 @@
                     hp: (rv && rv.hp != null ? rv.hp : (amigo ? amigo.hp : null)),
                     racha: amigo ? amigo.racha : 0, oro: amigo ? amigo.oro : null
                 };
-                window.rivalActual = { nombre: window._rivalOnlineActual.nombre, avatar: window._rivalOnlineActual.avatar, esMonstruo: false };
-                if (typeof renderizar === 'function') renderizar();
+                window.rivalActual = { ...window._rivalOnlineActual, esMonstruo: false };
+                cargarEnemigo(
+                    (msg.boards && msg.boards[otro]) || [],
+                    (amigo && Array.isArray(amigo.bench)) ? amigo.bench : [],
+                    (amigo && Array.isArray(amigo.baul)) ? amigo.baul : [],
+                    false, window._rivalOnlineActual.nivel
+                );
             } catch (e) { }
             setStatus('⚔️ Combate contra ' + ((amigo && amigo.name) || 'tu amigo'));
         } else {
@@ -419,7 +424,13 @@
             setStatus('👾 Ronda PvE: combate contra el monstruo');
         }
         try { actualizarPanel(); } catch (e) { }
-        setTimeout(() => {
+        try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+        setTimeout(async () => {
+            if (!window._modoOnline || rondaEnCombate !== msg.round || estadoOnline !== 'combat') return;
+            try {
+                if (typeof window.mostrarPanelFaseCombate === 'function') await window.mostrarPanelFaseCombate(undefined, 2200);
+            } catch (e) { console.warn('[ONLINE] Presentación de combate:', e); }
+            if (!window._modoOnline || rondaEnCombate !== msg.round || estadoOnline !== 'combat') return;
             try { if (origCombatir) origCombatir(); } catch (e) { }
             const iv = setInterval(() => {
                 const sigue = (typeof combatiendo !== 'undefined' && combatiendo) || window._finRondaEnCurso || window._celebrandoFinRonda;
@@ -471,34 +482,15 @@
         };
     }
 
-    // Pinta el equipo del rival de esta ronda (tablero + banco + baúl).
+    // En preparación solo se conserva la asignación; los equipos se cargan
+    // al recibir resolve del servidor, o si el usuario elige espiar.
     function _mostrarRivalOnline() {
-        // No recargar en pleno combate (rompería las unidades que pelean);
-        // sí se puede restaurar en prep/waiting tras salir del espía.
-        if (estadoOnline === 'combat') return;
-        if (window._modoSpectador || window._onlineEspiando) return;
-        if (esPvERonda()) return;
+        if (window._onlineCombateVisible || window._modoSpectador || window._onlineEspiando || esPvERonda()) return;
         const rv = window._rivalOnlineActual;
         if (!rv) return;
-
-        if (rv.tipo === 'humano') {
-            const rivalHumano = jugadorOnline(rv.id);
-            if (!rivalHumano || !Array.isArray(rivalHumano.board)) return;
-            const sig = JSON.stringify([rv.id, rivalHumano.board, rivalHumano.bench || [], rivalHumano.baul || []]);
-            if (sig === window._ultimoAmigoBoardStr) return;
-            window._ultimoAmigoBoardStr = sig;
-            cargarEnemigo(rivalHumano.board, rivalHumano.bench, rivalHumano.baul);
-        } else {
-            const eq = equipoCPUOnline(rv);
-            const sig = JSON.stringify(['ia', rv.id, eq.equipoRonda, eq.board, eq.bench, eq.baul]);
-            if (sig === window._ultimaFirmaRivalIA) return;
-            window._ultimaFirmaRivalIA = sig;
-            cargarCPUOnline(rv);
-        }
-        try {
-            window.rivalActual = { nombre: rv.nombre, avatar: rv.avatar, esMonstruo: false };
-            if (typeof renderizar === 'function') renderizar();
-        } catch (e) { }
+        window.rivalActual = { ...rv, esMonstruo: false };
+        // Evita recrear objetos y unidades en cada SSE. El render de casillas
+        // vacías se realiza al cambiar fase o al salir de espionaje.
     }
 
     // 🏷️ Aviso superior de espía (mismo estilo que el modo 1J)
@@ -543,8 +535,10 @@
             if (window._modoSpectador) {
                 if (amigo && Array.isArray(amigo.board)) {
                     cargarEnemigo(amigo.board, amigo.bench, amigo.baul);
-                    window.rivalActual = { nombre: amigo.name || 'Amigo', avatar: amigo.avatar || 'rojo', esMonstruo: false };
+                    window.rivalActual = { id: amigo.pid, tipo: 'humano', nombre: amigo.name || 'Amigo', avatar: amigo.avatar || 'rojo', esMonstruo: false };
                 }
+            } else if (esPvERonda()) {
+                if (typeof spawnearMonstruoPvE === 'function') spawnearMonstruoPvE(fase);
             } else {
                 _mostrarRivalOnline();
             }
@@ -556,10 +550,11 @@
         // Último respaldo: usar el rival real de la ronda (si no es PvE).
         if (!window.rivalActual && !esPvERonda() && window._rivalOnlineActual) {
             const rvReal = window._rivalOnlineActual;
-            window.rivalActual = { nombre: rvReal.nombre, avatar: rvReal.avatar, esMonstruo: false };
+            window.rivalActual = { ...rvReal, esMonstruo: false };
         }
         window._espiaNombre = null;
         window._espiaRivalAnterior = null;
+        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
         try { actualizarPanel(); } catch (e) { }
     }
     window.cerrarEspiaOnline = cerrarEspiaOnline;
@@ -575,7 +570,7 @@
         // 🔊 Sonido al pulsar un rival en el ranking
         if (typeof playSonidoRankingRival === 'function') playSonidoRankingRival();
         // No cambiar el tablero en mitad de un combate en vivo.
-        if (estadoOnline === 'combat' && !window._modoSpectador) return;
+        if (window._onlineCombateVisible && !window._modoSpectador) return;
         if (p.tipo === 'humano') {
             const observado = jugadorOnline(p.id);
             if (!observado || !Array.isArray(observado.board)) {
@@ -596,8 +591,9 @@
         window._espiaNombre = p.nombre;
         window._espiaRivalAnterior = window.rivalActual ? { ...window.rivalActual } : null;
         window._onlineEspiando = true;
-        window.rivalActual = { nombre: p.nombre, avatar: p.avatar, esMonstruo: false };
+        window.rivalActual = { ...window._rivalEspectado, esMonstruo: false };
         _mostrarAvisoEspia(p.nombre);
+        try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
         setStatus('👁️ Viendo el equipo de ' + p.nombre + (window._modoSpectador ? ' · espectador' : ''));
     }
     window.espiarParticipanteOnline = espiarParticipanteOnline;
@@ -673,7 +669,7 @@
                 // 🏆 Torneo online (2 humanos + 6 IA): pintar ranking de 8
                 window._torneoOnline = msg.torneo || null;
                 try { pintarRankingTorneoOnline(msg.torneo); } catch (e) { }
-                if (estadoOnline !== 'combat') { try { _actualizarRivalOnline(); } catch (e) { } }
+                if (!window._onlineCombateVisible) { try { _actualizarRivalOnline(); } catch (e) { } }
 
                 // 👁️ ¿Estoy eliminado? → modo espectador
                 try {
@@ -692,8 +688,7 @@
                     }
                 } catch (e) { }
 
-                // Durante la preparación se ve el equipo del PRÓXIMO rival
-                // (humano o IA), no siempre el del amigo.
+                // Actualizar solamente los datos del próximo rival, sin revelar su equipo.
                 try { _mostrarRivalOnline(); } catch (e) { }
                 actualizarPanel();
             } else if (msg.type === 'torneoFin') {
@@ -720,6 +715,7 @@
                 try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('siguiente ronda (online)'); } catch (e) { }
                 try { cerrarEspiaOnline(true); } catch (e) { }
                 estadoOnline = 'prep';
+                window._onlineCombateVisible = false;
                 _combateEnCursoLocal = false;
                 window._ultimoAmigoBoardStr = null;
                 window._ultimaFirmaRivalIA = null;
@@ -751,6 +747,14 @@
                         }
                     }
                     _actualizarRivalOnline();
+                    if (!esPvERonda()) {
+                        window.enRondaPvE = false;
+                        _mostrarRivalOnline();
+                        cargarEnemigo([], [], []);
+                    } else if (typeof spawnearMonstruoPvE === 'function' && !enemyBoard.some(u => u && u.esMonstruo)) {
+                        spawnearMonstruoPvE(fase);
+                    }
+                    if (typeof renderizar === 'function') renderizar();
                 } catch (e) { }
                 if (window._modoSpectador) {
                     setStatus('👁️ Eliminado · espectando la partida');
@@ -761,6 +765,7 @@
                             const rest = (msg.prepUntil && msg.prepUntil > Date.now())
                                 ? Math.max(3, Math.round((msg.prepUntil - Date.now()) / 1000)) : null;
                             if (rest) iniciarPrepAuto(rest); else iniciarPrepAuto();
+                            if (typeof window.mostrarPanelFasePreparacion === 'function') window.mostrarPanelFasePreparacion();
                         }
                     } catch (e) { }
                 } else {
@@ -1688,6 +1693,7 @@
 
     // En PvE se debe ver el MONSTRUO, no el tablero del rival
     function asegurarMonstruoPve() {
+        if (window._onlineEspiando || window._onlineCombateVisible) return;
         if (!esPvERonda()) { _rondaPveAsegurada = -1; return; }
         if (typeof fase === 'undefined') return;
         if (_rondaPveAsegurada === fase) return;
@@ -1702,7 +1708,7 @@
     }
 
     function pintarAvatarEnemigo(av, tipo) {
-        // 🗡️ En online no se muestra el sprite de entrenador rival (el rival es otro jugador)
+        // 🗡️ Sprite del entrenador y retrato de su carpeta real.
         try { if (typeof window.actualizarSpriteRival === 'function') window.actualizarSpriteRival(); } catch (e) { }
         const ea = document.getElementById('enemyAvatar');
         if (!ea || !av) return;
@@ -1764,9 +1770,10 @@
         if (!esPvERonda() && rv && !rv.esMonstruo && typeof nivelMostrado === 'number') {
             try { if (typeof enemyLevel !== 'undefined') enemyLevel = nivelMostrado; } catch (e) { }
             const maxU = (typeof maxEnemyUnits === 'function') ? maxEnemyUnits() : nivelMostrado;
-            const cnt = (typeof enemyBoard !== 'undefined' && enemyBoard) ? enemyBoard.filter(Boolean).length : 0;
+            const oculto = typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion();
+            const cnt = !oculto && (typeof enemyBoard !== 'undefined' && enemyBoard) ? enemyBoard.filter(Boolean).length : 0;
             const ebMax = document.getElementById('enemyBoardMax'); if (ebMax) ebMax.textContent = maxU;
-            const ebCount = document.getElementById('enemyBoardCount'); if (ebCount) ebCount.textContent = cnt;
+            const ebCount = document.getElementById('enemyBoardCount'); if (ebCount) ebCount.textContent = oculto ? '—' : cnt;
             const hdr = document.getElementById('bankHeaderEnemy'); if (hdr) { if (cnt >= maxU) hdr.classList.add('is-full'); else hdr.classList.remove('is-full'); }
         }
 
@@ -1864,6 +1871,15 @@
                     fase = d.round;
                     ronda = d.round;
                     if (d.phase === 'prep') {
+                        estadoOnline = 'prep';
+                        window._onlineCombateVisible = false;
+                        if (!esPvERonda()) {
+                            window.enRondaPvE = false;
+                            _mostrarRivalOnline();
+                            cargarEnemigo([], [], []);
+                        } else {
+                            asegurarMonstruoPve();
+                        }
                         const rest = (d.prepUntil && d.prepUntil > Date.now())
                             ? Math.max(3, Math.round((d.prepUntil - Date.now()) / 1000)) : null;
                         if (typeof iniciarPrepAuto === 'function') {
@@ -1907,8 +1923,10 @@
             return { ok: false, error: 'No se puede conectar al servidor de salas' };
         } finally { iniciando = false; }
         window._modoOnline = true;
+        window._onlineCombateVisible = false;
         window._onlinePid = pid;
         rondaEnCombate = null;
+        inicioHistorialRegistrado = false;
         // En online el "combate" lo gobierna el handshake (ambos Listo),
         // así que no necesitamos los candados de puedeCombatir (ronda 2 / objetos).
         try { window.puedeCombatir = function () { return true; }; } catch (e) { }
@@ -1943,6 +1961,7 @@
         sala = '';
         estadoOnline = 'prep';
         window._modoOnline = false;
+        window._onlineCombateVisible = false;
         window._onlineSala = null;
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
@@ -1953,7 +1972,7 @@
         window._torneoOnline = null;
         window._rivalOnlineActual = null;
         window._amigo = null;
-        amigo = null; jugadoresOnline = []; window._jugadoresOnline = []; rondaEnCombate = null;
+        amigo = null; jugadoresOnline = []; window._jugadoresOnline = []; rondaEnCombate = null; inicioHistorialRegistrado = false;
         window._rondaOnlineEmpezada = false;
         window._dialogoIntroOnlineMostrado = false;
         window._ultimoAmigoBoardStr = null;

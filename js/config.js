@@ -237,11 +237,15 @@ window.enModoEspiaVisual = enModoEspiaVisual;
 // Mientras está activa, el equipo y el terreno del rival permanecen ocultos
 // hasta que empieza el combate. En creativo, tutorial, 2P y online no aplica.
 function equipoRivalOcultoEnPreparacion() {
+    if (window._modoOnline === true) {
+        return window._onlineCombateVisible !== true && !window._onlineEspiando
+            && !enModoEspiaVisual() && !window._modoSpectadorCombate
+            && window.enRondaPvE !== true;
+    }
     if (window._fasePreparacionActiva !== true) return false;
     if (window.modoCreativo === true) return false;
     if (window.modoTutorial === true) return false;
     if (window.modoDosJugadores === true) return false;
-    if (window._modoOnline === true) return false;
     // 👀 Si el jugador está espiando a otro rival, sí debe ver su equipo.
     if (enModoEspiaVisual()) return false;
     // 👾 En las rondas PvE (monstruo) SÍ se muestran el monstruo y su terreno

@@ -151,3 +151,6 @@
         display: none;
     }
 }
+
+/* Un entrenador humano utiliza el sprite propio, mirando hacia el rival. */
+.entrenador-sprite-enemy.sprite-rival-humano img { transform: scaleX(-1); }

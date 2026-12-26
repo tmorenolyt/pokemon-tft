@@ -277,7 +277,7 @@ async function lanzarCombateAuto(panelPresentado = false) {
 
         // Solo queda la presentación normal al adelantar manualmente la
         // pelea o si no se pudo mostrar el panel durante la preparación.
-        if (panelPresentado !== true) {
+        if (panelPresentado !== true && !window._modoOnline) {
             try {
                 if (typeof mostrarPanelFaseCombate === 'function') await mostrarPanelFaseCombate(undefined, 2200);
                 else if (typeof mostrarPanelEnfrentamiento === 'function') await mostrarPanelEnfrentamiento(undefined, 2200);
