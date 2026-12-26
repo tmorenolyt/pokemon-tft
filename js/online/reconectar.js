@@ -119,6 +119,9 @@
         try { if (typeof yo.hp === 'number' && typeof vidaJugador !== 'undefined') vidaJugador = yo.hp; } catch (e) { }
         try { if (typeof st.round === 'number' && typeof fase !== 'undefined') fase = st.round; } catch (e) { }
 
+        // 🎉 Reconexión: se restaura el tablero desde el servidor → cualquier
+        //    celebración de fin de combate pendiente deja de corresponder.
+        try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('reconexión'); } catch (e) { }
         try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
         try { if (typeof actualizarInterfaz === 'function') actualizarInterfaz(); } catch (e) { }
         return true;

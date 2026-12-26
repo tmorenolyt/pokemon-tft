@@ -69,6 +69,15 @@ function renderizarCombate() {
     if (document.body.classList.contains('celebrando')) {
         return;
     }
+    // 🎉 Celebración de fin de combate en curso: NO se reconstruye el tablero.
+    //    Las cartas que celebran (y sus capas de luz/confeti) viven en el DOM
+    //    de combate actual; un repintado las eliminaría a mitad de animación.
+    //    (P. ej. el temporizador rezagado de salida de Articuno llamaba aquí
+    //    durante la celebración y dejaba las cartas sin salto, foco ni confeti.)
+    if (window.CelebracionCombate && typeof window.CelebracionCombate.activa === 'function' && window.CelebracionCombate.activa()) {
+        console.log('[CELEBRACIÓN] renderizarCombate omitido: celebración en curso');
+        return;
+    }
     const todos = [...(window.jugadores || []), ...(window.rivales || [])].filter(u => u && !u.muerto && u.hp > 0);
     if (typeof movAsegurarPosicionGlobal === 'function') todos.forEach(movAsegurarPosicionGlobal);
     const enPlayer = [], enEnemy = [];

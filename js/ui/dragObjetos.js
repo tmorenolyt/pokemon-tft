@@ -590,6 +590,25 @@
     }
 
     // ------------------------------------------------------------
+    // CANCELAR ARRASTRE (Escape / cambio de fase)
+    // ------------------------------------------------------------
+    function cancelarDragObjetoActual() {
+        if (!dragObjState.activo) return false;
+        window.removeEventListener('pointermove', onPointerMoveObjeto);
+        window.removeEventListener('pointerup', onPointerUpObjeto);
+        window.removeEventListener('pointercancel', onPointerUpObjeto);
+        if (dragObjState.fantasma) { try { dragObjState.fantasma.remove(); } catch (e) { } }
+        if (dragObjState.slotOrigen) dragObjState.slotOrigen.classList.remove('drag-objeto-origen');
+        document.querySelectorAll('.drag-objeto-hover, .drag-objeto-baul-hover').forEach(function (el) {
+            el.classList.remove('drag-objeto-hover');
+            el.classList.remove('drag-objeto-baul-hover');
+        });
+        limpiarColoresObjeto();
+        resetEstadoObjeto();
+        return true;
+    }
+
+    // ------------------------------------------------------------
     // ENGANCHAR DRAG A UN SLOT DEL BAÚL
     // ------------------------------------------------------------
     function engancharDragObjeto(slot, nombre, lado, indexBaul) {
@@ -728,12 +747,31 @@
                 return false;
             }
         }, true);
+
+        // ⌨️ Escape cancela el arrastre y limpia todos los resaltados.
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && dragObjState.activo) {
+                cancelarDragObjetoActual();
+            }
+        });
+
+        // ⚔️ Al cambiar de fase (entrar en combate) se cancela el arrastre.
+        try {
+            if (typeof MutationObserver === 'function' && document.body) {
+                new MutationObserver(function () {
+                    if (dragObjState.activo && document.body.classList.contains('combatiendo')) {
+                        cancelarDragObjetoActual();
+                    }
+                }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            }
+        } catch (e) { }
     }
 
     // ------------------------------------------------------------
     // EXPONER GLOBALMENTE
     // ------------------------------------------------------------
     window.initDragObjetos = initDragObjetos;
+    window.cancelarDragObjeto = cancelarDragObjetoActual;
     window.engancharDragObjeto = engancharDragObjeto;
     window.engancharDragObjetoEquipado = engancharDragObjetoEquipado;
     window.refrescarDragObjetosEquipados = refrescarDragObjetosEquipados;

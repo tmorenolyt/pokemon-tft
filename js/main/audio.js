@@ -191,6 +191,14 @@ function _volumenResultadoActual() {
     return Math.max(0, Math.min(1, base * 1.5));
 }
 
+// ⏱️ Duración de la música de resultado (victoria / derrota): 7,5 s sonando
+//    + 1,2 s de fade-out = 8,7 s en total. La celebración de fin de combate
+//    dura exactamente lo mismo: arranca con el foco de luz y se apaga a la
+//    vez que la música (ver celebracionCombate.js y combatir.js).
+const MUSICA_RESULTADO_FADE_INICIO_MS = 7500;
+const MUSICA_RESULTADO_FADE_MS = 1200;
+const MUSICA_RESULTADO_DURACION_MS = MUSICA_RESULTADO_FADE_INICIO_MS + MUSICA_RESULTADO_FADE_MS;
+
 function playVictoriaSound() {
     try {
         // 🎵 Versión recortada: el MP3 original tenía ~0,74 s de silencio al
@@ -205,10 +213,9 @@ function playVictoriaSound() {
         audio.addEventListener('error', function() { usarFallbackSonido('victoria-ronda.mp3'); });
         audio.play().catch(() => usarFallbackSonido('victoria-ronda.mp3'));
         _victoriaAudioActual = audio;
-        // 🆕 Duración total: 8.5s (antes 7.5s). Con loop, el MP3 se
-        //    repite hasta que salte este timeout.
-                // 🆕 Fade out antes de cortar la música (suave, ~1.2s)
-        const FADE_DURACION_MS = 1200;
+        // 🆕 Con loop, el MP3 se repite hasta que salte el timeout
+        //    (MUSICA_RESULTADO_FADE_INICIO_MS); después, fade-out suave.
+        const FADE_DURACION_MS = MUSICA_RESULTADO_FADE_MS;
         const FADE_PASOS = 24;
         const FADE_INTERVALO_MS = FADE_DURACION_MS / FADE_PASOS;
 
@@ -234,7 +241,7 @@ function playVictoriaSound() {
                     audio.dispatchEvent(new Event('ended'));
                 }
             }, FADE_INTERVALO_MS);
-        }, 7500);
+        }, MUSICA_RESULTADO_FADE_INICIO_MS);
         return audio;
     } catch (e) { usarFallbackSonido('victoria-ronda.mp3'); return null; }
 }
@@ -252,8 +259,8 @@ function playDerrotaSound() {
         audio.addEventListener('error', function() { usarFallbackSonido('derrota-ronda.mp3'); });
         audio.play().catch(() => usarFallbackSonido('derrota-ronda.mp3'));
         _derrotaAudioActual = audio;
-                // 🆕 Fade out antes de cortar la música (suave, ~1.2s)
-        const FADE_DURACION_MS = 1200;
+        // 🆕 Con loop, el MP3 se repite hasta el timeout; después, fade-out.
+        const FADE_DURACION_MS = MUSICA_RESULTADO_FADE_MS;
         const FADE_PASOS = 24;
         const FADE_INTERVALO_MS = FADE_DURACION_MS / FADE_PASOS;
 
@@ -279,7 +286,7 @@ function playDerrotaSound() {
                     audio.dispatchEvent(new Event('ended'));
                 }
             }, FADE_INTERVALO_MS);
-        }, 7500);
+        }, MUSICA_RESULTADO_FADE_INICIO_MS);
         return audio;
     } catch (e) { usarFallbackSonido('derrota-ronda.mp3'); return null; }
 }

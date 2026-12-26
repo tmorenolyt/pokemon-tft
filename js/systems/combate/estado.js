@@ -105,6 +105,9 @@ function liberarEstadoCombate() {
 }
 
 function restaurarPosicionesOriginales() {
+    // 🎉 Si quedara alguna celebración visual de fin de combate, se corta
+    //    antes de repintar el tablero (no deja capas ni partículas).
+    try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('restauración de posiciones'); } catch (e) { }
     debugLogCombate("🔄 Restaurando posiciones originales de las unidades...");
     // El combate ya ha terminado: el tablero vuelve a los sprites estáticos.
     window._spritesEnCombate = false;

@@ -1062,6 +1062,19 @@ function renderizarUnidadesVirtuales() {
 }
 
 function renderizar() {
+    // 🎉 Celebración de fin de combate en curso: NO se repinta el tablero ahora
+    //    (destruiría las cartas que celebran y sus capas de luz/confeti). El
+    //    repintado se APLAZA y se ejecuta una sola vez al terminar.
+    //    Un cambio real de estado (abandonar/reiniciar/cambiar de tablero
+    //    observado/nuevo combate) ya llama antes a CelebracionCombate.cancelar()
+    //    desde su controlador, así que aquí no se cancela nada.
+    if (window.CelebracionCombate && typeof window.CelebracionCombate.activa === 'function' && window.CelebracionCombate.activa()) {
+        if (typeof window.CelebracionCombate.diferirRender === 'function') {
+            window.CelebracionCombate.diferirRender(renderizar);
+            console.log('[CELEBRACIÓN] renderizar() diferido: celebración en curso');
+            return;
+        }
+    }
     aplicarSinergias();
     // 🎬 Durante la animación de evolución/fusión no se repintan las cartas
     //    del jugador: la animación usa clones visuales y llama a renderizar()
@@ -1460,34 +1473,76 @@ function actualizarObjetosVerticales(lado = 'jugador') {
     const grid = document.getElementById(gridId);
     if (!grid) return;
     grid.innerHTML = '';
-    const maxSlots = 9;
+    const maxSlots = (typeof CONFIG !== 'undefined' && CONFIG.MAX_BAUL) ? Number(CONFIG.MAX_BAUL) : 9;
     for (let i = 0; i < maxSlots; i++) {
         const slot = document.createElement('div');
         slot.className = 'objeto-slot-vertical';
         slot.dataset.index = i;
-        slot.style.cssText = `width:44px;height:44px;min-width:44px;min-height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:2px;box-sizing:border-box;overflow:hidden;transition:all 0.3s ease;border:2px solid #2a3a5a;background:rgba(0,0,0,0.2);color:#4a6a8a;font-size:0.8rem;cursor:default;`;
+
+        // 🧪 Baúl enemigo (modo creativo): conserva su estilo en línea original.
+        if (esEnemigo) {
+            slot.style.cssText = `width:44px;height:44px;min-width:44px;min-height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:2px;box-sizing:border-box;overflow:hidden;transition:all 0.3s ease;border:2px solid #2a3a5a;background:rgba(0,0,0,0.2);color:#4a6a8a;font-size:0.8rem;cursor:default;`;
+            if (i < lista.length) {
+                const nombre = lista[i];
+                const objeto = OBJETOS[nombre];
+                slot.style.border = `2px solid ${colorBorde}`;
+                slot.style.background = colorBg;
+                slot.style.cursor = 'pointer';
+                slot.style.color = '#ffffff';
+                let imagenUrl = '';
+                if (objeto && objeto.emoji && objeto.emoji.includes('.webp')) imagenUrl = objeto.emoji;
+                if (imagenUrl) {
+                    slot.style.backgroundImage = `url('${imagenUrl}')`;
+                    slot.style.backgroundSize = 'contain';
+                    slot.style.backgroundPosition = 'center';
+                    slot.style.backgroundRepeat = 'no-repeat';
+                    slot.innerHTML = '';
+                } else {
+                    slot.innerHTML = objeto ? objeto.emoji || '📦' : '📦';
+                    slot.style.fontSize = '1.4rem';
+                    slot.style.lineHeight = '1';
+                    slot.style.textAlign = 'center';
+                }
+                slot.dataset.objetoNombre = nombre;
+                slot.onclick = function (e) {
+                    e.stopPropagation();
+                    if (combatiendo) { addConsoleMessage('⛔ No puedes equipar objetos durante el combate!', 'error'); return; }
+                    addConsoleMessage(`💡 Arrastra "${nombre}" a un Pokémon para equiparlo.`, 'info');
+                };
+                if (typeof engancharDragObjeto === 'function') engancharDragObjeto(slot, nombre, lado, i);
+            } else slot.innerHTML = '▢';
+            grid.appendChild(slot);
+            continue;
+        }
+
+        // 🎒 Baúl del jugador: aspecto por CSS (paleta de la interfaz),
+        //    imagen original del objeto en <img> y tooltip con su descripción.
         if (i < lista.length) {
             const nombre = lista[i];
             const objeto = OBJETOS[nombre];
-            slot.style.border = `2px solid ${colorBorde}`;
-            slot.style.background = colorBg;
-            slot.style.cursor = 'pointer';
-            slot.style.color = '#ffffff';
-            let imagenUrl = '';
-            if (objeto && objeto.emoji && objeto.emoji.includes('.webp')) imagenUrl = objeto.emoji;
-            if (imagenUrl) {
-                slot.style.backgroundImage = `url('${imagenUrl}')`;
-                slot.style.backgroundSize = 'contain';
-                slot.style.backgroundPosition = 'center';
-                slot.style.backgroundRepeat = 'no-repeat';
-                slot.innerHTML = '';
-            } else {
-                slot.innerHTML = objeto ? objeto.emoji || '📦' : '📦';
-                slot.style.fontSize = '1.4rem';
-                slot.style.lineHeight = '1';
-                slot.style.textAlign = 'center';
-            }
+            slot.classList.add('has-item');
             slot.dataset.objetoNombre = nombre;
+            const emoji = (objeto && typeof objeto.emoji === 'string') ? objeto.emoji : '';
+            if (emoji.indexOf('.webp') !== -1) {
+                const img = document.createElement('img');
+                img.className = 'chest-item-ico';
+                img.src = emoji;
+                img.alt = nombre;
+                img.draggable = false;
+                slot.appendChild(img);
+            } else {
+                const span = document.createElement('span');
+                span.className = 'chest-item-emoji';
+                span.textContent = emoji || '📦';
+                slot.appendChild(span);
+            }
+            const desc = (objeto && objeto.descripcion) ? objeto.descripcion : '';
+            const titulo = desc ? (nombre + ' — ' + desc) : nombre;
+            slot.title = titulo;
+            slot.setAttribute('aria-label', titulo);
+            if (window.UIInferior && typeof window.UIInferior.esSlotNuevo === 'function' && window.UIInferior.esSlotNuevo(i)) {
+                slot.classList.add('new-item');
+            }
             // 🆕 Sin selección por clic (ni borde verde): así se pueden mover
             // los Pokémon siempre. Para equipar, se arrastra el objeto al Pokémon.
             slot.onclick = function (e) {
@@ -1496,8 +1551,16 @@ function actualizarObjetosVerticales(lado = 'jugador') {
                 addConsoleMessage(`💡 Arrastra "${nombre}" a un Pokémon para equiparlo.`, 'info');
             };
             if (typeof engancharDragObjeto === 'function') engancharDragObjeto(slot, nombre, lado, i);
-        } else slot.innerHTML = '▢';
+        } else {
+            slot.classList.add('is-empty');
+            slot.setAttribute('aria-hidden', 'true');
+        }
         grid.appendChild(slot);
+    }
+
+    // 🎒 Cabecera del baúl (icono original, título, contador real y cerrar).
+    if (!esEnemigo && window.UIInferior && typeof window.UIInferior.actualizarCabeceraBaul === 'function') {
+        try { window.UIInferior.actualizarCabeceraBaul(lista.length, maxSlots); } catch (e) { }
     }
 }
 
@@ -1565,26 +1628,77 @@ function actualizarInfoJugador() {
 
     const capsule = document.getElementById('bankCapsulePlayer');
     if (capsule) {
-        capsule.innerHTML = '';
-        // 🏐 Se iluminan de DERECHA a IZQUIERDA: primero la última bola
         const BOLAS_BANCO = 6;
-        for (let i = 0; i < BOLAS_BANCO; i++) {
-            const ball = document.createElement('div');
-            ball.className = 'p-ball' + (i >= BOLAS_BANCO - enTablero ? ' filled' : '');
-            capsule.appendChild(ball);
+        const capPrevia = (typeof window._uiCapPrevia === 'number') ? window._uiCapPrevia : null;
+        const nivelActual = Number(nivelJugador) || 1;
+        const nivelPrevio = (typeof window._uiNivelPrevio === 'number') ? window._uiNivelPrevio : null;
+        // Solo se anima el desbloqueo cuando sube el nivel de verdad y no
+        // estamos espiando a otro jugador ni en una partida 2P (evita
+        // falsas activaciones al cambiar de jugador observado).
+        const esEspia = (typeof enModoEspiaVisual === 'function' && enModoEspiaVisual());
+        const puedeAnimarCap = !esEspia && !window.modoDosJugadores;
+        const desbloqueoNuevo = puedeAnimarCap && nivelPrevio !== null &&
+            nivelActual > nivelPrevio && capPrevia !== null && maxEnTablero > capPrevia;
+        window._uiNivelPrevio = nivelActual;
+        // 🏐 Se reutilizan los nodos existentes (solo se crean si faltan o
+        //    si el contenedor cambió de tamaño): así las clases de animación
+        //    sobreviven a las llamadas repetidas de actualizarInfoJugador()
+        //    (checkSubirNivel() + adelantarNivel() en el mismo tick).
+        if (capsule.querySelectorAll('.p-ball').length !== BOLAS_BANCO) {
+            capsule.innerHTML = '';
+            for (let i = 0; i < BOLAS_BANCO; i++) {
+                const ball = document.createElement('div');
+                ball.className = 'p-ball';
+                capsule.appendChild(ball);
+            }
         }
+        // 🏐 Las Pokéballs azules representan la CAPACIDAD desbloqueada
+        //    (de derecha a izquierda); los círculos oscuros, la que falta.
+        const bolas = capsule.querySelectorAll('.p-ball');
+        for (let i = 0; i < bolas.length; i++) {
+            const ball = bolas[i];
+            const desbloqueada = i >= BOLAS_BANCO - maxEnTablero;
+            ball.classList.toggle('filled', desbloqueada);
+            if (desbloqueoNuevo && desbloqueada && i < BOLAS_BANCO - capPrevia) {
+                ball.classList.remove('capacity-unlocked');
+                void ball.offsetWidth; // reiniciar la animación de desbloqueo
+                ball.classList.add('capacity-unlocked');
+                ball.addEventListener('animationend', function () {
+                    ball.classList.remove('capacity-unlocked');
+                }, { once: true });
+            }
+        }
+        // 🏐 Nueva capacidad: la Pokéball azul del botón XP viaja hasta aquí.
+        if (desbloqueoNuevo && window.UIInferior) {
+            try { window.UIInferior.animarDesbloqueoCapacidad(); } catch (e) { }
+        }
+        window._uiCapPrevia = maxEnTablero;
     }
 
     const header = document.getElementById('bankHeaderPlayer');
     if (header) {
         header.classList.toggle('is-full', enTablero >= maxEnTablero);
+        const desplegadasPrevias = (typeof window._uiDesplegadasPrevias === 'number') ? window._uiDesplegadasPrevias : null;
+        if (desplegadasPrevias !== null && enTablero !== desplegadasPrevias && window.UIInferior) {
+            try { window.UIInferior.pulsarClaseTemporal(header, 'cap-counter-pulse', 320); } catch (e) { }
+            if (enTablero >= maxEnTablero && desplegadasPrevias < maxEnTablero) {
+                try { window.UIInferior.pulsarClaseTemporal(header, 'cap-full-pulse', 500); } catch (e) { }
+            }
+        }
+        window._uiDesplegadasPrevias = enTablero;
     }
 
     const hpDisplay = document.getElementById("playerHealthDisplay");
     if (hpDisplay) hpDisplay.innerHTML = `${vidaJugador}`;
 
     const oroBtn = document.getElementById('tiendaOroBtn');
-    if (oroBtn) oroBtn.textContent = oro;
+    if (oroBtn) {
+        // 🪙 Si la animación de fin de ronda sigue en curso y el saldo real
+        //    coincide con el esperado, la animación controla el contador.
+        const enAnimacionOro = (typeof window.sincronizarOroConAnimacion === 'function') &&
+            window.sincronizarOroConAnimacion(oro);
+        if (!enAnimacionOro) oroBtn.textContent = oro;
+    }
 
     const playerStreakEl = document.getElementById('playerStreakInfo');
     const playerStreakIconEl = document.getElementById('playerStreakIcon');
@@ -1602,7 +1716,22 @@ function actualizarInfoJugador() {
         const chipIco = document.getElementById('bankRachaPlayerIcon');
         if (chipIco) chipIco.textContent = icono;
         const chipNum = document.getElementById('bankRachaPlayerNum');
-        if (chipNum) chipNum.textContent = 'x' + Math.abs(racha || 0);
+        if (chipNum) chipNum.textContent = '×' + Math.abs(racha || 0);
+
+        // 🏆 Racha del banco: estado visual + animación al subir/bajar.
+        const chipRacha = document.getElementById('bankRachaPlayer');
+        if (chipRacha) {
+            chipRacha.classList.remove('is-positiva', 'is-negativa', 'is-cero');
+            chipRacha.classList.add(racha > 0 ? 'is-positiva' : (racha < 0 ? 'is-negativa' : 'is-cero'));
+            const rachaPrevia = (typeof window._uiRachaPrevia === 'number') ? window._uiRachaPrevia : null;
+            if (rachaPrevia !== null && Math.abs(racha) !== Math.abs(rachaPrevia) && window.UIInferior) {
+                try {
+                    if (Math.abs(racha) > Math.abs(rachaPrevia)) window.UIInferior.pulsarClaseTemporal(chipRacha, 'streak-up', 450);
+                    else window.UIInferior.pulsarClaseTemporal(chipRacha, 'streak-down', 450);
+                } catch (e) { }
+            }
+            window._uiRachaPrevia = racha;
+        }
     }
 
     actualizarExpBar();
@@ -1836,9 +1965,10 @@ function actualizarInfoEnemigo() {
     const capsuleEnemy = document.getElementById('bankCapsuleEnemy');
     if (capsuleEnemy) {
         capsuleEnemy.innerHTML = '';
+        // 🏐 Pokéballs azules = capacidad desbloqueada (de derecha a izquierda).
         for (let i = 0; i < 6; i++) {
             const ball = document.createElement('div');
-            ball.className = 'p-ball' + (i >= 6 - enTableroEnemy ? ' filled' : '');
+            ball.className = 'p-ball' + (i >= 6 - maxEnTableroEnemy ? ' filled' : '');
             capsuleEnemy.appendChild(ball);
         }
     }

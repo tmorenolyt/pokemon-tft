@@ -118,7 +118,8 @@
 
 #phase-banner.phase-banner.active {
     visibility: visible;
-    animation: phaseTransition var(--phase-dur, 2.8s) ease-in-out forwards;
+    /* `both`: con retraso (--phase-delay) se mantiene invisible hasta que arranca */
+    animation: phaseTransition var(--phase-dur, 2.8s) ease-in-out var(--phase-delay, 0s) both;
 }
 
 @keyframes phaseTransition {
@@ -143,7 +144,7 @@
 /* ♿ Movimiento reducido: mismo ritmo, solo fundido (sin escala). */
 @media (prefers-reduced-motion: reduce) {
     #phase-banner.phase-banner.active {
-        animation: phaseTransitionReduced var(--phase-dur, 2.8s) linear forwards;
+        animation: phaseTransitionReduced var(--phase-dur, 2.8s) linear var(--phase-delay, 0s) both;
     }
 }
 

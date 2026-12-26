@@ -24,11 +24,11 @@
 (function () {
     'use strict';
 
-    const RESULTADO_SALIDA_MS = 3000;   // 3 s: empiezan a desaparecer los paneles
+    const RESULTADO_SALIDA_MS = 3000;   // 3 s (desde el montaje): empiezan a desaparecer los paneles
     const RESULTADO_FIN_MS = 3400;      // 3,4 s: paneles desmontados
-    const DANIO_INICIO_MS = 200;        // 0,2 s: empieza a bajar la barra verde
-    const DANIO_DURACION_MS = 650;      // 0,85 s: valor definitivo
-    const DANIO_ROJO_FADE_MS = 2100;    // 2,1 s: empieza a desaparecer el tramo rojo
+    const DANIO_INICIO_MS = 300;        // 0,3 s (desde el montaje): empieza a bajar la barra verde
+    const DANIO_DURACION_MS = 650;      // 0,65 s: valor definitivo
+    const DANIO_ROJO_FADE_MS = 950;     // 0,95 s (desde el montaje): empieza a desaparecer el tramo rojo
 
     const controladores = new WeakMap();
 
@@ -99,11 +99,14 @@
 
     function _html(datos) {
         const d = datos || {};
+        // Cada panel va en un envoltorio (.matchup-slot) para animar su
+        // entrada desde los lados sin tocar las animaciones propias del
+        // panel (sacudida del derrotado, destello del ganador).
         return ''
             + '<div class="matchup-panels">'
-            + _panelHtml('jugador', d.jugador)
+            + '<div class="matchup-slot player-slot">' + _panelHtml('jugador', d.jugador) + '</div>'
             + '<div class="matchup-versus" aria-hidden="true">VS</div>'
-            + _panelHtml('rival', d.rival)
+            + '<div class="matchup-slot enemy-slot">' + _panelHtml('rival', d.rival) + '</div>'
             + '</div>';
     }
 
@@ -201,16 +204,16 @@
             refs.value.textContent = String(Math.round(newH));
             refs.current.style.width = newPct + '%';
         } else {
-            const tInicio = setTimeout(function () {
-                refs.current.style.width = newPct + '%';
-                _animarNumero(refs, oldH, newH, ctrl);
-            }, DANIO_INICIO_MS);
-            ctrl.timers.push(tInicio);
+            // La barra verde y el número bajan a la vez (650 ms).
+            refs.current.style.width = newPct + '%';
+            _animarNumero(refs, oldH, newH, ctrl);
         }
 
+        // El tramo rojo (daño) se desvanece cuando la barra ya ha llegado
+        // a su valor final (a los 650 ms de iniciarse el daño).
         const tRojo = setTimeout(function () {
             refs.damage.style.opacity = '0';
-        }, DANIO_ROJO_FADE_MS);
+        }, Math.max(0, DANIO_ROJO_FADE_MS - DANIO_INICIO_MS));
         ctrl.timers.push(tRojo);
     }
 
@@ -278,12 +281,21 @@
         _prepararPanel(refsJ, d.jugador);
         _prepararPanel(refsR, d.rival);
 
-        if (d.ganador === 'jugador') _marcarGanador(refsJ);
-        else if (d.ganador === 'rival') _marcarGanador(refsR);
-        // Empate (ganador null): sin destello dorado en ninguno.
+        // 🩸 El daño (barra, número, sacudida y destello del ganador) arranca
+        // DANIO_INICIO_MS después de montar los paneles, cuando ya han entrado.
+        const iniciarDanio = function () {
+            if (d.ganador === 'jugador') _marcarGanador(refsJ);
+            else if (d.ganador === 'rival') _marcarGanador(refsR);
+            // Empate (ganador null): sin destello dorado en ninguno.
 
-        _aplicarDanio(refsJ, d.jugador, ctrl, reducido);
-        _aplicarDanio(refsR, d.rival, ctrl, reducido);
+            _aplicarDanio(refsJ, d.jugador, ctrl, reducido);
+            _aplicarDanio(refsR, d.rival, ctrl, reducido);
+        };
+        if (reducido || DANIO_INICIO_MS <= 0) {
+            iniciarDanio();
+        } else {
+            ctrl.timers.push(setTimeout(iniciarDanio, DANIO_INICIO_MS));
+        }
 
         // 3 s: comienzan a desaparecer los paneles; 3,4 s: desmontados.
         ctrl.timers.push(setTimeout(function () {

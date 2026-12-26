@@ -2241,6 +2241,9 @@ function abrirInspeccionRival(nombreRival) {
 
 function cerrarEspia() {
     if (!_espiaEstadoAnterior) return;
+    // 🎉 Cambia el tablero observado (se sale del espía): una celebración de
+    //    fin de combate pendiente ya no corresponde a las cartas visibles.
+    try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('cambio de tablero observado (espía)'); } catch (e) { }
 
     // Si se estaba espiando al rival de la ronda actual no se tocó su equipo
     // ni rivalActual: no hay que restaurarlos, solo deshacer el modo espía.

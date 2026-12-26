@@ -10,7 +10,7 @@ let _comicBubbleElementPadre = null;
 // ============================================================
 // 🆕 CONFIGURACIÓN DEL TYPING
 // ============================================================
-const COMIC_TYPING_VELOCIDAD = 15;        // ms por letra
+const COMIC_TYPING_VELOCIDAD = 22;        // ms por carácter (escritura progresiva ~20-25 ms)
 const COMIC_TYPING_CURSOR = '▌';          // carácter del cursor
 const COMIC_TYPING_PAUSA_FINAL = 300;     // ms extra tras terminar de escribir
 
@@ -190,6 +190,9 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
         nameEl.className = 'comic-bubble-name ' + tipo;
         nameEl.textContent = nombre;
         bubble.appendChild(nameEl);
+        // 🎨 El bocadillo hereda el acento del que habla:
+        //    rival → rojo suave · jugador propio → dorado suave.
+        bubble.classList.add('speaker-' + tipo);
     }
 
     const textEl = document.createElement('span');
@@ -229,12 +232,17 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
 
     bubble.addEventListener('click', (e) => {
         e.stopPropagation();
-        // 🆕 Si están escribiendo, al hacer click se completa el texto y se cierra
+        // 🆕 Si están escribiendo, el primer clic completa la frase (sin cerrar)
+        //    y da un margen para leerla; el siguiente clic cierra el bocadillo.
         if (bubble._typingInterval) {
             clearInterval(bubble._typingInterval);
             bubble._typingInterval = null;
             textEl.textContent = frase;
             if (cursorEl) cursorEl.style.display = 'none';
+            try { recolocarBocadillo(); } catch (err) { }
+            if (_comicBubbleTimeout) clearTimeout(_comicBubbleTimeout);
+            _comicBubbleTimeout = setTimeout(() => { cerrarComicBubble(); }, 2200);
+            return;
         }
         cerrarComicBubble();
     });
@@ -339,33 +347,56 @@ function mostrarComicBubble(elementoPadre, frase, duracionMs = 4000, situacion =
     // ============================================================
     let i = 0;
     const velocidad = COMIC_TYPING_VELOCIDAD;
-    // 🆕 Empezamos con el texto vacío (sin el espacio inicial)
+    // 🆕 Empezamos con el texto vacío (sin el espacio inicial). Se escribe
+    //    por grafemas (Intl.Segmenter) para no partir emojis ni acentos.
     textEl.textContent = '';
+    let caracteres;
+    try {
+        caracteres = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+            ? Array.from(new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(frase), function (item) { return item.segment; })
+            : Array.from(frase);
+    } catch (e) {
+        caracteres = Array.from(frase);
+    }
 
-    const typingInterval = setInterval(() => {
-        if (i < frase.length) {
-            textEl.textContent += frase[i];
-            i++;
-        } else {
-            clearInterval(typingInterval);
-            bubble._typingInterval = null;
-            if (cursorEl) {
-                cursorEl.style.display = 'none';
-            }
-            // Ya está todo el texto: el bocadillo es más ancho, reajustamos.
-            recolocarBocadillo();
-            if (typeof playUISound === 'function') {
-                playUISound('click-v2.mp3', 0.05);
-            }
+    // ♿ Movimiento reducido: la frase aparece completa de golpe (sin typing).
+    let reducido = false;
+    try { reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
+
+    let tiempoTyping = 0;
+    if (reducido) {
+        textEl.textContent = frase;
+        if (cursorEl) cursorEl.style.display = 'none';
+        recolocarBocadillo();
+        if (typeof playUISound === 'function') {
+            playUISound('click-v2.mp3', 0.05);
         }
-    }, velocidad);
+    } else {
+        const typingInterval = setInterval(() => {
+            if (i < caracteres.length) {
+                textEl.textContent += caracteres[i];
+                i++;
+            } else {
+                clearInterval(typingInterval);
+                bubble._typingInterval = null;
+                if (cursorEl) {
+                    cursorEl.style.display = 'none';
+                }
+                // Ya está todo el texto: el bocadillo es más ancho, reajustamos.
+                recolocarBocadillo();
+                if (typeof playUISound === 'function') {
+                    playUISound('click-v2.mp3', 0.05);
+                }
+            }
+        }, velocidad);
 
-    bubble._typingInterval = typingInterval;
+        bubble._typingInterval = typingInterval;
+        tiempoTyping = (caracteres.length * velocidad);
+    }
 
     // ============================================================
     // 🆕 TIEMPO TOTAL = duración + typing + pausa final
     // ============================================================
-    const tiempoTyping = (frase.length * velocidad);
     const duracionTotal = duracionMs + tiempoTyping + COMIC_TYPING_PAUSA_FINAL;
 
     if (_comicBubbleTimeout) clearTimeout(_comicBubbleTimeout);

@@ -817,6 +817,11 @@
     // Salir del espía: quita el aviso y vuelve al rival real de la ronda.
     function cerrarEspiaOnline(silencioso) {
         const estaba = !!window._onlineEspiando;
+        // 🎉 Cambia el tablero observado (se sale del espía online): se corta
+        //    cualquier celebración de fin de combate pendiente.
+        if (estaba) {
+            try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('cambio de tablero observado (espía online)'); } catch (e) { }
+        }
         const nombreEspiado = window._espiaNombre || null;
         window._onlineEspiando = false;
         window._rivalEspectado = null;
@@ -1007,6 +1012,8 @@
             } else if (msg.type === 'resolve') {
                 resolverRonda(msg);
             } else if (msg.type === 'nextRound') {
+                // 🎉 Nueva ronda del servidor: se corta cualquier celebración pendiente.
+                try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('siguiente ronda (online)'); } catch (e) { }
                 try { cerrarEspiaOnline(true); } catch (e) { }
                 estadoOnline = 'prep';
                 _combateEnCursoLocal = false;

@@ -31,17 +31,18 @@
         combat: {
             es: 'COMBATE', en: 'COMBAT',
             subEs: 'RONDA', subEn: 'ROUND', subRonda: true,
-            color: '#FFD6B6', accent: '#E79B61'
+            // 🎨 Mismo dorado suave que VICTORIA / DERROTA (antes naranja).
+            color: '#F3D9A1', accent: '#D9B66D'
         },
         victory: {
             es: 'VICTORIA', en: 'VICTORY',
             subEs: 'COMBATE FINALIZADO', subEn: 'COMBAT OVER',
-            color: '#FFE5A0', accent: '#E8BC5C'
+            color: '#F6CA65', accent: '#F6CA65'
         },
         defeat: {
             es: 'DERROTA', en: 'DEFEAT',
             subEs: 'COMBATE FINALIZADO', subEn: 'COMBAT OVER',
-            color: '#EFB9B9', accent: '#B97878'
+            color: '#F2B1B5', accent: '#F2B1B5'
         },
         draw: {
             es: 'EMPATE', en: 'DRAW',
@@ -183,15 +184,26 @@
         if (_movimientoReducido() && dur > DURACION_REDUCIDA_MS) {
             dur = Math.min(dur, DURACION_REDUCIDA_MS);
         }
+        // `retraso` (ms): la animación empieza más tarde, pero el título ya
+        // está reservado (así el fin de partida puede encolarse detrás sin
+        // pisar el cartel de resultado). Con movimiento reducido no se espera.
+        let retraso = 0;
+        if (opciones && typeof opciones.retraso === 'number' && opciones.retraso > 0) {
+            retraso = opciones.retraso;
+        }
+        if (_movimientoReducido()) retraso = 0;
         banner.style.setProperty('--phase-dur', (dur / 1000) + 's');
-        return dur;
+        banner.style.setProperty('--phase-delay', (retraso / 1000) + 's');
+        return { dur: dur, retraso: retraso };
     }
 
     function _iniciar(tipo, opciones, resolve) {
         _crearBanner();
-        const dur = _pintar(tipo, opciones);
+        const tiempo = _pintar(tipo, opciones);
+        const dur = tiempo.dur;
+        const retraso = tiempo.retraso;
         _colocar();
-        activo = { tipo: tipo, resolve: resolve, duracion: dur };
+        activo = { tipo: tipo, resolve: resolve, duracion: dur + retraso };
         if (temporizador) { clearTimeout(temporizador); temporizador = null; }
         if (!banner || !banner.classList) {
             _terminar();
@@ -201,7 +213,7 @@
         banner.classList.remove('active');
         void banner.offsetWidth;
         banner.classList.add('active');
-        temporizador = setTimeout(_terminar, dur + 30);
+        temporizador = setTimeout(_terminar, dur + retraso + 30);
     }
 
     function _terminar() {
@@ -232,6 +244,7 @@
     //   subtitulo  → texto de subtítulo personalizado
     //   nota       → línea extra opcional bajo la decoración
     //   duracion   → duración en ms (por defecto 2800)
+    //   retraso    → ms de espera antes de que empiece la animación (0 por defecto)
     //   encolar    → true: espera a que termine el título actual en vez
     //                de reemplazarlo (lo usan los títulos de fin de partida)
     // Devuelve una Promise que se resuelve al terminar la animación.

@@ -1,0 +1,282 @@
+/* ============================================================
+   🎬 PRESENTACIÓN DE INICIO DE COMBATE (COMBATE · RONDA N)
+   ------------------------------------------------------------
+   Solo presentación. Reutiliza los componentes que ya existen:
+     · #phase-banner (título cinematográfico COMBATE).
+     · #matchup-overlay.matchup-pre (paneles de entrenadores).
+     · #playerBoard / #enemigoBoard .board-cell.has-unit (cartas).
+   Mismo lenguaje visual que VICTORIA / DERROTA (ui-resultado.css):
+   banda navy degradada, dorado suave, paneles navy con borde
+   dorado / rojo suave, vida verde, números blancos.
+
+   Secuencia (dentro de los 2,8 s que ya dura el título COMBATE;
+   1,6 s con movimiento reducido):
+     0 ms     cartas ocultas (fundido 250 ms)
+     100 ms   RONDA N
+     200 ms   COMBATE
+     250 ms   separador
+     350 ms   paneles jugador / rival (desde los lados)
+     600 ms   VS
+     1500 ms  salida del título y de los paneles (250 ms)
+     1650 ms  aparición progresiva de los Pokémon
+              (300 ms + 60 ms por carta, retardo máx. 300 ms)
+     2250 ms  todos los Pokémon visibles
+   No toca posiciones, estado, vida ni reglas del juego.
+   ============================================================ */
+
+/* ============================================================
+   1) TÍTULO COMBATE (mismo acabado que VICTORIA / DERROTA)
+   ============================================================ */
+html body #phase-banner.phase-banner[data-tipo="combat"] {
+    width: min(620px, 85vw);
+    padding: clamp(8px, 0.625vw, 12px) 20px clamp(9px, 0.68vw, 13px);
+    background: linear-gradient(
+        90deg,
+        rgba(16, 30, 48, 0) 0%,
+        rgba(16, 30, 48, 0.85) 30%,
+        rgba(16, 30, 48, 0.85) 70%,
+        rgba(16, 30, 48, 0) 100%
+    );
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"] .phase-subtitle {
+    color: var(--accent-color, #D9B66D);
+    font-size: clamp(10px, 0.625vw, 12px);
+    font-weight: 700;
+    letter-spacing: 4px;
+    opacity: 0.9;
+    margin-bottom: clamp(4px, 0.42vw, 8px);
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"] .phase-title {
+    color: var(--title-color, #F3D9A1);
+    font-size: clamp(30px, 3vw, 48px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    line-height: 1.15;
+    text-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"] .phase-decoration {
+    gap: 10px;
+    margin-top: clamp(6px, 0.68vw, 12px);
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"] .phase-line {
+    width: clamp(52px, 4.4vw, 85px);
+    height: 1px;
+    background: var(--accent-color, #D9B66D);
+    opacity: 0.4;
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"] .phase-diamond {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    background: var(--accent-color, #D9B66D);
+    opacity: 1;
+}
+
+/* Vida del cartel COMBATE: fondo visible desde el inicio y salida suave a
+   los 1500 ms (53,6 % de 2,8 s) → 1750 ms (62,5 %). El cartel sigue
+   "activo" hasta que el sistema lo cierra (no se cambia su duración). */
+html body #phase-banner.phase-banner[data-tipo="combat"].active {
+    animation: combatIntroBanner var(--phase-dur, 2.8s) linear var(--phase-delay, 0s) both;
+}
+
+@keyframes combatIntroBanner {
+    0% { opacity: 0; transform: translate(-50%, -50%); }
+    6% { opacity: 1; transform: translate(-50%, -50%); }
+    53.57% { opacity: 1; transform: translate(-50%, -50%); }
+    62.5% { opacity: 0; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -50%); }
+}
+
+/* Entrada escalonada: RONDA (100 ms) → COMBATE (200 ms) → separador (250 ms) */
+html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-subtitle {
+    animation: combatSubtitleEnter 200ms ease-out 100ms both;
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-title {
+    animation: combatTitleEnter 300ms ease-out 200ms both;
+}
+
+html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-decoration {
+    animation: combatSubtitleEnter 200ms ease-out 250ms both;
+}
+
+@keyframes combatSubtitleEnter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes combatTitleEnter {
+    from { opacity: 0; transform: translateY(6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ============================================================
+   2) PANELES DE ENTRENADORES EN LA PRESENTACIÓN
+   ------------------------------------------------------------
+   Mismo componente que VICTORIA / DERROTA (#matchup-overlay):
+   · 10 % más estrechos en la presentación (solo .matchup-pre).
+   · Entrada desde los lados a los 350 ms; VS a los 600 ms.
+   · Salida del conjunto a los 1500 ms (250 ms).
+   ============================================================ */
+html body #matchup-overlay.matchup-pre.matchup-overlay {
+    width: min(932px, 67%);
+}
+
+/* Anula la animación antigua de 2,6 s de los paneles individuales. */
+html body #matchup-overlay.matchup-pre .player-panel,
+html body #matchup-overlay.matchup-pre .enemy-panel {
+    animation: none !important;
+}
+
+html body #matchup-overlay.matchup-pre .matchup-panels {
+    animation: combatIntroExit 250ms ease-in 1500ms both;
+}
+
+html body #matchup-overlay.matchup-pre .matchup-slot.player-slot {
+    animation: combatOwnEnter 300ms ease-out 350ms both;
+}
+
+html body #matchup-overlay.matchup-pre .matchup-slot.enemy-slot {
+    animation: combatRivalEnter 300ms ease-out 350ms both;
+}
+
+html body #matchup-overlay.matchup-pre .matchup-versus {
+    animation: combatVsEnter 220ms ease-out 600ms both;
+}
+
+@keyframes combatOwnEnter {
+    from { opacity: 0; transform: translateX(-14px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes combatRivalEnter {
+    from { opacity: 0; transform: translateX(14px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes combatVsEnter {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes combatIntroExit {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/* ============================================================
+   3) CARTAS DEL TABLERO DURANTE LA PRESENTACIÓN
+   ------------------------------------------------------------
+   Solo visual (opacidad / visibilidad), igual que en el resultado:
+   no se eliminan unidades, no se tocan posiciones, vida ni hitboxes.
+   El banquillo, los entrenadores, las casillas y el terreno quedan fuera.
+   ============================================================ */
+html body.is-showing-combat-intro #playerBoard .board-cell.has-unit,
+html body.is-showing-combat-intro #enemigoBoard .board-cell.has-unit {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 250ms ease, visibility 0s linear 250ms !important;
+}
+
+/* Efectos residuales colgados del body (números flotantes, etc.) */
+html body.is-showing-combat-intro .mov-floating-text {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* Aparición progresiva de ambos equipos (en paralelo) */
+html body #playerBoard .board-cell.has-unit.pokemon-reveal-own {
+    animation: ownPokemonReveal var(--reveal-duration, 300ms) ease-out var(--reveal-delay, 0ms) both !important;
+    pointer-events: none;
+}
+
+html body #enemigoBoard .board-cell.has-unit.pokemon-reveal-rival {
+    animation: rivalPokemonReveal var(--reveal-duration, 300ms) ease-out var(--reveal-delay, 0ms) both !important;
+    pointer-events: none;
+}
+
+@keyframes ownPokemonReveal {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rivalPokemonReveal {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================================================
+   4) MÓVIL / PANTALLAS BAJAS
+   ============================================================ */
+@media (max-width: 900px), (max-height: 520px) {
+    html body #phase-banner.phase-banner[data-tipo="combat"] {
+        width: min(480px, 90vw);
+        padding: 5px 14px 6px;
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"] .phase-subtitle {
+        font-size: 9.5px;
+        letter-spacing: 3px;
+        margin-bottom: 3px;
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"] .phase-title {
+        font-size: clamp(20px, 5.4vw, 28px);
+        letter-spacing: 2px;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"] .phase-decoration {
+        gap: 9px;
+        margin-top: 5px;
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"] .phase-line {
+        width: clamp(36px, 10vw, 72px);
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"] .phase-diamond {
+        width: 5px;
+        height: 5px;
+        flex-basis: 5px;
+    }
+
+    html body #matchup-overlay.matchup-pre.matchup-overlay {
+        width: min(531px, 72%);
+    }
+}
+
+/* ============================================================
+   5) ♿ MOVIMIENTO REDUCIDO
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    html body #phase-banner.phase-banner[data-tipo="combat"].active {
+        animation: phaseTransitionReduced var(--phase-dur, 2.8s) linear var(--phase-delay, 0s) both !important;
+    }
+
+    html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-subtitle,
+    html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-title,
+    html body #phase-banner.phase-banner[data-tipo="combat"].active .phase-decoration,
+    html body #matchup-overlay.matchup-pre .matchup-panels,
+    html body #matchup-overlay.matchup-pre .matchup-slot.player-slot,
+    html body #matchup-overlay.matchup-pre .matchup-slot.enemy-slot,
+    html body #matchup-overlay.matchup-pre .matchup-versus,
+    html body #playerBoard .board-cell.has-unit.pokemon-reveal-own,
+    html body #enemigoBoard .board-cell.has-unit.pokemon-reveal-rival {
+        animation: none !important;
+    }
+
+    html body #playerBoard .board-cell.has-unit,
+    html body #enemigoBoard .board-cell.has-unit,
+    html body.is-showing-combat-intro #playerBoard .board-cell.has-unit,
+    html body.is-showing-combat-intro #enemigoBoard .board-cell.has-unit {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
+}

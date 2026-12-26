@@ -1,0 +1,676 @@
+// ============================================================
+// 🎉 CELEBRACIÓN DE FIN DE COMBATE (solo visual)
+// Archivo: js/ui/celebracionCombate.js
+// ------------------------------------------------------------
+// Recupera la celebración que hacía saltar a los Pokémon ganadores
+// al acabar un combate y la integra con el sistema actual de
+// resultado (VICTORIA / DERROTA), antes de que aparezca el panel:
+//
+//   · Solo celebran las unidades supervivientes del ganador real
+//     (las que el motor de combate entrega como vivas al terminar).
+//     Nunca banquillo, derrotados ni el equipo perdedor.
+//   · Los efectos se montan en capas externas ancladas a la posición
+//     real de cada carta: haz de luz/aura/halo/anillo DETRÁS y
+//     borde dorado/confeti DELANTE. La carta no se mueve ni se
+//     reconstruye: solo recibe la clase .is-celebrating mientras dura.
+//   · El sprite saltita (tres saltos o más) y su sombra se encoge/atenúa.
+//   · La celebración dura lo mismo que la música de resultado (victoria /
+//     derrota: 7,5 s + 1,2 s de fade = 8,7 s, constante de audio.js): el
+//     foco, el anillo, el borde, los saltos y el confeti se reparten por
+//     toda la duración y se apagan con el fade de la música. Si la fase da
+//     menos tiempo, se comprime; con prefers-reduced-motion se omite.
+//     Cancelable con cancelar() al abandonar la partida, reiniciar,
+//     empezar otro combate o cambiar el tablero observado.
+//   · Un combate = un `batallaId` único: un resultado duplicado no
+//     repite la celebración (Set de combates ya celebrados).
+//   · Si algo pide un renderizar() mientras se celebra, NO se cancela
+//     ni se destruye el tablero: el repintado se aplaza y se ejecuta
+//     una sola vez al terminar la celebración.
+//   · Respeta prefers-reduced-motion (se omite) y el ajuste
+//     "sin partículas" (se omite el confeti).
+//   · No toca estado, vida, posiciones, hitboxes, economía ni
+//     reglas de combate; no crea temporizadores de juego.
+//
+// API:
+//   CelebracionCombate.reproducir(unidades, resolverCelda, opciones)
+//       → Promise<{ estado: 'completed'|'skipped'|'cancelled'|'duplicate', duracion }>
+//       opciones: { batallaId: 'r5-c12', ronda: 5, duracionMaxima: ms, ganador: 'jugador'|'rival' }
+//       duracionMaxima: tope de tiempo disponible (por defecto, la duración
+//       de la música de resultado). La duración nunca supera ese tope.
+//   CelebracionCombate.cancelar(motivo)      → corta la celebración activa
+//   CelebracionCombate.activa()              → boolean
+//   CelebracionCombate.diferirRender(fn)     → aplaza un renderizar() al final
+//   CelebracionCombate.reiniciar(motivo)     → cancela y olvida los combates celebrados
+//   CelebracionCombate.duracionMaxima        → duración de la música (8700)
+// ============================================================
+(function () {
+    'use strict';
+
+    // Duración base de los tiempos originales de la celebración. Si la fase
+    // da menos tiempo que esto, `compresion` (< 1) los acorta.
+    const DURACION_BASE_MS = 2000;
+    const DURACION_MIN_MS = 500;
+    // Respaldo si no estuviera disponible la constante de audio.js
+    // (7,5 s sonando + 1,2 s de fade = 8,7 s).
+    const DURACION_MUSICA_FALLBACK_MS = 8700;
+    const MAX_PARTICULAS_GLOBAL = 96;
+    const PARTICULAS_POR_CARTA = 16;
+    const PASO_RETRASO_MS = 55;
+    const RETRASO_MAX_MS = 220;
+
+    // 🎵 La celebración dura lo mismo que la música de resultado.
+    function duracionMaximaMs() {
+        try {
+            if (typeof MUSICA_RESULTADO_DURACION_MS === 'number' && MUSICA_RESULTADO_DURACION_MS > 0) {
+                return Math.round(MUSICA_RESULTADO_DURACION_MS);
+            }
+        } catch (e) { }
+        return DURACION_MUSICA_FALLBACK_MS;
+    }
+
+    // Dorado predominante (3 de 7) + pasteles menta, celeste, rosa y crema.
+    const COLORES_CONFETI = [
+        '#F5D477', '#F5D477', '#F5D477',
+        '#A3E5C4', '#B8DAFA', '#EAB0C9', '#FFF0C7'
+    ];
+
+    let sesionActiva = null;
+    // 🆔 Combates que ya celebraron (evita repetir por un resultado duplicado).
+    const combatesCompletados = new Set();
+
+    function reducirMovimiento() {
+        try {
+            return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        } catch (e) { return false; }
+    }
+
+    function sinParticulas() {
+        try {
+            return !!(document.body && document.body.classList.contains('sin-particulas'));
+        } catch (e) { return false; }
+    }
+
+    // Math.random solo para efectos visuales locales (nunca para resultados).
+    function aleatorio(min, max) {
+        return Math.random() * (max - min) + min;
+    }
+
+    function medirRect(el) {
+        try {
+            return el.getBoundingClientRect();
+        } catch (e) {
+            return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
+        }
+    }
+
+    function describirUnidad(u) {
+        return {
+            pokemon: (u && u.pokemon && (u.pokemon.nombre || u.pokemon.id)) || '?',
+            spriteUid: (u && u._spriteUid !== undefined && u._spriteUid !== null) ? u._spriteUid : null
+        };
+    }
+
+    function describirCelda(celda) {
+        if (!celda) return null;
+        let tablero = '?';
+        try { tablero = celda.closest('#playerBoard, #enemigoBoard') ? celda.closest('#playerBoard, #enemigoBoard').id : '?'; } catch (e) { }
+        const nombre = celda.querySelector ? celda.querySelector('.unit-name') : null;
+        return {
+            tablero: tablero,
+            indice: celda.dataset ? celda.dataset.indice : undefined,
+            origTipo: celda.dataset ? celda.dataset.origTipo : undefined,
+            origIndice: celda.dataset ? celda.dataset.origIndice : undefined,
+            pokemon: nombre ? nombre.textContent : ''
+        };
+    }
+
+    // Temporizador cancelable (se resuelve false si la señal se aborta).
+    function esperar(ms, signal) {
+        return new Promise(function (resolve) {
+            if (signal && signal.aborted) { resolve(false); return; }
+            let timer = 0;
+            function limpiar() {
+                clearTimeout(timer);
+                if (signal) signal.removeEventListener('abort', alAbortar);
+            }
+            function alAbortar() {
+                limpiar();
+                resolve(false);
+            }
+            timer = setTimeout(function () {
+                limpiar();
+                resolve(true);
+            }, Math.max(0, ms));
+            if (signal) signal.addEventListener('abort', alAbortar, { once: true });
+        });
+    }
+
+    // ========================================================
+    // Capas externas (una pareja por tablero)
+    // ========================================================
+    function actualizarOrigenCapa(capa) {
+        if (capa && capa.wrapper) {
+            const r = medirRect(capa.wrapper);
+            capa.x = r.left;
+            capa.y = r.top;
+        } else if (capa) {
+            capa.x = 0;
+            capa.y = 0;
+        }
+    }
+
+    function obtenerCapa(sesion, celda) {
+        let wrapper = null;
+        try { wrapper = (celda.closest) ? celda.closest('.board-wrapper') : null; } catch (e) { wrapper = null; }
+        for (let i = 0; i < sesion.capas.length; i++) {
+            if (sesion.capas[i].wrapper === wrapper) return sesion.capas[i];
+        }
+        let trasera, delantera;
+        if (wrapper) {
+            trasera = document.createElement('div');
+            trasera.className = 'celebracion-capa-trasera';
+            trasera.setAttribute('aria-hidden', 'true');
+            wrapper.insertBefore(trasera, wrapper.firstChild);
+
+            delantera = document.createElement('div');
+            delantera.className = 'celebracion-capa-delantera';
+            delantera.setAttribute('aria-hidden', 'true');
+            wrapper.appendChild(delantera);
+        } else {
+            // Respaldo: si la carta no vive en un .board-wrapper, se usa una
+            // capa fija sobre el viewport (mismas coordenadas que el rect).
+            trasera = document.createElement('div');
+            trasera.className = 'celebracion-capa-trasera celebracion-capa-fija';
+            trasera.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(trasera);
+
+            delantera = document.createElement('div');
+            delantera.className = 'celebracion-capa-delantera celebracion-capa-fija';
+            delantera.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(delantera);
+        }
+        const capa = { wrapper: wrapper, trasera: trasera, delantera: delantera, x: 0, y: 0 };
+        actualizarOrigenCapa(capa);
+        sesion.capas.push(capa);
+        return capa;
+    }
+
+    // ========================================================
+    // Posicionar un grupo (foco, borde, confeti y sombra) sobre su carta
+    // ========================================================
+    function colocarGrupo(g) {
+        if (!g || !g.celda) return;
+        const capa = g.capa;
+        actualizarOrigenCapa(capa);
+        const rect = medirRect(g.celda);
+        const x = rect.left - capa.x;
+        const y = rect.top - capa.y;
+        const w = rect.width;
+        const h = rect.height;
+        g.ancho = w;
+        g.alto = h;
+
+        if (g.foco) {
+            g.foco.style.left = x + 'px';
+            g.foco.style.top = y + 'px';
+            g.foco.style.width = w + 'px';
+            g.foco.style.height = h + 'px';
+        }
+        if (g.borde) {
+            g.borde.style.left = x + 'px';
+            g.borde.style.top = y + 'px';
+            g.borde.style.width = w + 'px';
+            g.borde.style.height = h + 'px';
+        }
+        if (g.confeti) {
+            g.confeti.style.left = x + 'px';
+            g.confeti.style.top = y + 'px';
+            g.confeti.style.width = w + 'px';
+            g.confeti.style.height = h + 'px';
+        }
+        if (g.sombra && g.img) {
+            // La sombra original es el background del sprite:
+            // radial-gradient(ellipse 40% 7% at 50% 95%) → ancho 80%, alto 14%,
+            // centrada en (50%, 95%) del rectángulo real del <img>.
+            const ir = medirRect(g.img);
+            const sw = Math.max(4, ir.width * 0.80);
+            const sh = Math.max(4, ir.height * 0.15);
+            let bordeL = 0, bordeT = 0;
+            try {
+                const cs = window.getComputedStyle ? window.getComputedStyle(g.celda) : null;
+                if (cs) {
+                    bordeL = parseFloat(cs.borderLeftWidth) || 0;
+                    bordeT = parseFloat(cs.borderTopWidth) || 0;
+                }
+            } catch (e) { }
+            const cx = (ir.left - rect.left - bordeL) + ir.width * 0.5;
+            const cy = (ir.top - rect.top - bordeT) + ir.height * 0.95;
+            g.sombra.style.left = (cx - sw / 2) + 'px';
+            g.sombra.style.top = (cy - sh / 2) + 'px';
+            g.sombra.style.width = sw + 'px';
+            g.sombra.style.height = sh + 'px';
+        }
+    }
+
+    // ========================================================
+    // Confeti individual de una carta
+    // ========================================================
+    // `compresion` (≤ 1) solo baja de 1 si la fase da menos tiempo que la
+    // duración base. `finActivo` es el instante (ms) en que la luz empieza a
+    // apagarse (85 % de la celebración): ahí deja de caer confeti.
+    function crearParticulas(contenedor, cantidad, grupo, compresion, finActivo) {
+        if (!contenedor || cantidad <= 0) return;
+        const alto = Math.max(1, grupo.alto || 1);
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < cantidad; i++) {
+            const p = document.createElement('span');
+            p.className = 'celebracion-particula';
+            p.setAttribute('aria-hidden', 'true');
+            p.style.setProperty('--particle-color', COLORES_CONFETI[Math.floor(Math.random() * COLORES_CONFETI.length)]);
+            p.style.setProperty('--particle-x', aleatorio(-15, 115).toFixed(2) + '%');
+            p.style.setProperty('--particle-width', aleatorio(2.5, 4.5).toFixed(2) + 'px');
+            p.style.setProperty('--particle-height', aleatorio(4, 7).toFixed(2) + 'px');
+            p.style.setProperty('--particle-drift', aleatorio(-16, 16).toFixed(1) + 'px');
+            p.style.setProperty('--particle-fall', (alto * 1.7).toFixed(1) + 'px');
+            p.style.setProperty('--particle-rotation', Math.round(aleatorio(0, 360)) + 'deg');
+            // Caída natural (~0,9–1,4 s). Si la celebración dura más (música
+            // de 8,7 s), cada partícula repite su caída (vuelve a empezar
+            // arriba con opacidad 0) hasta el apagado de la luz: así hay
+            // confeti durante toda la celebración sin superar el límite de
+            // partículas. Con 2 s de celebración se mantiene 1 sola caída.
+            const duracionCiclo = Math.max(150, Math.round(aleatorio(900, 1400) * compresion));
+            const retrasoParticula = Math.round((grupo.retraso * 0.6 + aleatorio(100, 330)) * compresion);
+            const repeticiones = Math.max(1, Math.floor((finActivo - retrasoParticula) / duracionCiclo));
+            p.style.setProperty('--particle-duration', duracionCiclo + 'ms');
+            p.style.setProperty('--particle-delay', retrasoParticula + 'ms');
+            p.style.setProperty('--particle-count', String(repeticiones));
+            frag.appendChild(p);
+        }
+        contenedor.appendChild(frag);
+    }
+
+    // ========================================================
+    // Montaje visual de la celebración
+    // ========================================================
+    function montar(sesion, compresion) {
+        const celdas = sesion.celdas;
+        const duracion = sesion.duracion;
+        // La luz empieza a apagarse en el 85 % de la celebración, a la vez que
+        // el fade-out de la música: saltos, anillo y confeti se detienen ahí.
+        const finActivo = Math.round(duracion * 0.85);
+        // Saltos: cada salto dura 450 ms (se acorta si la fase da menos
+        // tiempo) y se repiten hasta el apagado de la luz. Con la duración
+        // base (2 s) salen 3 saltos por carta, como antes; con la música
+        // completa (~8,7 s) los Pokémon siguen saltando toda la celebración.
+        const cicloSalto = Math.max(120, Math.round(450 * compresion));
+        // Anillo: pulso de 850 ms repetido durante toda la celebración.
+        const cicloAnillo = Math.max(160, Math.round(850 * compresion));
+        const porCarta = Math.max(1, Math.min(PARTICULAS_POR_CARTA, Math.floor(MAX_PARTICULAS_GLOBAL / celdas.length)));
+        const pintarConfeti = !sinParticulas();
+
+        for (let i = 0; i < celdas.length; i++) {
+            const celda = celdas[i];
+            const retraso = Math.round(Math.min(i * PASO_RETRASO_MS, RETRASO_MAX_MS) * compresion);
+            const img = celda.querySelector('.unit-sprite');
+            const capa = obtenerCapa(sesion, celda);
+
+            // --- Foco de luz celeste (capa trasera: detrás de la carta) ---
+            // --celebration-duracion: el foco (y el borde) se encienden y se
+            // apagan a lo largo de TODA la celebración (keyframes 0 %–100 %).
+            const foco = document.createElement('div');
+            foco.className = 'celebracion-foco';
+            foco.setAttribute('aria-hidden', 'true');
+            foco.style.setProperty('--celebration-delay', retraso + 'ms');
+            foco.style.setProperty('--celebration-duracion', duracion + 'ms');
+            const retrasoAnillo = retraso + Math.round(160 * compresion);
+            const pulsosAnillo = Math.max(2, Math.floor((finActivo - retrasoAnillo) / cicloAnillo));
+            foco.style.setProperty('--celebration-anillo-ciclo', cicloAnillo + 'ms');
+            foco.style.setProperty('--celebration-anillo-retraso', retrasoAnillo + 'ms');
+            foco.style.setProperty('--celebration-anillo-pulsos', String(pulsosAnillo));
+            const partes = ['celebracion-haz', 'celebracion-aura', 'celebracion-halo', 'celebracion-anillo'];
+            for (let l = 0; l < partes.length; l++) {
+                const parte = document.createElement('div');
+                parte.className = partes[l];
+                parte.setAttribute('aria-hidden', 'true');
+                foco.appendChild(parte);
+            }
+            capa.trasera.appendChild(foco);
+
+            // --- Borde dorado temporal (capa delantera, sobre el borde) ---
+            const borde = document.createElement('div');
+            borde.className = 'celebracion-borde';
+            borde.setAttribute('aria-hidden', 'true');
+            borde.style.setProperty('--celebration-delay', retraso + 'ms');
+            borde.style.setProperty('--celebration-duracion', duracion + 'ms');
+            try {
+                const cs = window.getComputedStyle ? window.getComputedStyle(celda) : null;
+                borde.style.borderRadius = (cs && cs.borderTopLeftRadius) ? cs.borderTopLeftRadius : '10px';
+            } catch (e) {
+                borde.style.borderRadius = '10px';
+            }
+            capa.delantera.appendChild(borde);
+
+            // --- Confeti individual (capa delantera) ---
+            const confeti = document.createElement('div');
+            confeti.className = 'celebracion-confeti';
+            confeti.setAttribute('aria-hidden', 'true');
+            capa.delantera.appendChild(confeti);
+
+            // --- Sombra propia de la celebración (dentro de la carta) ---
+            let sombra = null;
+            if (img) {
+                sombra = document.createElement('div');
+                sombra.className = 'celebracion-sombra';
+                sombra.setAttribute('aria-hidden', 'true');
+                celda.insertBefore(sombra, celda.firstChild);
+            }
+            // Variables de salto/sombra en la celda (las heredan el sprite y
+            // la sombra): inicio = 200 ms + retraso de la carta; repeticiones
+            // hasta el apagado de la luz (mínimo 3 saltos).
+            const inicioSalto = retraso + Math.round(200 * compresion);
+            const saltos = Math.max(3, Math.floor((finActivo - inicioSalto) / cicloSalto));
+            celda.style.setProperty('--celebration-delay', retraso + 'ms');
+            celda.style.setProperty('--celebration-salto-ciclo', cicloSalto + 'ms');
+            celda.style.setProperty('--celebration-salto-inicio', inicioSalto + 'ms');
+            celda.style.setProperty('--celebration-saltos', String(saltos));
+
+            const grupo = {
+                celda: celda,
+                img: img,
+                foco: foco,
+                borde: borde,
+                confeti: confeti,
+                sombra: sombra,
+                capa: capa,
+                retraso: retraso,
+                ancho: 0,
+                alto: 0
+            };
+            colocarGrupo(grupo);
+            if (pintarConfeti) crearParticulas(confeti, porCarta, grupo, compresion, finActivo);
+            sesion.grupos.push(grupo);
+        }
+    }
+
+    // ========================================================
+    // Limpieza completa (sin dejar nodos, clases, variables ni listeners)
+    // ========================================================
+    function limpiarSesion(sesion) {
+        if (!sesion) return;
+        try {
+            if (sesion.alRedimensionar) {
+                window.removeEventListener('resize', sesion.alRedimensionar);
+                window.removeEventListener('orientationchange', sesion.alRedimensionar);
+                sesion.alRedimensionar = null;
+            }
+        } catch (e) {
+            console.error('[CELEBRACIÓN] Error al quitar listeners de tamaño', e);
+        }
+
+        for (let i = 0; i < sesion.celdas.length; i++) {
+            const celda = sesion.celdas[i];
+            try {
+                celda.classList.remove('is-celebrating');
+                celda.style.removeProperty('--celebration-delay');
+                celda.style.removeProperty('--celebration-salto-ciclo');
+                celda.style.removeProperty('--celebration-salto-inicio');
+                celda.style.removeProperty('--celebration-saltos');
+                const sombras = celda.querySelectorAll(':scope > .celebracion-sombra');
+                for (let s = 0; s < sombras.length; s++) sombras[s].remove();
+            } catch (e) {
+                console.error('[CELEBRACIÓN] Error al limpiar una carta', e);
+            }
+        }
+        for (let i = 0; i < sesion.capas.length; i++) {
+            try { sesion.capas[i].trasera.remove(); } catch (e) { console.error('[CELEBRACIÓN] Error al quitar capa trasera', e); }
+            try { sesion.capas[i].delantera.remove(); } catch (e) { console.error('[CELEBRACIÓN] Error al quitar capa delantera', e); }
+        }
+        sesion.grupos.length = 0;
+        sesion.capas.length = 0;
+    }
+
+    // Cancela la celebración activa. `motivo` queda en consola para saber
+    // qué función o evento la cortó.
+    function cancelar(motivo) {
+        const s = sesionActiva;
+        if (!s) return false;
+        sesionActiva = null;
+        const nDiferidos = s.renderDiferido.length;
+        s.renderDiferido.length = 0;
+        console.warn('[CELEBRACIÓN] CANCELADA', {
+            batalla: s.batallaId || null,
+            ronda: s.ronda,
+            motivo: motivo || 'sin motivo especificado',
+            rendersDiferidosDescartados: nDiferidos
+        });
+        try { s.controlador.abort(); } catch (e) { console.error('[CELEBRACIÓN] Error al abortar la espera', e); }
+        try { limpiarSesion(s); } catch (e) { console.error('[CELEBRACIÓN] Error al limpiar la celebración', e); }
+        return true;
+    }
+
+    // Aplaza un renderizar() completo hasta que acabe la celebración (si no
+    // hay celebración activa, se ejecuta en el acto).
+    function diferirRender(fn) {
+        if (typeof fn !== 'function') return;
+        const s = sesionActiva;
+        if (!s) {
+            try { fn(); } catch (e) { console.error('[CELEBRACIÓN] Error en render inmediato', e); }
+            return;
+        }
+        if (s.renderDiferido.indexOf(fn) === -1) s.renderDiferido.push(fn);
+    }
+
+    // Cancela y olvida los combates ya celebrados (partida nueva / reinicio).
+    function reiniciar(motivo) {
+        cancelar(motivo || 'reinicio de partida');
+        combatesCompletados.clear();
+    }
+
+    // ========================================================
+    // API principal
+    // ========================================================
+    async function reproducir(unidades, resolverCelda, opciones) {
+        const op = opciones || {};
+        const batallaId = (op.batallaId !== undefined && op.batallaId !== null && op.batallaId !== '') ? String(op.batallaId) : '';
+        const ronda = op.ronda;
+
+        // 🆔 Sin identificador de combate no se puede deduplicar: no se celebra.
+        if (!batallaId) {
+            console.warn('[CELEBRACIÓN] Omitida: falta el ID del combate (batallaId)');
+            return { estado: 'skipped', duracion: 0 };
+        }
+        // Un resultado duplicado del mismo combate no repite la celebración.
+        if (combatesCompletados.has(batallaId)) {
+            console.warn('[CELEBRACIÓN] Omitida: este combate ya celebró', { batalla: batallaId, ronda: ronda });
+            return { estado: 'duplicate', duracion: 0 };
+        }
+        if (sesionActiva && sesionActiva.batallaId === batallaId) {
+            console.warn('[CELEBRACIÓN] Omitida: ya está en ejecución', { batalla: batallaId, ronda: ronda });
+            return { estado: 'duplicate', duracion: 0 };
+        }
+        if (!Array.isArray(unidades) || !unidades.length) {
+            console.warn('[CELEBRACIÓN] Omitida: sin supervivientes', { batalla: batallaId, ronda: ronda });
+            return { estado: 'skipped', duracion: 0 };
+        }
+        if (typeof resolverCelda !== 'function') {
+            console.warn('[CELEBRACIÓN] Omitida: no se recibió resolvedor de cartas', { batalla: batallaId });
+            return { estado: 'skipped', duracion: 0 };
+        }
+
+        console.log('[CELEBRACIÓN] Supervivientes encontrados', {
+            batalla: batallaId,
+            ronda: ronda,
+            ganador: op.ganador || null,
+            total: unidades.length,
+            unidades: unidades.map(describirUnidad)
+        });
+
+        if (reducirMovimiento()) {
+            console.log('[CELEBRACIÓN] Omitida: prefers-reduced-motion activo', { batalla: batallaId });
+            return { estado: 'skipped', duracion: 0 };
+        }
+
+        // Nunca dos celebraciones simultáneas (de un combate anterior).
+        if (sesionActiva) cancelar('inicio de nueva celebración');
+
+        // Cartas reales de las unidades ganadoras (nunca se crean cartas nuevas).
+        const celdas = [];
+        const sinCarta = [];
+        for (let i = 0; i < unidades.length; i++) {
+            const u = unidades[i];
+            let celda = null;
+            try {
+                celda = resolverCelda(u);
+            } catch (e) {
+                console.error('[CELEBRACIÓN] Error resolviendo la carta de una unidad', e, describirUnidad(u));
+                celda = null;
+            }
+            const valida = !!(celda && celda.isConnected && celda.classList && celda.classList.contains('has-unit'));
+            if (!valida) {
+                sinCarta.push(describirUnidad(u));
+                continue;
+            }
+            if (celdas.indexOf(celda) === -1) celdas.push(celda);
+        }
+
+        console.log('[CELEBRACIÓN] Cartas encontradas', {
+            batalla: batallaId,
+            ronda: ronda,
+            encontradas: celdas.length,
+            de: unidades.length,
+            celdas: celdas.map(describirCelda)
+        });
+        if (sinCarta.length) {
+            console.warn('[CELEBRACIÓN] Supervivientes sin carta visible en el tablero', { batalla: batallaId, unidades: sinCarta });
+        }
+        if (!celdas.length) {
+            console.warn('[CELEBRACIÓN] Omitida: ninguna carta encontrada en el tablero', { batalla: batallaId, ronda: ronda });
+            return { estado: 'skipped', duracion: 0 };
+        }
+
+        // 🎵 Duración = la de la música de resultado (victoria/derrota), sin
+        //    superar el tope de tiempo que pase quien llama. Si la fase da
+        //    menos tiempo que la duración base (2000 ms), se comprime.
+        const maxMs = duracionMaximaMs();
+        const pedida = Number(op.duracionMaxima);
+        const disponible = (Number.isFinite(pedida) && pedida > 0) ? pedida : maxMs;
+        const duracion = Math.round(Math.min(maxMs, disponible));
+        console.log('[CELEBRACIÓN] Tiempo disponible', {
+            batalla: batallaId,
+            ronda: ronda,
+            duracionMaxima: disponible,
+            duracionMusica: maxMs,
+            duracion: duracion,
+            cartas: celdas.length
+        });
+        if (disponible < DURACION_MIN_MS) {
+            console.warn('[CELEBRACIÓN] Omitida: tiempo insuficiente', { batalla: batallaId, disponible: disponible, minimo: DURACION_MIN_MS });
+            return { estado: 'skipped', duracion: 0 };
+        }
+        const compresion = Math.min(1, duracion / DURACION_BASE_MS);
+
+        const controlador = new AbortController();
+        const sesion = {
+            batallaId: batallaId,
+            ronda: ronda,
+            controlador: controlador,
+            celdas: celdas,
+            capas: [],
+            grupos: [],
+            renderDiferido: [],
+            duracion: duracion,
+            alRedimensionar: null
+        };
+        sesionActiva = sesion;
+
+        let completada = false;
+        console.log('[CELEBRACIÓN] INICIO', {
+            batalla: batallaId,
+            ronda: ronda,
+            cartas: celdas.length,
+            duracion: duracion,
+            escala: Number(compresion.toFixed(3))
+        });
+
+        try {
+            montar(sesion, compresion);
+
+            // Arrancar las animaciones de las cartas desde su fotograma inicial.
+            void document.body.offsetWidth;
+            for (let i = 0; i < celdas.length; i++) {
+                celdas[i].classList.add('is-celebrating');
+                console.log('[CELEBRACIÓN] Carta activada', {
+                    batalla: batallaId,
+                    indice: i,
+                    retraso: Math.round(Math.min(i * PASO_RETRASO_MS, RETRASO_MAX_MS) * compresion),
+                    celda: describirCelda(celdas[i])
+                });
+            }
+
+            // Recolocar si cambia el tamaño de la ventana durante la celebración.
+            let raf = 0;
+            sesion.alRedimensionar = function () {
+                if (raf) return;
+                const pedir = (typeof requestAnimationFrame === 'function')
+                    ? requestAnimationFrame
+                    : function (fn) { return setTimeout(fn, 33); };
+                raf = pedir(function () {
+                    raf = 0;
+                    if (sesionActiva !== sesion) return;
+                    for (let i = 0; i < sesion.grupos.length; i++) colocarGrupo(sesion.grupos[i]);
+                });
+            };
+            try {
+                window.addEventListener('resize', sesion.alRedimensionar);
+                window.addEventListener('orientationchange', sesion.alRedimensionar);
+            } catch (e) { console.error('[CELEBRACIÓN] No se pudo escuchar el tamaño de ventana', e); }
+
+            const ok = await esperar(duracion, controlador.signal);
+            if (!ok) {
+                // cancelar() ya registró el motivo y limpió la sesión.
+                return { estado: 'cancelled', duracion: 0 };
+            }
+            completada = true;
+            combatesCompletados.add(batallaId);
+            console.log('[CELEBRACIÓN] FINALIZADA', { batalla: batallaId, ronda: ronda, duracion: duracion });
+            return { estado: 'completed', duracion: duracion };
+        } catch (e) {
+            console.error('[CELEBRACIÓN] ERROR REAL', e);
+            return { estado: 'error', duracion: 0 };
+        } finally {
+            // Evitar que una celebración anterior limpie una más reciente.
+            if (sesionActiva === sesion) {
+                sesionActiva = null;
+                limpiarSesion(sesion);
+                // Repintados que llegaron durante la celebración: se ejecutan
+                // ahora (una sola vez) para no perder la actualización ni
+                // destruir las cartas mientras celebraban.
+                if (completada && sesion.renderDiferido.length) {
+                    const pendientes = sesion.renderDiferido.splice(0);
+                    console.log('[CELEBRACIÓN] Ejecutando renders diferidos', { batalla: batallaId, cantidad: pendientes.length });
+                    for (let i = 0; i < pendientes.length; i++) {
+                        try { pendientes[i](); } catch (e) { console.error('[CELEBRACIÓN] Error en render diferido', e); }
+                    }
+                }
+            }
+        }
+    }
+
+    function activa() {
+        return !!sesionActiva;
+    }
+
+    // Limpieza al abandonar / cambiar de partida sin pasar por cancelar().
+    try {
+        window.addEventListener('pagehide', function () { cancelar('pagehide'); });
+    } catch (e) { console.error('[CELEBRACIÓN] No se pudo escuchar pagehide', e); }
+
+    window.CelebracionCombate = {
+        reproducir: reproducir,
+        cancelar: cancelar,
+        activa: activa,
+        diferirRender: diferirRender,
+        reiniciar: reiniciar,
+        duracionMaxima: duracionMaximaMs()
+    };
+})();

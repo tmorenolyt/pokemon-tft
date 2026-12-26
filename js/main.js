@@ -552,6 +552,14 @@ window.darDiscoDefinitivo = darDiscoDefinitivo;
 // Pokémon inicial, que hacía sonar su grito como si empezara otra partida).
 function reiniciarJuego(opts) {
     const soloLimpiar = !!(opts && opts.soloLimpiar);
+    // 🎉 Al abandonar / reiniciar la partida se corta cualquier celebración
+    //    visual de fin de combate que siguiera activa y se olvidan los
+    //    combates ya celebrados (partida nueva).
+    try {
+        if (window.CelebracionCombate && typeof window.CelebracionCombate.reiniciar === 'function') window.CelebracionCombate.reiniciar('reinicio de partida');
+        else if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('reinicio de partida');
+    } catch (e) { }
+    window._combateSeq = 0;
     // Nueva partida: se limpian los nombres de rival del tracker.
     window._nombresRondas = {};
     detenerCronometroPartida();

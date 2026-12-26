@@ -101,7 +101,9 @@
     "js/ui/coleccion.js",
     "js/ui/bienvenida.js",
     "js/ui/infoTienda.js",
-    "js/ui/infoRacha.js"
+    "js/ui/infoRacha.js",
+    "js/ui/uiInferior.js",
+    "js/ui/celebracionCombate.js"
   ],
   "css": [
     "css/base.css",
@@ -141,6 +143,10 @@
     "css/titulos-fase.css",
     "css/paneles-enfrentamiento.css",
     "css/hud-partida.css",
-    "css/hud-sinergias.css"
+    "css/hud-sinergias.css",
+    "css/ui-inferior.css",
+    "css/ui-resultado.css",
+    "css/ui-inicio-combate.css",
+    "css/celebracion-combate.css"
   ]
 }

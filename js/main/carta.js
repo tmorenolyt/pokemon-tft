@@ -779,6 +779,10 @@ function equiparObjetoDesdeBaul(indexBaul, tipoUnidad, idxUnidad) {
         aplicarSinergias();
         renderizar();
         actualizarBadgeBaul();
+        // ✨ Destello breve en la casilla que acaba de recibir el objeto.
+        if (window.UIInferior && typeof window.UIInferior.marcarObjetoEquipado === 'function') {
+            try { window.UIInferior.marcarObjetoEquipado(tipoUnidad, idxUnidad); } catch (e) { }
+        }
 
         // Al equipar: si aún quedan objetos en el baúl se queda abierto
         // para seguir equipando; solo se cierra cuando ya no queda ninguno.

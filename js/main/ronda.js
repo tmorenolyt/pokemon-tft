@@ -526,6 +526,9 @@ function adelantarNivel() {
 
     if (Number(nivelJugador) < CONFIG.NIVEL_MAXIMO && oro >= 4) {
         oro -= 4;
+        // 🪙 Si la animación de monedas de fin de ronda seguía en curso,
+        //    se reconcilia con el saldo real para no mostrar oro incorrecto.
+        if (typeof window.cancelarAnimacionOro === 'function') window.cancelarAnimacionOro(oro);
         experiencia += 4;
         checkSubirNivel();
         actualizarInfoJugador();

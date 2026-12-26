@@ -1,0 +1,1266 @@
+/* ============================================================
+   🎛️ INTERFAZ INFERIOR — rediseño visual
+   ------------------------------------------------------------
+   Capa de presentación (se carga la última del bundle):
+     · Botón de XP (círculo morado, relleno ascendente con borde
+       superior recto, Pokéball azul de capacidad, píldora NIVEL·XP).
+     · Botón TIENDA dorado suave (TIENDA/CERRAR + chevrón + atajo).
+     · Animación de monedas de fin de ronda (capa + popup + partículas).
+     · Tienda de Pokémon: fondo azul marino, tarjetas con tinte de
+       rareza, círculo tras el sprite, turquesa #168FA9, candado
+       dorado, fusión 2.5 s, hover 3 px / 150 ms.
+     · Tienda de objetos: panel azul marino anclado sobre el banco,
+       3 recompensas gratuitas, CAMBIAR turquesa a la derecha con
+       contador 1/1, sin candado.
+     · Baúl: cabecera con icono original, contador dorado, cierre,
+       rejilla de 3 columnas y pista de arrastre.
+     · Banquillo, racha (×N) y capacidad (Pokéballs azules = capacidad
+       desbloqueada de derecha a izquierda).
+     · Arrastre de objetos: contorno verde en compatibles, oscurecido
+       en incompatibles, destello al equipar (sin deformar cartas).
+   Solo presentación: no cambia reglas, economía, XP ni inventario.
+   Las medidas de escritorio se limitan a ≥1101 px para no alterar
+   el layout compacto móvil existente.
+   ============================================================ */
+
+:root {
+    --ui-panel: #101e30;
+    --ui-panel-secondary: #203247;
+    --ui-border: #54758b;
+    --ui-border-secondary: #637d95;
+    --ui-text: #ffffff;
+    --ui-text-secondary: #afc3d6;
+
+    --gold-top: #f6ca65;
+    --gold-bottom: #d99b2b;
+    --gold-border: #ffe2a0;
+    --gold-fusion: #f1cc72;
+
+    --cyan-button: #168fa9;
+    --cyan-border: #67cfe0;
+
+    --xp-background: #35234f;
+    --xp-top: #a576e1;
+    --xp-bottom: #6536a4;
+    --xp-border: #9673c7;
+
+    --owned-border: #dce5ed;
+
+    --ui-radius: 10px;
+    --ui-transition: 180ms ease;
+}
+
+/* ============================================================
+   CAPA DE ANIMACIÓN DE ORO (cualquier resolución)
+   ============================================================ */
+.gold-animation-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 100070;
+}
+
+.falling-gold-coin {
+    position: fixed;
+    width: 26px;
+    height: 26px;
+    margin: 0 !important;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 0 4px rgba(246, 202, 101, 0.5));
+    will-change: transform, opacity;
+    animation: none !important; /* la animación la dirige WAAPI */
+}
+
+.gold-income-popup {
+    position: fixed;
+    color: var(--gold-border, #ffe2a0);
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), 0 0 10px rgba(246, 202, 101, 0.35);
+    will-change: transform, opacity;
+}
+
+.gold-particle {
+    position: fixed;
+    width: 4px;
+    height: 4px;
+    background: var(--gold-border, #ffe2a0);
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 6px rgba(246, 202, 101, 0.85);
+    will-change: transform, opacity;
+}
+
+/* Copia visual del objeto viajando de la tienda al baúl */
+.item-flight {
+    position: fixed;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    z-index: 100071;
+    filter: drop-shadow(0 0 6px rgba(246, 202, 101, 0.85))
+            drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+    will-change: transform, opacity;
+}
+
+/* Pokéball azul que viaja del botón XP al indicador de capacidad */
+.capacity-fly-ball {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 28%, #a6ecff 0%, #4dd4f7 55%, #1d9bd1 100%);
+    border: 2px solid #0f172a;
+    box-shadow: 0 0 10px rgba(77, 212, 247, 0.85);
+    pointer-events: none;
+    z-index: 100072;
+    transform: translate(-50%, -50%);
+    will-change: transform, opacity;
+}
+.capacity-fly-ball::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: #0f172a;
+    transform: translateY(-50%);
+}
+.capacity-fly-ball::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4dd4f7;
+    border: 2px solid #0f172a;
+    transform: translate(-50%, -50%);
+}
+
+/* Chevrón + atajo del botón TIENDA: solo escritorio (en móvil el botón
+   compacto no muestra atajos). */
+.btn-tienda-shortcuts {
+    display: none !important;
+}
+
+/* Cabecera inyectada del baúl: oculta en móvil (allí manda el diseño
+   compacto existente, que ya rotula el panel con "· BAÚL"). */
+.chest-header-ico,
+.chest-title,
+.chest-count,
+.chest-close,
+.chest-hint {
+    display: none !important;
+}
+
+/* Franja de título de la tienda de objetos (base para móvil; en
+   escritorio se afina dentro de la media query). */
+.objeto-banner {
+    grid-column: 1 / -1 !important;
+    text-align: center;
+    padding: 0 0 8px 0;
+    margin: 0;
+}
+.objeto-banner-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.objeto-banner-sub {
+    margin-top: 4px;
+}
+.objeto-banner-note {
+    margin-top: 3px;
+}
+
+/* Destello al equipar un objeto / recibir un Pokémon comprado */
+@keyframes itemEquipped {
+    0%, 100% { filter: brightness(1); }
+    40%      { filter: brightness(1.3); }
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).item-equipped {
+    animation: itemEquipped 450ms ease-out;
+}
+
+/* ============================================================
+   ESCRITORIO (≥ 1101 px): rediseño de la interfaz inferior
+   ============================================================ */
+@media (min-width: 1101px) {
+
+    /* --------------------------------------------------------
+       1) BOTÓN DE EXPERIENCIA
+       -------------------------------------------------------- */
+    html body #juegoContainer .action-bar .btn-exp:not(.btn-exp-max) .exp-badge {
+        background: radial-gradient(circle at 50% 36%, #46316d 0%, var(--xp-background) 56%, #24173a 100%);
+        border: 2px solid var(--xp-border);
+        box-shadow:
+            0 3px 10px rgba(4, 8, 20, 0.45),
+            inset 0 0 12px rgba(10, 5, 24, 0.55);
+        transition: border-color var(--ui-transition), box-shadow var(--ui-transition);
+    }
+    html body #juegoContainer .action-bar .btn-exp:not(.btn-exp-max):hover:not(:disabled) .exp-badge {
+        border-color: #d3b1ff;
+        box-shadow:
+            0 3px 10px rgba(4, 8, 20, 0.45),
+            0 0 14px rgba(165, 118, 225, 0.35),
+            inset 0 0 12px rgba(10, 5, 24, 0.5);
+    }
+
+    /* Relleno ascendente morado con borde superior recto (sin ondas) */
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::before {
+        background: linear-gradient(180deg, var(--xp-top) 0%, #8a56cd 46%, var(--xp-bottom) 100%) !important;
+        box-shadow: none !important;
+        transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::after {
+        left: 0 !important;
+        right: 0 !important;
+        height: 2px !important;
+        border-radius: 0 !important;
+        background: #d3b1ff !important;
+        box-shadow: none !important;
+        transition: bottom 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-con-progreso .exp-fill-circulo::after { opacity: 1 !important; }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-fill-circulo::before {
+        background: linear-gradient(180deg, #c9a8ff 0%, #a576e1 45%, #7a48c0 100%) !important;
+        box-shadow: 0 0 16px rgba(196, 181, 253, 0.55) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-fill-circulo::after { opacity: 1 !important; }
+
+    /* Coste y texto en blanco */
+    html body #juegoContainer .action-bar .btn-exp .exp-gain {
+        color: #ffffff !important;
+        text-shadow: 0 1px 3px rgba(10, 5, 24, 0.85) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-name {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(10, 5, 24, 0.8) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-badge .key-hint {
+        background: rgba(10, 6, 24, 0.5) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+    }
+
+    /* Píldora "NIVEL 3 · 12/20" */
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper {
+        background: rgba(40, 29, 69, 0.96) !important;
+        border: 1px solid var(--xp-border) !important;
+        box-shadow: 0 2px 6px rgba(4, 8, 20, 0.45) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-label {
+        color: #ffffff !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-numero {
+        color: var(--gold-top) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-dot {
+        color: #a995c6 !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .actual,
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .max {
+        color: #b7dcff !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .sep {
+        color: #a995c6 !important;
+    }
+
+    /* Nivel máximo: se conserva el dorado suave (sin rosas/amarillos fuertes) */
+    html body #juegoContainer .action-bar .btn-exp.btn-exp-max .exp-badge {
+        border-color: var(--gold-border) !important;
+        box-shadow:
+            0 0 12px rgba(246, 202, 101, 0.45),
+            0 0 22px rgba(246, 202, 101, 0.22),
+            inset 0 0 14px rgba(26, 5, 60, 0.9) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.btn-exp-max .exp-fill-circulo::before {
+        background: linear-gradient(180deg, #f9de9d 0%, var(--gold-top) 52%, var(--gold-bottom) 100%) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper.nivel-maximo .nivel-label,
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper.nivel-maximo .nivel-numero {
+        color: var(--gold-top) !important;
+    }
+
+    /* Subida de nivel: destello dorado + pulso del número (≈650 ms) */
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-badge {
+        animation: uiXpLevelUp 650ms ease both;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .nivel-numero {
+        animation: uiXpLevelNum 650ms ease both;
+    }
+    @keyframes uiXpLevelUp {
+        0%, 100% { box-shadow: 0 3px 10px rgba(4, 8, 20, 0.45), inset 0 0 12px rgba(10, 5, 24, 0.55); }
+        35%      { border-color: var(--gold-border); box-shadow: 0 0 22px rgba(246, 202, 101, 0.7), inset 0 0 12px rgba(10, 5, 24, 0.45); }
+    }
+    @keyframes uiXpLevelNum {
+        0%, 100% { transform: scale(1); }
+        35%      { transform: scale(1.25); color: #ffe2a0; }
+    }
+
+    /* --------------------------------------------------------
+       2) BOTÓN PRINCIPAL DE TIENDA (dorado suave)
+       -------------------------------------------------------- */
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda {
+        background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-bottom) 100%) !important;
+        border: 1.5px solid var(--gold-border) !important;
+        box-shadow:
+            0 4px 10px rgba(0, 0, 0, 0.25),
+            inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        transition: background var(--ui-transition), border-color var(--ui-transition),
+                    box-shadow var(--ui-transition), transform 120ms ease !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:hover:not(:disabled) {
+        background: linear-gradient(180deg, #f9d47a 0%, #e0a637 100%) !important;
+        border-color: #fff1c5 !important;
+        box-shadow:
+            0 0 12px rgba(246, 202, 101, 0.4),
+            0 4px 10px rgba(0, 0, 0, 0.25),
+            inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+    /* Tienda abierta: dorado ligeramente más oscuro (nunca marrón) */
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.is-open {
+        background: linear-gradient(180deg, #e6bb59 0%, #ca9027 100%) !important;
+        border-color: var(--gold-border) !important;
+    }
+
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gold {
+        color: #ffffff !important;
+        text-shadow: 0 1px 3px rgba(89, 59, 12, 0.55) !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-label {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(89, 59, 12, 0.45) !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-info {
+        padding-right: 0 !important;
+    }
+
+    /* Chevrón + tecla en una columna a la derecha del contenido */
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-shortcuts {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        width: 18px;
+        margin-left: auto;
+        pointer-events: none;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-shortcuts .key-hint {
+        margin: 0 !important;
+        min-width: 15px;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .shop-chevron {
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-top: 2px solid #fff4d4;
+        border-left: 2px solid #fff4d4;
+        transform: translateY(2px) rotate(45deg);
+        transition: transform 200ms ease;
+        filter: drop-shadow(0 1px 1px rgba(89, 59, 12, 0.45));
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.is-open .shop-chevron {
+        transform: translateY(-1px) rotate(225deg);
+    }
+    /* Modo objetos: el icono del cofre ya gira en el propio botón */
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .shop-chevron {
+        display: none !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .btn-tienda-shortcuts {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+        margin: 0;
+        z-index: 3;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.btn-modo-objetos .btn-tienda-shortcuts .key-hint {
+        position: static !important;
+        transform: none !important;
+        right: auto !important;
+        top: auto !important;
+    }
+    /* Modo espía: el botón es "MI EQUIPO" (sin chevrón ni atajo) */
+    html body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-shortcuts {
+        display: none !important;
+    }
+    /* El candado/formulario de ayuda conserva su esquina */
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-help {
+        background: linear-gradient(180deg, #7a5c26 0%, #4a3716 100%);
+        border: 1px solid var(--gold-border);
+        color: #fff3d6;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-help:hover {
+        filter: brightness(1.15);
+    }
+
+    /* --------------------------------------------------------
+       3) BANQUILLO, RACHA Y CAPACIDAD
+       -------------------------------------------------------- */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player {
+        background: rgba(16, 30, 48, 0.84) !important;
+        border: 1px solid #4b6a7c !important;
+        border-radius: 12px !important;
+        box-shadow:
+            0 6px 18px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+    }
+
+    /* Casillas del banquillo: azul marino translúcido + borde azul grisáceo.
+       Se conserva el color de rareza del borde en las casillas ocupadas. */
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell {
+        border-radius: 9px !important;
+        background: linear-gradient(180deg, rgba(32, 51, 68, 0.82) 0%, rgba(18, 34, 52, 0.88) 100%) !important;
+        box-shadow:
+            inset 0 0 10px rgba(0, 0, 0, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+        transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell:not(.has-unit),
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell:not(.has-unit) {
+        border-color: #48636b !important;
+        background: rgba(20, 38, 56, 0.78) !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.has-unit:hover,
+    html body.tft-layout #juegoContainer #enemyBanquilloGrid .bank-cell.has-unit:hover {
+        box-shadow:
+            inset 0 0 10px rgba(0, 0, 0, 0.25),
+            0 0 10px rgba(103, 207, 224, 0.22) !important;
+    }
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell.is-valid-drop {
+        outline: 2px solid var(--cyan-border) !important;
+        outline-offset: -2px !important;
+    }
+    /* Las Pokéballs originales de las casillas vacías siguen ahí (::after) */
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell:not(.has-unit)::after {
+        opacity: 0.85;
+    }
+
+    /* Chips encima del banquillo: racha (izquierda) y capacidad (derecha) */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-racha {
+        background: rgba(16, 30, 48, 0.86) !important;
+        border: 1px solid rgba(84, 117, 139, 0.6) !important;
+        border-radius: 7px !important;
+        padding: 0 8px !important;
+        gap: 5px !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-racha .br-num {
+        color: var(--gold-top) !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7) !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-racha .br-nombre {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65) !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-racha.is-cero .br-num {
+        color: #c2d0de !important;
+    }
+
+    /* Racha: pulso al subir (450 ms) y desvanecimiento suave al bajar */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-racha.streak-up {
+        animation: uiStreakUp 450ms ease-out;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-racha.streak-down {
+        animation: uiStreakDown 450ms ease;
+    }
+    @keyframes uiStreakUp {
+        0%, 100% { transform: scale(1); filter: brightness(1); }
+        35%      { transform: scale(1.14); filter: brightness(1.35); }
+    }
+    @keyframes uiStreakDown {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        40%      { transform: scale(0.94); opacity: 0.6; }
+    }
+
+    /* Indicador de capacidad (Pokéballs + contador) */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header {
+        background: rgba(16, 30, 48, 0.86) !important;
+        border: 1px solid rgba(84, 117, 139, 0.6) !important;
+        border-radius: 7px !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .bank-capsule {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 2px 0 0 !important;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .p-ball {
+        background: #0b1624 !important;
+        border: 1px solid rgba(84, 117, 139, 0.65) !important;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+        transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .p-ball.filled {
+        background: radial-gradient(circle at 50% 28%, #a6ecff 0%, #4dd4f7 58%, #1d9bd1 100%) !important;
+        border: 1px solid #0f172a !important;
+        box-shadow: 0 0 5px rgba(103, 207, 224, 0.55) !important;
+    }
+    html body.tft-layout #juegoContainer .bank-container-player .bank-header .p-ball.capacity-unlocked {
+        animation: capacityUnlock 500ms ease-out 420ms both;
+    }
+    @keyframes capacityUnlock {
+        0%   { transform: scale(0.55); opacity: 0.35; }
+        55%  { transform: scale(1.35); opacity: 1; filter: drop-shadow(0 0 7px #68c9f3); }
+        100% { transform: scale(1); opacity: 1; filter: none; }
+    }
+
+    /* Pulso breve del contador al colocar/retirar unidades o llenar el tablero */
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header.cap-counter-pulse {
+        animation: capCounterPulse 320ms ease-out;
+    }
+    @keyframes capCounterPulse {
+        0%, 100% { transform: scale(1); }
+        45%      { transform: scale(1.12); }
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header.cap-full-pulse {
+        animation: capFullPulse 500ms ease-out;
+    }
+    @keyframes capFullPulse {
+        0%, 100% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); }
+        45%      { box-shadow: 0 0 14px rgba(103, 207, 224, 0.65), 0 2px 6px rgba(0, 0, 0, 0.28); }
+    }
+
+    /* --------------------------------------------------------
+       4) TIENDA DE POKÉMON (afinado de paleta y tiempos)
+       -------------------------------------------------------- */
+    /* Fondo azul marino con tinte sutil por rareza (el borde ya usa el
+       color real de la rareza: --carta-borde-N). */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-1 {
+        background:
+            radial-gradient(100% 64% at 50% 6%, rgba(196, 204, 208, 0.10), rgba(255, 255, 255, 0) 72%),
+            linear-gradient(180deg, #273c50 0%, #182b3e 52%, #0c1826 100%) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-2 {
+        background:
+            radial-gradient(100% 64% at 50% 6%, rgba(85, 182, 237, 0.14), rgba(255, 255, 255, 0) 72%),
+            linear-gradient(180deg, #213f5b 0%, #152c45 52%, #0a1727 100%) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-3 {
+        background:
+            radial-gradient(100% 64% at 50% 6%, rgba(193, 140, 219, 0.15), rgba(255, 255, 255, 0) 72%),
+            linear-gradient(180deg, #2c3b60 0%, #1b2948 52%, #0d172c 100%) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-4 {
+        background:
+            radial-gradient(100% 64% at 50% 6%, rgba(239, 121, 65, 0.16), rgba(255, 255, 255, 0) 72%),
+            linear-gradient(180deg, #333b55 0%, #202a43 52%, #0f1729 100%) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.cost-5 {
+        background:
+            radial-gradient(100% 64% at 50% 6%, rgba(243, 212, 81, 0.17), rgba(255, 255, 255, 0) 72%),
+            linear-gradient(180deg, #3a3a4f 0%, #25283e 52%, #111725 100%) !important;
+    }
+
+    /* Círculo sutil detrás del modelo del Pokémon */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .shop-sprite-stage::before {
+        content: '' !important;
+        position: absolute !important;
+        left: 50% !important;
+        top: 54% !important;
+        width: 64% !important;
+        aspect-ratio: 1 / 1 !important;
+        transform: translate(-50%, -50%) !important;
+        border-radius: 50% !important;
+        background: radial-gradient(circle at 50% 42%,
+            rgba(255, 255, 255, 0.11) 0%,
+            rgba(255, 255, 255, 0.04) 58%,
+            rgba(255, 255, 255, 0) 72%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.05) !important;
+        z-index: 0 !important;
+        pointer-events: none !important;
+    }
+
+    /* Iconos de sinergia/tipo un poco más visibles */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .trait-icon {
+        width: 22cqw !important;
+        height: 22cqw !important;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65)) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .tipo-icon,
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .clase-icon {
+        width: 17cqw !important;
+        height: 17cqw !important;
+    }
+
+    /* Hover: elevación de 3 px durante 150 ms */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card:hover {
+        transform: translateY(-3px) !important;
+        transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease !important;
+    }
+
+    /* Entrada escalonada de las cartas: 200 ms + 45 ms */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.shop-card-entrada {
+        animation: uiShopCardEnter 200ms ease-out var(--shop-enter-delay, 0ms) backwards !important;
+    }
+    @keyframes uiShopCardEnter {
+        from { opacity: 0; transform: translateY(5px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Fusión disponible: pulso dorado de 2.5 s (respiración lenta) */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-ready {
+        animation: tiendaFusionRespiracion 2.5s ease-in-out infinite !important;
+    }
+
+    /* Candado: desbloqueado azul grisáceo; bloqueado dorado suave + destello */
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda {
+        border-radius: 10px !important;
+        border: 1px solid #526c83 !important;
+        background: #203247 !important;
+        color: #b9c9d8 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+        transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda:hover:not(:disabled) {
+        border-color: #a0b8cd !important;
+        background: #263b52 !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda.locked,
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda.locked:hover:not(:disabled) {
+        background: rgba(246, 202, 101, 0.16) !important;
+        border-color: var(--gold-top) !important;
+        color: var(--gold-top) !important;
+        box-shadow: 0 0 10px rgba(246, 202, 101, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+        animation: none !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda.lock-flash {
+        animation: uiLockFlash 250ms ease-out !important;
+    }
+    @keyframes uiLockFlash {
+        0%   { transform: scale(1); box-shadow: 0 0 0 rgba(246, 202, 101, 0); }
+        45%  { transform: scale(1.09); box-shadow: 0 0 12px rgba(246, 202, 101, 0.75); }
+        100% { transform: scale(1); box-shadow: 0 0 0 rgba(246, 202, 101, 0); }
+    }
+
+    /* Botón CAMBIAR: turquesa #168FA9 con borde #67CFE0 */
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnRefrescarTienda {
+        border-radius: 10px !important;
+        border: 1px solid var(--cyan-border) !important;
+        background: var(--cyan-button) !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+        text-shadow: none !important;
+        transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnRefrescarTienda:hover:not(:disabled) {
+        background: #1ca5bd !important;
+        border-color: #a0e8f3 !important;
+        box-shadow: 0 0 10px rgba(103, 207, 224, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnRefrescarTienda:active:not(:disabled) {
+        transform: translateY(1px) scale(0.97) !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnRefrescarTienda:disabled {
+        background: #354650 !important;
+        border-color: #546573 !important;
+        box-shadow: none !important;
+        opacity: 0.6 !important;
+    }
+
+    /* --------------------------------------------------------
+       5) TIENDA DE OBJETOS (anclada sobre el banquillo)
+       -------------------------------------------------------- */
+    html body.modo-objetos #tiendaOverlay .tienda-modal {
+        position: fixed !important;
+        left: var(--shop-left, 50%) !important;
+        bottom: var(--shop-bottom, 120px) !important;
+        top: auto !important;
+        right: auto !important;
+        width: var(--shop-w, 760px) !important;
+        max-width: calc(100vw - 12px) !important;
+        max-height: var(--shop-max-h, none) !important;
+        height: auto !important;
+        margin: 0 !important;
+        transform: none !important;
+        padding: 12px 14px !important;
+        overflow: visible !important;
+        background: rgba(16, 30, 48, 0.95) !important;
+        border: 1px solid var(--ui-border) !important;
+        border-radius: 12px !important;
+        box-shadow:
+            0 10px 28px rgba(0, 0, 0, 0.45),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        animation: uiItemShopEnter 220ms ease-out both !important;
+    }
+    @keyframes uiItemShopEnter {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    html body.modo-objetos #tiendaOverlay .tienda-header {
+        height: 22px !important;
+        margin: 0 !important;
+    }
+
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda.tienda-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        align-items: stretch !important;
+        justify-items: stretch !important;
+    }
+
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-banner {
+        grid-column: 1 / -1 !important;
+        text-align: center;
+        padding: 0 0 10px 0 !important;
+        margin: 0 !important;
+    }
+    html body.modo-objetos #tiendaOverlay .objeto-banner-title {
+        color: #f5d58b !important;
+        font-size: 18px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.2px !important;
+        text-shadow: none !important;
+        line-height: 1.2 !important;
+    }
+    html body.modo-objetos #tiendaOverlay .objeto-banner-sub {
+        color: var(--ui-text-secondary) !important;
+        font-size: 12px !important;
+        margin-top: 4px !important;
+    }
+    html body.modo-objetos #tiendaOverlay .objeto-banner-note {
+        color: #7f97ad !important;
+        font-size: 11px !important;
+        margin-top: 3px !important;
+    }
+
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        aspect-ratio: auto !important;
+        height: auto !important;
+        box-sizing: border-box !important;
+        padding: 12px 10px !important;
+        gap: 6px !important;
+        border-radius: 9px !important;
+        border: 1px solid var(--ui-border-secondary) !important;
+        background: linear-gradient(180deg, #243a52 0%, var(--ui-panel-secondary) 100%) !important;
+        box-shadow:
+            0 3px 8px rgba(0, 0, 0, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        color: #ffffff !important;
+        cursor: pointer !important;
+        overflow: hidden !important;
+        transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease !important;
+        animation: uiItemCardEnter 220ms ease-out both;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card:nth-child(3) { animation-delay: 60ms; }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card:nth-child(4) { animation-delay: 120ms; }
+    @keyframes uiItemCardEnter {
+        from { opacity: 0; transform: translateY(6px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card:hover:not(:disabled) {
+        transform: translateY(-3px) !important;
+        border-color: var(--gold-top) !important;
+        background: linear-gradient(180deg, #2a425c 0%, #22364c 100%) !important;
+        box-shadow:
+            0 6px 14px rgba(0, 0, 0, 0.28),
+            0 0 10px rgba(246, 202, 101, 0.22) !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card.is-selected {
+        border-color: var(--gold-top) !important;
+        background: linear-gradient(180deg, #34473d 0%, #263a38 100%) !important;
+        opacity: 1 !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card:disabled {
+        cursor: default !important;
+        opacity: 0.55 !important;
+        transform: none !important;
+        box-shadow: none !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card.is-flash {
+        animation: uiItemFlash 420ms ease-out both !important;
+    }
+    @keyframes uiItemFlash {
+        0%   { filter: brightness(1); }
+        35%  { filter: brightness(1.35); box-shadow: 0 0 18px rgba(246, 202, 101, 0.65); }
+        100% { filter: brightness(1); }
+    }
+
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-nombre {
+        order: -2 !important;
+        color: #ffffff !important;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0 !important;
+        text-shadow: none !important;
+        line-height: 1.2 !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-icon-wrap {
+        order: -1 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 70px !important;
+        height: 70px !important;
+        min-height: 70px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 1px solid rgba(84, 117, 139, 0.55) !important;
+        background: #142235 !important;
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5) !important;
+        flex-shrink: 0 !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-icon {
+        width: 52px !important;
+        height: 52px !important;
+        object-fit: contain !important;
+        filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)) !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-emoji {
+        font-size: 2.2rem !important;
+        line-height: 1 !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-desc {
+        color: var(--ui-text-secondary) !important;
+        font-size: 11.5px !important;
+        line-height: 1.35 !important;
+        max-width: 100% !important;
+        text-shadow: none !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-requerido {
+        color: #e7a2a2 !important;
+        font-size: 10.5px !important;
+        line-height: 1.25 !important;
+    }
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card .objeto-gratis {
+        color: #b4d7ac !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin-top: 2px !important;
+        font-size: 11px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.4px !important;
+        text-transform: uppercase;
+    }
+
+    /* Botón CAMBIAR de objetos: mismo turquesa que la tienda de Pokémon,
+       alineado abajo a la derecha, con contador 1/1 → 0/1. */
+    html body.modo-objetos #tiendaOverlay .tienda-acciones {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin: 10px 0 0 !important;
+        padding: 0 !important;
+        flex-wrap: nowrap !important;
+    }
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        height: 36px !important;
+        min-height: 0 !important;
+        padding: 0 14px !important;
+        margin: 0 !important;
+        border-radius: 8px !important;
+        border: 1px solid var(--cyan-border) !important;
+        background: var(--cyan-button) !important;
+        color: #ffffff !important;
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.4px !important;
+        line-height: 1 !important;
+        text-shadow: none !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+        cursor: pointer !important;
+        opacity: 1 !important;
+        filter: none !important;
+        transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease !important;
+    }
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos:hover:not(:disabled) {
+        background: #1ca5bd !important;
+        border-color: #a0e8f3 !important;
+        box-shadow: 0 0 10px rgba(103, 207, 224, 0.35) !important;
+    }
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos:disabled {
+        background: #354650 !important;
+        border-color: #546573 !important;
+        color: #b6c6d4 !important;
+        opacity: 1 !important;
+        filter: none !important;
+        cursor: not-allowed !important;
+        box-shadow: none !important;
+    }
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos .reroll-remaining {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 6px !important;
+        background: rgba(16, 43, 60, 0.6) !important;
+        border-radius: 4px !important;
+        font-size: 11px !important;
+        font-weight: 800;
+        color: #ffffff !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* --------------------------------------------------------
+       6) BAÚL (sustituye temporalmente al panel de sinergias)
+       -------------------------------------------------------- */
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer,
+    html body.modo-creativo.baul-flotante-open #juegoContainer #objetosVerticalContainer {
+        width: 196px !important;
+        padding: 10px !important;
+        gap: 8px !important;
+        background: rgba(16, 30, 48, 0.94) !important;
+        border: 1px solid var(--ui-border) !important;
+        border-radius: var(--ui-radius) !important;
+        box-shadow:
+            0 10px 26px rgba(0, 0, 0, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        animation: uiChestEnter 220ms ease-out both;
+    }
+    @keyframes uiChestEnter {
+        from { opacity: 0; transform: translateX(10px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label {
+        display: flex !important;
+        align-items: center !important;
+        gap: 7px !important;
+        width: 100% !important;
+        padding: 0 0 8px 0 !important;
+        margin: 0 !important;
+        border-bottom: 1px solid rgba(84, 117, 139, 0.45) !important;
+        background: transparent !important;
+        text-align: left !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label::after {
+        content: none !important;
+        display: none !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-header-ico {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-header-ico svg {
+        width: 24px;
+        height: 24px;
+        display: block;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-title {
+        display: inline-block !important;
+        flex: 1 1 auto;
+        font-size: 16px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.2px !important;
+        line-height: 1 !important;
+        color: #ffffff !important;
+        text-shadow: none !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-count {
+        display: inline-flex !important;
+        align-items: baseline;
+        gap: 1px;
+        color: var(--gold-top) !important;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        font-variant-numeric: tabular-nums;
+        text-shadow: none !important;
+        letter-spacing: 0 !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-count-sep {
+        opacity: 0.6;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-close {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        margin: 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #9cb1c3 !important;
+        font-family: inherit;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        transition: color 160ms ease, background 160ms ease;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-close:hover {
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .objetos-vertical-grid,
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100% !important;
+        height: auto !important;
+        align-items: stretch !important;
+        justify-items: stretch !important;
+        overflow: visible !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical {
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        aspect-ratio: 1 / 1 !important;
+        padding: 0 !important;
+        border-radius: 6px !important;
+        border: 1px solid #425c72 !important;
+        background: #1c2d40 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        transform: none !important;
+        cursor: default !important;
+        transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.is-empty {
+        background: rgba(20, 36, 54, 0.55) !important;
+        border-color: rgba(66, 92, 114, 0.55) !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.has-item {
+        background: #1f3349 !important;
+        border-color: #4a6880 !important;
+        cursor: grab !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.has-item:hover {
+        background: #263d55 !important;
+        border-color: var(--gold-top) !important;
+        box-shadow: 0 0 10px rgba(246, 202, 101, 0.22) !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.has-item:active {
+        cursor: grabbing !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical .chest-item-ico {
+        width: 70% !important;
+        height: 70% !important;
+        max-width: 70% !important;
+        max-height: 70% !important;
+        object-fit: contain !important;
+        pointer-events: none !important;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical .chest-item-emoji {
+        font-size: 1.6rem;
+        line-height: 1;
+        pointer-events: none;
+    }
+    /* Objeto recién conseguido: marco dorado que se apaga (900 ms) */
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.new-item::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        border-radius: 7px;
+        border: 1px solid var(--gold-top);
+        box-shadow:
+            0 0 14px rgba(246, 202, 101, 0.85),
+            inset 0 0 10px rgba(246, 202, 101, 0.4);
+        animation: uiNewChestGlow 900ms ease-out both;
+        pointer-events: none;
+    }
+    @keyframes uiNewChestGlow {
+        0%   { opacity: 1; }
+        65%  { opacity: 0.75; }
+        100% { opacity: 0; }
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer .chest-hint {
+        display: block !important;
+        margin: 0 !important;
+        padding: 2px 0 0 0 !important;
+        color: var(--ui-text-secondary) !important;
+        font-size: 11px !important;
+        font-weight: 500;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    /* --------------------------------------------------------
+       7) ARRASTRE DE OBJETOS (sin deformar ni mover cartas)
+       -------------------------------------------------------- */
+    html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-valido {
+        border-color: rgba(140, 226, 176, 0.85) !important;
+        box-shadow:
+            0 0 0 2px #8ce2b0,
+            0 0 14px rgba(140, 226, 176, 0.5),
+            inset 0 0 12px rgba(140, 226, 176, 0.12) !important;
+        transform: none !important;
+    }
+    html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-invalido {
+        border-color: rgba(84, 117, 139, 0.45) !important;
+        box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3) !important;
+        opacity: 0.85 !important;
+        filter: brightness(0.82) saturate(0.85) !important;
+    }
+    html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).has-unit[data-indice].drag-objeto-hover {
+        border-color: var(--gold-top) !important;
+        box-shadow:
+            0 0 0 2px var(--gold-top),
+            0 0 18px rgba(246, 202, 101, 0.6),
+            inset 0 0 14px rgba(246, 202, 101, 0.16) !important;
+        transform: none !important;
+    }
+    html body.tft-layout #juegoContainer #objetosVerticalGrid.drag-objeto-baul-valido {
+        outline: 2px dashed rgba(103, 207, 224, 0.55) !important;
+        outline-offset: 4px !important;
+        border-radius: 10px !important;
+    }
+    html body.tft-layout #juegoContainer #objetosVerticalGrid.drag-objeto-baul-hover {
+        outline: 2px solid var(--cyan-border) !important;
+        outline-offset: 4px !important;
+        background: rgba(103, 207, 224, 0.06) !important;
+        box-shadow: 0 0 18px rgba(103, 207, 224, 0.35) !important;
+        border-radius: 10px !important;
+    }
+
+    /* --------------------------------------------------------
+       8) PERFECCIONAMIENTO DE LA TIENDA DE POKÉMON
+       -------------------------------------------------------- */
+    /* Paleta: borde de panel y acentos de estado (plata / oro fusión) */
+    html body #tiendaOverlay.tienda-overlay {
+        --shop-panel-borde: #54758B;
+        --tienda-plata-borde: #DCE5ED;
+        --tienda-fusion-borde: #F1CC72;
+    }
+
+    /* Sinergias ~30 % más pequeñas (icono + contenedor circular) */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left.unit-traits-left {
+        gap: 2cqw !important;
+        padding: 0.6cqw 1cqw !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .trait-icon {
+        width: 15.4cqw !important;
+        height: 15.4cqw !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .tipo-icon,
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-traits-left .clase-icon {
+        width: 12cqw !important;
+        height: 12cqw !important;
+    }
+
+    /* Pokémon ~15 % más pequeños (sin deformar) y círculo decorativo acorde */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .unit-sprite.shop-sprite {
+        width: 63cqw !important;
+        height: 63cqw !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .shop-sprite-stage::before {
+        width: 54% !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card .shop-sprite-stage::after {
+        width: 54% !important;
+        height: 6cqw !important;
+    }
+
+    /* Carta ~10 % más baja (mismo ancho, textos, costes y estrellas) */
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card {
+        aspect-ratio: 400 / 420 !important;
+    }
+
+    /* Sin la X superior redundante en la tienda de Pokémon (se mantienen
+       los cierres con el botón dorado, T, Esc, mover carta y sinergias) */
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-header {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   MOVIMIENTO REDUCIDO
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    .gold-animation-layer {
+        display: none !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::before,
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::after,
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda,
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .shop-chevron,
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-badge,
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .nivel-numero,
+    html body.tft-layout #juegoContainer #banquilloGrid .bank-cell,
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header .p-ball,
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-racha,
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header,
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer,
+    html body.modo-objetos #tiendaOverlay .tienda-modal,
+    html body.modo-objetos #tiendaOverlay #tiendaGridTienda .objeto-card,
+    html body.modo-objetos #tiendaOverlay .tienda-acciones #btnRerollObjetos,
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnLockShopTienda,
+    html body:not(.modo-objetos) #tiendaOverlay .tienda-acciones #btnRefrescarTienda,
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card,
+    html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid) :is(.board-cell, .bank-cell).item-equipped {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    html body.tft-layout #juegoContainer .side-column-player .bank-container-player .bank-header .p-ball.capacity-unlocked {
+        animation: none !important;
+    }
+    html body:not(.modo-objetos) #tiendaOverlay #tiendaGridTienda .shop-card.shop-card.fusion-ready {
+        animation: none !important;
+    }
+    html body.baul-flotante-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.new-item::after {
+        animation: none !important;
+        opacity: 0.9;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::before,
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::after {
+        transition: none !important;
+    }
+}

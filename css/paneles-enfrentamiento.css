@@ -218,7 +218,9 @@
 
 #matchup-overlay .damage-number {
     position: absolute;
-    top: -2px;
+    /* Un poco más abajo que antes: queda dentro del panel, a la izquierda
+       de la insignia de nivel, en vez de pisar el borde superior. */
+    top: clamp(6px, 0.63vw, 12px);
     /* Justo a la izquierda de la insignia de nivel (que va en el extremo derecho). */
     right: clamp(60px, 5.3vw, 102px);
 
@@ -244,23 +246,23 @@
 @keyframes matchupDamageFloat {
     0% {
         opacity: 0;
-        transform: translateY(7px) scale(0.82);
+        transform: translateY(6px) scale(0.82);
     }
     15% {
         opacity: 1;
-        transform: translateY(-2px) scale(1.1);
+        transform: translateY(0px) scale(1.1);
     }
     30% {
         opacity: 1;
-        transform: translateY(-5px) scale(1);
+        transform: translateY(-2px) scale(1);
     }
     75% {
         opacity: 1;
-        transform: translateY(-8px) scale(1);
+        transform: translateY(-4px) scale(1);
     }
     100% {
         opacity: 0;
-        transform: translateY(-12px) scale(1);
+        transform: translateY(-8px) scale(1);
     }
 }
 
@@ -505,7 +507,7 @@
         font-size: 22px;
     }
     #matchup-overlay .damage-number {
-        top: -2px;
+        top: 5px;
         font-size: 20px;
     }
 }

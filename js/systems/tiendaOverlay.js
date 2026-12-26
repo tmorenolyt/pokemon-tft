@@ -204,6 +204,8 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
     }
     // 📦 Botón en modo objetos: con la tienda abierta pasa a ⌄⌄ CERRAR.
     if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
+    // 🟡 Botón TIENDA: con la tienda abierta muestra CHEVRÓN abajo + CERRAR.
+    if (typeof actualizarEstadoBotonTienda === 'function') actualizarEstadoBotonTienda();
 
     posicionarTienda();
     actualizarInfoTienda();
@@ -267,46 +269,45 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         grid.style.maxWidth = '820px';
         grid.style.margin = '14px auto 16px';
 
-        // Banner: título + info de la ronda de objetos (sin fondo azul)
+        // Banner: título centrado + subtítulo + nota de la ronda de objetos
         const banner = document.createElement('div');
         banner.className = 'objeto-banner';
-        banner.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 10px; color: #fbbf24; font-size: 0.9rem;';
         const _notaObjeto = (typeof tJuego === 'function')
             ? tJuego('(Solo puedes comprar 1 objeto por ronda)', '(You can only buy 1 item per round)')
             : '(Solo puedes comprar 1 objeto por ronda)';
+        const _tituloObj = (typeof tJuego === 'function') ? tJuego('Elige un objeto', 'Choose an item') : 'Elige un objeto';
+        const _subObj = (typeof tJuego === 'function') ? tJuego('Selecciona una recompensa gratuita', 'Pick a free reward') : 'Selecciona una recompensa gratuita';
         banner.innerHTML = `
-            <div class="objeto-banner-title" style="font-size: 1.45rem; margin-bottom: 6px; font-weight: 800;">🎁 ¡Ronda de OBJETOS!</div>
-            <div class="objeto-banner-sub" style="font-size: 0.8rem; color: #93c5fd;">Elige 1 objeto GRATIS para tu equipo</div>
-            <div class="objeto-banner-note" style="font-size: 0.68rem; color: #6b8aaa; margin-top: 5px;">${_notaObjeto}</div>
+            <div class="objeto-banner-title">${_tituloObj}</div>
+            <div class="objeto-banner-sub">${_subObj}</div>
+            <div class="objeto-banner-note">${_notaObjeto}</div>
         `;
         grid.appendChild(banner);
 
-                // ============================================================
+        // ============================================================
         // REROLL GRATIS DE OBJETOS — botón FIJO junto al avatar en la barra de
         // acciones (visible solo en modo objetos). Aquí solo actualizamos su
-        // estado (activo / ya usado).
+        // estado (activo / ya usado). El contador va en su propia cápsula.
         // ============================================================
         const btnRerollObj = document.getElementById('btnRerollObjetos');
         if (btnRerollObj) {
-            if (rerollObjetosRonda3Usado) {
-                btnRerollObj.disabled = true;
-                btnRerollObj.textContent = 'Cambiar 0/1';
-            } else {
-                btnRerollObj.disabled = false;
-                btnRerollObj.textContent = 'Cambiar 1/1';
-            }
+            const usados = rerollObjetosRonda3Usado === true;
+            btnRerollObj.disabled = usados;
+            btnRerollObj.innerHTML = `<span>CAMBIAR</span><span class="reroll-remaining">${usados ? '0/1' : '1/1'}</span>`;
         }
 
         objetosEnTienda.forEach((nombre) => {
             const obj = OBJETOS[nombre];
             if (!obj) return;
 
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'objeto-card';
+            card.dataset.objeto = nombre;
 
             let iconoHtml = '';
             if (obj.emoji && obj.emoji.includes('.webp')) {
-                iconoHtml = `<img src="${obj.emoji}" class="objeto-icon" alt="${nombre}">`;
+                iconoHtml = `<img src="${obj.emoji}" class="objeto-icon" alt="${nombre}" draggable="false">`;
             } else {
                 iconoHtml = `<span class="objeto-emoji">${obj.emoji || '📦'}</span>`;
             }
@@ -315,13 +316,13 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
                 <div class="objeto-icon-wrap">${iconoHtml}</div>
                 <div class="objeto-nombre">${nombre}</div>
                 <div class="objeto-desc">${obj.descripcion || ''}</div>
-                ${obj.requerido ? `<div class="objeto-requerido">🔒 Requiere: ${obj.requerido}</div>` : ''}
-                <div class="objeto-gratis">✅ GRATIS</div>
+                ${obj.requerido ? `<div class="objeto-requerido">Requiere: ${obj.requerido}</div>` : ''}
+                <div class="objeto-gratis">GRATIS</div>
             `;
 
             card.addEventListener('click', (e) => {
                 e.stopPropagation();
-                comprarObjetoDesdeTienda(nombre);
+                comprarObjetoDesdeTienda(nombre, card);
             });
 
             grid.appendChild(card);
@@ -350,12 +351,12 @@ if (!usarModoObjetos && tienda && tienda.some(p => p && p.shiny)) {
         }
     }
 
-    // 🎞️ Aparición escalonada de las cartas al renovar la tienda (~40 ms)
+    // 🎞️ Aparición escalonada de las cartas al renovar la tienda (~45 ms)
     if (!usarModoObjetos && _tiendaStaggerPendiente) {
         _tiendaStaggerPendiente = false;
         const _cartasEntrada = grid.querySelectorAll('.shop-card:not(.shop-card-empty):not(.shop-card-saliendo):not(.shop-card-vuelo)');
         _cartasEntrada.forEach((c, i) => {
-            c.style.setProperty('--shop-enter-delay', (i * 40) + 'ms');
+            c.style.setProperty('--shop-enter-delay', (i * 45) + 'ms');
             c.classList.add('shop-card-entrada');
         });
     }
@@ -423,27 +424,9 @@ function posicionarTienda() {
     const right = Math.max(pRect.right, eRect.right);
     const width = right - left;
 
-    // 📦 La tienda de OBJETOS conserva su presentación (arriba al centro).
-    if (modoTiendaObjetos) {
-        modal.style.removeProperty('--shop-left');
-        modal.style.removeProperty('--shop-bottom');
-        modal.style.removeProperty('--shop-max-h');
-        modal.style.removeProperty('--shop-w');
-        modal.style.position = 'relative';
-        modal.style.left = '';
-        modal.style.top = '';
-        modal.style.bottom = '';
-        modal.style.width = Math.min(Math.round(width * 0.96), 880) + 'px';
-        modal.style.maxWidth = 'none';
-        modal.style.maxHeight = '';
-        modal.style.margin = '0';
-        modal.style.transform = '';
-        return;
-    }
-
     // ============================================================
-    // 🛒 TIENDA DE POKÉMON: centrada bajo el tablero, justo encima
-    //    del banquillo (extensión natural de la interfaz inferior).
+    // 🛒 TIENDA (POKÉMON Y OBJETOS): centrada bajo el tablero, justo
+    //    encima del banquillo (extensión de la interfaz inferior).
     // ============================================================
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -480,9 +463,7 @@ function posicionarTienda() {
     const gap = vw <= 1100 ? 4 : 6;
     const bottomPx = Math.max(6, Math.round(vh - bancoTop + gap));
 
-    // 2) Silueta asimétrica: el borde izquierdo se conserva (tienda centrada
-    //    sobre el área de combate) y el derecho se amplía hasta el borde del
-    //    botón principal TIENDA. Las 4 cartas se reparten uniformemente.
+    // 2) Silueta asimétrica (Pokémon) o panel centrado (objetos).
     const ejeX = (left + right) / 2;
     const clampN = (min, val, max) => Math.min(Math.max(val, min), max);
     // Mismos valores que las variables CSS de la tienda (para anclar el borde
@@ -490,20 +471,34 @@ function posicionarTienda() {
     const padX = clampN(9, vw * 0.007, 12);
     const gapX = clampN(6, vw * 0.0075, 14);
     const baseCardW = clampN(76, Math.min(vw * 0.104, vh * 0.245), 176);
-    const anchoBase = 4 * baseCardW + 3 * gapX + 2 * padX + 2;
-    let leftPx = Math.round(ejeX - anchoBase / 2);
-    let anchoPx = anchoBase;
 
-    // El botón CAMBIAR usa el mismo ancho que el botón dorado TIENDA y su
-    // borde derecho coincide con él: el contenido termina en TIENDA.right y
-    // el panel añade a la derecha su padding interior.
-    const btnTienda = document.getElementById('btnAbrirTiendaAccion');
-    if (btnTienda) {
-        const tRect = btnTienda.getBoundingClientRect();
-        if (tRect.width > 0 && tRect.height > 0) {
-            modal.style.setProperty('--shop-reroll-w', Math.round(tRect.width) + 'px');
-            const anchoHastaBtn = Math.round(tRect.right + padX - leftPx);
-            if (anchoHastaBtn > anchoPx) anchoPx = anchoHastaBtn;
+    let leftPx;
+    let anchoPx;
+
+    if (modoTiendaObjetos) {
+        // 📦 Tienda de OBJETOS: mismo anclaje inferior que la tienda de
+        //    Pokémon (centrada bajo el tablero, justo encima del banquillo).
+        anchoPx = Math.min(Math.round(width * 0.96), Math.round(vw - 24), 760);
+        leftPx = Math.round(ejeX - anchoPx / 2);
+    } else {
+        // El borde izquierdo se conserva (tienda centrada sobre el área de
+        // combate) y el derecho se amplía hasta el borde del botón TIENDA.
+        // Las 4 cartas se reparten uniformemente.
+        const anchoBase = 4 * baseCardW + 3 * gapX + 2 * padX + 2;
+        leftPx = Math.round(ejeX - anchoBase / 2);
+        anchoPx = anchoBase;
+
+        // El botón CAMBIAR usa el mismo ancho que el botón dorado TIENDA y su
+        // borde derecho coincide con él: el contenido termina en TIENDA.right y
+        // el panel añade a la derecha su padding interior.
+        const btnTienda = document.getElementById('btnAbrirTiendaAccion');
+        if (btnTienda) {
+            const tRect = btnTienda.getBoundingClientRect();
+            if (tRect.width > 0 && tRect.height > 0) {
+                modal.style.setProperty('--shop-reroll-w', Math.round(tRect.width) + 'px');
+                const anchoHastaBtn = Math.round(tRect.right + padX - leftPx);
+                if (anchoHastaBtn > anchoPx) anchoPx = anchoHastaBtn;
+            }
         }
     }
 
@@ -535,8 +530,8 @@ function posicionarTienda() {
 // ------------------------------------------------------------
 // Dibuja en un SVG interior la silueta del panel: rectángulo
 // principal hasta la base de las cartas (sin hueco inferior) y una
-// prolongación inferior derecha, unida con una curva diagonal
-// suave, que aloja el candado y el botón CAMBIAR.
+// prolongación inferior derecha rectangular (con esquinas pequeñas,
+// sin curva diagonal) que aloja el candado y el botón CAMBIAR.
 // ============================================================
 function actualizarSiluetaTienda() {
     const modal = document.querySelector('#tiendaOverlay .tienda-modal');
@@ -558,8 +553,9 @@ function actualizarSiluetaTienda() {
 
     const mr = modal.getBoundingClientRect();
     const gr = grid.getBoundingClientRect();
-    // Borde inferior del cuerpo principal: justo debajo de las cartas
-    const yMain = Math.min(H - 10, Math.max(r * 2, (gr.bottom - mr.top) + padBottom));
+    // Borde superior de la prolongación: un poco por debajo de las cartas
+    // (deja un margen pequeño sobre los controles y otro algo mayor debajo).
+    const yMain = Math.min(H - 10, Math.max(r * 2, (gr.bottom - mr.top) + Math.max(4, Math.round(padBottom * 0.5))));
 
     // Primer control visible (candado) para situar la prolongación
     const lock = acciones.querySelector('#btnLockShopTienda');
@@ -568,15 +564,12 @@ function actualizarSiluetaTienda() {
     const pr = primero.getBoundingClientRect();
     const accLeft = pr.left - mr.left;
 
-    // La prolongación empieza un poco a la izquierda del candado y su
-    // curva diagonal enlaza con el borde inferior del cuerpo principal.
+    // La prolongación empieza un poco a la izquierda del candado y sube
+    // recta hasta el cuerpo principal (esquina pequeña, sin curva diagonal).
     const tabPad = Math.max(8, Math.round(padBottom));
     const xTab = Math.max(r + 16, Math.min(W - r - 2, accLeft - tabPad));
-    const drop = Math.max(1, H - yMain);
-    const D = Math.min(72, Math.max(26, Math.round(drop * 1.5)));
-    const xEnd = Math.max(r + 1, xTab - D);
-    const c1x = xTab - D * 0.42;
-    const c2x = xEnd + D * 0.42;
+    const re = Math.min(8, Math.max(0, r), Math.max(0, (W - r - xTab) / 2));
+    const yTop = Math.min(Math.max(yMain, r + 1), H - re - 1);
 
     const d = [
         'M ' + r + ' 0',
@@ -584,10 +577,12 @@ function actualizarSiluetaTienda() {
         'A ' + r + ' ' + r + ' 0 0 1 ' + W + ' ' + r,
         'V ' + (H - r),
         'A ' + r + ' ' + r + ' 0 0 1 ' + (W - r) + ' ' + H,
-        'H ' + xTab,
-        'C ' + c1x + ' ' + H + ', ' + c2x + ' ' + yMain + ', ' + xEnd + ' ' + yMain,
+        'H ' + (xTab + re),
+        'A ' + re + ' ' + re + ' 0 0 1 ' + xTab + ' ' + (H - re),
+        'V ' + (yTop + re),
+        'A ' + re + ' ' + re + ' 0 0 0 ' + (xTab - re) + ' ' + yTop,
         'H ' + r,
-        'A ' + r + ' ' + r + ' 0 0 1 0 ' + (yMain - r),
+        'A ' + r + ' ' + r + ' 0 0 1 0 ' + (yTop - r),
         'V ' + r,
         'A ' + r + ' ' + r + ' 0 0 1 ' + r + ' 0',
         'Z'
@@ -623,6 +618,8 @@ function cerrarTienda(opciones) {
     document.body.classList.remove('modo-objetos');
     document.body.classList.remove('tienda-abierta');
     if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
+    // 🟡 El botón TIENDA vuelve a su estado cerrado (flecha arriba + TIENDA).
+    if (typeof actualizarEstadoBotonTienda === 'function') actualizarEstadoBotonTienda();
 
     // 🎬 Cierre animado (≈120 ms, animación inversa a la apertura).
     //    Si no estaba visible (o el usuario prefiere menos movimiento) se
@@ -638,7 +635,7 @@ function cerrarTienda(opciones) {
             overlay.classList.remove('tienda-cerrando');
             if (!tiendaAbierta) overlay.style.display = 'none';
             _tiendaCierreTimer = null;
-        }, 130);
+        }, 190);
     } else {
         overlay.classList.remove('tienda-cerrando');
         overlay.style.display = 'none';
@@ -742,13 +739,15 @@ function actualizarPorcentajesTienda() {
 // ===== ANIMACIONES DE LA TIENDA =====
 // ============================================================
 
-// 🃏 Fundido de la carta comprada en su propio hueco (~120 ms).
-// Es puramente decorativo: la compra real ya se ha resuelto y nunca se
-// bloquea ni se retrasa por esta animación. El hueco queda vacío hasta la
-// siguiente renovación y las demás cartas no se mueven.
+// 🃏 Carta comprada: destello breve y vuelo visual (~300 ms) hacia la
+// casilla real donde se ha colocado el Pokémon (primer hueco libre del
+// banquillo; si está lleno, del tablero). Es puramente decorativo: la
+// compra real ya se ha resuelto y nunca se bloquea ni se retrasa por
+// esta animación. El hueco queda vacío hasta la siguiente renovación y
+// las demás cartas no se mueven.
 function animarCompraTienda(idx) {
     try {
-        if (!tiendaAbierta || modoTiendaObjetos) return;
+        if (modoTiendaObjetos) return;
         const grid = document.getElementById('tiendaGridTienda');
         if (!grid) return;
         const card = grid.querySelector(`.shop-card[data-index="${idx}"]`);
@@ -771,16 +770,66 @@ function animarCompraTienda(idx) {
         ghost.style.top = (r.top - gr.top) + 'px';
         ghost.style.width = r.width + 'px';
         ghost.style.height = r.height + 'px';
-
-        // Se cuelga del propio grid para heredar exactamente el diseño de carta
         grid.appendChild(ghost);
 
-        requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-                ghost.classList.add('shop-card-vuelo-activo');
-            });
-        });
-        setTimeout(function () { try { ghost.remove(); } catch (e) { } }, 160);
+        // 🎯 Destino real del Pokémon comprado: primer hueco libre.
+        let destino = null;
+        try {
+            const libreBanco = (typeof banquillo !== 'undefined' && Array.isArray(banquillo))
+                ? banquillo.findIndex(function (u) { return u === null; }) : -1;
+            if (libreBanco !== -1) {
+                destino = document.querySelector('#banquilloGrid .bank-cell[data-indice="' + libreBanco + '"]');
+            }
+            if (!destino && typeof tablero !== 'undefined' && Array.isArray(tablero)) {
+                const libreTab = tablero.findIndex(function (u) { return u === null; });
+                if (libreTab !== -1) {
+                    destino = document.querySelector('#playerBoard .board-cell[data-indice="' + libreTab + '"]');
+                }
+            }
+        } catch (e) { }
+
+        const reducir = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (reducir || typeof ghost.animate !== 'function') {
+            setTimeout(function () { try { ghost.remove(); } catch (e) { } }, 60);
+            return;
+        }
+
+        const rd = destino ? destino.getBoundingClientRect() : null;
+        if (rd && rd.width > 0 && rd.height > 0) {
+            const dx = (rd.left + rd.width / 2) - (r.left + r.width / 2);
+            const dy = (rd.top + rd.height / 2) - (r.top + r.height / 2);
+            const esc = Math.max(0.42, Math.min(0.8, rd.width / Math.max(1, r.width)));
+            try {
+                ghost.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'brightness(1)' },
+                    { transform: 'translate(0, -10px) scale(1.03)', opacity: 1, filter: 'brightness(1.35)', offset: 0.18 },
+                    { transform: 'translate(' + (dx * 0.55).toFixed(1) + 'px, ' + (dy * 0.55 - 26).toFixed(1) + 'px) scale(' + (((1 + esc) / 2).toFixed(3)) + ')', opacity: 1, offset: 0.55 },
+                    { transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) scale(' + esc.toFixed(3) + ')', opacity: 0.12, filter: 'brightness(1.15)' }
+                ], {
+                    duration: 300,
+                    easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)',
+                    fill: 'forwards'
+                });
+                // Destello suave en la casilla que recibe al Pokémon.
+                try {
+                    destino.classList.remove('item-equipped');
+                    void destino.offsetWidth;
+                    destino.classList.add('item-equipped');
+                    setTimeout(function () { if (destino.isConnected) destino.classList.remove('item-equipped'); }, 480);
+                } catch (e) { }
+            } catch (e) { }
+            setTimeout(function () { try { ghost.remove(); } catch (e) { } }, 330);
+        } else {
+            // Sin destino visible: destello y fundido breve en su hueco.
+            try {
+                ghost.animate([
+                    { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'brightness(1)' },
+                    { transform: 'translateY(-6px) scale(1.03)', opacity: 1, filter: 'brightness(1.35)', offset: 0.4 },
+                    { transform: 'translateY(0) scale(0.98)', opacity: 0, filter: 'brightness(1)' }
+                ], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+            } catch (e) { }
+            setTimeout(function () { try { ghost.remove(); } catch (e) { } }, 300);
+        }
     } catch (e) { }
 }
 
@@ -1068,6 +1117,20 @@ function actualizarBotonCandado() {
     btn.classList.toggle('locked', bloqueada);
     btn.setAttribute('aria-pressed', bloqueada ? 'true' : 'false');
 
+    // ✨ Destello breve (250 ms) solo cuando el estado cambia de verdad
+    //    (activar/desactivar el candado). Abrir o cerrar la tienda no lo repite.
+    const estadoPrevio = btn.dataset.lockEstado;
+    const estadoActual = bloqueada ? '1' : '0';
+    btn.dataset.lockEstado = estadoActual;
+    if (estadoPrevio !== undefined && estadoPrevio !== estadoActual &&
+        !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        btn.classList.remove('lock-flash');
+        void btn.offsetWidth;
+        btn.classList.add('lock-flash');
+        clearTimeout(btn._lockFlashTimer);
+        btn._lockFlashTimer = setTimeout(function () { btn.classList.remove('lock-flash'); }, 260);
+    }
+
     // Tooltip discreto según el estado (y accesible con aria-label)
     const esEn = (window.idiomaJuego === 'en');
     const titulo = bloqueada
@@ -1120,7 +1183,7 @@ function rerollObjetosGratis() {
 // ===== COMPRAR OBJETO =====
 // ============================================================
 
-function comprarObjetoDesdeTienda(nombreObjeto) {
+function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
     // Durante el combate se permite comprar (para preparar la ronda siguiente).
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -1137,7 +1200,20 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
         return;
     }
 
-        baulObjetos.push(nombreObjeto);
+    // 📐 Coordenadas e imagen del icono ANTES de cerrar la tienda: se usarán
+    //    para el vuelo visual del objeto hacia su casilla real del baúl.
+    let rectOrigen = null;
+    let iconoSrc = '';
+    try {
+        const elIcono = cardEl ? cardEl.querySelector('.objeto-icon-wrap, .objeto-icon') : null;
+        if (elIcono) rectOrigen = elIcono.getBoundingClientRect();
+        if (objeto.emoji && typeof objeto.emoji === 'string' && objeto.emoji.indexOf('.webp') !== -1) {
+            iconoSrc = objeto.emoji;
+        }
+    } catch (e) { }
+
+    baulObjetos.push(nombreObjeto);
+    const indexObjeto = baulObjetos.length - 1;
     const index = objetosEnTienda.indexOf(nombreObjeto);
     if (index !== -1) objetosEnTienda.splice(index, 1);
     objetoCompradoEstaRonda = true;
@@ -1146,11 +1222,27 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
     playBuySound();
     actualizarBadgeBaul();
 
+    // 🎒 Marcar la casilla recién conseguida (la conserva el próximo render).
+    try {
+        if (window.UIInferior && typeof window.UIInferior.marcarSlotNuevo === 'function') {
+            window.UIInferior.marcarSlotNuevo(indexObjeto, 1900);
+        }
+    } catch (e) { }
+
+    // 🔒 Desactivar las 3 tarjetas para que no se pueda elegir otra recompensa
+    //    y resaltar la elegida con un destello breve.
+    try {
+        document.querySelectorAll('#tiendaGridTienda .objeto-card').forEach(function (c) {
+            c.disabled = true;
+            if (c === cardEl) c.classList.add('is-selected', 'is-flash');
+        });
+    } catch (e) { }
+
     if (typeof actualizarObjetosVerticales === 'function') {
-        setTimeout(() => actualizarObjetosVerticales(), 100);
+        setTimeout(() => actualizarObjetosVerticales(), 120);
     }
 
-        setTimeout(() => {
+    setTimeout(() => {
         const overlay = document.getElementById('tiendaOverlay');
         if (overlay) {
             overlay.classList.remove('visible');
@@ -1163,6 +1255,8 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
         // Al cerrar desde la compra también hay que quitar esta clase, si no
         // la barra de acciones se queda con el fondo sólido de "tienda abierta".
         document.body.classList.remove('tienda-abierta');
+        if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
+        if (typeof actualizarEstadoBotonTienda === 'function') actualizarEstadoBotonTienda();
 
         // 🆕 FIX: NO resetear objetoCompradoEstaRonda ni vaciar
         //    objetosEnTienda aquí. La ronda sigue en curso: si el
@@ -1192,8 +1286,22 @@ function comprarObjetoDesdeTienda(nombreObjeto) {
             const baulVisible = document.body.classList.contains('mob-baul-open') ||
                 document.body.classList.contains('baul-flotante-open');
             if (!baulVisible && typeof abrirTienda === 'function') abrirTienda(false);
-        }, 300);
-    }, 400);
+
+            // ✨ Vuelo visual del icono original hacia la casilla real del baúl
+            //    y resaltado de la casilla al llegar.
+            try {
+                if (window.UIInferior && typeof window.UIInferior.resaltarSlotBaul === 'function') {
+                    if (rectOrigen && iconoSrc && typeof window.UIInferior.volarObjetoAlBaul === 'function') {
+                        window.UIInferior.volarObjetoAlBaul(rectOrigen, iconoSrc, indexObjeto).then(function () {
+                            window.UIInferior.resaltarSlotBaul(indexObjeto);
+                        });
+                    } else {
+                        window.UIInferior.resaltarSlotBaul(indexObjeto);
+                    }
+                }
+            } catch (e) { }
+        }, 80);
+    }, 260);
 }
 
 // ============================================================
@@ -1230,10 +1338,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         return;
     }
 
-    // 🃏 Animación visual no bloqueante hacia el banquillo (la compra sigue
-    // su curso normal sin esperar a que termine).
-    animarCompraTienda(idx);
-
+    // 🃏 La animación de compra se lanza más abajo, solo cuando la compra
+    //    y su destino real ya están confirmados (nunca en una compra fallida).
     const esShinyCompra = pokemon.shiny === true;
 
     // ⚔️ Durante el combate (o la celebración de fin de ronda) NO se fusiona:
@@ -1301,6 +1407,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         else tablero[ubicacionTemporal.indice] = nuevaCopia;
 
         oro -= pokemon.coste;
+        // 🪙 Reconciliar la animación de monedas si seguía en curso.
+        if (typeof window.cancelarAnimacionOro === 'function') window.cancelarAnimacionOro(oro);
         if (idx >= 0 && idx < tienda.length) tienda[idx] = null; // hueco en su sitio
         if (typeof Pokedex !== 'undefined') Pokedex.registrarCompra(pokemon.nombre, esShinyCompra);
 
@@ -1329,6 +1437,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             return;
         }
 
+        // 🃏 Compra confirmada: vuelo visual de la carta hacia la casilla real.
+        animarCompraTienda(idx);
         renderizar();
         // Repintar la tienda SIN el hueco del Pokémon comprado
         try { if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') renderizarTiendaIndependiente(true); } catch (e) { }
@@ -1383,6 +1493,8 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 
     if (ubicado) {
         oro -= pokemon.coste;
+        // 🪙 Reconciliar la animación de monedas si seguía en curso.
+        if (typeof window.cancelarAnimacionOro === 'function') window.cancelarAnimacionOro(oro);
         if (idx >= 0 && idx < tienda.length) tienda[idx] = null; // hueco en su sitio
         if (typeof Pokedex !== 'undefined') Pokedex.registrarCompra(pokemon.nombre, esShinyCompra);
 
@@ -1392,7 +1504,9 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         // ⚔️ En combate no se fusiona: la 3ª copia se queda en el banco hasta
         // la próxima ronda (allí se fusiona y salta la animación).
         if (!enCombate) verificarTodasLasFusiones();
-        
+
+        // 🃏 Compra confirmada: vuelo visual de la carta hacia la casilla real.
+        animarCompraTienda(idx);
         renderizar();
         // Repintar la tienda SIN el hueco del Pokémon comprado
         try { if (tiendaAbierta && typeof renderizarTiendaIndependiente === 'function') renderizarTiendaIndependiente(true); } catch (e) { }
@@ -1509,6 +1623,8 @@ function refrescarTiendaIndependiente() {
 
     if (oro >= 2) {
         oro -= 2;
+        // 🪙 Reconciliar la animación de monedas si seguía en curso.
+        if (typeof window.cancelarAnimacionOro === 'function') window.cancelarAnimacionOro(oro);
         // Renovación manual: cambia la tienda aunque esté bloqueada (el
         // bloqueo solo evita la renovación automática entre rondas).
         generarTienda(true);
@@ -1733,6 +1849,32 @@ function actualizarVisibilidadBotonTienda() {
     _actualizarVisibilidadBotonTienda();
     actualizarBotonTiendaObjetos();
 }
+
+// ============================================================
+// 🟡 ESTADO VISUAL DEL BOTÓN PRINCIPAL DE TIENDA
+// ------------------------------------------------------------
+// Refleja el estado real de `tiendaAbierta`:
+//   · Cerrada → flecha arriba + TIENDA + dorado suave.
+//   · Abierta → flecha abajo + CERRAR + dorado algo más oscuro.
+// Solo presentación: no abre/cierra ni toca la lógica.
+// ============================================================
+function actualizarEstadoBotonTienda() {
+    const btn = document.getElementById('btnAbrirTiendaAccion');
+    if (!btn) return;
+    const abierta = (typeof tiendaAbierta !== 'undefined' && tiendaAbierta === true) ||
+        document.body.classList.contains('tienda-abierta');
+    btn.classList.toggle('is-open', abierta);
+    btn.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    const label = btn.querySelector('.btn-tienda-label');
+    if (label) {
+        const esEn = (window.idiomaJuego === 'en');
+        const cerrado = esEn
+            ? (label.getAttribute('data-en') || 'SHOP')
+            : (label.getAttribute('data-es') || 'TIENDA');
+        label.textContent = abierta ? (esEn ? 'CLOSE' : 'CERRAR') : cerrado;
+    }
+}
+window.actualizarEstadoBotonTienda = actualizarEstadoBotonTienda;
 
 // ============================================================
 // 📦 BOTÓN DE LA TIENDA DE OBJETOS

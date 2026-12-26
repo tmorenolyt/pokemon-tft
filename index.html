@@ -26,7 +26,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=2775379a56" />
+    <link rel="stylesheet" href="css/bundle.css?v=e6247b6efb" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
 
@@ -1274,7 +1274,10 @@
                             <span class="btn-objetos-texto btn-objetos-texto-abrir" data-es="OBJETOS" data-en="ITEMS">OBJETOS</span>
                             <span class="btn-objetos-texto btn-objetos-texto-cerrar" data-es="CERRAR" data-en="CLOSE">CERRAR</span>
                         </span>
-                        <span class="key-hint" data-atajo="tienda" title="Atajo: B">B</span>
+                        <span class="btn-tienda-shortcuts" aria-hidden="true">
+                            <span class="shop-chevron"></span>
+                            <span class="key-hint" data-atajo="tienda" title="Atajo: B">B</span>
+                        </span>
                         <!-- 👀 MODO ESPÍA: este mismo botón pasa a ser "MI EQUIPO"
                              (volver a tu equipo). Se ve solo con body.modo-espia. -->
                         <span class="btn-mi-equipo-cont" aria-hidden="true">
@@ -1474,8 +1477,8 @@
             <svg class="tienda-silueta" aria-hidden="true" focusable="false">
                 <defs>
                     <linearGradient id="tiendaSiluetaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#101b30" stop-opacity="0.90"/>
-                        <stop offset="100%" stop-color="#09101d" stop-opacity="0.92"/>
+                        <stop offset="0%" stop-color="#101E30" stop-opacity="0.96"/>
+                        <stop offset="100%" stop-color="#07121C" stop-opacity="0.97"/>
                     </linearGradient>
                 </defs>
                 <path class="tienda-silueta-path" d=""/>
@@ -1788,7 +1791,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=2775379a56"></script>
+    <script defer src="js/bundle.js?v=e6247b6efb"></script>
 
 <!-- ÚLTIMAS PARTIDAS (registro local) -->
 <div class="up-overlay" id="ultimasPartidasOverlay">

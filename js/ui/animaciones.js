@@ -2938,50 +2938,305 @@ window.efectoFaintDesaparicion = efectoFaintDesaparicion;
 window.efectoRecogidaPokeball = efectoRecogidaPokeball;
 
 // ============================================================
-// 🪙 MONEDA CAYENDO AL CONTADOR DE ORO DEL BOTÓN DE LA TIENDA
+// 🪙 MONEDAS DE FIN DE RONDA → CONTADOR DE ORO DEL BOTÓN TIENDA
 // ------------------------------------------------------------
-// Al terminar la ronda y ganar oro, una o varias monedas del juego
-// caen desde arriba sobre el número de oro del botón TIENDA y el
-// número da un pequeño pulso. Solo en PC (>= 1101 px de ancho).
+// Animación puramente visual. El oro real ya lo ha actualizado el
+// motor cuando se llama aquí. Las monedas (imagen original) caen
+// hacia el icono de moneda del botón TIENDA, el contador sube de
+// forma progresiva y termina en el valor real.
+//
+//   animarMonedaTienda(cantidad[, oroAnterior])
+//   cancelarAnimacionOro(oroReal)  ← al comprar / cambiar tienda / XP
+//   sincronizarOroConAnimacion(oroReal) ← desde renderizar()
+//
+// Si el saldo real no coincide con el esperado (compra durante la
+// animación, cambio de jugador observado…), se cancela y se muestra
+// el oro real: nunca se enseña una cantidad incorrecta.
 // ============================================================
-function animarMonedaTienda(cantidad) {
+const goldFX = {
+    generacion: 0,
+    capa: null,
+    efectos: new Set(),
+    temporizadores: [],
+    enCurso: false,
+    previo: 0,
+    final: 0
+};
+
+function _goldReducirMovimiento() {
     try {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { return false; }
+}
+
+function _goldCapa() {
+    if (!goldFX.capa || !goldFX.capa.isConnected) {
+        const capa = document.createElement('div');
+        capa.className = 'gold-animation-layer';
+        capa.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(capa);
+        goldFX.capa = capa;
+    }
+    return goldFX.capa;
+}
+
+function _goldTrack(el, anim) {
+    const efecto = { el: el, anim: anim };
+    goldFX.efectos.add(efecto);
+    const quitar = () => {
+        try { el.remove(); } catch (e) { }
+        goldFX.efectos.delete(efecto);
+    };
+    try { anim.finished.then(quitar).catch(quitar); } catch (e) { quitar(); }
+    return anim;
+}
+
+function _goldTimer(fn, ms) {
+    const t = setTimeout(() => {
+        const i = goldFX.temporizadores.indexOf(t);
+        if (i !== -1) goldFX.temporizadores.splice(i, 1);
+        fn();
+    }, ms);
+    goldFX.temporizadores.push(t);
+    return t;
+}
+
+function _goldLimpiarEfectos() {
+    try { goldFX.temporizadores.forEach(clearTimeout); } catch (e) { }
+    goldFX.temporizadores.length = 0;
+    for (const efecto of Array.from(goldFX.efectos)) {
+        try { efecto.anim.cancel(); } catch (e) { }
+        try { efecto.el.remove(); } catch (e) { }
+    }
+    goldFX.efectos.clear();
+    if (goldFX.capa && goldFX.capa.isConnected && goldFX.capa.childElementCount === 0) {
+        goldFX.capa.remove();
+    }
+    goldFX.capa = null;
+}
+
+// Cancela la animación de oro y deja el contador en el saldo real.
+function cancelarAnimacionOro(oroReal) {
+    goldFX.generacion++;
+    goldFX.enCurso = false;
+    _goldLimpiarEfectos();
+    const oroEl = document.getElementById('tiendaOroBtn');
+    if (oroEl) {
+        oroEl.classList.remove('oro-tienda-pulso');
+        if (oroReal !== undefined && oroReal !== null && Number.isFinite(Number(oroReal))) {
+            oroEl.textContent = String(Math.round(Number(oroReal)));
+        }
+    }
+}
+window.cancelarAnimacionOro = cancelarAnimacionOro;
+window.cancelGoldAnimation = cancelarAnimacionOro;
+
+// Devuelve true si la animación sigue controlando el contador (el saldo
+// real coincide con el valor final esperado). Si no coincide, la cancela.
+function sincronizarOroConAnimacion(oroReal) {
+    if (!goldFX.enCurso) return false;
+    const real = Number(oroReal);
+    if (!Number.isFinite(real)) return true;
+    if (Math.abs(real - goldFX.final) < 0.0001) return true;
+    cancelarAnimacionOro(real);
+    return false;
+}
+window.sincronizarOroConAnimacion = sincronizarOroConAnimacion;
+
+function _goldParticulas(capa, x, y) {
+    if (!capa) return;
+    for (let i = 0; i < 6; i++) {
+        const p = document.createElement('span');
+        p.className = 'gold-particle';
+        p.style.left = x + 'px';
+        p.style.top = y + 'px';
+        capa.appendChild(p);
+        const ang = (Math.PI * 2 * i) / 6;
+        const dx = Math.cos(ang) * 24;
+        const dy = Math.sin(ang) * 24;
+        try {
+            const anim = p.animate([
+                { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                { transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px)) scale(0)', opacity: 0 }
+            ], { duration: 300, easing: 'ease-out', fill: 'both' });
+            _goldTrack(p, anim);
+        } catch (e) { try { p.remove(); } catch (e2) { } }
+    }
+}
+
+function animarMonedaTienda(cantidad, oroAnterior) {
+    try {
+        const monto = Math.max(0, Math.round(Number(cantidad) || 0));
+        if (monto <= 0) return;
         // Solo escritorio: en móvil el botón es un círculo en la esquina.
         if (!(window.innerWidth >= 1101)) return;
         const btn = document.getElementById('btnAbrirTiendaAccion');
         const oroEl = document.getElementById('tiendaOroBtn');
         if (!btn || !oroEl) return;
         if (getComputedStyle(btn).display === 'none') return;
-        // 🎯 La moneda cae sobre el SÍMBOLO del oro (la moneda del botón),
-        //    no sobre el número.
+
+        // 🎯 Las monedas caen sobre el SÍMBOLO del oro (la moneda del botón).
         const objetivo = btn.querySelector('.btn-tienda-gem') || oroEl;
         const r = objetivo.getBoundingClientRect();
         if (!r || r.width <= 0 || r.height <= 0) return;
 
-        // 🪙 Siempre caen varias monedas (mínimo 2), hasta 5 si el oro es alto
-        const n = Number(cantidad) || 1;
-        const cuantas = Math.max(2, Math.min(5, Math.round(n / 3) || 2));
-        for (let i = 0; i < cuantas; i++) {
+        const real = (typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null;
+        const previo = (oroAnterior !== undefined && oroAnterior !== null && Number.isFinite(Number(oroAnterior)))
+            ? Number(oroAnterior)
+            : (real !== null ? real - monto : 0);
+        const finalEsperado = previo + monto;
+
+        // Reconciliación previa: si el saldo real ya no es el esperado
+        // (p. ej. se compró algo antes de arrancar), solo mostrar el real.
+        if (real !== null && Math.abs(real - finalEsperado) > 0.0001) {
+            cancelarAnimacionOro(real);
+            return;
+        }
+
+        // Cancelar una animación anterior sin perder el estado de partida.
+        cancelarAnimacionOro(previo);
+        goldFX.enCurso = true;
+        goldFX.previo = previo;
+        goldFX.final = finalEsperado;
+        const generacion = goldFX.generacion;
+        const reducir = _goldReducirMovimiento();
+
+        if (reducir) {
+            oroEl.textContent = String(real !== null ? real : finalEsperado);
+            goldFX.enCurso = false;
+            return;
+        }
+
+        const capa = _goldCapa();
+        const targetX = r.left + r.width / 2;
+        const targetY = r.top + r.height / 2;
+
+        // Contador al valor previo y pulso del número.
+        oroEl.textContent = String(previo);
+        oroEl.classList.remove('oro-tienda-pulso');
+        void oroEl.offsetWidth;
+        oroEl.classList.add('oro-tienda-pulso');
+        _goldTimer(function () { oroEl.classList.remove('oro-tienda-pulso'); }, 850);
+
+        // ➕ Popup de ingresos encima del botón.
+        const br = btn.getBoundingClientRect();
+        const popup = document.createElement('div');
+        popup.className = 'gold-income-popup';
+        popup.textContent = '+' + monto;
+        popup.style.left = (br.left + br.width / 2) + 'px';
+        popup.style.top = Math.max(12, br.top - 20) + 'px';
+        capa.appendChild(popup);
+        try {
+            _goldTrack(popup, popup.animate([
+                { transform: 'translate(-50%, 8px)', opacity: 0 },
+                { transform: 'translate(-50%, 0)', opacity: 1, offset: 0.15 },
+                { transform: 'translate(-50%, -22px)', opacity: 1, offset: 0.72 },
+                { transform: 'translate(-50%, -34px)', opacity: 0 }
+            ], { duration: 1400, easing: 'ease-out', fill: 'both' }));
+        } catch (e) { try { popup.remove(); } catch (e2) { } }
+
+        // 🪙 Monedas visuales (2..8; una recompensa enorme no alarga la animación).
+        const visuales = Math.max(2, Math.min(8, monto));
+        const DURACION = 620;
+        const INTERVALO = 110;
+        const startY = Math.max(20, targetY - 190);
+        let llegadas = 0;
+
+        for (let i = 0; i < visuales; i++) {
             const moneda = document.createElement('img');
             moneda.src = 'assets/icons/moneda.webp';
             moneda.alt = '';
             moneda.draggable = false;
-            moneda.className = 'moneda-cae-tienda';
-            // Un pelín de abanico para que se vean las monedas al caer
-            const desvio = (i - (cuantas - 1) / 2) * 3;
-            moneda.style.left = (r.left + r.width / 2 + desvio).toFixed(1) + 'px';
-            moneda.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
-            moneda.style.animationDelay = (i * 0.11).toFixed(2) + 's';
-            document.body.appendChild(moneda);
-            const vida = 1000 + i * 140;
-            setTimeout(() => { if (moneda.parentNode) moneda.remove(); }, vida);
+            moneda.className = 'falling-gold-coin moneda-cae-tienda';
+            moneda.style.animation = 'none'; // usa WAAPI (sin la animación CSS antigua)
+            // Abanico muy leve: el centro de cada moneda queda a ≤ 7 px del icono.
+            const startX = targetX + (i - (visuales - 1) / 2) * 2;
+            moneda.style.left = (startX - 13).toFixed(1) + 'px';
+            moneda.style.top = (startY - 13).toFixed(1) + 'px';
+            capa.appendChild(moneda);
+
+            const dx = targetX - startX;
+            const dy = targetY - startY;
+            let anim;
+            try {
+                anim = moneda.animate([
+                    { transform: 'translate(0, 0) rotate(0deg) scale(1.08)', opacity: 0 },
+                    { transform: 'translate(0, 6px) rotate(18deg) scale(1)', opacity: 1, offset: 0.14 },
+                    { transform: 'translate(' + (dx * 0.55).toFixed(1) + 'px, ' + (dy * 0.55).toFixed(1) + 'px) rotate(120deg) scale(0.95)', opacity: 1, offset: 0.58 },
+                    { transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) rotate(215deg) scale(0.72)', opacity: 1, offset: 0.94 },
+                    { transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) rotate(230deg) scale(0.25)', opacity: 0 }
+                ], {
+                    duration: DURACION,
+                    delay: i * INTERVALO,
+                    easing: 'cubic-bezier(0.42, 0, 0.72, 1)',
+                    fill: 'both'
+                });
+                _goldTrack(moneda, anim);
+            } catch (e) { moneda.remove(); continue; }
+
+            anim.finished.then(function () {
+                if (generacion !== goldFX.generacion) return;
+                // ¿Ha cambiado el oro real mientras caían las monedas?
+                const realAhora = (typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null;
+                if (realAhora !== null && Math.abs(realAhora - finalEsperado) > 0.0001) {
+                    cancelarAnimacionOro(realAhora);
+                    return;
+                }
+
+                llegadas++;
+                const parcial = previo + Math.round((monto * llegadas) / visuales);
+                oroEl.textContent = String(parcial);
+
+                // Pequeño rebote de la moneda y del contador.
+                try {
+                    objetivo.getAnimations().forEach(function (a) { if (a.id === 'gold-bounce') a.cancel(); });
+                    objetivo.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.2)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 180, easing: 'ease-out', id: 'gold-bounce' });
+                } catch (e) { }
+                try {
+                    oroEl.getAnimations().forEach(function (a) { if (a.id === 'gold-count-bounce') a.cancel(); });
+                    oroEl.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.08)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 180, ease: 'ease-out', id: 'gold-count-bounce' });
+                } catch (e) { }
+
+                _goldParticulas(capa, targetX, targetY);
+
+                if (llegadas >= visuales) {
+                    oroEl.textContent = String(finalEsperado);
+                    goldFX.enCurso = false;
+                    // Destello dorado suave en el botón al llegar la última moneda.
+                    try {
+                        btn.animate([
+                            { boxShadow: '0 0 0 rgba(246, 202, 101, 0)' },
+                            { boxShadow: '0 0 18px rgba(246, 202, 101, 0.65)' },
+                            { boxShadow: '0 0 0 rgba(246, 202, 101, 0)' }
+                        ], { duration: 420, easing: 'ease-out' });
+                    } catch (e) { }
+                    // Sonido suave al recibir las monedas (respeta volumen/silencio).
+                    try {
+                        if (typeof playUISound === 'function') playUISound('click-v2.mp3', 0.24);
+                    } catch (e) { }
+                }
+            }).catch(function () { });
         }
 
-        // El número del oro da un pulso al recibir la moneda
-        oroEl.classList.remove('oro-tienda-pulso');
-        void oroEl.offsetWidth;
-        oroEl.classList.add('oro-tienda-pulso');
-        setTimeout(() => oroEl.classList.remove('oro-tienda-pulso'), 850);
+        // Limpieza garantizada al terminar (aunque alguna animación falle).
+        const total = DURACION + (visuales - 1) * INTERVALO;
+        _goldTimer(function () {
+            if (generacion !== goldFX.generacion) return;
+            if (goldFX.enCurso) {
+                goldFX.enCurso = false;
+                oroEl.textContent = String(finalEsperado);
+            }
+            oroEl.classList.remove('oro-tienda-pulso');
+            _goldLimpiarEfectos();
+        }, total + 620);
     } catch (e) { }
 }
 window.animarMonedaTienda = animarMonedaTienda;

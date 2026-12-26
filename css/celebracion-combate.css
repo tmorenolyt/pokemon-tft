@@ -1,0 +1,396 @@
+/* ============================================================
+   🎉 CELEBRACIÓN DE FIN DE COMBATE (solo visual)
+   Archivo: css/celebracion-combate.css
+   ------------------------------------------------------------
+   Al terminar un combate, los Pokémon supervivientes del ganador
+   celebran sobre sus cartas ANTES de que aparezca el panel de
+   VICTORIA / DERROTA:
+
+     · Haz de luz celestial, aura, halo inferior y anillo mágico
+       colocados DETRÁS de la carta (capa externa al tablero).
+     · Borde dorado temporal y confeti pastel DELANTE de la carta.
+     · Saltos pequeños del sprite y sombra animada dentro de la
+       carta (la carta, sus barras, estrellas e iconos no se mueven).
+     · Dura lo mismo que la música de resultado (8,7 s): el foco, el
+       borde, el anillo, el confeti y los saltos se reparten por toda
+       la duración y se apagan con el fade de la música.
+
+   Las cartas (.board-cell) tienen overflow:hidden, por eso los
+   efectos externos se montan en dos capas dentro de .board-wrapper
+   (position:relative; overflow:visible), ancladas a la posición
+   real de cada carta. No se tocan posiciones, tamaños, estado,
+   hitboxes ni reglas del combate.
+
+   Paleta: #FFF0B7 · #FFF6D4 · #F9DE8D · #E9D18C · #F5D477
+           #A3E5C4 · #B8DAFA · #EAB0C9 · #FFF0C7
+   ============================================================ */
+
+/* ============================================================
+   1) CAPAS EXTERNAS (una pareja por tablero)
+   La trasera va antes del grid (z-index 0 → detrás de las cartas,
+   que son position:relative sin z-index). La delantera va al final
+   (z-index 30 → por encima de las cartas).
+   ============================================================ */
+.celebracion-capa-trasera,
+.celebracion-capa-delantera {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.celebracion-capa-trasera { z-index: 0; }
+.celebracion-capa-delantera { z-index: 30; }
+
+/* Respaldo si una carta no está dentro de .board-wrapper */
+.celebracion-capa-trasera.celebracion-capa-fija,
+.celebracion-capa-delantera.celebracion-capa-fija {
+    position: fixed;
+    inset: 0;
+}
+.celebracion-capa-trasera.celebracion-capa-fija { z-index: 4500; }
+.celebracion-capa-delantera.celebracion-capa-fija { z-index: 4600; }
+
+/* ============================================================
+   2) ELEMENTOS ANCLADOS A CADA CARTA
+   JS coloca left/top/width/height con la posición real de la carta
+   y pasa las variables de tiempo:
+     · --celebration-duracion: duración total de la celebración. Es la
+       de la música de resultado (7,5 s + 1,2 s de fade = 8,7 s), así
+       que el foco y el borde se encienden y se apagan a lo largo de
+       toda la música. Si la fase da menos tiempo, JS la acorta.
+     · --celebration-delay: retraso de cada carta.
+     · --celebration-anillo-ciclo / -retraso / -pulsos: pulsos del anillo.
+     · --celebration-salto-ciclo / -inicio / -saltos (en la celda):
+       saltos del sprite y de su sombra.
+   ============================================================ */
+.celebracion-foco,
+.celebracion-borde,
+.celebracion-confeti {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ============================================================
+   3) FOCO DE LUZ CELESTIAL (detrás de la carta)
+   ============================================================ */
+.celebracion-foco {
+    opacity: 0;
+    animation:
+        celebrationLightLifecycle
+        var(--celebration-duracion, 2000ms)
+        ease-in-out
+        both;
+}
+
+/* Columna de luz vertical, suave y difuminada (sin bordes triangulares).
+   Es más ancha que la carta: como va detrás, se ve flanqueando sus
+   lados y saliendo por encima, con la parte superior desvaneciéndose. */
+.celebracion-haz {
+    position: absolute;
+    left: 50%;
+    bottom: -6%;
+    width: 150%;
+    height: 260%;
+    transform: translateX(-50%);
+    border-radius: 50% 50% 32% 32%;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 246, 212, 0) 0%,
+        rgba(255, 246, 212, 0.10) 18%,
+        rgba(255, 246, 212, 0.30) 42%,
+        rgba(255, 240, 183, 0.55) 68%,
+        rgba(255, 240, 183, 0.85) 100%
+    );
+    filter: blur(9px);
+    pointer-events: none;
+}
+
+/* Resplandor radial suave alrededor de la carta */
+.celebracion-aura {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 210%;
+    height: 165%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+        ellipse at center,
+        rgba(255, 243, 183, 0.50) 0%,
+        rgba(249, 222, 141, 0.30) 36%,
+        rgba(249, 222, 141, 0.12) 62%,
+        rgba(249, 222, 141, 0) 80%
+    );
+    filter: blur(6px);
+    pointer-events: none;
+}
+
+/* Halo ovalado sobre el terreno, pegado a la base de la carta */
+.celebracion-halo {
+    position: absolute;
+    left: 50%;
+    bottom: -18%;
+    width: 190%;
+    height: 52%;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(255, 243, 183, 0.95) 0%,
+        rgba(249, 222, 141, 0.55) 38%,
+        rgba(249, 222, 141, 0.18) 65%,
+        rgba(249, 222, 141, 0) 78%
+    );
+    filter: blur(4px);
+    pointer-events: none;
+}
+
+/* Anillo ovalado muy fino alrededor del halo (discreto, sin girar) */
+.celebracion-anillo {
+    position: absolute;
+    left: 50%;
+    bottom: -14%;
+    width: 152%;
+    height: 30%;
+    box-sizing: border-box;
+    border: 1.5px solid rgba(255, 240, 183, 0.85);
+    border-radius: 50%;
+    transform: translateX(-50%);
+    box-shadow:
+        0 0 8px rgba(255, 240, 183, 0.5),
+        inset 0 0 6px rgba(255, 240, 183, 0.2);
+    pointer-events: none;
+    opacity: 0.4;
+    animation:
+        celebrationRingPulse
+        var(--celebration-anillo-ciclo, 850ms)
+        ease-in-out
+        var(--celebration-anillo-retraso, 160ms)
+        var(--celebration-anillo-pulsos, 2)
+        both;
+}
+
+@keyframes celebrationLightLifecycle {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    35% { opacity: 0.88; }
+    55% { opacity: 1; }
+    75% { opacity: 0.9; }
+    85% { opacity: 0.65; }
+    100% { opacity: 0; }
+}
+
+@keyframes celebrationRingPulse {
+    0% {
+        opacity: 0.4;
+        transform: translateX(-50%) scale(0.94);
+    }
+    50% {
+        opacity: 0.85;
+        transform: translateX(-50%) scale(1.05);
+    }
+    100% {
+        opacity: 0.4;
+        transform: translateX(-50%) scale(0.94);
+    }
+}
+
+/* ============================================================
+   4) BORDE DORADO TEMPORAL (delante de la carta)
+   Es una capa superpuesta: no se toca el borde de rareza original,
+   que vuelve a verse tal cual al quitar .is-celebrating.
+   ============================================================ */
+.celebracion-borde {
+    box-sizing: border-box;
+    border-radius: 10px;
+    opacity: 0;
+    box-shadow:
+        inset 0 0 0 2px #E9D18C,
+        inset 0 0 14px rgba(233, 209, 140, 0.28),
+        0 0 14px rgba(233, 209, 140, 0.5);
+    animation:
+        celebrationBorderGlow
+        var(--celebration-duracion, 2000ms)
+        ease-in-out
+        both;
+}
+
+@keyframes celebrationBorderGlow {
+    0%, 100% { opacity: 0; }
+    15%, 70% { opacity: 0.9; }
+    45% { opacity: 0.5; }
+}
+
+/* ============================================================
+   5) CONFETI INDIVIDUAL PASTEL (delante de la carta)
+   Cada carta tiene su propio confeti alrededor; no se genera por
+   toda la pantalla. Presupuesto global máx. 96 partículas (JS).
+   Si la celebración dura más que una caída (~0,9–1,4 s), cada
+   partícula repite su caída (--particle-count) hasta el apagado
+   de la luz: hay confeti durante toda la música sin más partículas.
+   ============================================================ */
+.celebracion-confeti {
+    overflow: visible;
+}
+
+.celebracion-particula {
+    position: absolute;
+    left: var(--particle-x);
+    top: -65%;
+    width: var(--particle-width);
+    height: var(--particle-height);
+    border-radius: 1px;
+    background: var(--particle-color);
+    opacity: 0;
+    pointer-events: none;
+    animation:
+        celebrationConfettiFall
+        var(--particle-duration)
+        linear
+        var(--particle-delay)
+        var(--particle-count, 1)
+        both;
+}
+
+@keyframes celebrationConfettiFall {
+    0% {
+        opacity: 0;
+        transform:
+            translate3d(0, 0, 0)
+            rotate(var(--particle-rotation));
+    }
+    12% {
+        opacity: 0.95;
+    }
+    40% {
+        transform:
+            translate3d(
+                var(--particle-drift),
+                calc(var(--particle-fall) * 0.4),
+                0
+            )
+            rotate(calc(var(--particle-rotation) + 180deg));
+    }
+    75% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 0;
+        transform:
+            translate3d(
+                calc(var(--particle-drift) * -0.5),
+                var(--particle-fall),
+                0
+            )
+            rotate(calc(var(--particle-rotation) + 420deg));
+    }
+}
+
+/* ============================================================
+   6) SALTO DEL SPRITE Y SOMBRA ANIMADA (dentro de la carta)
+   ------------------------------------------------------------
+   Solo salta el sprite (.unit-sprite) y se anima su sombra.
+   La carta, el nombre, las estrellas, los iconos, las barras y
+   los objetos equipados permanecen completamente inmóviles.
+   El salto se repite (--celebration-saltos) durante toda la
+   celebración: 3 saltos con la duración base de 2 s y más saltos
+   cuando la celebración dura lo que la música (~8,7 s), con el
+   mismo tempo de 450 ms por salto.
+
+   El salto usa la propiedad individual `translate`, así se compone
+   con el `transform` propio del sprite (orientación, offset,
+   scaleX(--sprite-flip)) sin sobrescribirlo.
+
+   La sombra original es el background del propio <img>; durante la
+   celebración se oculta por CSS y la dibuja .celebracion-sombra en
+   la misma posición, para poder encogerla/atenuarla al saltar.
+   ============================================================ */
+.celebracion-sombra {
+    position: absolute;
+    z-index: 2;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(3, 7, 16, 0.62) 0%,
+        rgba(3, 7, 16, 0.28) 48%,
+        rgba(3, 7, 16, 0) 76%
+    );
+    transform-origin: center center;
+    animation:
+        celebracionSombra
+        var(--celebration-salto-ciclo, 450ms)
+        ease-in-out
+        var(--celebration-salto-inicio, 200ms)
+        var(--celebration-saltos, 3)
+        both;
+}
+
+@keyframes celebracionSombra {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+    42% {
+        transform: scale(0.72);
+        opacity: 0.45;
+    }
+    85% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+}
+
+html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.is-celebrating .unit-sprite,
+html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.is-celebrating .unit-sprite {
+    background: none !important;
+    animation:
+        celebracionSalto
+        var(--celebration-salto-ciclo, 450ms)
+        ease-in-out
+        var(--celebration-salto-inicio, 200ms)
+        var(--celebration-saltos, 3)
+        both;
+}
+
+@keyframes celebracionSalto {
+    0% { translate: 0 0; }
+    20% { translate: 0 -8px; }
+    42% { translate: 0 -12px; }
+    65% { translate: 0 -7px; }
+    85%, 100% { translate: 0 0; }
+}
+
+/* ============================================================
+   7) AJUSTES: SIN PARTÍCULAS · MÓVIL · MOVIMIENTO REDUCIDO
+   ============================================================ */
+
+/* Ajuste "sin partículas": se omite el confeti, la luz se mantiene. */
+body.sin-particulas .celebracion-confeti {
+    display: none !important;
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+    .celebracion-haz { filter: blur(7px); }
+    .celebracion-aura { filter: blur(4px); }
+    .celebracion-halo { filter: blur(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .celebracion-capa-trasera,
+    .celebracion-capa-delantera {
+        display: none !important;
+    }
+
+    html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.is-celebrating .unit-sprite,
+    html body.tft-layout #juegoContainer #enemigoBoard .board-cell.has-unit.is-celebrating .unit-sprite,
+    .board-cell .celebracion-sombra,
+    .celebracion-borde,
+    .celebracion-anillo {
+        animation: none !important;
+    }
+}

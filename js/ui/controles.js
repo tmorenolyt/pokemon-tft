@@ -190,6 +190,12 @@ window.actualizarTeclasEnPantalla = function () {
             ? ('Combat data (' + tkDatos + ')')
             : ('Datos de combate (' + tkDatos + ')');
     }
+
+    // 🟡 Refrescar la etiqueta/chevrón del botón de tienda (CERRAR/TIENDA)
+    //    tras aplicar un cambio de idioma o teclas.
+    if (typeof window.actualizarEstadoBotonTienda === 'function') {
+        try { window.actualizarEstadoBotonTienda(); } catch (e) { }
+    }
 };
 
 if (document.readyState === 'loading') {
