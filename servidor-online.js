@@ -76,6 +76,10 @@ function getRoom(code) {
     if (!rooms.has(code)) rooms.set(code, { players: Object.create(null), clients: new Set(), seed: null, started: false, results: {}, round: 1, phase: 'prep', done: {} });
     return rooms.get(code);
 }
+// Solamente IDs de arenas conocidas; nunca aceptar rutas enviadas por clientes.
+const MAPAS_ONLINE = new Set(['auto','pradera','fuego','agua','planta','electrico','psiquico','siniestro','hada','fantasma','lucha','veneno','hielo','dragon','roca','volador','acero','eevee','salvaje']);
+function mapaOnlineSeguro(v) { return MAPAS_ONLINE.has(v) ? v : 'auto'; }
+
 function roomState(room) {
     return {
         chat: Array.isArray(room.chat) ? room.chat.slice(-40) : [],
@@ -91,7 +95,7 @@ function roomState(room) {
             return act.length >= (room.started ? 1 : MIN_HUMANOS) && act.every(x => room.players[x].ready);
         })(),
         players: Object.entries(room.players).map(([pid, p]) => ({
-            pid, name: p.name, avatar: p.avatar || null,
+            pid, name: p.name, avatar: p.avatar || null, mapa: mapaOnlineSeguro(p.mapa),
             hp: (typeof p.hp === 'number' ? p.hp : null),
             nivel: (typeof p.nivel === 'number' ? p.nivel : null),
             racha: (typeof p.racha === 'number' ? p.racha : null), xp: (typeof p.xp === 'number' ? p.xp : null),
@@ -141,6 +145,7 @@ function actualizarParticipanteHumano(room, pid, name, avatar) {
     // se quedaba con nivel 1 y el banco del amigo mostraba "3/1".
     const pl = room.players && room.players[pid];
     if (pl) {
+        p.mapa = mapaOnlineSeguro(pl.mapa);
         if (typeof pl.nivel === 'number') p.nivel = pl.nivel;
         if (typeof pl.hp === 'number' && !p.eliminado) p.hp = pl.hp;
         if (typeof pl.racha === 'number') p.racha = pl.racha;
@@ -154,7 +159,7 @@ function crearTorneoOnline(room) {
     Object.entries(room.players).forEach(([pid, p]) => {
         partes.push({
             id: pid, tipo: 'humano',
-            nombre: p.name || 'Jugador', avatar: p.avatar || 'rojo',
+            nombre: p.name || 'Jugador', avatar: p.avatar || 'rojo', mapa: mapaOnlineSeguro(p.mapa),
             hp: (typeof p.hp === 'number' ? p.hp : 50),
             nivel: (typeof p.nivel === 'number' ? p.nivel : 1),
             victorias: 0, derrotas: 0, eliminado: false
@@ -1034,13 +1039,14 @@ const server = http.createServer((req, res) => {
                 if (Object.keys(room.players).length >= MAX_HUMANOS) {
                     send(res, { ok: false, error: 'Sala llena (4 jugadores)' }, 409); return;
                 }
-                room.players[pid] = { name: nombreSeguro(body.name), avatar: body.avatar || 'rojo',
+                room.players[pid] = { name: nombreSeguro(body.name), avatar: body.avatar || 'rojo', mapa: mapaOnlineSeguro(body.mapa),
                     ready: false, team: null, joinedAt: ahora, lastSeen: ahora, round: null };
                 // La composición aún no es definitiva: CPUs dinámicas hasta ocho.
                 room.torneo = Object.keys(room.players).length >= MIN_HUMANOS ? crearTorneoOnline(room) : null;
             } else {
                 if (body.name) room.players[pid].name = nombreSeguro(body.name);
                 if (body.avatar) room.players[pid].avatar = body.avatar;
+                if (body.mapa != null) room.players[pid].mapa = mapaOnlineSeguro(body.mapa);
                 room.players[pid].lastSeen = Date.now();
             }
             if (!room.host || !room.players[room.host]) room.host = pid;
@@ -1423,6 +1429,7 @@ const server = http.createServer((req, res) => {
             if (_humanoEliminado(room, pid)) { send(res, { ok: true, espectador: true }); return; }
             if (body.name) pl.name = nombreSeguro(body.name);
             if (body.avatar) pl.avatar = body.avatar;
+            if (body.mapa != null) pl.mapa = mapaOnlineSeguro(body.mapa);
             if (typeof body.hp === 'number' && !_humanoEliminado(room, pid)) pl.hp = body.hp;
             if (typeof body.nivel === 'number') pl.nivel = body.nivel;
             if (typeof body.xp === 'number') pl.xp = body.xp;

@@ -88,18 +88,24 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
     assert.ok((await audio.arrayBuffer()).byteLength > 0);
 
     // Entra el primero → es el anfitrión
-    let r = await post('/api/join', { room, pid: p1, name: 'Uno', avatar: 'rojo' });
+    let r = await post('/api/join', { room, pid: p1, name: 'Uno', avatar: 'rojo', mapa: 'fuego' });
     assert.equal(r.status, 200);
     let s = await state(room);
     assert.equal(s.host, p1);
     assert.equal(Object.keys(s.players).length, 1);
 
     // Entra el segundo
-    r = await post('/api/join', { room, pid: p2, name: 'Dos', avatar: 'azul' });
+    r = await post('/api/join', { room, pid: p2, name: 'Dos', avatar: 'azul', mapa: 'agua' });
     assert.equal(r.status, 200);
     s = await state(room);
     assert.equal(Object.keys(s.players).length, 2);
     assert.equal(s.allReady, false);
+    assert.equal(s.players.find(p=>p.pid===p1).mapa,'fuego');
+    assert.equal(s.torneo.participantes.find(p=>p.id===p2).mapa,'agua');
+    const invalidMap = await post('/api/board',{room,pid:p2,mapa:'../../no-valido'});
+    assert.equal(invalidMap.status,200);
+    s=await state(room);
+    assert.equal(s.players.find(p=>p.pid===p2).mapa,'auto');
 
     // Tercero y cuarto admitidos: se reduce el número de IA.
     const p4 = 'p4-' + Date.now();

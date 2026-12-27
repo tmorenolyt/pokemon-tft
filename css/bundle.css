@@ -21256,6 +21256,26 @@ body.dragging-active #enemyBanquilloGrid .bank-cell:hover .unit-sprite {
 
 /* v23: los estados de casilla y el clon se definen al final de cartas-tablero.css. */
 
+/* El gesto dentro de las casillas pertenece al juego, también cuando está
+   visible la barra del navegador. Los menús y paneles siguen desplazables. */
+#juegoContainer :is(#playerBoard,#enemigoBoard,#banquilloGrid,#enemyBanquilloGrid) :is(.board-cell,.bank-cell) {
+    touch-action: none !important;
+    -webkit-touch-callout: none;
+}
+@media (orientation: landscape) and (max-height: 700px) and (max-width: 1100px) {
+    /* Solo en partida, no en menús. Evita el scroll de la página al arrastrar
+       con las barras del navegador visibles; los paneles internos conservan
+       su desplazamiento propio. */
+    html:has(#juegoContainer[style*="display: block"]),
+    html:has(#juegoContainer[style*="display: block"]) body {
+        overflow: hidden !important;
+        overscroll-behavior: none;
+    }
+    #juegoContainer :is(#playerBoard,#enemigoBoard,#banquilloGrid,#enemyBanquilloGrid) {
+        touch-action: none !important;
+    }
+}
+
 
 /* ==================== css/arena-horizontal.css ==================== */
 /* ============================================================
@@ -48968,6 +48988,206 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquillo
     }
 }
 
+
+
+/* ============================================================
+   MÓVIL / TABLETA: misma identidad visual; conserva las posiciones
+   y medidas calculadas por mobile.css, incluido el banco.
+   ============================================================ */
+@media (max-width: 1100px) {
+    html body #juegoContainer .action-bar .btn-exp:not(.btn-exp-max) .exp-badge {
+        background: radial-gradient(circle at 50% 36%, #46316d 0%, var(--xp-background) 56%, #24173a 100%);
+        border: 2px solid var(--xp-border);
+        box-shadow:
+            0 3px 10px rgba(4, 8, 20, 0.45),
+            inset 0 0 12px rgba(10, 5, 24, 0.55);
+        transition: border-color var(--ui-transition), box-shadow var(--ui-transition);
+    }
+    html body #juegoContainer .action-bar .btn-exp:not(.btn-exp-max):hover:not(:disabled) .exp-badge {
+        border-color: #d3b1ff;
+        box-shadow:
+            0 3px 10px rgba(4, 8, 20, 0.45),
+            0 0 14px rgba(165, 118, 225, 0.35),
+            inset 0 0 12px rgba(10, 5, 24, 0.5);
+    }
+
+    /* Relleno ascendente morado con borde superior recto (sin ondas) */
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::before {
+        background: linear-gradient(180deg, var(--xp-top) 0%, #8a56cd 46%, var(--xp-bottom) 100%) !important;
+        box-shadow: none !important;
+        transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-fill-circulo::after {
+        left: 0 !important;
+        right: 0 !important;
+        height: 2px !important;
+        border-radius: 0 !important;
+        background: #d3b1ff !important;
+        box-shadow: none !important;
+        transition: bottom 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-con-progreso .exp-fill-circulo::after { opacity: 1 !important; }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-fill-circulo::before {
+        background: linear-gradient(180deg, #c9a8ff 0%, #a576e1 45%, #7a48c0 100%) !important;
+        box-shadow: 0 0 16px rgba(196, 181, 253, 0.55) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-fill-circulo::after { opacity: 1 !important; }
+
+    /* Coste y texto en blanco */
+    html body #juegoContainer .action-bar .btn-exp .exp-gain {
+        color: #ffffff !important;
+        text-shadow: 0 1px 3px rgba(10, 5, 24, 0.85) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-name {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(10, 5, 24, 0.8) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .exp-badge .key-hint {
+        background: rgba(10, 6, 24, 0.5) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+    }
+
+    /* Píldora "NIVEL 3 · 12/20" */
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper {
+        background: rgba(40, 29, 69, 0.96) !important;
+        border: 1px solid var(--xp-border) !important;
+        box-shadow: 0 2px 6px rgba(4, 8, 20, 0.45) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-label {
+        color: #ffffff !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-numero {
+        color: var(--gold-top) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .nivel-dot {
+        color: #a995c6 !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .actual,
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .max {
+        color: #b7dcff !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper .exp-text .sep {
+        color: #a995c6 !important;
+    }
+
+    /* Nivel máximo: se conserva el dorado suave (sin rosas/amarillos fuertes) */
+    html body #juegoContainer .action-bar .btn-exp.btn-exp-max .exp-badge {
+        border-color: var(--gold-border) !important;
+        box-shadow:
+            0 0 12px rgba(246, 202, 101, 0.45),
+            0 0 22px rgba(246, 202, 101, 0.22),
+            inset 0 0 14px rgba(26, 5, 60, 0.9) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp.btn-exp-max .exp-fill-circulo::before {
+        background: linear-gradient(180deg, #f9de9d 0%, var(--gold-top) 52%, var(--gold-bottom) 100%) !important;
+    }
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper.nivel-maximo .nivel-label,
+    html body #juegoContainer .action-bar .btn-exp .nivel-exp-wrapper.nivel-maximo .nivel-numero {
+        color: var(--gold-top) !important;
+    }
+
+    /* Subida de nivel: destello dorado + pulso del número (≈650 ms) */
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .exp-badge {
+        animation: uiXpLevelUp 650ms ease both;
+    }
+    html body #juegoContainer .action-bar .btn-exp.exp-subiendo-nivel .nivel-numero {
+        animation: uiXpLevelNum 650ms ease both;
+    }
+    @keyframes uiXpLevelUp {
+        0%, 100% { box-shadow: 0 3px 10px rgba(4, 8, 20, 0.45), inset 0 0 12px rgba(10, 5, 24, 0.55); }
+        35%      { border-color: var(--gold-border); box-shadow: 0 0 22px rgba(246, 202, 101, 0.7), inset 0 0 12px rgba(10, 5, 24, 0.45); }
+    }
+    @keyframes uiXpLevelNum {
+        0%, 100% { transform: scale(1); }
+        35%      { transform: scale(1.25); color: #ffe2a0; }
+    }
+
+
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:not(.btn-modo-objetos) {
+        background: linear-gradient(180deg,var(--gold-top),var(--gold-bottom)) !important;
+        border: 1.5px solid var(--gold-border) !important;
+        box-shadow: 0 3px 8px #0005,inset 0 1px 0 #fff6 !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.is-open:not(.btn-modo-objetos) {
+        background: linear-gradient(180deg,#e6bb59,#ca9027) !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-gold,
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .btn-tienda-label {
+        color: #fff !important;
+        text-shadow: 0 1px 2px #593b0c88 !important;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda:not(.btn-modo-objetos) .btn-tienda-shortcuts {
+        display: flex !important;
+        flex: 0 0 7px;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        pointer-events: none;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda .shop-chevron {
+        display: block;
+        width: 6px; height: 6px;
+        border-top: 1.5px solid #fff4d4; border-left: 1.5px solid #fff4d4;
+        transform: translateY(1px) rotate(45deg);
+        transition: transform 180ms ease;
+    }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-tienda.is-open .shop-chevron { transform: translateY(-1px) rotate(225deg); }
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion .key-hint,
+    html body #juegoContainer .action-bar .btn-exp .key-hint,
+    html body #juegoContainer .action-bar #btnAbrirTiendaAccion.btn-modo-objetos .shop-chevron,
+    html body.modo-espia #juegoContainer .action-bar #btnAbrirTiendaAccion .btn-tienda-shortcuts { display: none !important; }
+    .gold-income-popup { font-size: 15px; }
+    .gold-particle { width: 3px; height: 3px; }
+
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer {
+        background: linear-gradient(155deg,#182b40,#101e30) !important;
+        border: 1px solid var(--ui-border) !important;
+        box-shadow: 0 5px 16px #0007 !important;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 3px !important;
+        padding: 0 0 4px !important;
+        border-bottom: 1px solid #54758b88 !important;
+        text-align: left !important;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer .objetos-vertical-label::after { content: none !important; display: none !important; }
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer .chest-header-ico {
+        display: inline-flex !important; align-items: center; flex: 0 0 12px; height: 12px;
+    }
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer .chest-header-ico svg { width: 12px; height: 12px; }
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer .chest-title {
+        display: inline-block !important; flex: 1; font-size: 9px; color: white; letter-spacing: 0; text-shadow: none;
+    }
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer .chest-count {
+        display: inline-flex !important; flex-shrink: 0; color: var(--gold-top);
+        font-size: 9px; font-variant-numeric: tabular-nums; letter-spacing: 0; text-shadow: none;
+    }
+    html body.mob-baul-open #juegoContainer #objetosVerticalContainer .chest-close {
+        display: inline-flex !important; flex: 0 0 15px; width: 15px; height: 17px;
+        align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 4px;
+        background: transparent; color: #c5d5e5; font-size: 15px; line-height: 1;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid {
+        display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+        gap: 3px !important; justify-items: stretch !important;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical {
+        display: flex !important;
+        width: 100% !important; min-width: 0 !important; max-width: none !important;
+        height: auto !important; min-height: 0 !important; aspect-ratio: 1;
+        border: 1px solid #54758b88 !important;
+        border-radius: 5px !important; background: #0c1828 !important;
+        box-shadow: none !important; align-items: center; justify-content: center;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical.has-item {
+        background: #203247 !important; border-color: #63839c !important;
+    }
+    html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical img { width: 18px !important; height: 18px !important; }
+}
 
 
 /* ==================== css/ui-resultado.css ==================== */

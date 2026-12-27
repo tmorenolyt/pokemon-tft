@@ -462,9 +462,25 @@
 #pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="3"] {
     background: var(--rf-medal) center / contain no-repeat;
     color: #17243b;
-    padding-bottom: 4px;
+    padding: 0 !important;
+    position: relative;
     font-weight: 800 !important;
     text-shadow: 0 1px 1px #fff7;
+}
+/* Los centros del disco de las tres ilustraciones no coinciden con el
+   centro geométrico del archivo transparente; anclar cada cifra al disco. */
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="1"] { --rf-number-x: 53.5%; --rf-number-y: 49%; }
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="2"] { --rf-number-x: 46.5%; --rf-number-y: 50%; }
+#pantallaResultadosFinales.rf-ranking .rango-badge[data-rf-medal="3"] { --rf-number-x: 53.5%; --rf-number-y: 45.5%; }
+#pantallaResultadosFinales.rf-ranking .rango-badge .rf-medal-number {
+    position: absolute;
+    left: var(--rf-number-x, 50%);
+    top: var(--rf-number-y, 50%);
+    transform: translate(-50%, -50%);
+    padding: 0;
+    line-height: 1;
+    text-align: center;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 #pantallaResultadosFinales.rf-ranking .info-entrenador {
     width: auto !important;

@@ -203,7 +203,7 @@
     const activasEvol = new Map();   // id → token de la cola en curso
 
     function idJugador(r) {
-        return r.esJugador ? 'local' : ('rival:' + r.nombre);
+        return r.id || (r.esJugador ? 'local' : ('rival:' + r.nombre));
     }
 
     // ── Creación y actualización de filas ────────────────────
@@ -266,6 +266,7 @@
         el.appendChild(evoSlot);
 
         el.onclick = function (e) {
+            if (window._modoOnline) return; // Delegación online por PID.
             e.stopPropagation();
             const esJugador = this.dataset.esJugador === 'true';
             const nombreRival = this.dataset.rival;
@@ -475,7 +476,7 @@
         const cambios = { vida: false, resultado: false, eliminado: false };
 
         // Avatar, nombre, nivel y datos estáticos.
-        const carpeta = d.esJugador ? 'jugador' : 'rivales';
+        const carpeta = (d.esJugador || d.tipo === 'humano') ? 'jugador' : 'rivales';
         const srcAvatar = 'assets/avatars/' + carpeta + '/' + d.avatar + '.webp';
         if (fila.avatarSrc !== srcAvatar) {
             fila.avatarSrc = srcAvatar;
@@ -489,6 +490,8 @@
         }
         fila.el.dataset.rival = d.nombre;
         fila.el.dataset.esJugador = d.esJugador ? 'true' : 'false';
+        if (d.onlinePid != null) fila.el.dataset.onlinePid = String(d.onlinePid);
+        else delete fila.el.dataset.onlinePid;
         if (d.potencial) fila.el.title = 'Potencial de sinergia: ' + d.potencial;
         else fila.el.removeAttribute('title');
 

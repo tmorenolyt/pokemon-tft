@@ -214,7 +214,11 @@
             f.style.setProperty('--rf-delay', Math.min(7, index) * 55 + 'ms');
             if (badge && rank) {
                 badge.dataset.rfMedal = rank <= 3 ? String(rank) : '0';
-                texto(badge, rank <= 3 ? String(rank) : ordinal(rank));
+                if (rank <= 3) {
+                    const numero = nodo('span', 'rf-medal-number');
+                    texto(numero, String(rank));
+                    badge.replaceChildren(numero);
+                } else texto(badge, ordinal(rank));
                 badge.setAttribute('aria-label', tr('Puesto ', 'Place ') + rank);
             }
             if (badge && empate) {

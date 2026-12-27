@@ -398,8 +398,8 @@ function aplicarTerrenoActual(rival, opciones) {
     // 👀 MODO ESPÍA: mientras se espía a un rival se muestra SIEMPRE su
     //    terreno (aunque la ronda sea de mapa propio, esté activa la
     //    preparación o sea la fase final del torneo).
-    if (!window._modoOnline && rival && typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) {
-        _aplicarTerrenoDeRival(rival);
+    if (rival && typeof enModoEspiaVisual === 'function' && enModoEspiaVisual()) {
+        _aplicarTerrenoDeRival(rival, { ignorarPvE: true });
         return;
     }
 
@@ -411,6 +411,11 @@ function aplicarTerrenoActual(rival, opciones) {
         document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';
+        return;
+    }
+
+    if (opciones?.observado && !window.enRondaPvE) {
+        _aplicarTerrenoDeRival({ mapa: opciones.observado.mapa }, { ignorarPvE: true });
         return;
     }
 
@@ -476,7 +481,7 @@ function aplicarTerrenoActual(rival, opciones) {
 
 // 🗺️ Aplica el terreno propio de un rival según el tipo principal de su
 // estrategia ('salvaje' en PvE y terreno.webp si no tiene terreno propio).
-function _aplicarTerrenoDeRival(rival) {
+function _aplicarTerrenoDeRival(rival, opciones) {
     let tipoPrincipal = 'default';
     if (rival && rival.estrategia && rival.estrategia.tipos && rival.estrategia.tipos.length > 0) {
         tipoPrincipal = rival.estrategia.tipos[0].toLowerCase();
@@ -484,7 +489,8 @@ function _aplicarTerrenoDeRival(rival) {
 
     tipoPrincipal = tipoPrincipal.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-    if (window.enRondaPvE === true || (rival && rival.esMonstruo)) {
+    if (rival && rival.mapa && rival.mapa !== 'auto') tipoPrincipal = String(rival.mapa).toLowerCase();
+    if (!opciones?.ignorarPvE && (window.enRondaPvE === true || (rival && rival.esMonstruo))) {
         tipoPrincipal = 'salvaje';
     }
 

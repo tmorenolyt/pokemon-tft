@@ -942,10 +942,17 @@
         // sin esperar a crear el DOM en mitad del movimiento.
         try { crearFantasma(unidad, { clientX: e.clientX, clientY: e.clientY }, true); } catch (err) { }
 
-        window.addEventListener('pointermove', onPointerMove);
+        // En Safari móvil la barra del navegador puede capturar el gesto de
+        // scroll incluso con Pointer Events; impedirlo solo mientras se arrastra.
+        if (e.pointerType === 'touch') window.addEventListener('touchmove', impedirScrollDuranteDrag, { passive: false });
+        window.addEventListener('pointermove', onPointerMove, { passive: false });
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerUp);
         window.addEventListener('blur', onPointerUp);
+    }
+
+    function impedirScrollDuranteDrag(e) {
+        if (dragState.activo && e.cancelable) e.preventDefault();
     }
 
     function onPointerMove(e) {
@@ -962,7 +969,13 @@
         // crean dentro del rAF para no bloquear la entrada de eventos.
         if (!dragState.umbralSuperado) {
             dragState.umbralSuperado = true;
-            e.preventDefault();
+            if (e.cancelable) e.preventDefault();
+            // Safari/Chrome móvil pueden desplazar la página o perder el nodo
+            // original si se repinta la carta; retener el gesto en el tablero.
+            if (e.pointerType === 'touch') {
+                const cont = document.getElementById('juegoContainer');
+                try { if (cont && cont.setPointerCapture) cont.setPointerCapture(e.pointerId); } catch (err) { }
+            }
             // 🆕 Si la carta de datos está abierta, se cierra al empezar a
             // arrastrar para poder mover el Pokémon sin estorbar.
             if (typeof cartaAbierta !== 'undefined' && cartaAbierta &&
@@ -1044,6 +1057,11 @@
         dragState.hoverClave = null;
         dragState.escalaFantasma = 1;
 
+        try {
+            const cont = document.getElementById('juegoContainer');
+            if (cont && cont.hasPointerCapture && cont.hasPointerCapture(dragState.pointerId)) cont.releasePointerCapture(dragState.pointerId);
+        } catch (err) { }
+        window.removeEventListener('touchmove', impedirScrollDuranteDrag);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
@@ -1220,8 +1238,8 @@
     }
 
     function initDragDrop() {
-        window.__dragPerfV = 24;
-        console.log('🎴 DragDrop inicializado (v24 - arrastre de banco en pantalla)');
+        window.__dragPerfV = 25;
+        console.log('🎴 DragDrop inicializado (v25 - arrastre táctil sin pantalla completa)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
@@ -1284,5 +1302,5 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    console.log('✅ dragDrop.js cargado (v24 - arrastre de banco en pantalla)');
+    console.log('✅ dragDrop.js cargado (v25 - arrastre táctil sin pantalla completa)');
 })();

@@ -188,7 +188,7 @@ async function abrirTienda(mostrarObjetos = false) {
     tiendaAbierta = true;
     overlay.style.display = 'flex';
     overlay.classList.add('visible');
-    document.body.style.overflow = 'hidden';
+    // La tienda es una capa fija: no cambiar el viewport ni el tablero.
     document.body.classList.add('tienda-abierta');
 
     if (usarModoObjetos) {
@@ -613,7 +613,6 @@ function cerrarTienda(opciones) {
     if (typeof cancelarAnimacionShinyTienda === 'function') cancelarAnimacionShinyTienda();
     if (typeof window.limpiarResaltadoCopiasTienda === 'function') window.limpiarResaltadoCopiasTienda();
     overlay.classList.remove('visible');
-    document.body.style.overflow = '';
     document.body.classList.remove('modo-objetos');
     document.body.classList.remove('tienda-abierta');
     if (typeof actualizarBotonTiendaObjetos === 'function') actualizarBotonTiendaObjetos();
@@ -640,10 +639,9 @@ function cerrarTienda(opciones) {
         overlay.style.display = 'none';
     }
 
-    // El cierre automático no repinta el tablero (no interrumpe arrastres ni
-    // provoca renders innecesarios). El cierre manual conserva su refresco.
+    // Abrir/cerrar es exclusivamente visual: no recalcular sinergias ni
+    // reconstruir cartas que se están moviendo en un combate.
     if (!auto) {
-        renderizar();
 
         // 💬 Si la ronda es PvE y su diálogo estaba esperando a que cerraras
         //    la tienda, sale ahora mismo.
@@ -1633,7 +1631,8 @@ function refrescarTiendaIndependiente() {
         playButtonSound();
         addConsoleMessage(`🔄 Tienda actualizada! -2💰`, 'shop');
         abrirTienda(false);
-        renderizar();
+        // Cambiar la oferta solo altera el oro y la tienda.
+        actualizarInfoJugador();
     } else {
         addConsoleMessage(`💰 Oro insuficiente!`, 'error');
     }

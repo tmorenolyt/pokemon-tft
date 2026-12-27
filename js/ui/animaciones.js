@@ -3068,19 +3068,20 @@ function animarMonedaTienda(cantidad, oroAnterior) {
     try {
         const monto = Math.max(0, Math.round(Number(cantidad) || 0));
         if (monto <= 0) return;
-        // Solo escritorio: en móvil el botón es un círculo en la esquina.
-        if (!(window.innerWidth >= 1101)) return;
+        const movil = window.innerWidth < 1101;
+        const tamMoneda = movil ? 17 : 26;
         const btn = document.getElementById('btnAbrirTiendaAccion');
         const oroEl = document.getElementById('tiendaOroBtn');
         if (!btn || !oroEl) return;
         if (getComputedStyle(btn).display === 'none') return;
 
         // 🎯 Las monedas caen sobre el SÍMBOLO del oro (la moneda del botón).
-        const objetivo = btn.querySelector('.btn-tienda-gem') || oroEl;
+        const gem = btn.querySelector('.btn-tienda-gem');
+        const objetivo = gem && gem.getBoundingClientRect().width > 0 ? gem : (oroEl.getBoundingClientRect().width > 0 ? oroEl : btn);
         const r = objetivo.getBoundingClientRect();
         if (!r || r.width <= 0 || r.height <= 0) return;
 
-        const real = (typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null;
+        const real = (typeof oro === 'number' && Number.isFinite(oro)) ? oro : ((typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null);
         const previo = (oroAnterior !== undefined && oroAnterior !== null && Number.isFinite(Number(oroAnterior)))
             ? Number(oroAnterior)
             : (real !== null ? real - monto : 0);
@@ -3139,7 +3140,7 @@ function animarMonedaTienda(cantidad, oroAnterior) {
         const visuales = Math.max(2, Math.min(8, monto));
         const DURACION = 620;
         const INTERVALO = 110;
-        const startY = Math.max(20, targetY - 190);
+        const startY = Math.max(12, targetY - (movil ? Math.min(115, window.innerHeight * .3) : 190));
         let llegadas = 0;
 
         for (let i = 0; i < visuales; i++) {
@@ -3151,8 +3152,9 @@ function animarMonedaTienda(cantidad, oroAnterior) {
             moneda.style.animation = 'none'; // usa WAAPI (sin la animación CSS antigua)
             // Abanico muy leve: el centro de cada moneda queda a ≤ 7 px del icono.
             const startX = targetX + (i - (visuales - 1) / 2) * 2;
-            moneda.style.left = (startX - 13).toFixed(1) + 'px';
-            moneda.style.top = (startY - 13).toFixed(1) + 'px';
+            moneda.style.width = moneda.style.height = tamMoneda + 'px';
+            moneda.style.left = (startX - tamMoneda / 2).toFixed(1) + 'px';
+            moneda.style.top = (startY - tamMoneda / 2).toFixed(1) + 'px';
             capa.appendChild(moneda);
 
             const dx = targetX - startX;
@@ -3177,7 +3179,7 @@ function animarMonedaTienda(cantidad, oroAnterior) {
             anim.finished.then(function () {
                 if (generacion !== goldFX.generacion) return;
                 // ¿Ha cambiado el oro real mientras caían las monedas?
-                const realAhora = (typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null;
+                const realAhora = (typeof oro === 'number' && Number.isFinite(oro)) ? oro : ((typeof window.oro === 'number' && Number.isFinite(window.oro)) ? window.oro : null);
                 if (realAhora !== null && Math.abs(realAhora - finalEsperado) > 0.0001) {
                     cancelarAnimacionOro(realAhora);
                     return;
