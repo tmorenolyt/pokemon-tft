@@ -697,7 +697,7 @@
             }
             return `
                 <div class="perfil-map-card ${sel ? 'seleccionada' : ''} ${lock ? 'bloqueada' : ''}" data-perfil-mapa="${m.id}" title="${esc(m.nombre + req)}">
-                    <div class="perfil-map-thumb" style="background-image:${window.urlTerrenoActual(m.archivo)}"></div>
+                    <div class="perfil-map-thumb"><img src="${esc(window.rutaTerrenoVersionada(m.archivo))}" alt="" loading="lazy" decoding="async" draggable="false"></div>
                     ${lock ? '<div class="perfil-map-lock">🔒</div>' : ''}
                     ${sel ? '<div class="perfil-map-check">✓</div>' : ''}
                     <div class="perfil-map-name"><span>${m.icono || '🗺️'}</span><span>${esc(m.nombre)}</span></div>
