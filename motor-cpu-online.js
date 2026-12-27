@@ -350,7 +350,11 @@ function crearMotorCPU(opciones = {}) {
     }
     return {
         seleccionar: n => c.seleccionarRivalesPonderados(c.RIVALES_INFO.filter(r => r.nombre !== 'Rival' && r.nombre !== 'Entrenador'), n),
-        inicializar, avanzar
+        inicializar, avanzar,
+        posicionInicialHumana(nombre) {
+            const datos = c.getPokemonPorNombre(nombre);
+            return c.obtenerIndiceColocacionInicial('player', rolInicial(datos), 0);
+        }
     };
 }
 module.exports = { crearMotorCPU };

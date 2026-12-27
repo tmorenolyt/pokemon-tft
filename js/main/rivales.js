@@ -363,6 +363,16 @@ function generarEquipoPlaceholderRival(rival) {
 // Esta función es la ÚNICA que toca --terreno-actual.
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
+// La misma URL versionada para PC y móvil. Los fondos que conservaban
+// nombre podían permanecer una semana en la caché HTTP del teléfono.
+function urlTerrenoActual(archivo) {
+    const nombre = /^terreno(?:-[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+    const script = document.querySelector('script[src*="js/bundle.js?v="]');
+    const build = script && String(script.src || '').match(/[?&]v=([a-f0-9]{10})/i);
+    return "url('../assets/backgrounds/" + nombre + "?v=" + (build ? build[1] : 'arenas-20261227') + "')";
+}
+window.urlTerrenoActual = urlTerrenoActual;
+
 function aplicarTerrenoActual(rival, opciones) {
     // Al finalizar, manda el puesto real, NO el número de rivales que queden
     // vivos después de la eliminación del jugador ni el mapa del rival.
@@ -372,7 +382,7 @@ function aplicarTerrenoActual(rival, opciones) {
             ? Logros.mapaActual() : null;
         const archivo = puestoFinal <= 4 ? 'terreno-final.webp'
             : (mapa && mapa.archivo ? mapa.archivo : 'terreno.webp');
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivo}')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivo));
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';
         return;
@@ -385,7 +395,7 @@ function aplicarTerrenoActual(rival, opciones) {
     if (window.modoCreativo === true && window._creativoPveActivo !== true) {
         const nombreForzado = window._rivalForzado;
         if (!nombreForzado) {
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual('terreno-creativo.webp'));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -408,7 +418,7 @@ function aplicarTerrenoActual(rival, opciones) {
     // El estadio se comparte entre partida rápida y online, incluso al espectar.
     if (!rivalForzadoCreativo &&
         typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual('terreno-final.webp'));
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';
         return;
@@ -427,7 +437,7 @@ function aplicarTerrenoActual(rival, opciones) {
     if (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
         const mapaElegidoPrep = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') ? Logros.mapaActual() : null;
         const archivoCasaPrep = (mapaElegidoPrep && mapaElegidoPrep.archivo) ? mapaElegidoPrep.archivo : 'terreno.webp';
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasaPrep}')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasaPrep));
         const arenaPrep = document.querySelector('.arena-row');
         if (arenaPrep) arenaPrep.style.backgroundImage = 'none';
         return;
@@ -446,7 +456,7 @@ function aplicarTerrenoActual(rival, opciones) {
             else if (clave === 'araquanid') archivo = 'terreno-araquanid.webp';
         }
         if (archivo) {
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivo}')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivo));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -467,7 +477,7 @@ function aplicarTerrenoActual(rival, opciones) {
         const usarMio = (rondaActual % 2 === 1);
         if (usarMio) {
             const archivoCasa = (mapaElegido && mapaElegido.archivo) ? mapaElegido.archivo : 'terreno.webp';
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasa}')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasa));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -499,7 +509,7 @@ function _aplicarTerrenoDeRival(rival, opciones) {
     const archivoTerreno = terrenosDisponibles.includes(tipoPrincipal)
         ? `terreno-${tipoPrincipal}.webp`
         : 'terreno.webp';
-    document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoTerreno}')`);
+    document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoTerreno));
 
     const arena = document.querySelector('.arena-row');
     if (arena) arena.style.backgroundImage = 'none';

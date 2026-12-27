@@ -479,3 +479,45 @@ test('Torneos de 2, 3 y 4 humanos: preparación, rondas PvE/PvP, reconexión y e
         for (const pid of pids.slice(1)) await post('/api/leave',{room,pid});
     }
 });
+
+test('online: al expirar preparación 1 se coloca el inicial según alcance; evoluciones inmediatas idempotentes', async t => {
+    await arrancarServidor();
+    t.after(pararServidor);
+    const room='AUTO-INICIAL-'+Date.now();
+    const pids=['rango','melee','manual'];
+    for (const pid of pids) await post('/api/join',{room,pid,name:pid});
+    for (const pid of pids) await post('/api/ready',{room,pid});
+    assert.equal((await post('/api/start',{room,pid:pids[0]})).status,200);
+    const starters=[
+        {nombre:'Pikachu',nivel:1,pos:5,shiny:true,objetos:[]},
+        {nombre:'Charmander',nivel:1,pos:3,objetos:[]},
+        {nombre:'Bulbasaur',nivel:1,pos:2,objetos:[]}
+    ];
+    for (let i=0;i<3;i++) {
+        await post('/api/board',{room,pid:pids[i],round:1,board:i===2?[starters[i]]:[],bench:i===2?[]:[starters[i]],nivel:1});
+    }
+    const limite=Date.now()+14000;
+    let s=await state(room);
+    while(s.phase==='prep' && Date.now()<limite){await dormir(200);s=await state(room);}
+    assert.equal(s.phase,'combat');
+    assert.deepEqual(s.players.find(p=>p.pid==='rango').board,[{...starters[0],pos:8}]);
+    assert.deepEqual(s.players.find(p=>p.pid==='melee').board,[{...starters[1],pos:11}]);
+    assert.deepEqual(s.players.find(p=>p.pid==='manual').board,[starters[2]]);
+    assert.deepEqual(s.players.find(p=>p.pid==='rango').bench,[]);
+    await post('/api/board',{room,pid:'rango',round:1,board:[],bench:[starters[0]]});
+    assert.equal((await state(room)).players.find(p=>p.pid==='rango').board.length,1);
+    for(const pid of pids) await post('/api/roundEnd',{room,pid,round:1,won:true,vivas:1,hp:50});
+    assert.equal((await state(room)).round,2);
+    const ev={id:'fusion-1',ronda:2,nombre:'Charmeleon',nivel:2,spriteId:5,shiny:false};
+    for(let i=0;i<2;i++) {
+        const r=await post('/api/evolution',{room,pid:'melee',eventos:[ev]});
+        assert.deepEqual(r.json.recibidos,['fusion-1']);
+    }
+    await post('/api/evolution',{room,pid:'melee',eventos:[{...ev,id:'pasada',ronda:1}]});
+    s=await state(room);
+    const avisos=s.torneo.participantes.find(p=>p.id==='melee').evoluciones;
+    assert.equal(avisos.length,1);assert.equal(avisos[0].nombre,'Charmeleon');
+    assert.equal((await post('/api/evolution',{room,pid:'intruso',eventos:[ev]})).status,403);
+    const fondo=await fetch(BASE+'/assets/backgrounds/terreno-agua.webp?v=prueba',{method:'HEAD'});
+    assert.equal(fondo.status,200);assert.equal(fondo.headers.get('cache-control'),'no-cache');
+});

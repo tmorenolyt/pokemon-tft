@@ -176,8 +176,65 @@
     function hpActual() { return (typeof vidaJugador !== 'undefined') ? vidaJugador : null; }
     function esPvERonda() { return (typeof esRondaPvE === 'function' && typeof fase !== 'undefined') ? esRondaPvE(fase) : false; }
 
+    // Avisos de evolución: envío en el mismo instante en que termina la
+    // fusión, independiente del heartbeat y de la animación de la carta.
+    const evolucionesPendientes = new Map();
+    let enviandoEvoluciones = false;
+    let contadorEvoluciones = 0;
+    async function enviarEvolucionesPendientes() {
+        if (enviandoEvoluciones || !window._modoOnline || !sala || !evolucionesPendientes.size) return;
+        const salaEnvio = sala;
+        const eventos = [...evolucionesPendientes.values()].slice(0, 30);
+        enviandoEvoluciones = true;
+        try {
+            const r = await fetch('/api/evolution', {method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({room:sala, pid, eventos})});
+            if (r.ok && sala === salaEnvio) {
+                const d = await r.json();
+                for (const id of d.recibidos || []) evolucionesPendientes.delete(id);
+                for (const ev of eventos) if (Number(d.ronda) > ev.ronda) evolucionesPendientes.delete(ev.id);
+            }
+        } catch (e) { /* El heartbeat reintenta sin duplicar la notificación. */ }
+        finally { enviandoEvoluciones = false; }
+    }
+    window.notificarEvolucionOnline = function(data, nivel, shiny) {
+        if (!window._modoOnline || window._modoSpectador || !data || typeof fase !== 'number') return;
+        const id = Date.now().toString(36) + '-' + (++contadorEvoluciones).toString(36) + '-' + Math.random().toString(36).slice(2,8);
+        const ev = {id, ronda:fase, nombre:data.nombre, spriteId:Number(data.spriteId || data.id), nivel:Number(nivel), shiny:!!shiny};
+        evolucionesPendientes.set(id, ev);
+        enviarEvolucionesPendientes();
+    };
+
+    // Replica la colocación inicial del servidor usando la unidad REAL del
+    // banco (con sus objetos y variante). Si el primer snapshot aún no
+    // llegó, se aplica la misma regla local como respaldo.
+    function colocarInicialOnline(msg) {
+        if (!msg || msg.round !== 1 || window._modoSpectador ||
+            typeof tablero === 'undefined' || typeof banquillo === 'undefined' ||
+            !Array.isArray(tablero) || !Array.isArray(banquillo) || tablero.some(Boolean)) return false;
+        const auto = msg.jugadores?.[pid]?.colocacionInicial;
+        let desde = auto && Number.isInteger(auto.desde) && banquillo[auto.desde]?.pokemon?.nombre === auto.nombre
+            ? auto.desde : banquillo.findIndex(u => !!u);
+        if (desde < 0 || !banquillo[desde]) return false;
+        const unidad = banquillo[desde];
+        const alcance = Number(unidad.pokemon?.rangoAtaque);
+        const rol = alcance > 0 ? (alcance > 1 ? 'backline' : 'melee')
+            : (typeof rolColocacionDesdePokemonData === 'function' ? rolColocacionDesdePokemonData(unidad.pokemon) : 'melee');
+        let hasta = auto && auto.nombre === unidad.pokemon?.nombre ? auto.hasta
+            : (typeof obtenerIndiceColocacionInicial === 'function' ? obtenerIndiceColocacionInicial('player', rol, 0) : (rol === 'backline' ? 8 : 11));
+        if (!Number.isInteger(hasta) || hasta < 0 || hasta >= tablero.length || tablero[hasta]) hasta = tablero.findIndex(u => !u);
+        if (hasta < 0) return false;
+        tablero[hasta] = unidad;
+        banquillo[desde] = null;
+        if (typeof renderizar === 'function') renderizar();
+        if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador();
+        if (typeof addConsoleMessage === 'function') addConsoleMessage('⚔️ ' + unidad.pokemon.nombre + ' colocado automáticamente', 'move');
+        return true;
+    }
+
     // ---------- Sync ----------
     function enviarEstado() {
+        enviarEvolucionesPendientes();
         try {
             fetch('/api/board', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(window._modoSpectador ? {room: sala, pid} : { room: sala, pid, name: nombreActual(), avatar: avatarActual(), mapa: mapaActualOnline(), hp: hpActual(), nivel: (typeof nivelJugador !== 'undefined' ? nivelJugador : null), xp: (typeof experiencia !== 'undefined' ? experiencia : null), racha: (typeof racha !== 'undefined' ? racha : null), oro: (typeof oro !== 'undefined' ? oro : null), round: (typeof fase !== 'undefined' ? fase : null), board: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) });
@@ -438,6 +495,7 @@
         _combateEnCursoLocal = true;
         try { const b = document.getElementById('btnCombatirFijo'); if (b) b.disabled = true; } catch (e) { }
         window._ultimoAmigoBoardStr = null;
+        if (colocarInicialOnline(msg)) enviarEstado();
         const asig = (msg.asignaciones && msg.asignaciones[pid]) || null;
         const otro = asig && asig.tipo === 'humano' ? asig.rivalId : null;
         elegirHumanoRival(otro);
@@ -1036,9 +1094,9 @@
         const fila = Array.from(document.querySelectorAll('#rankingTorneo [data-online-pid]'))
             .find(el => el.dataset.onlinePid === id && !el.classList.contains('eliminado'));
         if (!fila) return;
-        const ev = cola.shift();
         const slot = fila.querySelector('.evolution-slot');
         if (!slot) return;
+        const ev = cola.shift();
         const popup = document.createElement('div');
         const stars = Math.max(1, Math.min(3, Number(ev.nivel) || 1));
         popup.className = 'evolution-popup stars-' + stars;
@@ -1066,10 +1124,12 @@
     }
     function recogerEvolucionesCPU(torneo) {
         for (const p of torneo.participantes || []) {
-            if (p.tipo !== 'ia' || p.eliminado || p.equipoRonda !== torneo.ronda) continue;
+            if (p.eliminado || (p.tipo === 'ia' && p.equipoRonda !== torneo.ronda)) continue;
             for (const ev of p.evoluciones || []) {
-                if (evolucionesVistasCPU.has(ev.id)) continue;
-                evolucionesVistasCPU.add(ev.id);
+                if (p.tipo === 'humano' && ev.ronda !== torneo.ronda) continue;
+                const clave = p.id + ':' + ev.id;
+                if (evolucionesVistasCPU.has(clave)) continue;
+                evolucionesVistasCPU.add(clave);
                 if (!colasEvolCPU.has(p.id)) colasEvolCPU.set(p.id, []);
                 colasEvolCPU.get(p.id).push(ev);
             }
@@ -1106,8 +1166,10 @@
 
         const ocultarTicks = !!window._ticksOnlineOcultos;
         const firma = _firmaRankingOnline(torneo, ocultarTicks);
-        if (firma === window._ultimaFirmaRankingOnline && panel.style.display !== 'none') return;
-        window._ultimaFirmaRankingOnline = firma;
+        if (firma === window._ultimaFirmaRankingOnline && panel.style.display !== 'none') {
+            recogerEvolucionesCPU(torneo);
+            return;
+        }
 
         const vivos = torneo.participantes.filter(p => !p.eliminado).sort((a, b) => b.hp - a.hp);
         // El servidor ya registra `orden` en cada eliminación (igual que el resumen final).
@@ -1122,6 +1184,7 @@
         // Mismo componente visual que partida rápida (filas estables, barra
         // roja de daño y animación de reordenación). PID, no nombre, como clave.
         if (!window.HudPartida || typeof window.HudPartida.actualizarRanking !== 'function') return;
+        window._ultimaFirmaRankingOnline = firma;
         panel.style.display = '';
         const datos = lista.map(p => ({
             id: 'online:' + p.id, onlinePid: p.id, tipo: p.tipo,
@@ -1979,7 +2042,7 @@
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
         try { cerrarEspiaOnline(true); } catch (e) { }
-        evolucionesVistasCPU.clear(); colasEvolCPU.clear();
+        evolucionesVistasCPU.clear(); colasEvolCPU.clear(); evolucionesPendientes.clear();
         for (const popup of popupsEvolCPU.values()) popup.remove();
         popupsEvolCPU.clear();
         window._torneoOnline = null;

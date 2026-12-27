@@ -4448,3 +4448,15 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         border-radius: 12px !important;
     }
 }
+
+/* El fondo de partida sigue el mismo terreno dinámico que PC.
+   Safari móvil no reproduce correctamente background-attachment: fixed;
+   el body del juego ocupa el viewport, no necesita esa propiedad. */
+@media (orientation: landscape) and (max-height: 560px) {
+    html body:has(#juegoContainer[style*="display: block"]) {
+        background-image: var(--terreno-actual) !important;
+        background-attachment: scroll !important;
+        background-position: center center !important;
+        background-size: cover !important;
+    }
+}

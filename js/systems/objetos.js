@@ -136,6 +136,10 @@ function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
         } catch (e) { }
     }
 
+    if (!esEnemigo && typeof window.notificarEvolucionOnline === 'function') {
+        try { window.notificarEvolucionOnline(evolucionData, nivel, eraShiny); } catch (e) { }
+    }
+
     // 🦊 Exclusividad Eevee: tras evolucionar, la tienda no debe seguir
     // ofreciendo Eevee (jugador o rival).
     try {

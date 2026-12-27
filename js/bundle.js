@@ -7878,6 +7878,10 @@ function verificarTodasLasFusiones() {
                     fusionEnEstaIteracion = true;
                     fusionRealizada = true;
                     fusionesRealizadas++;
+                    // Se comunica antes de cualquier animación larga.
+                    if (typeof window.notificarEvolucionOnline === 'function') {
+                        try { window.notificarEvolucionOnline(evolucionData, nuevoNivel, eraShiny); } catch (e) { }
+                    }
 
                     const esAutoReferencia = (evol === nombreOriginal);
                     const esEvolucionReal = !!(evolucionData && evolucionData.nombre !== nombreOriginal &&
@@ -10657,6 +10661,10 @@ function _usarPiedraEvolutiva(unidad, nombrePiedra, nombreEvolucion) {
                 window.notificarEvolucionRival(window._rivalEvolucionActual || null, evolucionData, nivel, eraShiny);
             }
         } catch (e) { }
+    }
+
+    if (!esEnemigo && typeof window.notificarEvolucionOnline === 'function') {
+        try { window.notificarEvolucionOnline(evolucionData, nivel, eraShiny); } catch (e) { }
     }
 
     // 🦊 Exclusividad Eevee: tras evolucionar, la tienda no debe seguir
@@ -61310,6 +61318,16 @@ function generarEquipoPlaceholderRival(rival) {
 // Esta función es la ÚNICA que toca --terreno-actual.
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
+// La misma URL versionada para PC y móvil. Los fondos que conservaban
+// nombre podían permanecer una semana en la caché HTTP del teléfono.
+function urlTerrenoActual(archivo) {
+    const nombre = /^terreno(?:-[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+    const script = document.querySelector('script[src*="js/bundle.js?v="]');
+    const build = script && String(script.src || '').match(/[?&]v=([a-f0-9]{10})/i);
+    return "url('../assets/backgrounds/" + nombre + "?v=" + (build ? build[1] : 'arenas-20261227') + "')";
+}
+window.urlTerrenoActual = urlTerrenoActual;
+
 function aplicarTerrenoActual(rival, opciones) {
     // Al finalizar, manda el puesto real, NO el número de rivales que queden
     // vivos después de la eliminación del jugador ni el mapa del rival.
@@ -61319,7 +61337,7 @@ function aplicarTerrenoActual(rival, opciones) {
             ? Logros.mapaActual() : null;
         const archivo = puestoFinal <= 4 ? 'terreno-final.webp'
             : (mapa && mapa.archivo ? mapa.archivo : 'terreno.webp');
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivo}')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivo));
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';
         return;
@@ -61332,7 +61350,7 @@ function aplicarTerrenoActual(rival, opciones) {
     if (window.modoCreativo === true && window._creativoPveActivo !== true) {
         const nombreForzado = window._rivalForzado;
         if (!nombreForzado) {
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual('terreno-creativo.webp'));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -61355,7 +61373,7 @@ function aplicarTerrenoActual(rival, opciones) {
     // El estadio se comparte entre partida rápida y online, incluso al espectar.
     if (!rivalForzadoCreativo &&
         typeof esFaseFinalTorneo === 'function' && esFaseFinalTorneo()) {
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-final.webp')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual('terreno-final.webp'));
         const arena = document.querySelector('.arena-row');
         if (arena) arena.style.backgroundImage = 'none';
         return;
@@ -61374,7 +61392,7 @@ function aplicarTerrenoActual(rival, opciones) {
     if (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
         const mapaElegidoPrep = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') ? Logros.mapaActual() : null;
         const archivoCasaPrep = (mapaElegidoPrep && mapaElegidoPrep.archivo) ? mapaElegidoPrep.archivo : 'terreno.webp';
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasaPrep}')`);
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasaPrep));
         const arenaPrep = document.querySelector('.arena-row');
         if (arenaPrep) arenaPrep.style.backgroundImage = 'none';
         return;
@@ -61393,7 +61411,7 @@ function aplicarTerrenoActual(rival, opciones) {
             else if (clave === 'araquanid') archivo = 'terreno-araquanid.webp';
         }
         if (archivo) {
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivo}')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivo));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -61414,7 +61432,7 @@ function aplicarTerrenoActual(rival, opciones) {
         const usarMio = (rondaActual % 2 === 1);
         if (usarMio) {
             const archivoCasa = (mapaElegido && mapaElegido.archivo) ? mapaElegido.archivo : 'terreno.webp';
-            document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoCasa}')`);
+            document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasa));
             const arena = document.querySelector('.arena-row');
             if (arena) arena.style.backgroundImage = 'none';
             return;
@@ -61446,7 +61464,7 @@ function _aplicarTerrenoDeRival(rival, opciones) {
     const archivoTerreno = terrenosDisponibles.includes(tipoPrincipal)
         ? `terreno-${tipoPrincipal}.webp`
         : 'terreno.webp';
-    document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/${archivoTerreno}')`);
+    document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoTerreno));
 
     const arena = document.querySelector('.arena-row');
     if (arena) arena.style.backgroundImage = 'none';
@@ -63538,8 +63556,8 @@ function reiniciarJuego(opts) {
 
         if (!document.body.style.getPropertyValue('--terreno-actual')) {
         const terrenoInicial = (window.modoCreativo === true)
-            ? `url('../assets/backgrounds/terreno-creativo.webp')`
-            : `url('../assets/backgrounds/terreno.webp')`;
+            ? urlTerrenoActual('terreno-creativo.webp')
+            : urlTerrenoActual('terreno.webp');
         document.body.style.setProperty('--terreno-actual', terrenoInicial);
     }
 
@@ -63908,8 +63926,8 @@ function init() {
 
         if (!document.body.style.getPropertyValue('--terreno-actual')) {
         const terrenoInicial = (window.modoCreativo === true)
-            ? `url('../assets/backgrounds/terreno-creativo.webp')`
-            : `url('../assets/backgrounds/terreno.webp')`;
+            ? urlTerrenoActual('terreno-creativo.webp')
+            : urlTerrenoActual('terreno.webp');
         document.body.style.setProperty('--terreno-actual', terrenoInicial);
     }
 
@@ -67884,8 +67902,65 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function hpActual() { return (typeof vidaJugador !== 'undefined') ? vidaJugador : null; }
     function esPvERonda() { return (typeof esRondaPvE === 'function' && typeof fase !== 'undefined') ? esRondaPvE(fase) : false; }
 
+    // Avisos de evolución: envío en el mismo instante en que termina la
+    // fusión, independiente del heartbeat y de la animación de la carta.
+    const evolucionesPendientes = new Map();
+    let enviandoEvoluciones = false;
+    let contadorEvoluciones = 0;
+    async function enviarEvolucionesPendientes() {
+        if (enviandoEvoluciones || !window._modoOnline || !sala || !evolucionesPendientes.size) return;
+        const salaEnvio = sala;
+        const eventos = [...evolucionesPendientes.values()].slice(0, 30);
+        enviandoEvoluciones = true;
+        try {
+            const r = await fetch('/api/evolution', {method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({room:sala, pid, eventos})});
+            if (r.ok && sala === salaEnvio) {
+                const d = await r.json();
+                for (const id of d.recibidos || []) evolucionesPendientes.delete(id);
+                for (const ev of eventos) if (Number(d.ronda) > ev.ronda) evolucionesPendientes.delete(ev.id);
+            }
+        } catch (e) { /* El heartbeat reintenta sin duplicar la notificación. */ }
+        finally { enviandoEvoluciones = false; }
+    }
+    window.notificarEvolucionOnline = function(data, nivel, shiny) {
+        if (!window._modoOnline || window._modoSpectador || !data || typeof fase !== 'number') return;
+        const id = Date.now().toString(36) + '-' + (++contadorEvoluciones).toString(36) + '-' + Math.random().toString(36).slice(2,8);
+        const ev = {id, ronda:fase, nombre:data.nombre, spriteId:Number(data.spriteId || data.id), nivel:Number(nivel), shiny:!!shiny};
+        evolucionesPendientes.set(id, ev);
+        enviarEvolucionesPendientes();
+    };
+
+    // Replica la colocación inicial del servidor usando la unidad REAL del
+    // banco (con sus objetos y variante). Si el primer snapshot aún no
+    // llegó, se aplica la misma regla local como respaldo.
+    function colocarInicialOnline(msg) {
+        if (!msg || msg.round !== 1 || window._modoSpectador ||
+            typeof tablero === 'undefined' || typeof banquillo === 'undefined' ||
+            !Array.isArray(tablero) || !Array.isArray(banquillo) || tablero.some(Boolean)) return false;
+        const auto = msg.jugadores?.[pid]?.colocacionInicial;
+        let desde = auto && Number.isInteger(auto.desde) && banquillo[auto.desde]?.pokemon?.nombre === auto.nombre
+            ? auto.desde : banquillo.findIndex(u => !!u);
+        if (desde < 0 || !banquillo[desde]) return false;
+        const unidad = banquillo[desde];
+        const alcance = Number(unidad.pokemon?.rangoAtaque);
+        const rol = alcance > 0 ? (alcance > 1 ? 'backline' : 'melee')
+            : (typeof rolColocacionDesdePokemonData === 'function' ? rolColocacionDesdePokemonData(unidad.pokemon) : 'melee');
+        let hasta = auto && auto.nombre === unidad.pokemon?.nombre ? auto.hasta
+            : (typeof obtenerIndiceColocacionInicial === 'function' ? obtenerIndiceColocacionInicial('player', rol, 0) : (rol === 'backline' ? 8 : 11));
+        if (!Number.isInteger(hasta) || hasta < 0 || hasta >= tablero.length || tablero[hasta]) hasta = tablero.findIndex(u => !u);
+        if (hasta < 0) return false;
+        tablero[hasta] = unidad;
+        banquillo[desde] = null;
+        if (typeof renderizar === 'function') renderizar();
+        if (typeof actualizarInfoJugador === 'function') actualizarInfoJugador();
+        if (typeof addConsoleMessage === 'function') addConsoleMessage('⚔️ ' + unidad.pokemon.nombre + ' colocado automáticamente', 'move');
+        return true;
+    }
+
     // ---------- Sync ----------
     function enviarEstado() {
+        enviarEvolucionesPendientes();
         try {
             fetch('/api/board', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(window._modoSpectador ? {room: sala, pid} : { room: sala, pid, name: nombreActual(), avatar: avatarActual(), mapa: mapaActualOnline(), hp: hpActual(), nivel: (typeof nivelJugador !== 'undefined' ? nivelJugador : null), xp: (typeof experiencia !== 'undefined' ? experiencia : null), racha: (typeof racha !== 'undefined' ? racha : null), oro: (typeof oro !== 'undefined' ? oro : null), round: (typeof fase !== 'undefined' ? fase : null), board: serializarTablero(), bench: serializarBanquillo(), baul: serializarBaul() }) });
@@ -68146,6 +68221,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         _combateEnCursoLocal = true;
         try { const b = document.getElementById('btnCombatirFijo'); if (b) b.disabled = true; } catch (e) { }
         window._ultimoAmigoBoardStr = null;
+        if (colocarInicialOnline(msg)) enviarEstado();
         const asig = (msg.asignaciones && msg.asignaciones[pid]) || null;
         const otro = asig && asig.tipo === 'humano' ? asig.rivalId : null;
         elegirHumanoRival(otro);
@@ -68744,9 +68820,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const fila = Array.from(document.querySelectorAll('#rankingTorneo [data-online-pid]'))
             .find(el => el.dataset.onlinePid === id && !el.classList.contains('eliminado'));
         if (!fila) return;
-        const ev = cola.shift();
         const slot = fila.querySelector('.evolution-slot');
         if (!slot) return;
+        const ev = cola.shift();
         const popup = document.createElement('div');
         const stars = Math.max(1, Math.min(3, Number(ev.nivel) || 1));
         popup.className = 'evolution-popup stars-' + stars;
@@ -68774,10 +68850,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     }
     function recogerEvolucionesCPU(torneo) {
         for (const p of torneo.participantes || []) {
-            if (p.tipo !== 'ia' || p.eliminado || p.equipoRonda !== torneo.ronda) continue;
+            if (p.eliminado || (p.tipo === 'ia' && p.equipoRonda !== torneo.ronda)) continue;
             for (const ev of p.evoluciones || []) {
-                if (evolucionesVistasCPU.has(ev.id)) continue;
-                evolucionesVistasCPU.add(ev.id);
+                if (p.tipo === 'humano' && ev.ronda !== torneo.ronda) continue;
+                const clave = p.id + ':' + ev.id;
+                if (evolucionesVistasCPU.has(clave)) continue;
+                evolucionesVistasCPU.add(clave);
                 if (!colasEvolCPU.has(p.id)) colasEvolCPU.set(p.id, []);
                 colasEvolCPU.get(p.id).push(ev);
             }
@@ -68814,8 +68892,10 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
         const ocultarTicks = !!window._ticksOnlineOcultos;
         const firma = _firmaRankingOnline(torneo, ocultarTicks);
-        if (firma === window._ultimaFirmaRankingOnline && panel.style.display !== 'none') return;
-        window._ultimaFirmaRankingOnline = firma;
+        if (firma === window._ultimaFirmaRankingOnline && panel.style.display !== 'none') {
+            recogerEvolucionesCPU(torneo);
+            return;
+        }
 
         const vivos = torneo.participantes.filter(p => !p.eliminado).sort((a, b) => b.hp - a.hp);
         // El servidor ya registra `orden` en cada eliminación (igual que el resumen final).
@@ -68830,6 +68910,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         // Mismo componente visual que partida rápida (filas estables, barra
         // roja de daño y animación de reordenación). PID, no nombre, como clave.
         if (!window.HudPartida || typeof window.HudPartida.actualizarRanking !== 'function') return;
+        window._ultimaFirmaRankingOnline = firma;
         panel.style.display = '';
         const datos = lista.map(p => ({
             id: 'online:' + p.id, onlinePid: p.id, tipo: p.tipo,
@@ -69687,7 +69768,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
         try { cerrarEspiaOnline(true); } catch (e) { }
-        evolucionesVistasCPU.clear(); colasEvolCPU.clear();
+        evolucionesVistasCPU.clear(); colasEvolCPU.clear(); evolucionesPendientes.clear();
         for (const popup of popupsEvolCPU.values()) popup.remove();
         popupsEvolCPU.clear();
         window._torneoOnline = null;

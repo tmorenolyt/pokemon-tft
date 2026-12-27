@@ -777,8 +777,8 @@ function reiniciarJuego(opts) {
 
         if (!document.body.style.getPropertyValue('--terreno-actual')) {
         const terrenoInicial = (window.modoCreativo === true)
-            ? `url('../assets/backgrounds/terreno-creativo.webp')`
-            : `url('../assets/backgrounds/terreno.webp')`;
+            ? urlTerrenoActual('terreno-creativo.webp')
+            : urlTerrenoActual('terreno.webp');
         document.body.style.setProperty('--terreno-actual', terrenoInicial);
     }
 
@@ -1147,8 +1147,8 @@ function init() {
 
         if (!document.body.style.getPropertyValue('--terreno-actual')) {
         const terrenoInicial = (window.modoCreativo === true)
-            ? `url('../assets/backgrounds/terreno-creativo.webp')`
-            : `url('../assets/backgrounds/terreno.webp')`;
+            ? urlTerrenoActual('terreno-creativo.webp')
+            : urlTerrenoActual('terreno.webp');
         document.body.style.setProperty('--terreno-actual', terrenoInicial);
     }
 

@@ -153,6 +153,40 @@ function actualizarParticipanteHumano(room, pid, name, avatar) {
     }
 }
 
+// Coloca exactamente la unidad que ya posee el jugador, sin regalar otra.
+function colocarInicialOnline(room, pl) {
+    if ((room.round || 1) !== 1 || (pl.board || []).some(Boolean)) return null;
+    const bench = Array.isArray(pl.bench) ? pl.bench : [];
+    const unidad = bench.find(u => u && typeof u.nombre === 'string');
+    if (!unidad) return null;
+    const pos = room._motorCPU ? room._motorCPU.posicionInicialHumana(unidad.nombre) : 11;
+    pl.board = [{...unidad, pos}];
+    pl.bench = bench.filter(u => u !== unidad);
+    return { desde: unidad.pos, hasta: pos, nombre: unidad.nombre };
+}
+
+// Los avisos son independientes de los snapshots del tablero y no alteran estadísticas.
+function registrarEvolucionesOnline(room, pid, eventos) {
+    if (!room.started || !room.torneo || _humanoEliminado(room, pid)) return [];
+    const p = room.torneo.participantes.find(u => u.id === pid && u.tipo === 'humano');
+    if (!p || !Array.isArray(eventos)) return [];
+    p.evoluciones = p.evoluciones || [];
+    const ids = [];
+    for (const ev of eventos.slice(0, 30)) {
+        if (!ev || typeof ev.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(ev.id) ||
+            !Number.isInteger(ev.ronda) || ev.ronda !== room.round ||
+            !Number.isInteger(ev.nivel) || ev.nivel < 1 || ev.nivel > 3 ||
+            typeof ev.nombre !== 'string' || !ev.nombre.trim() || ev.nombre.length > 40 ||
+            !Number.isInteger(ev.spriteId) || ev.spriteId < 1 || ev.spriteId > 10000) continue;
+        const id = pid + ':' + ev.id;
+        ids.push(ev.id);
+        if (p.evoluciones.some(e => e.id === id)) continue;
+        p.evoluciones.push({id, ronda: ev.ronda, nombre: nombreSeguro(ev.nombre), spriteId: ev.spriteId, nivel: ev.nivel, shiny: ev.shiny === true});
+    }
+    p.evoluciones = p.evoluciones.filter(ev => ev.ronda === room.round).slice(-100);
+    return ids;
+}
+
 function crearTorneoOnline(room) {
     room._equiposHistorial = Object.create(null);
     const partes = [];
@@ -810,6 +844,7 @@ const brCache = new Map();   // fp -> { mtimeMs, size, br }
 function cacheHeaderFor(ext, fp) {
     if (ext === '.html') return 'no-store';
     if (path.basename(fp || '').toLowerCase() === 'sw.js') return 'no-cache';
+    if (fp && fp.includes(path.join('assets', 'backgrounds') + path.sep)) return 'no-cache';
     if (ext === '.js' || ext === '.css') return 'public, max-age=604800';
     return 'public, max-age=604800'; // imágenes, audio, fuentes
 }
@@ -1144,10 +1179,12 @@ const server = http.createServer((req, res) => {
                 const pt = (room.torneo && room.torneo.participantes || []).find(p => p.id === x);
                 const hp = typeof pl.hp === 'number' ? pl.hp : 50;
                 room._hpInicioRonda[x] = hp;
+                const colocacionInicial = pidsActivos.includes(x) ? colocarInicialOnline(room, pl) : null;
+                pl._colocacionInicial = colocacionInicial;
                 boards[x] = pl.board || [];
                 jugadores[x] = { id: x, nombre: pl.name, avatar: pl.avatar, hp,
                     nivel: pl.nivel, racha: pl.racha, oro: pl.oro, xp: pl.xp,
-                    board: boards[x], bench: pl.bench || [], baul: pl.baul || [],
+                    board: boards[x], bench: pl.bench || [], baul: pl.baul || [], colocacionInicial,
                     eliminado: !!(pt && pt.eliminado) };
                 if (pidsActivos.includes(x)) _guardarEquipoHistorial(room, x, jugadores[x], r);
             });
@@ -1417,6 +1454,18 @@ const server = http.createServer((req, res) => {
     }
 
     // -------- POST: sincronizar tablero/HP/identidad --------
+    if (p === '/api/evolution' && req.method === 'POST') {
+        readBody(req, body => {
+            const room = getRoom(body.room);
+            const pid = String(body.pid || '');
+            if (!room.players[pid]) { send(res, {ok:false, error:'no join'}, 403); return; }
+            const recibidos = registrarEvolucionesOnline(room, pid, body.eventos);
+            if (recibidos.length) broadcast(room, {type:'state', ...roomState(room)});
+            send(res, {ok:true, recibidos, ronda:room.round});
+        });
+        return;
+    }
+
     if (p === '/api/board' && req.method === 'POST') {
         readBody(req, body => {
             const room = getRoom(body.room);
@@ -1436,8 +1485,13 @@ const server = http.createServer((req, res) => {
             if (typeof body.racha === 'number') pl.racha = body.racha;
             if (typeof body.oro === 'number') pl.oro = body.oro;
             if (typeof body.round === 'number') pl.round = body.round;
-            if (Array.isArray(body.board)) pl.board = body.board;
-            if (Array.isArray(body.bench)) pl.bench = body.bench;
+            // No dejar que un heartbeat anterior a resolve deshaga la colocación del servidor.
+            const inicialPendiente = room.round === 1 && room.phase === 'combat' && pl._colocacionInicial &&
+                (!Array.isArray(body.board) || !body.board.some(Boolean));
+            if (!inicialPendiente) {
+                if (Array.isArray(body.board)) pl.board = body.board;
+                if (Array.isArray(body.bench)) pl.bench = body.bench;
+            }
             if (Array.isArray(body.baul)) pl.baul = body.baul;
             actualizarParticipanteHumano(room, pid, body.name, body.avatar);
             broadcast(room, { type: 'state', ...roomState(room) });

@@ -392,6 +392,10 @@ function verificarTodasLasFusiones() {
                     fusionEnEstaIteracion = true;
                     fusionRealizada = true;
                     fusionesRealizadas++;
+                    // Se comunica antes de cualquier animación larga.
+                    if (typeof window.notificarEvolucionOnline === 'function') {
+                        try { window.notificarEvolucionOnline(evolucionData, nuevoNivel, eraShiny); } catch (e) { }
+                    }
 
                     const esAutoReferencia = (evol === nombreOriginal);
                     const esEvolucionReal = !!(evolucionData && evolucionData.nombre !== nombreOriginal &&
