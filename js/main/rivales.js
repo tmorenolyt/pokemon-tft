@@ -562,7 +562,7 @@ function actualizarSpriteRival() {
     if (rival && !rival.esMonstruo && (!window.modoDosJugadores || window._modoOnline) && !ocultoEnPrep) {
         const av = String(rival.avatar || '').toLowerCase();
         humano = window._modoOnline === true && rival.tipo === 'humano';
-        if (humano) clave = 'humano:' + (AVATAR_ENTRENADOR_SPRITES[av] || 'rojo');
+        if (humano) clave = 'humano:' + ((typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(av)) || AVATAR_ENTRENADOR_SPRITES[av] || 'rojo');
         else if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
     }
     cont.classList.toggle('sprite-rival-humano', humano);
@@ -590,7 +590,7 @@ function actualizarSpriteRival() {
             cont.dataset.clave = '';
         }
     };
-    img.src = humano ? `assets/avatars/entrenador-${clave.slice(7)}.webp?v=2` : `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
+    img.src = humano ? ((typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(rival.avatar)) || `assets/avatars/entrenador-${clave.slice(7)}.webp?v=2`) : `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
 }
 window.actualizarSpriteRival = actualizarSpriteRival;
 
@@ -632,11 +632,11 @@ function actualizarSpriteJugador() {
     let av = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador || '';
     if (!av) { try { av = localStorage.getItem('avatarJugador') || ''; } catch (e) { } }
     if (!av) av = 'rojo';
-    const clave = AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
+    const clave = (typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(av)) || AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
 
     if (cont.dataset.clave === clave) return;
     cont.dataset.clave = clave;
     // v=2: nuevo sprite animado de Rojo (hoja 4×3 → WebP animado de 12 fotogramas)
-    img.src = `assets/avatars/entrenador-${clave}.webp?v=2`;
+    img.src = (typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(av)) || `assets/avatars/entrenador-${clave}.webp?v=2`;
 }
 window.actualizarSpriteJugador = actualizarSpriteJugador;

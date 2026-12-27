@@ -47887,20 +47887,71 @@ const COLORES_BORDE = [
 
 // ===== LISTA DE AVATARES DISPONIBLES =====
 const AVATARES_JUGADOR = [
-    { id: "rojo",      nombre: "Rojo",      emoji: "🧢", archivo: "rojo.webp" },
-    { id: "azul",      nombre: "Azul",      emoji: "👕", archivo: "azul.webp" },
-    { id: "verde",     nombre: "Verde",     emoji: "🌿", archivo: "verde.webp" },
-    { id: "amarillo",  nombre: "Amarillo",  emoji: "⚡", archivo: "amarillo.webp" },
-    { id: "oro",       nombre: "Oro",       emoji: "🏆", archivo: "oro.webp" },
-    { id: "plata",     nombre: "Plata",     emoji: "🥈", archivo: "plata.webp" },
-    { id: "cristal",   nombre: "Cristal",   emoji: "💎", archivo: "cristal.webp" },
-    { id: "rubi",      nombre: "Rubí",      emoji: "🔴", archivo: "rubi.webp" }
+    {"id": "aventurero", "nombre": "Aventurero", "sexo": "hombre", "emoji": "👤", "archivo": "aventurero.webp", "sprite": "aventurero", "nuevo": true, "animaciones": ["victoria"], "reposoAnimado": false},
+    {"id": "aventurera", "nombre": "Aventurera", "sexo": "mujer", "emoji": "👤", "archivo": "aventurera.webp", "sprite": "aventurera", "nuevo": true, "animaciones": ["derrota"], "reposoAnimado": false},
+    {"id": "cientifico", "nombre": "Científico", "sexo": "hombre", "emoji": "👤", "archivo": "cientifico.webp", "sprite": "cientifico", "nuevo": true},
+    {"id": "cientifica", "nombre": "Científica", "sexo": "mujer", "emoji": "👤", "archivo": "cientifica.webp", "sprite": "cientifica", "nuevo": true},
+    {"id": "exploradora", "nombre": "Exploradora", "sexo": "mujer", "emoji": "👤", "archivo": "exploradora.webp", "sprite": "exploradora", "nuevo": true},
+    {"id": "montanero", "nombre": "Montañero", "sexo": "hombre", "emoji": "👤", "archivo": "montanero.webp", "sprite": "montanero", "nuevo": true},
+    {"id": "montanera", "nombre": "Montañera", "sexo": "mujer", "emoji": "👤", "archivo": "montanera.webp", "sprite": "montanera", "nuevo": true},
+    {"id": "ninja", "nombre": "Ninja", "sexo": "hombre", "emoji": "👤", "archivo": "ninja.webp", "sprite": "ninja", "nuevo": true},
+    {"id": "ninja-mujer", "nombre": "Ninja", "sexo": "mujer", "emoji": "👤", "archivo": "ninja-mujer.webp", "sprite": "ninja-mujer", "nuevo": true},
+    {"id": "marinero", "nombre": "Marinero", "sexo": "hombre", "emoji": "👤", "archivo": "marinero.webp", "sprite": "marinero", "nuevo": true},
+    {"id": "marinera", "nombre": "Marinera", "sexo": "mujer", "emoji": "👤", "archivo": "marinera.webp", "sprite": "marinera", "nuevo": true},
+    {"id": "samurai", "nombre": "Samurái", "sexo": "hombre", "emoji": "👤", "archivo": "samurai.webp", "sprite": "samurai", "nuevo": true},
+    {"id": "samurai-mujer", "nombre": "Samurái", "sexo": "mujer", "emoji": "👤", "archivo": "samurai-mujer.webp", "sprite": "samurai-mujer", "nuevo": true},
+    {"id": "hechicero", "nombre": "Hechicero", "sexo": "hombre", "emoji": "👤", "archivo": "hechicero.webp", "sprite": "hechicero", "nuevo": true},
+    {"id": "hechicera", "nombre": "Hechicera", "sexo": "mujer", "emoji": "👤", "archivo": "hechicera.webp", "sprite": "hechicera", "nuevo": true},
+    {"id": "cazatesoros", "nombre": "Cazatesoros", "sexo": "hombre", "emoji": "👤", "archivo": "cazatesoros.webp", "sprite": "cazatesoros", "nuevo": true},
+    {"id": "cazatesoros-mujer", "nombre": "Cazatesoros", "sexo": "mujer", "emoji": "👤", "archivo": "cazatesoros-mujer.webp", "sprite": "cazatesoros-mujer", "nuevo": true},
+    {"id": "futurista", "nombre": "Futurista", "sexo": "hombre", "emoji": "👤", "archivo": "futurista.webp", "sprite": "futurista", "nuevo": true},
+    {"id": "futurista-mujer", "nombre": "Futurista", "sexo": "mujer", "emoji": "👤", "archivo": "futurista-mujer.webp", "sprite": "futurista-mujer", "nuevo": true},
+    {"id": "cocinero", "nombre": "Cocinero", "sexo": "hombre", "emoji": "👤", "archivo": "cocinero.webp", "sprite": "cocinero", "nuevo": true},
+    {"id": "cocinera", "nombre": "Cocinera", "sexo": "mujer", "emoji": "👤", "archivo": "cocinera.webp", "sprite": "cocinera", "nuevo": true},
+    {"id": "pescador", "nombre": "Pescador", "sexo": "hombre", "emoji": "👤", "archivo": "pescador.webp", "sprite": "pescador", "nuevo": true},
+    {"id": "pescadora", "nombre": "Pescadora", "sexo": "mujer", "emoji": "👤", "archivo": "pescadora.webp", "sprite": "pescadora", "nuevo": true},
+    {"id": "fotografo", "nombre": "Fotógrafo", "sexo": "hombre", "emoji": "👤", "archivo": "fotografo.webp", "sprite": "fotografo", "nuevo": true},
+    {"id": "fotografa", "nombre": "Fotógrafa", "sexo": "mujer", "emoji": "👤", "archivo": "fotografa.webp", "sprite": "fotografa", "nuevo": true},
+    {"id": "artista", "nombre": "Artista", "sexo": "hombre", "emoji": "👤", "archivo": "artista.webp", "sprite": "artista", "nuevo": true},
+    {"id": "artista-mujer", "nombre": "Artista", "sexo": "mujer", "emoji": "👤", "archivo": "artista-mujer.webp", "sprite": "artista-mujer", "nuevo": true},
+    {"id": "musico", "nombre": "Músico", "sexo": "hombre", "emoji": "👤", "archivo": "musico.webp", "sprite": "musico", "nuevo": true},
+    {"id": "musica", "nombre": "Música", "sexo": "mujer", "emoji": "👤", "archivo": "musica.webp", "sprite": "musica", "nuevo": true},
+    {"id": "cazabichos", "nombre": "Cazabichos", "sexo": "hombre", "emoji": "👤", "archivo": "cazabichos.webp", "sprite": "cazabichos", "nuevo": true},
+    {"id": "cazabichos-mujer", "nombre": "Cazabichos", "sexo": "mujer", "emoji": "👤", "archivo": "cazabichos-mujer.webp", "sprite": "cazabichos-mujer", "nuevo": true},
+    {"id": "nadador", "nombre": "Nadador", "sexo": "hombre", "emoji": "👤", "archivo": "nadador.webp", "sprite": "nadador", "nuevo": true},
+    {"id": "nadadora", "nombre": "Nadadora", "sexo": "mujer", "emoji": "👤", "archivo": "nadadora.webp", "sprite": "nadadora", "nuevo": true},
+    {"id": "gamer", "nombre": "Gamer", "sexo": "hombre", "emoji": "👤", "archivo": "gamer.webp", "sprite": "gamer", "nuevo": true},
+    {"id": "gamer-mujer", "nombre": "Gamer", "sexo": "mujer", "emoji": "👤", "archivo": "gamer-mujer.webp", "sprite": "gamer-mujer", "nuevo": true},
+    {"id": "ornitologo", "nombre": "Ornitólogo", "sexo": "hombre", "emoji": "👤", "archivo": "ornitologo.webp", "sprite": "ornitologo", "nuevo": true},
+    {"id": "rojo", "nombre": "Rojo", "sexo": "hombre", "emoji": "🧢", "archivo": "rojo.webp", "sprite": "rojo", "nuevo": false},
+    {"id": "azul", "nombre": "Azul", "sexo": "hombre", "emoji": "👕", "archivo": "azul.webp", "sprite": "gary", "nuevo": false},
+    {"id": "verde", "nombre": "Verde", "sexo": "mujer", "emoji": "🌿", "archivo": "verde.webp", "sprite": "verde", "nuevo": false},
+    {"id": "amarillo", "nombre": "Amarillo", "sexo": "hombre", "emoji": "⚡", "archivo": "amarillo.webp", "sprite": "amarillo", "nuevo": false},
+    {"id": "oro", "nombre": "Oro", "sexo": "hombre", "emoji": "🏆", "archivo": "oro.webp", "sprite": "oro", "nuevo": false},
+    {"id": "plata", "nombre": "Plata", "sexo": "hombre", "emoji": "🥈", "archivo": "plata.webp", "sprite": "rival", "nuevo": false},
+    {"id": "cristal", "nombre": "Cristal", "sexo": "mujer", "emoji": "💎", "archivo": "cristal.webp", "sprite": "cristal", "nuevo": false},
+    {"id": "rubi", "nombre": "Rubí", "sexo": "hombre", "emoji": "🔴", "archivo": "rubi.webp", "sprite": "rubi", "nuevo": false}
 ];
+
+// Un único catálogo para el perfil, la sala, el tablero y los resultados.
+function claveSpriteEntrenador(id) {
+    const clave = String(id || '').toLowerCase();
+    const avatar = AVATARES_JUGADOR.find(a => a.id === clave);
+    return avatar ? avatar.sprite : ({ gary: 'gary', rival: 'rival' }[clave] || '');
+}
+window.claveSpriteEntrenador = claveSpriteEntrenador;
+window.rutaSpriteEntrenador = function (id, animacion) {
+    const clave = claveSpriteEntrenador(id);
+    if (!clave) return '';
+    const avatar = AVATARES_JUGADOR.find(a => a.id === String(id || "").toLowerCase());
+    const sufijo = avatar && (avatar.animaciones || []).includes(animacion) ? '-' + animacion : '';
+    return 'assets/avatars/entrenador-' + clave + sufijo + '.webp' + (avatar && avatar.nuevo ? '?v=1' : '?v=2');
+};
 
 // ===== CÁPSULAS DE PERFIL (menú principal y selección 1J / 2J) =====
 // Todas las cápsulas muestran el mismo nombre, avatar, nivel y XP.
 function actualizarCapsulasPerfil() {
-    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR[0];
+    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR.find(a => a.id === 'rojo');
     document.querySelectorAll('#menuPrincipal .profile-capsule').forEach(function (cap) {
         const nombreEl = cap.querySelector('.profile-name');
         if (nombreEl) nombreEl.textContent = nombreJugador;
@@ -48346,6 +48397,7 @@ function construirAvatarGridEn(containerId, avatarSeleccionado, onSelect) {
         const img = document.createElement('img');
         img.src = `assets/avatars/jugador/${avatar.archivo}`;
         img.alt = avatar.nombre;
+        img.loading = "lazy";
         img.draggable = false;
         img.onerror = function () {
             this.style.display = 'none';
@@ -48640,7 +48692,7 @@ function initMenu() {
             e.preventDefault();
             btnMiAvatar.classList.remove('perfil-nuevo');
             if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
-                window.PerfilUsuario.abrir('perfil');
+                window.PerfilUsuario.abrir('avatares');
             }
         });
     }
@@ -50144,9 +50196,10 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     ];
 
     // Navegación lateral del panel (estilo TFT mágico).
-    // Avatares y Detalles ya están dentro de Perfil: no van en el menú izquierdo.
+    // Avatares tiene su propia sección; Detalles permanece en Perfil.
     const TABS = [
         { id: 'perfil', nombre: 'Perfil', icono: '👤' },
+        { id: 'avatares', nombre: 'Avatares', icono: '🧥' },
         { id: 'arenas', nombre: 'Arenas', icono: '🏔️' },
         { id: 'emotes', nombre: 'Emotes', icono: '😀' },
         { id: 'marcos', nombre: 'Marcos', icono: '🔲' },
@@ -50166,6 +50219,8 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     let tabActiva = 'perfil';
     let seccionActiva = 'avatares';
     let badgeDetalle = null;
+    let filtroAvatares = 'todos';
+    let animacionAvatar = 'reposo';
     let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
@@ -50279,13 +50334,13 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 
     // Retrato (solo la cara) del avatar seleccionado.
     function spriteAvatar(id) {
-        const av = avatares().find(a => a.id === id) || avatares()[0];
+        const av = avatares().find(a => a.id === id) || avatares().find(a => a.id === 'rojo') || avatares()[0];
         const base = av ? av.id : 'rojo';
         return `assets/avatars/jugador/${base}.webp`;
     }
 
     function fallbackAvatar(id) {
-        const av = avatares().find(a => a.id === id) || avatares()[0];
+        const av = avatares().find(a => a.id === id) || avatares().find(a => a.id === 'rojo') || avatares()[0];
         return `assets/avatars/jugador/${av ? av.id : 'rojo'}.webp`;
     }
 
@@ -50348,6 +50403,8 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             tabActiva = TABS.some(t => t.id === tabInicial) ? tabInicial : 'perfil';
         }
         seccionActiva = 'avatares';
+        filtroAvatares = 'todos';
+        animacionAvatar = 'reposo';
 
         crearOverlay();
         render();
@@ -50479,6 +50536,26 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         if (e.target.closest('[data-perfil-volver]')) { cerrar(); return; }
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
+        if (e.target.closest('[data-perfil-cancelar-avatar]')) {
+            if (draft) { const guardado = JSON.parse(snapshotGuardado); draft.avatar = guardado.avatar; draft.sexo = guardado.sexo; animacionAvatar = 'reposo'; render(); }
+            return;
+        }
+        const filtro = e.target.closest('[data-perfil-filtro-avatar]');
+        if (filtro) {
+            const valor = filtro.getAttribute('data-perfil-filtro-avatar');
+            if (['todos', 'hombre', 'mujer'].includes(valor)) {
+                filtroAvatares = valor;
+                const catalogo = $('perfilMain');
+                if (catalogo) catalogo.scrollTop = 0;
+                render();
+            }
+            return;
+        }
+        if (e.target.closest('[data-perfil-repetir-avatar]')) {
+            const img = $('perfilTrainerSprite');
+            if (img) { const src = img.getAttribute('src'); img.removeAttribute('src'); requestAnimationFrame(() => { if (img.isConnected) img.setAttribute('src', src); }); }
+            return;
+        }
 
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
@@ -50544,6 +50621,9 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             const id = avCard.getAttribute('data-perfil-avatar');
             if (avatarValido(id)) {
                 draft.avatar = id;
+                const elegido = avatares().find(a => a.id === id);
+                if (elegido && elegido.sexo) draft.sexo = elegido.sexo;
+                animacionAvatar = 'reposo';
                 render();
             }
             return;
@@ -50638,6 +50718,13 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
     }
 
     function onChange(e) {
+        if (e.target && e.target.id === 'perfilTrainerAnimacion') {
+            const av = avatares().find(a => a.id === avatarActual());
+            const valor = e.target.value;
+            animacionAvatar = valor === 'reposo' || (av && (av.animaciones || []).includes(valor)) ? valor : 'reposo';
+            refrescarPreview();
+            return;
+        }
         if (e.target && e.target.id === 'perfilTituloSelect') {
             draft.titulo = e.target.value;
             refrescarPreview();
@@ -50708,7 +50795,11 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         }
 
         const main = $('perfilMain');
-        if (main) main.innerHTML = renderMain();
+        if (main) {
+            const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid') ? main.scrollTop : 0;
+            main.innerHTML = renderMain();
+            if (tabActiva === 'avatares') main.scrollTop = scroll;
+        }
 
         const prev = $('perfilPreview');
         const prevHtml = renderPreview();
@@ -50718,7 +50809,8 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         const wrap = $('perfilAplicarWrap');
         if (wrap) {
             wrap.innerHTML = `
-                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
+                ${tabActiva === 'avatares' ? '<button type="button" class="perfil-btn perfil-cancelar-avatar" data-perfil-cancelar-avatar>Cancelar</button>' : ''}
+                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>Aplicar</button>
                 <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>`;
         }
 
@@ -50726,6 +50818,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         if (body) {
             body.classList.remove('sin-side');
             body.classList.remove('sin-preview');
+            body.classList.toggle('perfil-avatar-view', tabActiva === 'avatares');
         }
 
         // Contadores de los campos de Detalles
@@ -50774,7 +50867,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
                 <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
                 <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
             </div>
-            ${renderAvatares()}
+            <button type="button" class="perfil-cambiar-entrenador" data-perfil-tab="avatares"><img src="${esc(spriteAvatar(avatarActual()))}" alt=""><span>Cambiar entrenador</span><span aria-hidden="true">→</span></button>
             <div class="perfil-perfil-sep"></div>
             ${renderDetalles()}
         </div>`;
@@ -50810,26 +50903,46 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
 
     // ---------------- Avatares ----------------
     function renderAvatares() {
-        const cards = avatares().map(a => `
-            <div class="perfil-avatar-card ${draft.avatar === a.id ? 'seleccionada' : ''}" data-perfil-avatar="${a.id}" title="${esc(a.nombre)}">
-                <img src="assets/avatars/jugador/${a.archivo}" alt="${esc(a.nombre)}" onerror="this.style.display='none'">
-                <span>${esc(a.nombre)}</span>
+        const lista = avatares().filter(a => filtroAvatares === 'todos' || a.sexo === filtroAvatares);
+        const cards = lista.map(a => {
+            const sel = draft.avatar === a.id;
+            const url = a.nuevo ? 'assets/avatars/personajes/' + a.id + 'full.webp?v=1'
+                : 'assets/avatars/personajes/' + a.id + 'full.webp';
+            return `<button type="button" class="perfil-trainer-card ${sel ? 'seleccionada' : ''}" data-perfil-avatar="${esc(a.id)}" aria-pressed="${sel}" title="${esc(a.nombre)}">
+                <img src="${esc(url)}" alt="" loading="lazy" decoding="async" draggable="false">
+                ${sel ? '<span class="perfil-trainer-check" aria-hidden="true">✓</span>' : ''}
+                <span class="perfil-trainer-name">${esc(a.nombre)}</span>
+            </button>`;
+        }).join('');
+        const filtros = [['todos','Todos'], ['hombre','Hombre'], ['mujer','Mujer']].map(([id,n]) =>
+            `<button type="button" data-perfil-filtro-avatar="${id}" aria-pressed="${filtroAvatares === id}" class="${filtroAvatares === id ? 'activo' : ''}">${n}</button>`).join('');
+        return `<div class="perfil-trainer-head"><h2>Entrenadores</h2><div class="perfil-trainer-filtros" role="group" aria-label="Filtrar entrenadores">${filtros}</div></div>
+            <div class="perfil-trainer-grid">${cards || '<p>No hay entrenadores disponibles.</p>'}</div>`;
+    }
+
+    function renderTrainerPreview() {
+        const av = avatares().find(a => a.id === avatarActual());
+        if (!av) return '';
+        const animaciones = av.animaciones || [];
+        if (animacionAvatar !== 'reposo' && !animaciones.includes(animacionAvatar)) animacionAvatar = 'reposo';
+        const url = (typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(av.id, animacionAvatar))
+            || 'assets/avatars/personajes/' + av.id + 'full.webp';
+        const opciones = [['reposo', 'Reposo'], ['victoria', 'Victoria'], ['derrota', 'Derrota']].map(([id,n]) =>
+            `<option value="${id}" ${animacionAvatar === id ? 'selected' : ''} ${id !== 'reposo' && !animaciones.includes(id) ? 'disabled' : ''}>${n}${id !== 'reposo' && !animaciones.includes(id) ? ' (no disponible)' : ''}</option>`).join('');
+        const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
+        return `<div class="perfil-trainer-preview">
+            <div class="perfil-trainer-stage">
+                <span class="perfil-trainer-platform" aria-hidden="true"></span>
+                <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)}" draggable="false">
             </div>
-        `).join('');
-        const sexo = (draft && draft.sexo === 'mujer') ? 'mujer' : 'hombre';
-        const sexoHtml = `
-            <div class="perfil-sexo-row">
-                <span class="perfil-sexo-lbl">Sexo</span>
-                <div class="perfil-sexo-opts">
-                    <div class="perfil-sexo-card ${sexo === 'hombre' ? 'seleccionada' : ''}" data-perfil-sexo="hombre" title="Hombre">
-                        <span class="perfil-sexo-ico">♂</span><span>Hombre</span>
-                    </div>
-                    <div class="perfil-sexo-card ${sexo === 'mujer' ? 'seleccionada' : ''}" data-perfil-sexo="mujer" title="Mujer">
-                        <span class="perfil-sexo-ico">♀</span><span>Mujer</span>
-                    </div>
-                </div>
-            </div>`;
-        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + sexoHtml + `<div class="perfil-avatar-grid">${cards}</div>`;
+            <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
+            <h3>${esc(av.nombre)}</h3>
+            <div class="perfil-trainer-animation">
+                <button type="button" data-perfil-repetir-avatar aria-label="Repetir animación" title="Repetir animación" ${animacionAvatar === "reposo" && av.reposoAnimado === false ? "disabled" : ""}>▶</button>
+                <label for="perfilTrainerAnimacion" class="perfil-trainer-anim-label">Animación</label>
+                <select id="perfilTrainerAnimacion">${opciones}</select>
+            </div>
+        </div>`;
     }
 
     // ---------------- Marcos ----------------
@@ -51047,7 +51160,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         // La ficha del entrenador se muestra a la derecha en todas las
         // secciones… excepto en Arenas, donde se previsualiza el fondo
         // seleccionado. APLICAR va siempre debajo.
-        const contenido = tabActiva === 'arenas' ? renderMapPreview() : renderProfileCard();
+        const contenido = tabActiva === 'arenas' ? renderMapPreview() : (tabActiva === 'avatares' ? renderTrainerPreview() : renderProfileCard());
         return `<div class="perfil-preview-contenido">
             ${contenido}
         </div>`;
@@ -61555,7 +61668,7 @@ function actualizarSpriteRival() {
     if (rival && !rival.esMonstruo && (!window.modoDosJugadores || window._modoOnline) && !ocultoEnPrep) {
         const av = String(rival.avatar || '').toLowerCase();
         humano = window._modoOnline === true && rival.tipo === 'humano';
-        if (humano) clave = 'humano:' + (AVATAR_ENTRENADOR_SPRITES[av] || 'rojo');
+        if (humano) clave = 'humano:' + ((typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(av)) || AVATAR_ENTRENADOR_SPRITES[av] || 'rojo');
         else if (RIVAL_ENTRENADOR_SPRITES.includes(av)) clave = av;
     }
     cont.classList.toggle('sprite-rival-humano', humano);
@@ -61583,7 +61696,7 @@ function actualizarSpriteRival() {
             cont.dataset.clave = '';
         }
     };
-    img.src = humano ? `assets/avatars/entrenador-${clave.slice(7)}.webp?v=2` : `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
+    img.src = humano ? ((typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(rival.avatar)) || `assets/avatars/entrenador-${clave.slice(7)}.webp?v=2`) : `assets/avatars/rivales-entrenador/${clave}.webp?v=1`;
 }
 window.actualizarSpriteRival = actualizarSpriteRival;
 
@@ -61625,12 +61738,12 @@ function actualizarSpriteJugador() {
     let av = (window._onlineJugadorObservado && window._onlineJugadorObservado.avatar) || window.avatarJugador || '';
     if (!av) { try { av = localStorage.getItem('avatarJugador') || ''; } catch (e) { } }
     if (!av) av = 'rojo';
-    const clave = AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
+    const clave = (typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(av)) || AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
 
     if (cont.dataset.clave === clave) return;
     cont.dataset.clave = clave;
     // v=2: nuevo sprite animado de Rojo (hoja 4×3 → WebP animado de 12 fotogramas)
-    img.src = `assets/avatars/entrenador-${clave}.webp?v=2`;
+    img.src = (typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(av)) || `assets/avatars/entrenador-${clave}.webp?v=2`;
 }
 window.actualizarSpriteJugador = actualizarSpriteJugador;
 

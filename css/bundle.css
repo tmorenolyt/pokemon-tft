@@ -33142,6 +33142,218 @@ body.modo-espia .entrenador-sprite-player {
     }
 }
 
+/* Mi avatar — nueva sección de catálogo. Los demás apartados conservan
+   su distribución, en particular las miniaturas versionadas de Arenas. */
+.perfil-body.perfil-avatar-view,
+#menuPrincipal #vistaPerfil .perfil-body.perfil-avatar-view:not(.sin-side) {
+    display: grid;
+    grid-template-columns: minmax(126px, 12%) minmax(190px, 25%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "side preview main" "side preview actions";
+    gap: clamp(8px, 1.15vw, 18px);
+    min-height: 0;
+    overflow: hidden;
+}
+.perfil-avatar-view .perfil-side,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-side {
+    grid-area: side; min-height: 0; align-self: stretch; height: auto;
+    background: linear-gradient(160deg, rgba(14,32,63,.95), rgba(7,19,40,.9));
+    border: 1px solid rgba(123,181,222,.48); border-radius: 12px;
+}
+.perfil-avatar-view .perfil-main,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-main {
+    grid-area: main; min-width: 0; min-height: 0; overflow-y: auto;
+    overflow-x: hidden; padding: clamp(10px,1.3vw,20px); scroll-padding-top: 60px;
+    background: linear-gradient(145deg, rgba(13,32,65,.95), rgba(8,21,44,.92));
+    border: 1px solid rgba(123,181,222,.5); border-radius: 12px;
+    scrollbar-width: thin; scrollbar-color: #476d95 transparent;
+}
+.perfil-avatar-view .perfil-preview,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview {
+    grid-area: preview; min-width: 0; min-height: 0; width: auto;
+    overflow: hidden; padding: clamp(10px,1.25vw,20px);
+    display: flex; flex-direction: column; align-items: stretch;
+    background: linear-gradient(165deg, rgba(18,43,82,.94), rgba(7,18,38,.96));
+    border: 1px solid rgba(123,181,222,.52); border-radius: 12px;
+}
+.perfil-avatar-view .perfil-preview-contenido,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview-contenido {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; height: auto;
+    overflow: hidden; padding: 0; justify-content: center;
+}
+.perfil-trainer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; padding: 4px 0 12px;
+    margin-bottom: 12px; border-bottom: 1px solid rgba(132,163,197,.35);
+}
+.perfil-trainer-head h2, .perfil-trainer-preview h3 {
+    margin: 0; color: #ffe8b9; font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700; line-height: 1.1; text-shadow: 0 2px 6px #030c1b;
+}
+.perfil-trainer-head h2 { font-size: clamp(1.15rem, 2vw, 2.2rem); }
+.perfil-trainer-filtros {
+    display: inline-flex; gap: 3px; max-width: 100%; padding: 3px; border: 1px solid #496d96;
+    border-radius: 9px; background: rgba(4,17,36,.75);
+}
+.perfil-trainer-filtros button {
+    appearance: none; border: 1px solid transparent; background: transparent; color: #cadcf2;
+    border-radius: 6px; padding: 7px clamp(7px, 1vw, 16px); font-weight: 700; font-size: .83rem;
+    cursor: pointer; white-space: nowrap;
+}
+.perfil-trainer-filtros button.activo {
+    color: #fff1ca; background: rgba(186,142,54,.24); border-color: #e4c378;
+    box-shadow: inset 0 0 12px #be9b4b22;
+}
+.perfil-trainer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(7px, .75vw, 12px); }
+.perfil-trainer-card {
+    display: flex; flex-direction: column; position: relative; align-items: center; justify-content: flex-end;
+    min-width: 0; height: clamp(134px, 23vh, 249px); gap: 5px;
+    appearance: none; padding: 9px 5px 8px; color: #eaf3ff;
+    border: 1px solid rgba(103,150,194,.52); border-radius: 9px;
+    background: radial-gradient(ellipse at 50% 70%, rgba(80,131,185,.15), transparent 68%), #0b1c39;
+    cursor: pointer; transition: border-color .16s, background .16s;
+}
+.perfil-trainer-card:hover { border-color: #a7d6fa; background-color: #132d50; }
+.perfil-trainer-card.seleccionada {
+    border: 2px solid #f6d582; background-color: #162e4b;
+    box-shadow: inset 0 0 18px #f7d58216, 0 0 8px #f6d58230;
+}
+.perfil-trainer-card img {
+    display: block; min-height: 0; width: 100%; flex: 1; height: 0;
+    object-fit: contain; object-position: center bottom; image-rendering: pixelated;
+    pointer-events: none; user-select: none;
+}
+.perfil-trainer-name { font-size: clamp(.67rem, .97vw, 1.06rem); line-height: 1.12; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.perfil-trainer-check {
+    position: absolute; z-index: 1; top: 7px; right: 7px; width: 22px; height: 22px;
+    display: grid; place-items: center; border-radius: 50%; color: #14213b; background: #f9d782;
+    font-weight: 900; box-shadow: 0 2px 10px #0007;
+}
+.perfil-trainer-preview {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; flex: 1; min-height: 0;
+}
+.perfil-trainer-stage {
+    position: relative; width: 100%; min-height: 80px; flex: 1 1 0; max-height: 540px;
+    display: grid; place-items: end center; isolation: isolate;
+}
+.perfil-trainer-stage img {
+    width: 100%; height: 92%; min-height: 0; max-width: 310px; max-height: 100%;
+    object-fit: contain; object-position: center bottom; image-rendering: pixelated;
+    display: block; position: absolute; bottom: 8%; z-index: 1; user-select: none;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,.4));
+}
+.perfil-trainer-platform {
+    position: absolute; z-index: 0; left: 7%; right: 7%; bottom: 4%;
+    height: clamp(27px, 8vh, 65px); border-radius: 50%;
+    background: radial-gradient(ellipse, #30506b70 5%, #204365 46%, #172938 69%, #06162a00 73%);
+    border: 1px solid #7295b76f; box-shadow: 0 8px 0 -3px #081626, 0 15px 20px #0004, inset 0 0 0 4px #0f244199;
+}
+.perfil-trainer-platform::after {
+    content: ''; position: absolute; inset: 14% 12%;
+    border: 1.5px solid #edcd846e; border-radius: 50%; box-shadow: 0 0 12px #f7d66a36;
+}
+.perfil-trainer-status {
+    padding: 4px 13px; font-size: .72rem; color: #b7d3e8; border: 1px solid #5281a0;
+    border-radius: 18px; background: #142e4b;
+}
+.perfil-trainer-status.en-uso { background: #d3ac5b; color: #202537; font-weight: 800; border-color: #ffe6aa; }
+.perfil-trainer-preview h3 { font-size: clamp(1.1rem, 2.3vw, 2.05rem); text-align: center; }
+.perfil-trainer-animation {
+    display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 5px;
+    border-top: 1px solid #57789965; color: #c8dcec;
+}
+.perfil-trainer-animation button {
+    width: 32px; height: 32px; flex: 0 0 auto; border: 1px solid #547da3; border-radius: 50%;
+    color: #fce4a8; background: #102a49; cursor: pointer;
+}
+.perfil-trainer-animation button:disabled { opacity: .46; cursor: default; }
+.perfil-trainer-anim-label { font-size: .72rem; font-weight: 700; }
+.perfil-trainer-animation select {
+    min-width: 0; flex: 1; background: #102644; border: 1px solid #4d7193; color: #f2e7cb;
+    border-radius: 7px; padding: 8px 4px; font-size: .78rem;
+}
+.perfil-trainer-card:focus-visible, .perfil-trainer-filtros button:focus-visible, .perfil-trainer-animation button:focus-visible {
+    outline: 2px solid #f8d68b; outline-offset: 3px;
+}
+.perfil-avatar-view .perfil-aplicar-wrap,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-aplicar-wrap {
+    grid-area: actions;
+    display: flex; flex-direction: row; justify-content: flex-end; align-items: center;
+    flex-wrap: wrap; gap: 6px 12px; padding: 0; width: 100%;
+}
+.perfil-avatar-view .perfil-aplicar-wrap .perfil-btn,
+#menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-aplicar-wrap .perfil-btn {
+    width: auto; min-width: 114px; margin: 0; position: static;
+    padding: 10px 24px; font-size: .9rem; border-radius: 8px;
+}
+.perfil-avatar-view .perfil-aplicar-wrap .perfil-btn.guardar:not(:disabled) {
+    background: linear-gradient(180deg, #ffeab0, #d4a554); color: #33270f; border-color: #ffdfa0;
+}
+.perfil-avatar-view .perfil-aplicar-wrap .perfil-aviso { width: 100%; text-align: right; line-height: 1.2; }
+.perfil-avatar-view .perfil-aplicar-wrap .perfil-aviso:empty { display: none !important; }
+.perfil-cambiar-entrenador {
+    display: flex; align-items: center; gap: 10px; width: min(100%, 560px); padding: 8px 12px;
+    background: #102644; border: 1px solid #507397; border-radius: 9px; color: #f5dfb1; cursor: pointer;
+    font-weight: 700; text-align: left;
+}
+.perfil-cambiar-entrenador img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+.perfil-cambiar-entrenador span:last-child { margin-left: auto; }
+
+@media (max-width: 1100px), (max-height: 700px) {
+    .perfil-body.perfil-avatar-view,
+    #menuPrincipal #vistaPerfil .perfil-body.perfil-avatar-view:not(.sin-side) {
+        grid-template-columns: minmax(148px, 31%) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas: "side side" "preview main" "preview actions";
+        gap: 6px; padding: 6px;
+    }
+    #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-side, .perfil-avatar-view .perfil-side {
+        flex-direction: row; align-self: stretch; overflow-x: auto; overflow-y: hidden; padding: 4px; gap: 4px;
+    }
+    .perfil-avatar-view .perfil-side-title { display: none !important; }
+    #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-side-btn, .perfil-avatar-view .perfil-side-btn {
+        flex: 0 0 auto; width: auto; padding: 6px 8px; font-size: .66rem; white-space: nowrap;
+    }
+    .perfil-trainer-head { gap: 6px; padding-bottom: 6px; margin-bottom: 7px; }
+    .perfil-trainer-filtros button { padding: 5px 8px; font-size: .7rem; }
+    .perfil-trainer-grid { gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .perfil-trainer-card { height: clamp(90px, 24vh, 160px); padding: 4px; gap: 2px; }
+    .perfil-trainer-card .perfil-trainer-name { font-size: .68rem; }
+    .perfil-trainer-check { width: 16px; height: 16px; font-size: .7rem; top: 4px; right: 4px; }
+    .perfil-trainer-preview { gap: 5px; }
+    .perfil-trainer-preview h3 { font-size: 1rem; }
+    .perfil-trainer-platform { height: 25px; }
+    .perfil-trainer-animation { padding: 4px 0; gap: 4px; }
+    .perfil-trainer-animation button { width: 24px; height: 24px; font-size: .66rem; }
+    .perfil-trainer-anim-label { display: none; }
+    .perfil-trainer-animation select { padding: 5px 3px; font-size: .64rem; }
+    .perfil-trainer-status { padding: 3px 8px; font-size: .59rem; }
+    #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-aplicar-wrap .perfil-btn, .perfil-avatar-view .perfil-aplicar-wrap .perfil-btn {
+        min-width: 84px; padding: 6px 14px !important; font-size: .72rem !important;
+    }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+    .perfil-body.perfil-avatar-view,
+    #menuPrincipal #vistaPerfil .perfil-body.perfil-avatar-view:not(.sin-side) {
+        grid-template-columns: minmax(0,1fr);
+        grid-template-rows: auto minmax(128px, 30%) minmax(0,1fr) auto;
+        grid-template-areas: "side" "preview" "main" "actions";
+    }
+    .perfil-avatar-view .perfil-preview, #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview { padding: 5px 8px; }
+    .perfil-trainer-preview {
+        display: grid; grid-template-columns: minmax(100px, 46%) minmax(0,1fr);
+        grid-template-rows: auto auto auto; align-items: center; align-content: center; gap: 5px 8px;
+    }
+    .perfil-trainer-stage { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; height: 100%; min-height: 100px; }
+    .perfil-trainer-status { justify-self: start; }
+    .perfil-trainer-preview h3 { text-align: left; }
+    .perfil-trainer-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .perfil-trainer-card { min-height: 98px; max-height: 135px; height: 17vh; }
+    .perfil-trainer-head h2 { font-size: 1.15rem; }
+    .perfil-trainer-stage img { bottom: 5%; height: 95%; }
+}
+
 
 /* ==================== css/perfil-historial.css ==================== */
 /* ============================================================

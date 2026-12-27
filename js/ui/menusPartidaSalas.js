@@ -381,9 +381,9 @@
     }
 
     function cargarActor(a, p) {
-        const clave = p.avatar && sprites[p.avatar];
+        const clave = p.avatar && ((typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(p.avatar)) || sprites[p.avatar]);
         // Un avatar aún no sincronizado no se suplanta por otro entrenador.
-        const src = clave ? 'assets/avatars/entrenador-' + clave + '.webp' : '';
+        const src = clave ? ((typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(p.avatar)) || 'assets/avatars/entrenador-' + clave + '.webp') : '';
         const retrato = p.avatar ? 'assets/avatars/jugador/' + p.avatar + '.webp' : '';
         if (a.src === src && a.retrato === retrato) return;
         a.src = src;

@@ -43,9 +43,10 @@
     ];
 
     // Navegación lateral del panel (estilo TFT mágico).
-    // Avatares y Detalles ya están dentro de Perfil: no van en el menú izquierdo.
+    // Avatares tiene su propia sección; Detalles permanece en Perfil.
     const TABS = [
         { id: 'perfil', nombre: 'Perfil', icono: '👤' },
+        { id: 'avatares', nombre: 'Avatares', icono: '🧥' },
         { id: 'arenas', nombre: 'Arenas', icono: '🏔️' },
         { id: 'emotes', nombre: 'Emotes', icono: '😀' },
         { id: 'marcos', nombre: 'Marcos', icono: '🔲' },
@@ -65,6 +66,8 @@
     let tabActiva = 'perfil';
     let seccionActiva = 'avatares';
     let badgeDetalle = null;
+    let filtroAvatares = 'todos';
+    let animacionAvatar = 'reposo';
     let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
@@ -178,13 +181,13 @@
 
     // Retrato (solo la cara) del avatar seleccionado.
     function spriteAvatar(id) {
-        const av = avatares().find(a => a.id === id) || avatares()[0];
+        const av = avatares().find(a => a.id === id) || avatares().find(a => a.id === 'rojo') || avatares()[0];
         const base = av ? av.id : 'rojo';
         return `assets/avatars/jugador/${base}.webp`;
     }
 
     function fallbackAvatar(id) {
-        const av = avatares().find(a => a.id === id) || avatares()[0];
+        const av = avatares().find(a => a.id === id) || avatares().find(a => a.id === 'rojo') || avatares()[0];
         return `assets/avatars/jugador/${av ? av.id : 'rojo'}.webp`;
     }
 
@@ -247,6 +250,8 @@
             tabActiva = TABS.some(t => t.id === tabInicial) ? tabInicial : 'perfil';
         }
         seccionActiva = 'avatares';
+        filtroAvatares = 'todos';
+        animacionAvatar = 'reposo';
 
         crearOverlay();
         render();
@@ -378,6 +383,26 @@
         if (e.target.closest('[data-perfil-volver]')) { cerrar(); return; }
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
+        if (e.target.closest('[data-perfil-cancelar-avatar]')) {
+            if (draft) { const guardado = JSON.parse(snapshotGuardado); draft.avatar = guardado.avatar; draft.sexo = guardado.sexo; animacionAvatar = 'reposo'; render(); }
+            return;
+        }
+        const filtro = e.target.closest('[data-perfil-filtro-avatar]');
+        if (filtro) {
+            const valor = filtro.getAttribute('data-perfil-filtro-avatar');
+            if (['todos', 'hombre', 'mujer'].includes(valor)) {
+                filtroAvatares = valor;
+                const catalogo = $('perfilMain');
+                if (catalogo) catalogo.scrollTop = 0;
+                render();
+            }
+            return;
+        }
+        if (e.target.closest('[data-perfil-repetir-avatar]')) {
+            const img = $('perfilTrainerSprite');
+            if (img) { const src = img.getAttribute('src'); img.removeAttribute('src'); requestAnimationFrame(() => { if (img.isConnected) img.setAttribute('src', src); }); }
+            return;
+        }
 
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
@@ -443,6 +468,9 @@
             const id = avCard.getAttribute('data-perfil-avatar');
             if (avatarValido(id)) {
                 draft.avatar = id;
+                const elegido = avatares().find(a => a.id === id);
+                if (elegido && elegido.sexo) draft.sexo = elegido.sexo;
+                animacionAvatar = 'reposo';
                 render();
             }
             return;
@@ -537,6 +565,13 @@
     }
 
     function onChange(e) {
+        if (e.target && e.target.id === 'perfilTrainerAnimacion') {
+            const av = avatares().find(a => a.id === avatarActual());
+            const valor = e.target.value;
+            animacionAvatar = valor === 'reposo' || (av && (av.animaciones || []).includes(valor)) ? valor : 'reposo';
+            refrescarPreview();
+            return;
+        }
         if (e.target && e.target.id === 'perfilTituloSelect') {
             draft.titulo = e.target.value;
             refrescarPreview();
@@ -607,7 +642,11 @@
         }
 
         const main = $('perfilMain');
-        if (main) main.innerHTML = renderMain();
+        if (main) {
+            const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid') ? main.scrollTop : 0;
+            main.innerHTML = renderMain();
+            if (tabActiva === 'avatares') main.scrollTop = scroll;
+        }
 
         const prev = $('perfilPreview');
         const prevHtml = renderPreview();
@@ -617,7 +656,8 @@
         const wrap = $('perfilAplicarWrap');
         if (wrap) {
             wrap.innerHTML = `
-                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>APLICAR</button>
+                ${tabActiva === 'avatares' ? '<button type="button" class="perfil-btn perfil-cancelar-avatar" data-perfil-cancelar-avatar>Cancelar</button>' : ''}
+                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>Aplicar</button>
                 <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>`;
         }
 
@@ -625,6 +665,7 @@
         if (body) {
             body.classList.remove('sin-side');
             body.classList.remove('sin-preview');
+            body.classList.toggle('perfil-avatar-view', tabActiva === 'avatares');
         }
 
         // Contadores de los campos de Detalles
@@ -673,7 +714,7 @@
                 <input id="perfilNombre" type="text" maxlength="${LIMITES.nombre}" value="${esc(draft.nombre)}" autocomplete="off" spellcheck="false">
                 <span class="perfil-counter" id="perfilContadorNombre">${String(draft.nombre).length}/${LIMITES.nombre}</span>
             </div>
-            ${renderAvatares()}
+            <button type="button" class="perfil-cambiar-entrenador" data-perfil-tab="avatares"><img src="${esc(spriteAvatar(avatarActual()))}" alt=""><span>Cambiar entrenador</span><span aria-hidden="true">→</span></button>
             <div class="perfil-perfil-sep"></div>
             ${renderDetalles()}
         </div>`;
@@ -709,26 +750,46 @@
 
     // ---------------- Avatares ----------------
     function renderAvatares() {
-        const cards = avatares().map(a => `
-            <div class="perfil-avatar-card ${draft.avatar === a.id ? 'seleccionada' : ''}" data-perfil-avatar="${a.id}" title="${esc(a.nombre)}">
-                <img src="assets/avatars/jugador/${a.archivo}" alt="${esc(a.nombre)}" onerror="this.style.display='none'">
-                <span>${esc(a.nombre)}</span>
+        const lista = avatares().filter(a => filtroAvatares === 'todos' || a.sexo === filtroAvatares);
+        const cards = lista.map(a => {
+            const sel = draft.avatar === a.id;
+            const url = a.nuevo ? 'assets/avatars/personajes/' + a.id + 'full.webp?v=1'
+                : 'assets/avatars/personajes/' + a.id + 'full.webp';
+            return `<button type="button" class="perfil-trainer-card ${sel ? 'seleccionada' : ''}" data-perfil-avatar="${esc(a.id)}" aria-pressed="${sel}" title="${esc(a.nombre)}">
+                <img src="${esc(url)}" alt="" loading="lazy" decoding="async" draggable="false">
+                ${sel ? '<span class="perfil-trainer-check" aria-hidden="true">✓</span>' : ''}
+                <span class="perfil-trainer-name">${esc(a.nombre)}</span>
+            </button>`;
+        }).join('');
+        const filtros = [['todos','Todos'], ['hombre','Hombre'], ['mujer','Mujer']].map(([id,n]) =>
+            `<button type="button" data-perfil-filtro-avatar="${id}" aria-pressed="${filtroAvatares === id}" class="${filtroAvatares === id ? 'activo' : ''}">${n}</button>`).join('');
+        return `<div class="perfil-trainer-head"><h2>Entrenadores</h2><div class="perfil-trainer-filtros" role="group" aria-label="Filtrar entrenadores">${filtros}</div></div>
+            <div class="perfil-trainer-grid">${cards || '<p>No hay entrenadores disponibles.</p>'}</div>`;
+    }
+
+    function renderTrainerPreview() {
+        const av = avatares().find(a => a.id === avatarActual());
+        if (!av) return '';
+        const animaciones = av.animaciones || [];
+        if (animacionAvatar !== 'reposo' && !animaciones.includes(animacionAvatar)) animacionAvatar = 'reposo';
+        const url = (typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(av.id, animacionAvatar))
+            || 'assets/avatars/personajes/' + av.id + 'full.webp';
+        const opciones = [['reposo', 'Reposo'], ['victoria', 'Victoria'], ['derrota', 'Derrota']].map(([id,n]) =>
+            `<option value="${id}" ${animacionAvatar === id ? 'selected' : ''} ${id !== 'reposo' && !animaciones.includes(id) ? 'disabled' : ''}>${n}${id !== 'reposo' && !animaciones.includes(id) ? ' (no disponible)' : ''}</option>`).join('');
+        const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
+        return `<div class="perfil-trainer-preview">
+            <div class="perfil-trainer-stage">
+                <span class="perfil-trainer-platform" aria-hidden="true"></span>
+                <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)}" draggable="false">
             </div>
-        `).join('');
-        const sexo = (draft && draft.sexo === 'mujer') ? 'mujer' : 'hombre';
-        const sexoHtml = `
-            <div class="perfil-sexo-row">
-                <span class="perfil-sexo-lbl">Sexo</span>
-                <div class="perfil-sexo-opts">
-                    <div class="perfil-sexo-card ${sexo === 'hombre' ? 'seleccionada' : ''}" data-perfil-sexo="hombre" title="Hombre">
-                        <span class="perfil-sexo-ico">♂</span><span>Hombre</span>
-                    </div>
-                    <div class="perfil-sexo-card ${sexo === 'mujer' ? 'seleccionada' : ''}" data-perfil-sexo="mujer" title="Mujer">
-                        <span class="perfil-sexo-ico">♀</span><span>Mujer</span>
-                    </div>
-                </div>
-            </div>`;
-        return cabecera('Avatares', 'Elige tu avatar de entrenador.') + sexoHtml + `<div class="perfil-avatar-grid">${cards}</div>`;
+            <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
+            <h3>${esc(av.nombre)}</h3>
+            <div class="perfil-trainer-animation">
+                <button type="button" data-perfil-repetir-avatar aria-label="Repetir animación" title="Repetir animación" ${animacionAvatar === "reposo" && av.reposoAnimado === false ? "disabled" : ""}>▶</button>
+                <label for="perfilTrainerAnimacion" class="perfil-trainer-anim-label">Animación</label>
+                <select id="perfilTrainerAnimacion">${opciones}</select>
+            </div>
+        </div>`;
     }
 
     // ---------------- Marcos ----------------
@@ -946,7 +1007,7 @@
         // La ficha del entrenador se muestra a la derecha en todas las
         // secciones… excepto en Arenas, donde se previsualiza el fondo
         // seleccionado. APLICAR va siempre debajo.
-        const contenido = tabActiva === 'arenas' ? renderMapPreview() : renderProfileCard();
+        const contenido = tabActiva === 'arenas' ? renderMapPreview() : (tabActiva === 'avatares' ? renderTrainerPreview() : renderProfileCard());
         return `<div class="perfil-preview-contenido">
             ${contenido}
         </div>`;

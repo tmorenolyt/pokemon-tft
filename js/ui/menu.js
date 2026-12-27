@@ -31,20 +31,71 @@ const COLORES_BORDE = [
 
 // ===== LISTA DE AVATARES DISPONIBLES =====
 const AVATARES_JUGADOR = [
-    { id: "rojo",      nombre: "Rojo",      emoji: "🧢", archivo: "rojo.webp" },
-    { id: "azul",      nombre: "Azul",      emoji: "👕", archivo: "azul.webp" },
-    { id: "verde",     nombre: "Verde",     emoji: "🌿", archivo: "verde.webp" },
-    { id: "amarillo",  nombre: "Amarillo",  emoji: "⚡", archivo: "amarillo.webp" },
-    { id: "oro",       nombre: "Oro",       emoji: "🏆", archivo: "oro.webp" },
-    { id: "plata",     nombre: "Plata",     emoji: "🥈", archivo: "plata.webp" },
-    { id: "cristal",   nombre: "Cristal",   emoji: "💎", archivo: "cristal.webp" },
-    { id: "rubi",      nombre: "Rubí",      emoji: "🔴", archivo: "rubi.webp" }
+    {"id": "aventurero", "nombre": "Aventurero", "sexo": "hombre", "emoji": "👤", "archivo": "aventurero.webp", "sprite": "aventurero", "nuevo": true, "animaciones": ["victoria"], "reposoAnimado": false},
+    {"id": "aventurera", "nombre": "Aventurera", "sexo": "mujer", "emoji": "👤", "archivo": "aventurera.webp", "sprite": "aventurera", "nuevo": true, "animaciones": ["derrota"], "reposoAnimado": false},
+    {"id": "cientifico", "nombre": "Científico", "sexo": "hombre", "emoji": "👤", "archivo": "cientifico.webp", "sprite": "cientifico", "nuevo": true},
+    {"id": "cientifica", "nombre": "Científica", "sexo": "mujer", "emoji": "👤", "archivo": "cientifica.webp", "sprite": "cientifica", "nuevo": true},
+    {"id": "exploradora", "nombre": "Exploradora", "sexo": "mujer", "emoji": "👤", "archivo": "exploradora.webp", "sprite": "exploradora", "nuevo": true},
+    {"id": "montanero", "nombre": "Montañero", "sexo": "hombre", "emoji": "👤", "archivo": "montanero.webp", "sprite": "montanero", "nuevo": true},
+    {"id": "montanera", "nombre": "Montañera", "sexo": "mujer", "emoji": "👤", "archivo": "montanera.webp", "sprite": "montanera", "nuevo": true},
+    {"id": "ninja", "nombre": "Ninja", "sexo": "hombre", "emoji": "👤", "archivo": "ninja.webp", "sprite": "ninja", "nuevo": true},
+    {"id": "ninja-mujer", "nombre": "Ninja", "sexo": "mujer", "emoji": "👤", "archivo": "ninja-mujer.webp", "sprite": "ninja-mujer", "nuevo": true},
+    {"id": "marinero", "nombre": "Marinero", "sexo": "hombre", "emoji": "👤", "archivo": "marinero.webp", "sprite": "marinero", "nuevo": true},
+    {"id": "marinera", "nombre": "Marinera", "sexo": "mujer", "emoji": "👤", "archivo": "marinera.webp", "sprite": "marinera", "nuevo": true},
+    {"id": "samurai", "nombre": "Samurái", "sexo": "hombre", "emoji": "👤", "archivo": "samurai.webp", "sprite": "samurai", "nuevo": true},
+    {"id": "samurai-mujer", "nombre": "Samurái", "sexo": "mujer", "emoji": "👤", "archivo": "samurai-mujer.webp", "sprite": "samurai-mujer", "nuevo": true},
+    {"id": "hechicero", "nombre": "Hechicero", "sexo": "hombre", "emoji": "👤", "archivo": "hechicero.webp", "sprite": "hechicero", "nuevo": true},
+    {"id": "hechicera", "nombre": "Hechicera", "sexo": "mujer", "emoji": "👤", "archivo": "hechicera.webp", "sprite": "hechicera", "nuevo": true},
+    {"id": "cazatesoros", "nombre": "Cazatesoros", "sexo": "hombre", "emoji": "👤", "archivo": "cazatesoros.webp", "sprite": "cazatesoros", "nuevo": true},
+    {"id": "cazatesoros-mujer", "nombre": "Cazatesoros", "sexo": "mujer", "emoji": "👤", "archivo": "cazatesoros-mujer.webp", "sprite": "cazatesoros-mujer", "nuevo": true},
+    {"id": "futurista", "nombre": "Futurista", "sexo": "hombre", "emoji": "👤", "archivo": "futurista.webp", "sprite": "futurista", "nuevo": true},
+    {"id": "futurista-mujer", "nombre": "Futurista", "sexo": "mujer", "emoji": "👤", "archivo": "futurista-mujer.webp", "sprite": "futurista-mujer", "nuevo": true},
+    {"id": "cocinero", "nombre": "Cocinero", "sexo": "hombre", "emoji": "👤", "archivo": "cocinero.webp", "sprite": "cocinero", "nuevo": true},
+    {"id": "cocinera", "nombre": "Cocinera", "sexo": "mujer", "emoji": "👤", "archivo": "cocinera.webp", "sprite": "cocinera", "nuevo": true},
+    {"id": "pescador", "nombre": "Pescador", "sexo": "hombre", "emoji": "👤", "archivo": "pescador.webp", "sprite": "pescador", "nuevo": true},
+    {"id": "pescadora", "nombre": "Pescadora", "sexo": "mujer", "emoji": "👤", "archivo": "pescadora.webp", "sprite": "pescadora", "nuevo": true},
+    {"id": "fotografo", "nombre": "Fotógrafo", "sexo": "hombre", "emoji": "👤", "archivo": "fotografo.webp", "sprite": "fotografo", "nuevo": true},
+    {"id": "fotografa", "nombre": "Fotógrafa", "sexo": "mujer", "emoji": "👤", "archivo": "fotografa.webp", "sprite": "fotografa", "nuevo": true},
+    {"id": "artista", "nombre": "Artista", "sexo": "hombre", "emoji": "👤", "archivo": "artista.webp", "sprite": "artista", "nuevo": true},
+    {"id": "artista-mujer", "nombre": "Artista", "sexo": "mujer", "emoji": "👤", "archivo": "artista-mujer.webp", "sprite": "artista-mujer", "nuevo": true},
+    {"id": "musico", "nombre": "Músico", "sexo": "hombre", "emoji": "👤", "archivo": "musico.webp", "sprite": "musico", "nuevo": true},
+    {"id": "musica", "nombre": "Música", "sexo": "mujer", "emoji": "👤", "archivo": "musica.webp", "sprite": "musica", "nuevo": true},
+    {"id": "cazabichos", "nombre": "Cazabichos", "sexo": "hombre", "emoji": "👤", "archivo": "cazabichos.webp", "sprite": "cazabichos", "nuevo": true},
+    {"id": "cazabichos-mujer", "nombre": "Cazabichos", "sexo": "mujer", "emoji": "👤", "archivo": "cazabichos-mujer.webp", "sprite": "cazabichos-mujer", "nuevo": true},
+    {"id": "nadador", "nombre": "Nadador", "sexo": "hombre", "emoji": "👤", "archivo": "nadador.webp", "sprite": "nadador", "nuevo": true},
+    {"id": "nadadora", "nombre": "Nadadora", "sexo": "mujer", "emoji": "👤", "archivo": "nadadora.webp", "sprite": "nadadora", "nuevo": true},
+    {"id": "gamer", "nombre": "Gamer", "sexo": "hombre", "emoji": "👤", "archivo": "gamer.webp", "sprite": "gamer", "nuevo": true},
+    {"id": "gamer-mujer", "nombre": "Gamer", "sexo": "mujer", "emoji": "👤", "archivo": "gamer-mujer.webp", "sprite": "gamer-mujer", "nuevo": true},
+    {"id": "ornitologo", "nombre": "Ornitólogo", "sexo": "hombre", "emoji": "👤", "archivo": "ornitologo.webp", "sprite": "ornitologo", "nuevo": true},
+    {"id": "rojo", "nombre": "Rojo", "sexo": "hombre", "emoji": "🧢", "archivo": "rojo.webp", "sprite": "rojo", "nuevo": false},
+    {"id": "azul", "nombre": "Azul", "sexo": "hombre", "emoji": "👕", "archivo": "azul.webp", "sprite": "gary", "nuevo": false},
+    {"id": "verde", "nombre": "Verde", "sexo": "mujer", "emoji": "🌿", "archivo": "verde.webp", "sprite": "verde", "nuevo": false},
+    {"id": "amarillo", "nombre": "Amarillo", "sexo": "hombre", "emoji": "⚡", "archivo": "amarillo.webp", "sprite": "amarillo", "nuevo": false},
+    {"id": "oro", "nombre": "Oro", "sexo": "hombre", "emoji": "🏆", "archivo": "oro.webp", "sprite": "oro", "nuevo": false},
+    {"id": "plata", "nombre": "Plata", "sexo": "hombre", "emoji": "🥈", "archivo": "plata.webp", "sprite": "rival", "nuevo": false},
+    {"id": "cristal", "nombre": "Cristal", "sexo": "mujer", "emoji": "💎", "archivo": "cristal.webp", "sprite": "cristal", "nuevo": false},
+    {"id": "rubi", "nombre": "Rubí", "sexo": "hombre", "emoji": "🔴", "archivo": "rubi.webp", "sprite": "rubi", "nuevo": false}
 ];
+
+// Un único catálogo para el perfil, la sala, el tablero y los resultados.
+function claveSpriteEntrenador(id) {
+    const clave = String(id || '').toLowerCase();
+    const avatar = AVATARES_JUGADOR.find(a => a.id === clave);
+    return avatar ? avatar.sprite : ({ gary: 'gary', rival: 'rival' }[clave] || '');
+}
+window.claveSpriteEntrenador = claveSpriteEntrenador;
+window.rutaSpriteEntrenador = function (id, animacion) {
+    const clave = claveSpriteEntrenador(id);
+    if (!clave) return '';
+    const avatar = AVATARES_JUGADOR.find(a => a.id === String(id || "").toLowerCase());
+    const sufijo = avatar && (avatar.animaciones || []).includes(animacion) ? '-' + animacion : '';
+    return 'assets/avatars/entrenador-' + clave + sufijo + '.webp' + (avatar && avatar.nuevo ? '?v=1' : '?v=2');
+};
 
 // ===== CÁPSULAS DE PERFIL (menú principal y selección 1J / 2J) =====
 // Todas las cápsulas muestran el mismo nombre, avatar, nivel y XP.
 function actualizarCapsulasPerfil() {
-    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR[0];
+    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR.find(a => a.id === 'rojo');
     document.querySelectorAll('#menuPrincipal .profile-capsule').forEach(function (cap) {
         const nombreEl = cap.querySelector('.profile-name');
         if (nombreEl) nombreEl.textContent = nombreJugador;
@@ -490,6 +541,7 @@ function construirAvatarGridEn(containerId, avatarSeleccionado, onSelect) {
         const img = document.createElement('img');
         img.src = `assets/avatars/jugador/${avatar.archivo}`;
         img.alt = avatar.nombre;
+        img.loading = "lazy";
         img.draggable = false;
         img.onerror = function () {
             this.style.display = 'none';
@@ -784,7 +836,7 @@ function initMenu() {
             e.preventDefault();
             btnMiAvatar.classList.remove('perfil-nuevo');
             if (window.PerfilUsuario && typeof window.PerfilUsuario.abrir === 'function') {
-                window.PerfilUsuario.abrir('perfil');
+                window.PerfilUsuario.abrir('avatares');
             }
         });
     }

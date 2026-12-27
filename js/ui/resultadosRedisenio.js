@@ -141,8 +141,8 @@
         const img = ov.querySelector('.rf-trainer-sprite');
         const avatarWrap = ov.querySelector('.rp-avatar-wrap');
         const match = path.match(/\/jugador\/([a-z0-9_-]+)\.webp(?:\?|$)/i);
-        const clave = match && sprites[match[1].toLowerCase()];
-        const src = clave ? 'assets/avatars/entrenador-' + clave + '.webp?v=2' : '';
+        const clave = match && ((typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(match[1])) || sprites[match[1].toLowerCase()]);
+        const src = clave ? ((typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(match[1])) || 'assets/avatars/entrenador-' + clave + '.webp?v=2') : '';
         if (img && avatarWrap) {
             if (!src) {
                 img.removeAttribute('src');
