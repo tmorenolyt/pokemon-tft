@@ -1,3 +1,4 @@
+window.__revisionTerrenosBuild = "97d51b38a300cd3b";
 
 /* ==================== js/ui/errores.js ==================== */
 // ============================================================
@@ -11276,6 +11277,7 @@ function recalcularEfectosObjetos(unidad) {
 // ============================================================
 
 function comprarObjeto(nombreObjeto) {
+    if (window._modoOnline && window._modoSpectador) return;
     if (!puedeInteractuar()) return;
     const objeto = OBJETOS[nombreObjeto];
     if (!objeto) {
@@ -27018,7 +27020,8 @@ function liberarEstadoCombate() {
     //  iniciarPrepAuto()/lanzarCombateAuto().)
     // 🎞️ Fin del combate: vuelven los WebP estáticos pixel art.
     window._spritesEnCombate = false;
-    document.getElementById('btnCombatirFijo').disabled = false;
+    const espectador = !!(window._modoOnline && window._modoSpectador);
+    document.getElementById('btnCombatirFijo').disabled = espectador;
     document.body.classList.remove('combatiendo');
     if (window.spritesCombate) window.spritesCombate.restaurar();
     const btnPost = document.getElementById('btnPostCombate');
@@ -28049,11 +28052,13 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 // 🩸 El daño se aplica DESPUÉS de mostrar el cartel: aquí se
                 // pinta la vida anterior y la que le queda al perdedor. La
                 // animación es SOLO visual (no aplica daño ni lo duplica).
-                const oldJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
-                const oldRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
+                const vidas = opciones.vidasServidor || {};
+                const limitarHP = n => Math.max(0, Math.min(hpMax, Number(n) || 0));
+                const oldJug = limitarHP(vidas.jugadorAntes ?? vidaJugador);
+                const oldRiv = limitarHP(vidas.rivalAntes ?? _hudVidaRivalVisual());
                 const danio = Math.max(0, Number(daño) || 0);
-                const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
-                const newRiv = victoria && !(window._modoOnline && window.rivalActual.fantasma) ? Math.max(0, oldRiv - danio) : oldRiv;
+                const newJug = limitarHP(vidas.jugadorDespues ?? (victoria ? oldJug : oldJug - danio));
+                const newRiv = limitarHP(vidas.rivalDespues ?? (victoria && !(window._modoOnline && window.rivalActual.fantasma) ? oldRiv - danio : oldRiv));
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
                 datosPaneles = {
@@ -28659,10 +28664,10 @@ async function _combatirCelebrarGanadores(datos, duracionMaxima) {
 async function combatir() {
     // Comprobar el bloqueo ANTES de cancelar efectos o comprar unidades.
     // Una pulsación de C durante el resultado no debe cortar la celebración.
-    if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
-        || window._bannerFinPartidaEnCurso || window._torneoTerminado) return;
-    const generacionAlSolicitar = window._generacionTransicionPartida || 0;
     const _esReplayEspectador = window._modoSpectadorCombate === true;
+    if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
+        || window._bannerFinPartidaEnCurso || (!_esReplayEspectador && window._torneoTerminado)) return;
+    const generacionAlSolicitar = window._generacionTransicionPartida || 0;
     const _cancelarReplay = () => _esReplayEspectador && window._cancelarEspectadorCombate;
     // 🎉 Si quedara alguna celebración visual de un combate anterior, se corta
     //    (empieza un combate nuevo de verdad).
@@ -29154,10 +29159,11 @@ async function combatir() {
         // ⏸️ Espera que respeta la pausa (ataques, movimiento, ticks y transiciones)
         const _esperarCombate = async function (ms) {
             let restante = Math.max(0, ms);
-            while (restante > 0) {
+            while (restante > 0 && !_cancelarReplay() && _partidaVigente()) {
                 while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
                     await new Promise(r => setTimeout(r, 100));
                 }
+                if (_cancelarReplay() || !_partidaVigente()) return;
                 const inicio = performance.now();
                 const trozo = Math.min(restante, 100);
                 await new Promise(r => setTimeout(r, trozo));
@@ -30460,7 +30466,7 @@ async function combatir() {
         addConsoleMessage(`⏱️ Combate terminado en ${duracionReal.toFixed(1)}s (tick=${tickCounter})`, 'battle');
         if (typeof ocultarTimerCombate === 'function') ocultarTimerCombate();
         clearInterval(_combatTimerInterval);
-        if (!_partidaVigente()) return;
+        if (!_partidaVigente() || _cancelarReplay()) return;
         actualizarStatsEnVivo(jugadores, rivales);
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
 
@@ -36823,6 +36829,7 @@ function asegurarTiendaObjetosDeRonda() {
 // ============================================================
 
 async function abrirTienda(mostrarObjetos = false) {
+    if (window._modoOnline && window._modoSpectador) return;
     const overlay = document.getElementById('tiendaOverlay');
     if (!overlay) {
         console.error('❌ No se encontró #tiendaOverlay');
@@ -37404,6 +37411,7 @@ window.cerrarTiendaPorInteraccion = function (motivo) {
 };
 
 function toggleTienda() {
+    if (window._modoOnline && window._modoSpectador) return;
     // 👀 En modo espía el botón de la tienda se convierte en "MI EQUIPO":
     //    al pulsarlo se vuelve a tu equipo (sale del espía).
     if (document.body.classList.contains('modo-espia')) {
@@ -37884,6 +37892,7 @@ function actualizarBotonCandado() {
 // ============================================================
 
 function rerollObjetosGratis() {
+    if (window._modoOnline && window._modoSpectador) return;
     // 🆕 Cambiar objetos: SOLO en rondas PvP con tienda de objetos.
     //    En rondas PvE nunca hay cambio gratis.
     const esRondaPvEActual = (typeof esRondaPvE === 'function' && esRondaPvE(ronda));
@@ -37923,6 +37932,7 @@ function rerollObjetosGratis() {
 // ============================================================
 
 function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite comprar (para preparar la ronda siguiente).
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -38048,6 +38058,7 @@ function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
 // ============================================================
 
 async function comprarDesdeTiendaIndependiente(pokemon, idx) {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite comprar.
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -38285,6 +38296,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 // los 3 ofrecidos, para que la ronda nunca se quede bloqueada.
 // ============================================================
 async function _autoComprarPokemonRonda2SiToca() {
+    if (window._modoOnline && window._modoSpectador) return;
     try {
         // También en online: si no compró en la primera tienda, se compra
         // uno al azar igual que en PC/partida rápida.
@@ -38343,6 +38355,7 @@ function precargarRecursosTienda() {
 }
 
 function refrescarTiendaIndependiente() {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite cambiar la tienda.
     if (!combatiendo && !puedeInteractuar()) return;
     if (modoTiendaObjetos) {
@@ -38395,6 +38408,7 @@ function cerrarTiendaYCombatir() {
 // ============================================================
 
 function mostrarTiendaPostRonda() {
+    if (window._modoOnline && window._modoSpectador) return;
     if (combatiendo) return;
 
     const overlay = document.getElementById('combatOverlay');
@@ -38626,6 +38640,7 @@ window.actualizarEstadoBotonTienda = actualizarEstadoBotonTienda;
 function actualizarBotonTiendaObjetos() {
     const btn = document.getElementById('btnAbrirTiendaAccion');
     if (!btn) return;
+    if (window._modoOnline && window._modoSpectador) return;
     if (!btn.dataset.titleBase) btn.dataset.titleBase = btn.title || 'Abrir/cerrar tienda (B)';
 
     const enEspia = document.body.classList.contains('modo-espia');
@@ -38673,6 +38688,22 @@ function _actualizarVisibilidadBotonTienda() {
     // ✍️ Título del botón de tienda (en espía pasa a ser "MI EQUIPO")
     if (btnAbrirAccion && !btnAbrirAccion.dataset.titleBase) {
         btnAbrirAccion.dataset.titleBase = btnAbrirAccion.title || 'Abrir/cerrar tienda (B)';
+    }
+
+    if (window._modoOnline && window._modoSpectador) {
+        document.body.classList.remove('ronda-sin-tienda');
+        if (btnAbrirAccion) {
+            btnAbrirAccion.disabled = true;
+            btnAbrirAccion.style.opacity = '.45';
+            btnAbrirAccion.title = 'No disponible en modo espectador';
+            btnAbrirAccion.setAttribute('aria-hidden', 'false');
+        }
+        marcarExp(true);
+        if (btnAdelantar) {
+            btnAdelantar.disabled = true;
+            btnAdelantar.setAttribute('aria-hidden', 'false');
+        }
+        return;
     }
 
     // 👀 MODO ESPÍA: el botón de la tienda es ahora "MI EQUIPO" (volver a
@@ -48523,6 +48554,8 @@ function initVersionBadge() {
     };
     const build = extraerBuild('script[src*="js/bundle.js"]', 'src');
     const buildCss = extraerBuild('link[href*="css/bundle.css"]', 'href');
+    const revisionTerrenos = String(document.querySelector('meta[name="arena-revision"]')?.content || window.__revisionTerrenosBuild || '');
+
     let peticion = 0;
     const pintar = (cabecera, estado = '', clase = '') => {
         el.textContent = cabecera + '\nCompilación: ' + (build || '—') + (estado ? ' · ' + estado : '');
@@ -48544,9 +48577,11 @@ function initVersionBadge() {
             const d = await r.json();
             if (turno !== peticion) return;
             const servidor = String(d.build || '').toLowerCase();
-            const igual = !!build && build === buildCss && build === servidor;
-            const diferente = !!servidor && !igual;
-            const clave = (d.commit || '') + '|' + (d.version || '') + '|' + servidor;
+            const terrenosServidor = String(d.terrenos || '');
+            const terrenosActualizados = !terrenosServidor || terrenosServidor === revisionTerrenos;
+            const igual = !!build && build === buildCss && build === servidor && terrenosActualizados;
+            const diferente = (!!servidor && !igual) || !terrenosActualizados;
+            const clave = (d.commit || '') + '|' + (d.version || '') + '|' + servidor + '|' + terrenosServidor;
             let prev = null;
             try { prev = localStorage.getItem('pktft_version'); } catch (e) { }
             try { localStorage.setItem('pktft_version', clave); } catch (e) { }
@@ -48558,6 +48593,8 @@ function initVersionBadge() {
                 'Compilación de este navegador: ' + (build || '—') + '\n' +
                 'Compilación CSS: ' + (buildCss || '—') + '\n' +
                 'Compilación desplegada: ' + (servidor || '—') + '\n' +
+                'Terrenos del navegador: ' + (revisionTerrenos || '—') + '\n' +
+                'Terrenos desplegados: ' + (terrenosServidor || '—') + '\n' +
                 'Commit: ' + (d.commit || 'dev') + (d.branch ? ' (' + d.branch + ')' : '') + '\n' +
                 'Servidor arrancado: ' + arranque + '\n' +
                 'Entorno: ' + (d.env || '?') + '\n\n' +
@@ -49527,14 +49564,14 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         // OJO: la variable se usa dentro de css/base.css, así que la URL
         // relativa debe ser ../assets (igual que el valor por defecto).
         // Con 'assets/...' el navegador la resolvía como /css/assets/... (404).
-        document.body.style.setProperty('--terreno-actual', "url('../assets/backgrounds/terreno.webp')");
+        document.body.style.setProperty('--terreno-actual', window.urlTerrenoActual('terreno.webp'));
     }
 
     function actualizarMapSelector() {
         const id = Logros.mapaSeleccionado();
         const m = Logros.getMapa(id) || Logros.getMapa('auto');
         const thumb = $('mapSelectorThumb');
-        if (thumb) thumb.style.backgroundImage = "url('assets/backgrounds/" + m.archivo + "')";
+        if (thumb) thumb.style.backgroundImage = window.urlTerrenoActual(m.archivo);
         const nombre = $('mapSelectorName');
         if (nombre) {
             const alt = Logros.mapaAlternando() && id !== 'auto';
@@ -49923,7 +49960,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
                 : ((m.desc ? esc(m.desc) + ' · ' : '') + (m.siempreDesbloqueado ? '✓ Siempre disponible' : '✓ Disponible'));
             return '' +
                 '<div class="mapa-card ' + (ok ? 'disponible' : 'bloqueado') + (activo ? ' seleccionado' : '') + '" data-mapa="' + m.id + '">' +
-                    '<div class="mapa-thumb" style="background-image:url(\'assets/backgrounds/' + m.archivo + '\')">' +
+                    '<div class="mapa-thumb" style="background-image:' + window.urlTerrenoActual(m.archivo) + '">' +
                         (m.auto ? '<span class="mapa-emoji">🎲</span>' : '') +
                         (ok ? '' : '<span class="mapa-candado">🔒</span>') +
                         (activo ? '<span class="mapa-actual">✓</span>' : '') +
@@ -50761,7 +50798,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
             }
             return `
                 <div class="perfil-map-card ${sel ? 'seleccionada' : ''} ${lock ? 'bloqueada' : ''}" data-perfil-mapa="${m.id}" title="${esc(m.nombre + req)}">
-                    <div class="perfil-map-thumb" style="background-image:url('assets/backgrounds/${m.archivo}')"></div>
+                    <div class="perfil-map-thumb" style="background-image:${window.urlTerrenoActual(m.archivo)}"></div>
                     ${lock ? '<div class="perfil-map-lock">🔒</div>' : ''}
                     ${sel ? '<div class="perfil-map-check">✓</div>' : ''}
                     <div class="perfil-map-name"><span>${m.icono || '🗺️'}</span><span>${esc(m.nombre)}</span></div>
@@ -51071,7 +51108,7 @@ window.conectarBotonesHeaderPokedex = conectarBotonesHeaderPokedex;
         return `
             <div class="perfil-map-preview${disponible ? '' : ' bloqueada'}">
                 <div class="perfil-map-preview-img">
-                    <img src="assets/backgrounds/${m.archivo}" alt="${esc(m.nombre)}">
+                    <img src="${esc(window.rutaTerrenoVersionada(m.archivo))}" alt="${esc(m.nombre)}">
                     ${candado}
                 </div>
                 <h3>${m.icono || '🗺️'} ${esc(m.nombre)}</h3>
@@ -58355,7 +58392,7 @@ function initModoCreativo() {
     if (typeof window.aplicarTerrenoActual === 'function') {
         window.aplicarTerrenoActual(window.rivalActual);
     } else {
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
+        document.body.style.setProperty('--terreno-actual', window.urlTerrenoActual('terreno-creativo.webp'));
     }
     console.log('🎨 Terreno forzado a creativo (Modo Creativo)');
     
@@ -60880,6 +60917,7 @@ function checkSubirNivel() {
     }
 }
 function adelantarNivel() {
+    if (window._modoOnline && window._modoSpectador) return;
     // Se permite comprar experiencia tambien durante el combate.
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -61318,13 +61356,25 @@ function generarEquipoPlaceholderRival(rival) {
 // Esta función es la ÚNICA que toca --terreno-actual.
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
-// La misma URL versionada para PC y móvil. Los fondos que conservaban
-// nombre podían permanecer una semana en la caché HTTP del teléfono.
-function urlTerrenoActual(archivo) {
-    const nombre = /^terreno(?:-[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+// Una única URL por imagen en todos los dispositivos, miniaturas y combate.
+// La versión del servidor tiene prioridad sobre la que guardó el build.
+// Las URL absolutas evitan resolver rutas distintas al usarlas desde CSS.
+function rutaTerrenoVersionada(archivo) {
+    const nombre = /^terreno(?:-?[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+    const meta = document.querySelector('meta[name="arena-revision"]');
+    const revision = String(meta?.content || '');
     const script = document.querySelector('script[src*="js/bundle.js?v="]');
     const build = script && String(script.src || '').match(/[?&]v=([a-f0-9]{10})/i);
-    return "url('../assets/backgrounds/" + nombre + "?v=" + (build ? build[1] : 'arenas-20261227') + "')";
+    const generada = String(window.__revisionTerrenosBuild || '');
+    const version = /^[a-f0-9]{16}$/i.test(revision) ? revision
+        : (/^[a-f0-9]{16}$/i.test(generada) ? generada : (build ? build[1] : 'arenas-20261227'));
+    const relativa = 'assets/backgrounds/' + nombre + '?v=' + version;
+    try { if (document.baseURI) return new URL(relativa, document.baseURI).href; } catch (e) { }
+    return relativa;
+}
+window.rutaTerrenoVersionada = rutaTerrenoVersionada;
+function urlTerrenoActual(archivo) {
+    return "url('" + rutaTerrenoVersionada(archivo) + "')";
 }
 window.urlTerrenoActual = urlTerrenoActual;
 
@@ -61379,10 +61429,7 @@ function aplicarTerrenoActual(rival, opciones) {
         return;
     }
 
-    if (opciones?.observado && !window.enRondaPvE) {
-        _aplicarTerrenoDeRival({ mapa: opciones.observado.mapa }, { ignorarPvE: true });
-        return;
-    }
+    const observado = opciones?.observado || (window._modoOnline && window._modoSpectador ? window._onlineJugadorObservado : null);
 
     // 🕒 FASE DE PREPARACIÓN: el terreno del rival (o del monstruo PvE) no
     //    se muestra durante la cuenta atrás; se ve el fondo de casa (y en la
@@ -61390,6 +61437,10 @@ function aplicarTerrenoActual(rival, opciones) {
     //    combate se vuelve a llamar a esta función con la fase ya terminada
     //    y se aplica el terreno que toque.
     if (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
+        if (observado) {
+            _aplicarTerrenoDeRival({ mapa: observado.mapa }, { ignorarPvE: true });
+            return;
+        }
         const mapaElegidoPrep = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') ? Logros.mapaActual() : null;
         const archivoCasaPrep = (mapaElegidoPrep && mapaElegidoPrep.archivo) ? mapaElegidoPrep.archivo : 'terreno.webp';
         document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasaPrep));
@@ -61422,8 +61473,8 @@ function aplicarTerrenoActual(rival, opciones) {
     //    rondas pares   -> el fondo del rival segun su tipo.
     // En creativo con un rival seleccionado se salta la alternancia y se
     // muestra siempre el terreno propio de ese rival.
-    if (!rivalForzadoCreativo && typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') {
-        const mapaElegido = Logros.mapaActual();
+    if (!rivalForzadoCreativo && (observado || (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function'))) {
+        const mapaElegido = observado ? null : Logros.mapaActual();
         let rondaActual = 1;
         try {
             if (typeof ronda !== 'undefined' && Number(ronda) > 0) rondaActual = Number(ronda);
@@ -61431,6 +61482,10 @@ function aplicarTerrenoActual(rival, opciones) {
         } catch (e) { }
         const usarMio = (rondaActual % 2 === 1);
         if (usarMio) {
+            if (observado) {
+                _aplicarTerrenoDeRival({ mapa: observado.mapa }, { ignorarPvE: true });
+                return;
+            }
             const archivoCasa = (mapaElegido && mapaElegido.archivo) ? mapaElegido.archivo : 'terreno.webp';
             document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasa));
             const arena = document.querySelector('.arena-row');
@@ -67747,6 +67802,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     let rondaEnCombate = null;
     let inicioHistorialRegistrado = false;
     let vistaEspectador = null, replayEspectador = null, firmaVistaEspectador = '', idEspectado = null;
+    let rondaResultadoEspectador = null, encolarEstadoOnline = null;
     let iniciando = false;
     function jugadorOnline(id) { return jugadoresOnline.find(p => p.pid === id) || null; }
     function elegirHumanoRival(id) {
@@ -68073,7 +68129,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         const p = _participanteTorneo(id) || {};
         const d = snapshot || live;
         return { id, nombre: d.nombre || d.name || p.nombre || 'Entrenador',
-            avatar: d.avatar || p.avatar || 'rojo', mapa: d.mapa || p.mapa || 'auto',
+            avatar: d.avatar || p.avatar || 'rojo', mapa: d.mapa || live.mapa || p.mapa || 'auto',
             hp: d.hp ?? p.hp ?? 50, oro: d.oro ?? p.oro ?? 0,
             nivel: d.nivel ?? p.nivel ?? 1, xp: d.xp ?? 0,
             racha: d.racha ?? p.racha ?? 0, victorias: p.victorias ?? 0,
@@ -68131,6 +68187,42 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         try { await replayEspectador; } catch (e) { }
         window._cancelarEspectadorCombate = false;
     }
+    // El replay local no decide el resultado ni modifica la economía.
+    // Presentar las vidas reales del servidor y no perder el panel al cambiar de ronda.
+    async function mostrarResultadoEspectador(msg) {
+        const d = window._onlineJugadorObservado;
+        const res = d && msg?.resultadosCombate?.[d.id];
+        if (!window._modoSpectador || !res || res.ronda !== rondaEnCombate || res.ronda === rondaResultadoEspectador) {
+            if (replayEspectador) await detenerReplayEspectador();
+            return;
+        }
+        rondaResultadoEspectador = res.ronda;
+        const salaResultado = sala;
+        await detenerReplayEspectador();
+        if (!window._modoOnline || !window._modoSpectador || sala !== salaResultado) return;
+        estadoOnline = 'waiting';
+        window.enRondaPvE = !!res.pve;
+        if (typeof mostrarResultadoCombate === 'function') {
+            const dano = Math.max(0, res.victoria
+                ? (res.rivalAntes ?? 0) - (res.rivalDespues ?? 0)
+                : res.jugadorAntes - res.jugadorDespues);
+            await new Promise(resolve => {
+                const fin = () => { clearTimeout(seguridad); resolve(); };
+                const seguridad = setTimeout(fin, 7200);
+                try {
+                    mostrarResultadoCombate(res.victoria, 0, dano, 0, fin, false,
+                        { duracionMs: 5900, vidasServidor: res });
+                } catch (e) { console.warn('[ONLINE] Resultado espectador:', e); fin(); }
+            });
+        }
+        if (!window._modoOnline || !window._modoSpectador || sala !== salaResultado) return;
+        vidaJugador = d.hp = res.jugadorDespues;
+        if (window._onlineRivalObservado && res.rivalDespues != null) {
+            window._onlineRivalObservado.hp = res.rivalDespues;
+        }
+        try { actualizarPanel(); } catch (e) { }
+    }
+
     async function _espectarCombateAmigo(msg) {
         const id = elegirObservado(msg);
         if (!id) { setStatus('👁️ Eliminado · no hay compañero al que espectar'); return; }
@@ -68140,6 +68232,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         if (!asig && msg.roundType !== 'pve') return;
         cerrarEspiaOnline(true);
         estadoOnline = 'combat';
+        window._onlineCombateVisible = true;
+        try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
         window._cancelarEspectadorCombate = false;
         window._modoSpectadorCombate = true;
         window._observandoCombateAmigo = true;
@@ -68157,7 +68251,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 const rv = { id: asig.rivalId, tipo: asig.tipo, nombre: asig.nombre || pt.nombre || 'Rival',
                     avatar: asig.avatar || pt.avatar || 'rojo', hp: asig.hp ?? (humano && humano.hp) ?? pt.hp ?? 50,
                     nivel: asig.nivel || pt.nivel || 1, oro: asig.oro ?? pt.oro ?? 0, racha: asig.racha ?? pt.racha ?? 0,
-                    estrategia: asig.estrategia || pt.estrategia, mapa: humano?.mapa || pt.mapa, fantasma: !!asig.fantasma, esMonstruo: false };
+                    estrategia: asig.estrategia || pt.estrategia, mapa: humano?.mapa || asig.mapa || pt.mapa, fantasma: !!asig.fantasma, esMonstruo: false };
                 window._onlineRivalObservado = rv;
                 window.rivalActual = rv;
                 enemyLevel = rv.nivel;
@@ -68167,7 +68261,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             }
             try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
             try { actualizarPanel(); } catch (e) { }
-            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual, { observado: d }); } catch (e) { }
             setStatus('👁️ Espectando a ' + d.nombre);
             window.puedeCombatir = function () { return true; };
             if (origCombatir && d.board.length) await origCombatir();
@@ -68503,9 +68597,17 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         } catch (e) { }
 
         es = new EventSource('/api/events?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid));
-        es.onmessage = async (ev) => {
-            let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        const conexion = es;
+        let colaMensajes = Promise.resolve();
+        const procesarMensaje = async (msg) => {
+            if (es !== conexion || !window._modoOnline) return;
             if (msg.type === 'state') {
+                // Recuperar transiciones perdidas por una desconexión SSE.
+                if (window._modoSpectador && typeof msg.round === 'number' && msg.round < fase) return;
+                if (window._modoSpectador && msg.phase === 'prep' && msg.round > fase && rondaEnCombate !== null) {
+                    await procesarMensaje({ ...msg, type: 'nextRound',
+                        hp: (msg.players || []).map(p => ({ pid: p.pid, hp: p.hp })) });
+                }
                 jugadoresOnline = (msg.players || []).filter(p => p && p.pid);
                 window._jugadoresOnline = jugadoresOnline;
                 const otros = jugadoresOnline.filter(p => p.pid !== pid);
@@ -68545,8 +68647,12 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 // Actualizar solamente los datos del próximo rival, sin revelar su equipo.
                 try { _mostrarRivalOnline(); pintarPreparacionObservada(); } catch (e) { }
                 actualizarPanel();
+                if (window._modoSpectador && msg.phase === 'combat' && msg.resolucion && rondaEnCombate !== msg.round) {
+                    resolverRonda(msg.resolucion);
+                }
             } else if (msg.type === 'torneoFin') {
-                if (replayEspectador) await detenerReplayEspectador();
+                if (estadoOnline === 'ended') return;
+                await mostrarResultadoEspectador(msg);
                 if (!window._modoOnline) return;
                 estadoOnline = 'ended';
                 restaurarVistaEspectador();
@@ -68569,7 +68675,8 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
             } else if (msg.type === 'resolve') {
                 resolverRonda(msg);
             } else if (msg.type === 'nextRound') {
-                if (replayEspectador) await detenerReplayEspectador();
+                if (window._modoSpectador && msg.round <= fase && estadoOnline === 'prep') return;
+                await mostrarResultadoEspectador(msg);
                 if (!window._modoOnline) return;
                 restaurarVistaEspectador();
                 // 🎉 Nueva ronda del servidor: se corta cualquier celebración pendiente.
@@ -68675,6 +68782,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
                 mostrarResultadosFinalesOnline(msg.hp, { empate: empate, ronda: msg.round, gane: gane });
             }
+        };
+        encolarEstadoOnline = msg => {
+            // Las transiciones no deben cortar el panel de resultado.
+            colaMensajes = colaMensajes.then(() => procesarMensaje(msg))
+                .catch(e => console.warn('[ONLINE] Evento:', e));
+        };
+        es.onmessage = ev => {
+            if (es !== conexion) return;
+            try { encolarEstadoOnline(JSON.parse(ev.data)); } catch (e) { }
         };
     }
 
@@ -68938,6 +69054,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     // ============================================================
     function aplicarModoEspectador(on) {
         try {
+            document.body.classList.toggle('modo-espectador-online', !!on);
+            if (on && typeof cerrarTienda === 'function') cerrarTienda();
+            if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
             let b = document.getElementById('spectatorBanner');
             if (on) {
                 if (!b) {
@@ -69527,6 +69646,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
 
     function actualizarPanel() {
         if (estadoOnline === 'ended') return;
+        if (window._modoSpectador && typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
         // 🏆 El ranking del torneo online se pinta desde el estado del servidor
         const rk = document.getElementById('rankingTorneo');
         if (rk && !window._torneoOnline) rk.style.display = 'none';
@@ -69659,6 +69779,15 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
                 const r = await fetch('/api/state?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid), { cache: 'no-store' });
                 const d = await r.json();
                 if (!d) return;
+                if (window._modoSpectador && encolarEstadoOnline) {
+                    if ((d.phase === 'prep' && d.round > fase) ||
+                        (d.phase === 'combat' && d.resolucion && d.round !== rondaEnCombate)) {
+                        encolarEstadoOnline({ ...d, type: 'state' });
+                    } else if (d.phase === 'ended' && d.torneo?.finalizado && estadoOnline !== 'ended') {
+                        encolarEstadoOnline({ ...d, type: 'torneoFin', posiciones: d.torneo.posiciones });
+                    }
+                    return;
+                }
                 if (!window._modoSpectador && typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
                     fase = d.round;
                     ronda = d.round;
@@ -69767,6 +69896,9 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
         window._onlineSala = null;
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
+        rondaResultadoEspectador = null;
+        encolarEstadoOnline = null;
+        aplicarModoEspectador(false);
         try { cerrarEspiaOnline(true); } catch (e) { }
         evolucionesVistasCPU.clear(); colasEvolCPU.clear(); evolucionesPendientes.clear();
         for (const popup of popupsEvolCPU.values()) popup.remove();
@@ -73316,7 +73448,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function urlArena(a) {
         const f = (a && a.archivo) || 'terreno.webp';
         if (/^https?:/i.test(f) || f.charAt(0) === '/') return f;
-        return 'assets/backgrounds/' + f;
+        return window.rutaTerrenoVersionada(f);
     }
 
     // Escenarios seleccionables: solo los disponibles (desbloqueados) y
@@ -73705,7 +73837,7 @@ window.mostrarPantallaResultadosFinales = mostrarPantallaResultadosFinales;
     function urlArena(a) {
         const f = (a && a.archivo) || 'terreno.webp';
         if (/^https?:/i.test(f) || f.charAt(0) === '/') return f;
-        return 'assets/backgrounds/' + f;
+        return window.rutaTerrenoVersionada(f);
     }
 
     // Escenarios seleccionables: solo los disponibles (desbloqueados) y

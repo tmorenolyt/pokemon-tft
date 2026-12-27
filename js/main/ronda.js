@@ -515,6 +515,7 @@ function checkSubirNivel() {
     }
 }
 function adelantarNivel() {
+    if (window._modoOnline && window._modoSpectador) return;
     // Se permite comprar experiencia tambien durante el combate.
     if (!combatiendo && !puedeInteractuar()) return;
 

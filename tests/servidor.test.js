@@ -70,6 +70,12 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
     const ver = await fetch(BASE + '/api/version').then(r => r.json());
     assert.ok(ver.ok);
     assert.ok(ver.version);
+    assert.equal(ver.terrenos, require('../tools/version-terrenos').versionTerrenos(ROOT));
+    const arena = await fetch(BASE + '/assets/backgrounds/terreno-agua.webp?v=' + ver.terrenos);
+    assert.equal(arena.status,200);
+    assert.equal(arena.headers.get('cache-control'),'no-cache');
+    assert.deepEqual(Buffer.from(await arena.arrayBuffer()),require('fs').readFileSync(path.join(ROOT,'assets/backgrounds/terreno-agua.webp')));
+
     const html = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     assert.equal(ver.build, html.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/)[1]);
     // Probar el HTML después de la transformación HTTP, no solo el fichero.
@@ -80,6 +86,7 @@ test('API del servidor online: sala, listos, inicio, tablero y salida', async (t
         const respuesta = await fetch(BASE + ruta);
         assert.equal(respuesta.status, 200);
         const entregado = await respuesta.text();
+        assert.equal(entregado.match(/<meta name="arena-revision" content="([a-f0-9]{16})"/)?.[1], ver.terrenos);
         assert.equal(entregado.match(/src="js\/bundle\.js\?v=([a-f0-9]{10})"/)?.[1], ver.build);
         assert.equal(entregado.match(/href="css\/bundle\.css\?v=([a-f0-9]{10})"/)?.[1], ver.build);
     }
@@ -240,6 +247,8 @@ test('API: ronda online, chat, resultado y eventos SSE', async (t) => {
     assert.equal(s.started, true);
     assert.equal(s.phase, 'combat');
     assert.equal(s.round, 1);
+    assert.equal(s.resolucion.round,1);
+    assert.equal(s.resolucion.jugadores[p1].mapa,'auto');
 
     // Reporta solo uno: la ronda sigue abierta esperando al otro
     let r = await post('/api/roundEnd', { room, pid: p1, hp: 45, won: true, vivas: 3 });
@@ -257,6 +266,10 @@ test('API: ronda online, chat, resultado y eventos SSE', async (t) => {
     assert.equal(s.phase, 'prep');
     assert.equal(s.players.find(x => x.pid === p1).hp, 45);
     assert.equal(s.players.find(x => x.pid === p2).hp, 40);
+    assert.equal(s.resultadosCombate[p1].ronda,1);
+    assert.equal(s.resultadosCombate[p1].jugadorAntes,50);
+    assert.equal(s.resultadosCombate[p1].jugadorDespues,45);
+    assert.equal(s.resultadosCombate[p2].victoria,false);
 
     // Chat: se recorta y queda en el estado de la sala
     r = await post('/api/chat', { room, pid: p1, texto: '  hola equipo  ' });

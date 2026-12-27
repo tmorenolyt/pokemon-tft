@@ -698,6 +698,8 @@ function initVersionBadge() {
     };
     const build = extraerBuild('script[src*="js/bundle.js"]', 'src');
     const buildCss = extraerBuild('link[href*="css/bundle.css"]', 'href');
+    const revisionTerrenos = String(document.querySelector('meta[name="arena-revision"]')?.content || window.__revisionTerrenosBuild || '');
+
     let peticion = 0;
     const pintar = (cabecera, estado = '', clase = '') => {
         el.textContent = cabecera + '\nCompilación: ' + (build || '—') + (estado ? ' · ' + estado : '');
@@ -719,9 +721,11 @@ function initVersionBadge() {
             const d = await r.json();
             if (turno !== peticion) return;
             const servidor = String(d.build || '').toLowerCase();
-            const igual = !!build && build === buildCss && build === servidor;
-            const diferente = !!servidor && !igual;
-            const clave = (d.commit || '') + '|' + (d.version || '') + '|' + servidor;
+            const terrenosServidor = String(d.terrenos || '');
+            const terrenosActualizados = !terrenosServidor || terrenosServidor === revisionTerrenos;
+            const igual = !!build && build === buildCss && build === servidor && terrenosActualizados;
+            const diferente = (!!servidor && !igual) || !terrenosActualizados;
+            const clave = (d.commit || '') + '|' + (d.version || '') + '|' + servidor + '|' + terrenosServidor;
             let prev = null;
             try { prev = localStorage.getItem('pktft_version'); } catch (e) { }
             try { localStorage.setItem('pktft_version', clave); } catch (e) { }
@@ -733,6 +737,8 @@ function initVersionBadge() {
                 'Compilación de este navegador: ' + (build || '—') + '\n' +
                 'Compilación CSS: ' + (buildCss || '—') + '\n' +
                 'Compilación desplegada: ' + (servidor || '—') + '\n' +
+                'Terrenos del navegador: ' + (revisionTerrenos || '—') + '\n' +
+                'Terrenos desplegados: ' + (terrenosServidor || '—') + '\n' +
                 'Commit: ' + (d.commit || 'dev') + (d.branch ? ' (' + d.branch + ')' : '') + '\n' +
                 'Servidor arrancado: ' + arranque + '\n' +
                 'Entorno: ' + (d.env || '?') + '\n\n' +

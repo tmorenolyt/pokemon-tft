@@ -82,6 +82,7 @@ function asegurarTiendaObjetosDeRonda() {
 // ============================================================
 
 async function abrirTienda(mostrarObjetos = false) {
+    if (window._modoOnline && window._modoSpectador) return;
     const overlay = document.getElementById('tiendaOverlay');
     if (!overlay) {
         console.error('❌ No se encontró #tiendaOverlay');
@@ -663,6 +664,7 @@ window.cerrarTiendaPorInteraccion = function (motivo) {
 };
 
 function toggleTienda() {
+    if (window._modoOnline && window._modoSpectador) return;
     // 👀 En modo espía el botón de la tienda se convierte en "MI EQUIPO":
     //    al pulsarlo se vuelve a tu equipo (sale del espía).
     if (document.body.classList.contains('modo-espia')) {
@@ -1143,6 +1145,7 @@ function actualizarBotonCandado() {
 // ============================================================
 
 function rerollObjetosGratis() {
+    if (window._modoOnline && window._modoSpectador) return;
     // 🆕 Cambiar objetos: SOLO en rondas PvP con tienda de objetos.
     //    En rondas PvE nunca hay cambio gratis.
     const esRondaPvEActual = (typeof esRondaPvE === 'function' && esRondaPvE(ronda));
@@ -1182,6 +1185,7 @@ function rerollObjetosGratis() {
 // ============================================================
 
 function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite comprar (para preparar la ronda siguiente).
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -1307,6 +1311,7 @@ function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
 // ============================================================
 
 async function comprarDesdeTiendaIndependiente(pokemon, idx) {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite comprar.
     if (!combatiendo && !puedeInteractuar()) return;
 
@@ -1544,6 +1549,7 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
 // los 3 ofrecidos, para que la ronda nunca se quede bloqueada.
 // ============================================================
 async function _autoComprarPokemonRonda2SiToca() {
+    if (window._modoOnline && window._modoSpectador) return;
     try {
         // También en online: si no compró en la primera tienda, se compra
         // uno al azar igual que en PC/partida rápida.
@@ -1602,6 +1608,7 @@ function precargarRecursosTienda() {
 }
 
 function refrescarTiendaIndependiente() {
+    if (window._modoOnline && window._modoSpectador) return;
     // Durante el combate se permite cambiar la tienda.
     if (!combatiendo && !puedeInteractuar()) return;
     if (modoTiendaObjetos) {
@@ -1654,6 +1661,7 @@ function cerrarTiendaYCombatir() {
 // ============================================================
 
 function mostrarTiendaPostRonda() {
+    if (window._modoOnline && window._modoSpectador) return;
     if (combatiendo) return;
 
     const overlay = document.getElementById('combatOverlay');
@@ -1885,6 +1893,7 @@ window.actualizarEstadoBotonTienda = actualizarEstadoBotonTienda;
 function actualizarBotonTiendaObjetos() {
     const btn = document.getElementById('btnAbrirTiendaAccion');
     if (!btn) return;
+    if (window._modoOnline && window._modoSpectador) return;
     if (!btn.dataset.titleBase) btn.dataset.titleBase = btn.title || 'Abrir/cerrar tienda (B)';
 
     const enEspia = document.body.classList.contains('modo-espia');
@@ -1932,6 +1941,22 @@ function _actualizarVisibilidadBotonTienda() {
     // ✍️ Título del botón de tienda (en espía pasa a ser "MI EQUIPO")
     if (btnAbrirAccion && !btnAbrirAccion.dataset.titleBase) {
         btnAbrirAccion.dataset.titleBase = btnAbrirAccion.title || 'Abrir/cerrar tienda (B)';
+    }
+
+    if (window._modoOnline && window._modoSpectador) {
+        document.body.classList.remove('ronda-sin-tienda');
+        if (btnAbrirAccion) {
+            btnAbrirAccion.disabled = true;
+            btnAbrirAccion.style.opacity = '.45';
+            btnAbrirAccion.title = 'No disponible en modo espectador';
+            btnAbrirAccion.setAttribute('aria-hidden', 'false');
+        }
+        marcarExp(true);
+        if (btnAdelantar) {
+            btnAdelantar.disabled = true;
+            btnAdelantar.setAttribute('aria-hidden', 'false');
+        }
+        return;
     }
 
     // 👀 MODO ESPÍA: el botón de la tienda es ahora "MI EQUIPO" (volver a

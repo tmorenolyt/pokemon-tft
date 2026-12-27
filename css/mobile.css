@@ -4449,14 +4449,20 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     }
 }
 
-/* El fondo de partida sigue el mismo terreno dinámico que PC.
-   Safari móvil no reproduce correctamente background-attachment: fixed;
-   el body del juego ocupa el viewport, no necesita esa propiedad. */
-@media (orientation: landscape) and (max-height: 560px) {
-    html body:has(#juegoContainer[style*="display: block"]) {
+/* El mismo terreno que PC en una capa propia del juego. En Safari móvil,
+   repintar el fondo fixed del body podía conservar la imagen anterior.
+   La capa desaparece con #juegoContainer: menú/lobby intactos. */
+@media (max-height: 700px) and (max-width: 1100px), (hover: none) and (pointer: coarse) {
+    #juegoContainer::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
         background-image: var(--terreno-actual) !important;
         background-attachment: scroll !important;
         background-position: center center !important;
         background-size: cover !important;
+        background-repeat: no-repeat;
     }
 }

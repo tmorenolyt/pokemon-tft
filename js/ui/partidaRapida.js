@@ -28,7 +28,7 @@
     function urlArena(a) {
         const f = (a && a.archivo) || 'terreno.webp';
         if (/^https?:/i.test(f) || f.charAt(0) === '/') return f;
-        return 'assets/backgrounds/' + f;
+        return window.rutaTerrenoVersionada(f);
     }
 
     // Escenarios seleccionables: solo los disponibles (desbloqueados) y

@@ -79,3 +79,120 @@ test('servidor: no repetir duelo humano en cuatro vivos cuando hay alternativas;
         assert.equal(torneo.rivales.h1,'h2');
     }
 });
+
+test('espectador: terreno del humano observado en preparación y casa, del rival fuera y del jefe en PvE', () => {
+    const c=mundo(['js/config.js','js/main/rivales.js']);
+    const props={}; c.document.body.style.setProperty=(k,v)=>props[k]=v;
+    c._modoOnline=true; c._modoSpectador=true; c._onlineJugadorObservado={mapa:'agua'};
+    c.Logros={mapaActual:()=>({archivo:'terreno-fuego.webp'})};
+    const rv={mapa:'planta'};
+    c.ronda=2; c._onlineCombateVisible=false;
+    c.aplicarTerrenoActual(rv); assert.match(props['--terreno-actual'],/terreno-agua\.webp/);
+    c._onlineCombateVisible=true;
+    c.aplicarTerrenoActual(rv); assert.match(props['--terreno-actual'],/terreno-planta\.webp/);
+    c.ronda=3;
+    c.aplicarTerrenoActual(rv); assert.match(props['--terreno-actual'],/terreno-agua\.webp/);
+    c.ronda=6;c.enRondaPvE=true;c.monstruoActual={terreno:'terreno-araquanid.webp'};
+    c.aplicarTerrenoActual(rv); assert.match(props['--terreno-actual'],/terreno-araquanid\.webp/);
+});
+
+test('servidor: con participantes impares y alguna CPU, todos los humanos tienen pareja real', () => {
+    const server=source('servidor-online.js');
+    const c=vm.createContext({console:{log(){}}});
+    vm.runInContext(server.slice(server.indexOf('function _esRondaPvETorneo'),server.indexOf('function _danoBaseTorneo'))+
+        server.slice(server.indexOf('function emparejarTorneoOnline'),server.indexOf('function simularTorneoOnline')),c);
+    for(const n of [3,5,7]) for(let h=1;h<=Math.min(4,n-1);h++){
+        const torneo={ronda:2,participantes:Array.from({length:n},(_,i)=>({id:'j'+i,tipo:i<h?'humano':'ia',eliminado:false}))};
+        for(let r=2;r<25;r++){
+            if(c._esRondaPvETorneo(r))continue;
+            torneo.ronda=r;c.emparejarTorneoOnline({torneo});
+            assert.equal(torneo.parejas.length,(n-1)/2);
+            assert.equal(new Set(torneo.parejas.flat()).size,n-1);
+            assert.equal(torneo.sueltos.length,1);
+            assert.equal(torneo.participantes.find(p=>p.id===torneo.sueltos[0]).tipo,'ia');
+            for(const p of torneo.participantes.filter(p=>p.tipo==='humano'))assert.ok(torneo.rivales[p.id]);
+        }
+    }
+});
+
+test('servidor: victoria humana real ante CPU descuenta HP y publica el resultado exacto del espectador', () => {
+    const server=source('servidor-online.js');
+    const c=vm.createContext({console:{log(){},warn(){},error(){}}});
+    vm.runInContext(server.slice(server.indexOf('function _esRondaPvETorneo'),server.indexOf('function actualizarParticipanteHumano'))+
+        server.slice(server.indexOf('function emparejarTorneoOnline'),server.indexOf('// Instantánea de la última formación')),c);
+    const humano={id:'movil',nombre:'Móvil',tipo:'humano',hp:30,nivel:3,victorias:1,derrotas:0,racha:1,oro:5};
+    const cpu={id:'ia',nombre:'Karen',tipo:'ia',hp:12,nivel:3,victorias:0,derrotas:0,racha:0,oro:5};
+    const muerto={id:'pc',tipo:'humano',hp:0,eliminado:true};
+    const room={torneo:{ronda:3,participantes:[humano,cpu,muerto],parejas:[['movil','ia']],sueltos:[],resultados:[]},
+        players:{movil:{hp:30}},_won:{movil:true},_vivas:{movil:3},_hpInicioRonda:{movil:30},
+        _asignaciones:{movil:{rivalId:'ia',hp:12}},_motorCPU:{avanzar(){}}};
+    c.simularTorneoOnline(room,3);
+    assert.equal(cpu.hp,8);
+    assert.equal(cpu.danoRonda,4);
+    const res=room._resultadosVisuales.movil;
+    assert.equal(res.victoria,true);
+    assert.equal(res.rivalAntes,12);
+    assert.equal(res.rivalDespues,8);
+    assert.equal(res.jugadorAntes,30);
+    assert.equal(res.jugadorDespues,30);
+    assert.equal(room._resultadosVisuales.pc,undefined);
+});
+
+test('espectador: panel exacto espera su cierre y evita duplicados, sin modificar perfil local', async () => {
+    const c=mundo([], {URLSearchParams,location:{search:''},_modoOnline:true,_modoSpectador:true,
+        vidaJugador:0,_onlineJugadorObservado:{id:'movil',hp:24},_onlineRivalObservado:{hp:12}});
+    let llamadas=0,cerrar,recibido;
+    c.mostrarResultadoCombate=(victoria,oro,dano,racha,callback,sandbox,opts)=>{
+        llamadas++; recibido={victoria,dano,opts}; cerrar=callback;
+    };
+    const online=source('js/online/amistoso.js').replace('window.amistoso = {',
+        "window._testRes={mostrarResultadoEspectador, ronda:r=>{rondaEnCombate=r;}};\n    window.amistoso = {");
+    vm.runInContext(online,c);
+    c._testRes.ronda(3);
+    const res={ronda:3,id:'movil',victoria:true,pve:false,jugadorAntes:24,jugadorDespues:24,rivalAntes:12,rivalDespues:8};
+    let termino=false;
+    const tarea=c._testRes.mostrarResultadoEspectador({resultadosCombate:{movil:res}}).then(()=>{termino=true;});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(llamadas,1); assert.equal(termino,false);
+    assert.equal(recibido.dano,4); assert.equal(recibido.opts.vidasServidor,res);
+    cerrar(); await tarea;
+    assert.equal(c._onlineRivalObservado.hp,8);
+    assert.equal(c._onlineJugadorObservado.hp,24);
+    await c._testRes.mostrarResultadoEspectador({resultadosCombate:{movil:res}});
+    assert.equal(llamadas,1);
+});
+
+test('espectador: las compras y XP no pueden ejecutarse ni llamando al código directamente', async () => {
+    const c=mundo(['js/config.js','js/systems/tiendaOverlay.js','js/main/ronda.js','js/systems/objetos.js'],
+        {_modoOnline:true,_modoSpectador:true,oro:20,fase:4,experiencia:0});
+    await c.abrirTienda();
+    await c.comprarDesdeTiendaIndependiente({},0);
+    c.comprarObjetoDesdeTienda('objeto',null);
+    c.comprarObjeto('objeto');
+    c.adelantarNivel();
+    c.refrescarTiendaIndependiente();
+    assert.equal(c.oro,20); assert.equal(c.experiencia,0);
+    const crear=()=>({dataset:{},style:{},classList:{toggle(){}},setAttribute(){}});
+    const tienda=crear(),xp=crear();
+    c.document.getElementById=id=>id==='btnAbrirTiendaAccion'?tienda:id==='btnAdelantarNivel'?xp:null;
+    c._actualizarVisibilidadBotonTienda();
+    assert.equal(tienda.disabled,true);
+    assert.equal(xp.disabled,true);
+});
+
+test('iniciar y liberar combate conserva los datos y bloquea combatir al espectador',()=>{
+    const botones={btnCombatirFijo:{},btnPostCombate:{style:{}}};
+    const c=mundo(['js/systems/combate/estado.js'],{_modoOnline:true,_modoSpectador:true,
+        combatiendo:false,enemyCombatiendo:false,metronomoGlobalStacks:0,debugLogCombate(){}});
+    c.document.getElementById=id=>botones[id]||null;
+    c.bloquearEstadoCombate();
+    assert.equal(c.combatiendo,true);
+    assert.equal(botones.btnPostCombate.disabled,false);
+    c.liberarEstadoCombate();
+    assert.equal(c.combatiendo,false);
+    assert.equal(botones.btnCombatirFijo.disabled,true);
+    assert.equal(botones.btnPostCombate.disabled,false);
+    c._modoSpectador=false;
+    c.liberarEstadoCombate();
+    assert.equal(botones.btnCombatirFijo.disabled,false);
+});

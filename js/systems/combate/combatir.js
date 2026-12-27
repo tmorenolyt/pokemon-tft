@@ -274,10 +274,10 @@ async function _combatirCelebrarGanadores(datos, duracionMaxima) {
 async function combatir() {
     // Comprobar el bloqueo ANTES de cancelar efectos o comprar unidades.
     // Una pulsación de C durante el resultado no debe cortar la celebración.
-    if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
-        || window._bannerFinPartidaEnCurso || window._torneoTerminado) return;
-    const generacionAlSolicitar = window._generacionTransicionPartida || 0;
     const _esReplayEspectador = window._modoSpectadorCombate === true;
+    if (combatiendo || window._finRondaEnCurso || window._celebrandoFinRonda
+        || window._bannerFinPartidaEnCurso || (!_esReplayEspectador && window._torneoTerminado)) return;
+    const generacionAlSolicitar = window._generacionTransicionPartida || 0;
     const _cancelarReplay = () => _esReplayEspectador && window._cancelarEspectadorCombate;
     // 🎉 Si quedara alguna celebración visual de un combate anterior, se corta
     //    (empieza un combate nuevo de verdad).
@@ -769,10 +769,11 @@ async function combatir() {
         // ⏸️ Espera que respeta la pausa (ataques, movimiento, ticks y transiciones)
         const _esperarCombate = async function (ms) {
             let restante = Math.max(0, ms);
-            while (restante > 0) {
+            while (restante > 0 && !_cancelarReplay() && _partidaVigente()) {
                 while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
                     await new Promise(r => setTimeout(r, 100));
                 }
+                if (_cancelarReplay() || !_partidaVigente()) return;
                 const inicio = performance.now();
                 const trozo = Math.min(restante, 100);
                 await new Promise(r => setTimeout(r, trozo));
@@ -2075,7 +2076,7 @@ async function combatir() {
         addConsoleMessage(`⏱️ Combate terminado en ${duracionReal.toFixed(1)}s (tick=${tickCounter})`, 'battle');
         if (typeof ocultarTimerCombate === 'function') ocultarTimerCombate();
         clearInterval(_combatTimerInterval);
-        if (!_partidaVigente()) return;
+        if (!_partidaVigente() || _cancelarReplay()) return;
         actualizarStatsEnVivo(jugadores, rivales);
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
 

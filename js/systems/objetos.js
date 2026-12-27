@@ -749,6 +749,7 @@ function recalcularEfectosObjetos(unidad) {
 // ============================================================
 
 function comprarObjeto(nombreObjeto) {
+    if (window._modoOnline && window._modoSpectador) return;
     if (!puedeInteractuar()) return;
     const objeto = OBJETOS[nombreObjeto];
     if (!objeto) {

@@ -85,7 +85,8 @@ function liberarEstadoCombate() {
     //  iniciarPrepAuto()/lanzarCombateAuto().)
     // 🎞️ Fin del combate: vuelven los WebP estáticos pixel art.
     window._spritesEnCombate = false;
-    document.getElementById('btnCombatirFijo').disabled = false;
+    const espectador = !!(window._modoOnline && window._modoSpectador);
+    document.getElementById('btnCombatirFijo').disabled = espectador;
     document.body.classList.remove('combatiendo');
     if (window.spritesCombate) window.spritesCombate.restaurar();
     const btnPost = document.getElementById('btnPostCombate');

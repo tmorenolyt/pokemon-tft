@@ -22,6 +22,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 
 const ROOT = path.join(__dirname, '..');
+const revisionTerrenos = require('./version-terrenos').versionTerrenos(ROOT);
 const DEV = process.argv.includes('--dev');
 let esbuild = null;
 if (!DEV) {
@@ -46,7 +47,7 @@ function read(rel) {
 
 // JS: separador con salto de línea + `;` para que un comentario `//`
 // sin salto final no se coma el archivo siguiente.
-let js = '';
+let js = 'window.__revisionTerrenosBuild = ' + JSON.stringify(revisionTerrenos) + ';\n';
 for (const rel of manifest.js) {
     js += `\n/* ==================== ${rel} ==================== */\n`;
     js += read(rel);
@@ -55,7 +56,7 @@ for (const rel of manifest.js) {
 let css = '';
 for (const rel of manifest.css) {
     css += `\n/* ==================== ${rel} ==================== */\n`;
-    css += read(rel);
+    css += read(rel).replace(/\?v=arenas-20261227/g, '?v=' + revisionTerrenos);
     css += '\n';
 }
 
@@ -92,6 +93,12 @@ const hash = crypto.createHash('sha1').update(js).update(css).digest('hex').slic
 const indexPath = path.join(ROOT, 'index.html');
 let html = fs.readFileSync(indexPath, 'utf8');
 const antes = html;
+const metaTerrenos = '<meta name="arena-revision" content="' + revisionTerrenos + '" />';
+if (/<meta name="arena-revision" content="[^"]*"\s*\/?\s*>/.test(html)) {
+    html = html.replace(/<meta name="arena-revision" content="[^"]*"\s*\/?\s*>/, metaTerrenos);
+} else {
+    html = html.replace('<head>', '<head>\n    ' + metaTerrenos);
+}
 html = html.replace(/(href="css\/bundle\.css)\?v=[a-f0-9]*(")/, `$1?v=${hash}$2`);
 html = html.replace(/(src="js\/bundle\.js)\?v=[a-f0-9]*(")/, `$1?v=${hash}$2`);
 if (indexPath && html !== antes) fs.writeFileSync(indexPath, html);
@@ -120,6 +127,6 @@ function precomprimir(rel) {
 precomprimir('js/bundle.js');
 precomprimir('css/bundle.css');
 
-console.log(`✅ Bundle generado (v=${hash})`);
+console.log(`✅ Bundle generado (v=${hash}; terrenos=${revisionTerrenos})`);
 console.log(`   js/bundle.js  ${kb(Buffer.byteLength(js))}  (${manifest.js.length} archivos)`);
 console.log(`   css/bundle.css ${kb(Buffer.byteLength(css))}  (${manifest.css.length} archivos)`);

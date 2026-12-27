@@ -238,7 +238,7 @@
             const thumb = elemento('span', 'mr-recent-thumb');
             thumb.setAttribute('aria-hidden', 'true');
             if (mapa && typeof mapa.archivo === 'string' && /^[a-z0-9_-]+\.webp$/i.test(mapa.archivo)) {
-                thumb.style.backgroundImage = 'url("assets/backgrounds/' + mapa.archivo + '")';
+                thumb.style.backgroundImage = window.urlTerrenoActual(mapa.archivo);
             } else {
                 // Sala histórica sin arena conocida: no inventar una miniatura.
                 thumb.classList.add('mr-recent-unknown');
@@ -609,7 +609,7 @@
             const archivo=cfg.arenaArchivo || (mapa && mapa.archivo);
             const preview=v.querySelector('#seConfigImg');
             if (preview && typeof archivo==='string' && /^[a-z0-9_-]+\.webp$/i.test(archivo)) {
-                preview.style.backgroundImage='url("assets/backgrounds/'+archivo+'")';
+                preview.style.backgroundImage=window.urlTerrenoActual(archivo);
             }
         } catch(e) { }
         actualizarSala(v);

@@ -73,7 +73,7 @@ body {
     width: 100%;
     max-width: 100%;
 
-    --terreno-actual: url('../assets/backgrounds/terreno.webp?v=arenas-20261227');
+    --terreno-actual: url('../assets/backgrounds/terreno.webp?v=97d51b38a300cd3b');
 
     /* 🎨 SOLO la imagen del terreno, sin capas encima */
     background-image: var(--terreno-actual);
@@ -320,23 +320,23 @@ body::before {
 /* 🆕 Terrenos por rival (se aplican con una clase en el body)
    WebP: ~180 KB por fondo en vez de ~3,4 MB (los PNG quedan como respaldo).
    Nota: terreno-normal no tiene imagen propia → usa el terreno por defecto. */
-body.terreno-agua       { --terreno-actual: url('../assets/backgrounds/terreno-agua.webp?v=arenas-20261227'); }
-body.terreno-fuego      { --terreno-actual: url('../assets/backgrounds/terreno-fuego.webp?v=arenas-20261227'); }
-body.terreno-planta     { --terreno-actual: url('../assets/backgrounds/terreno-planta.webp?v=arenas-20261227'); }
-body.terreno-electrico  { --terreno-actual: url('../assets/backgrounds/terreno-electrico.webp?v=arenas-20261227'); }
-body.terreno-psiquico   { --terreno-actual: url('../assets/backgrounds/terreno-psiquico.webp?v=arenas-20261227'); }
-body.terreno-siniestro  { --terreno-actual: url('../assets/backgrounds/terreno-siniestro.webp?v=arenas-20261227'); }
-body.terreno-hada       { --terreno-actual: url('../assets/backgrounds/terreno-hada.webp?v=arenas-20261227'); }
-body.terreno-fantasma   { --terreno-actual: url('../assets/backgrounds/terreno-fantasma.webp?v=arenas-20261227'); }
-body.terreno-lucha      { --terreno-actual: url('../assets/backgrounds/terreno-lucha.webp?v=arenas-20261227'); }
-body.terreno-veneno     { --terreno-actual: url('../assets/backgrounds/terreno-veneno.webp?v=arenas-20261227'); }
-body.terreno-hielo      { --terreno-actual: url('../assets/backgrounds/terreno-hielo.webp?v=arenas-20261227'); }
-body.terreno-dragon     { --terreno-actual: url('../assets/backgrounds/terreno-dragon.webp?v=arenas-20261227'); }
-body.terreno-roca       { --terreno-actual: url('../assets/backgrounds/terreno-roca.webp?v=arenas-20261227'); }
-body.terreno-volador    { --terreno-actual: url('../assets/backgrounds/terreno-volador.webp?v=arenas-20261227'); }
-body.terreno-acero      { --terreno-actual: url('../assets/backgrounds/terreno-acero.webp?v=arenas-20261227'); }
-body.terreno-eevee      { --terreno-actual: url('../assets/backgrounds/terreno-eevee.webp?v=arenas-20261227'); }
-body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-salvaje.webp?v=arenas-20261227'); }
+body.terreno-agua       { --terreno-actual: url('../assets/backgrounds/terreno-agua.webp?v=97d51b38a300cd3b'); }
+body.terreno-fuego      { --terreno-actual: url('../assets/backgrounds/terreno-fuego.webp?v=97d51b38a300cd3b'); }
+body.terreno-planta     { --terreno-actual: url('../assets/backgrounds/terreno-planta.webp?v=97d51b38a300cd3b'); }
+body.terreno-electrico  { --terreno-actual: url('../assets/backgrounds/terreno-electrico.webp?v=97d51b38a300cd3b'); }
+body.terreno-psiquico   { --terreno-actual: url('../assets/backgrounds/terreno-psiquico.webp?v=97d51b38a300cd3b'); }
+body.terreno-siniestro  { --terreno-actual: url('../assets/backgrounds/terreno-siniestro.webp?v=97d51b38a300cd3b'); }
+body.terreno-hada       { --terreno-actual: url('../assets/backgrounds/terreno-hada.webp?v=97d51b38a300cd3b'); }
+body.terreno-fantasma   { --terreno-actual: url('../assets/backgrounds/terreno-fantasma.webp?v=97d51b38a300cd3b'); }
+body.terreno-lucha      { --terreno-actual: url('../assets/backgrounds/terreno-lucha.webp?v=97d51b38a300cd3b'); }
+body.terreno-veneno     { --terreno-actual: url('../assets/backgrounds/terreno-veneno.webp?v=97d51b38a300cd3b'); }
+body.terreno-hielo      { --terreno-actual: url('../assets/backgrounds/terreno-hielo.webp?v=97d51b38a300cd3b'); }
+body.terreno-dragon     { --terreno-actual: url('../assets/backgrounds/terreno-dragon.webp?v=97d51b38a300cd3b'); }
+body.terreno-roca       { --terreno-actual: url('../assets/backgrounds/terreno-roca.webp?v=97d51b38a300cd3b'); }
+body.terreno-volador    { --terreno-actual: url('../assets/backgrounds/terreno-volador.webp?v=97d51b38a300cd3b'); }
+body.terreno-acero      { --terreno-actual: url('../assets/backgrounds/terreno-acero.webp?v=97d51b38a300cd3b'); }
+body.terreno-eevee      { --terreno-actual: url('../assets/backgrounds/terreno-eevee.webp?v=97d51b38a300cd3b'); }
+body.terreno-salvaje    { --terreno-actual: url('../assets/backgrounds/terreno-salvaje.webp?v=97d51b38a300cd3b'); }
 /* ============================================================
    🎭 DIÁLOGO ESTILO PERSONA (PC y móvil)
    ============================================================
@@ -39635,15 +39635,21 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
     }
 }
 
-/* El fondo de partida sigue el mismo terreno dinámico que PC.
-   Safari móvil no reproduce correctamente background-attachment: fixed;
-   el body del juego ocupa el viewport, no necesita esa propiedad. */
-@media (orientation: landscape) and (max-height: 560px) {
-    html body:has(#juegoContainer[style*="display: block"]) {
+/* El mismo terreno que PC en una capa propia del juego. En Safari móvil,
+   repintar el fondo fixed del body podía conservar la imagen anterior.
+   La capa desaparece con #juegoContainer: menú/lobby intactos. */
+@media (max-height: 700px) and (max-width: 1100px), (hover: none) and (pointer: coarse) {
+    #juegoContainer::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
         background-image: var(--terreno-actual) !important;
         background-attachment: scroll !important;
         background-position: center center !important;
         background-size: cover !important;
+        background-repeat: no-repeat;
     }
 }
 

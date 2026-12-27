@@ -47,14 +47,14 @@
         // OJO: la variable se usa dentro de css/base.css, así que la URL
         // relativa debe ser ../assets (igual que el valor por defecto).
         // Con 'assets/...' el navegador la resolvía como /css/assets/... (404).
-        document.body.style.setProperty('--terreno-actual', "url('../assets/backgrounds/terreno.webp')");
+        document.body.style.setProperty('--terreno-actual', window.urlTerrenoActual('terreno.webp'));
     }
 
     function actualizarMapSelector() {
         const id = Logros.mapaSeleccionado();
         const m = Logros.getMapa(id) || Logros.getMapa('auto');
         const thumb = $('mapSelectorThumb');
-        if (thumb) thumb.style.backgroundImage = "url('assets/backgrounds/" + m.archivo + "')";
+        if (thumb) thumb.style.backgroundImage = window.urlTerrenoActual(m.archivo);
         const nombre = $('mapSelectorName');
         if (nombre) {
             const alt = Logros.mapaAlternando() && id !== 'auto';
@@ -443,7 +443,7 @@
                 : ((m.desc ? esc(m.desc) + ' · ' : '') + (m.siempreDesbloqueado ? '✓ Siempre disponible' : '✓ Disponible'));
             return '' +
                 '<div class="mapa-card ' + (ok ? 'disponible' : 'bloqueado') + (activo ? ' seleccionado' : '') + '" data-mapa="' + m.id + '">' +
-                    '<div class="mapa-thumb" style="background-image:url(\'assets/backgrounds/' + m.archivo + '\')">' +
+                    '<div class="mapa-thumb" style="background-image:' + window.urlTerrenoActual(m.archivo) + '">' +
                         (m.auto ? '<span class="mapa-emoji">🎲</span>' : '') +
                         (ok ? '' : '<span class="mapa-candado">🔒</span>') +
                         (activo ? '<span class="mapa-actual">✓</span>' : '') +

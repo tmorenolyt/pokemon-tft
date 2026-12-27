@@ -51,12 +51,33 @@ test('ranking: recibe evolución humana y CPU aun sin cambios en firma; una sola
     assert.equal(filas[1].slot.children.length,1);
 });
 
-test('terrenos: misma URL versionada con el bundle en PC y móvil', () => {
-    const c=mundo(['js/main/rivales.js']);
-    c.document.querySelector=()=>({src:'https://local/js/bundle.js?v=abcdef1234'});
-    assert.equal(c.urlTerrenoActual('terreno-agua.webp'),"url('../assets/backgrounds/terreno-agua.webp?v=abcdef1234')");
+test('terrenos: misma URL del servidor en PC, móvil y miniaturas', () => {
+    const c=mundo(['js/main/rivales.js'],{URL});
+    c.document.baseURI='https://local/index.html';
+    c.document.querySelector=sel=>sel.startsWith('meta')?{content:'1122334455667788'}:{src:'https://local/js/bundle.js?v=abcdef1234'};
+    c.__revisionTerrenosBuild='0000000000000000';
+    const ruta='https://local/assets/backgrounds/terreno-agua.webp?v=1122334455667788';
+    assert.equal(c.rutaTerrenoVersionada('terreno-agua.webp'),ruta);
+    assert.equal(c.urlTerrenoActual('terreno-agua.webp'),"url('"+ruta+"')");
     c.innerWidth=844;c.innerHeight=350;
-    assert.equal(c.urlTerrenoActual('terreno-agua.webp'),"url('../assets/backgrounds/terreno-agua.webp?v=abcdef1234')");
+    assert.equal(c.urlTerrenoActual('terreno-agua.webp'),"url('"+ruta+"')");
     assert.match(c.urlTerrenoActual('../malicioso.webp'),/\/terreno\.webp\?/);
-    assert.match(source('css/mobile.css'), /background-image: var\(--terreno-actual\) !important;\s*background-attachment: scroll/);
+    c.document.querySelector=sel=>sel.startsWith('meta')?null:{src:'https://local/js/bundle.js?v=abcdef1234'};
+    assert.match(c.rutaTerrenoVersionada('terreno-agua.webp'),/v=0000000000000000$/);
+    delete c.__revisionTerrenosBuild;
+    assert.match(c.rutaTerrenoVersionada('terreno-agua.webp'),/v=abcdef1234$/);
+    assert.match(source('css/mobile.css'), /#juegoContainer::before\s*\{[^}]*background-image: var\(--terreno-actual\) !important;\s*background-attachment: scroll/);
+});
+
+test('la versión de los terrenos cambia al sustituir un archivo con el mismo nombre', t=>{
+    const os=require('node:os'), path=require('node:path');
+    const {versionTerrenos}=require('../tools/version-terrenos');
+    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'revision-arena-'));
+    t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+    const carpeta=path.join(temp,'assets','backgrounds');fs.mkdirSync(carpeta,{recursive:true});
+    const arena=path.join(carpeta,'terreno-agua.webp');
+    fs.writeFileSync(arena,'original');const a=versionTerrenos(temp);
+    fs.writeFileSync(path.join(carpeta,'menu-inicio.webp'),'otro fondo');
+    assert.equal(versionTerrenos(temp),a);
+    fs.writeFileSync(arena,'nuevo!!!');assert.notEqual(versionTerrenos(temp),a);
 });

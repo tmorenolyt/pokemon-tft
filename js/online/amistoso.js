@@ -21,6 +21,7 @@
     let rondaEnCombate = null;
     let inicioHistorialRegistrado = false;
     let vistaEspectador = null, replayEspectador = null, firmaVistaEspectador = '', idEspectado = null;
+    let rondaResultadoEspectador = null, encolarEstadoOnline = null;
     let iniciando = false;
     function jugadorOnline(id) { return jugadoresOnline.find(p => p.pid === id) || null; }
     function elegirHumanoRival(id) {
@@ -347,7 +348,7 @@
         const p = _participanteTorneo(id) || {};
         const d = snapshot || live;
         return { id, nombre: d.nombre || d.name || p.nombre || 'Entrenador',
-            avatar: d.avatar || p.avatar || 'rojo', mapa: d.mapa || p.mapa || 'auto',
+            avatar: d.avatar || p.avatar || 'rojo', mapa: d.mapa || live.mapa || p.mapa || 'auto',
             hp: d.hp ?? p.hp ?? 50, oro: d.oro ?? p.oro ?? 0,
             nivel: d.nivel ?? p.nivel ?? 1, xp: d.xp ?? 0,
             racha: d.racha ?? p.racha ?? 0, victorias: p.victorias ?? 0,
@@ -405,6 +406,42 @@
         try { await replayEspectador; } catch (e) { }
         window._cancelarEspectadorCombate = false;
     }
+    // El replay local no decide el resultado ni modifica la economía.
+    // Presentar las vidas reales del servidor y no perder el panel al cambiar de ronda.
+    async function mostrarResultadoEspectador(msg) {
+        const d = window._onlineJugadorObservado;
+        const res = d && msg?.resultadosCombate?.[d.id];
+        if (!window._modoSpectador || !res || res.ronda !== rondaEnCombate || res.ronda === rondaResultadoEspectador) {
+            if (replayEspectador) await detenerReplayEspectador();
+            return;
+        }
+        rondaResultadoEspectador = res.ronda;
+        const salaResultado = sala;
+        await detenerReplayEspectador();
+        if (!window._modoOnline || !window._modoSpectador || sala !== salaResultado) return;
+        estadoOnline = 'waiting';
+        window.enRondaPvE = !!res.pve;
+        if (typeof mostrarResultadoCombate === 'function') {
+            const dano = Math.max(0, res.victoria
+                ? (res.rivalAntes ?? 0) - (res.rivalDespues ?? 0)
+                : res.jugadorAntes - res.jugadorDespues);
+            await new Promise(resolve => {
+                const fin = () => { clearTimeout(seguridad); resolve(); };
+                const seguridad = setTimeout(fin, 7200);
+                try {
+                    mostrarResultadoCombate(res.victoria, 0, dano, 0, fin, false,
+                        { duracionMs: 5900, vidasServidor: res });
+                } catch (e) { console.warn('[ONLINE] Resultado espectador:', e); fin(); }
+            });
+        }
+        if (!window._modoOnline || !window._modoSpectador || sala !== salaResultado) return;
+        vidaJugador = d.hp = res.jugadorDespues;
+        if (window._onlineRivalObservado && res.rivalDespues != null) {
+            window._onlineRivalObservado.hp = res.rivalDespues;
+        }
+        try { actualizarPanel(); } catch (e) { }
+    }
+
     async function _espectarCombateAmigo(msg) {
         const id = elegirObservado(msg);
         if (!id) { setStatus('👁️ Eliminado · no hay compañero al que espectar'); return; }
@@ -414,6 +451,8 @@
         if (!asig && msg.roundType !== 'pve') return;
         cerrarEspiaOnline(true);
         estadoOnline = 'combat';
+        window._onlineCombateVisible = true;
+        try { if (typeof pararPrepAuto === 'function') pararPrepAuto(); } catch (e) { }
         window._cancelarEspectadorCombate = false;
         window._modoSpectadorCombate = true;
         window._observandoCombateAmigo = true;
@@ -431,7 +470,7 @@
                 const rv = { id: asig.rivalId, tipo: asig.tipo, nombre: asig.nombre || pt.nombre || 'Rival',
                     avatar: asig.avatar || pt.avatar || 'rojo', hp: asig.hp ?? (humano && humano.hp) ?? pt.hp ?? 50,
                     nivel: asig.nivel || pt.nivel || 1, oro: asig.oro ?? pt.oro ?? 0, racha: asig.racha ?? pt.racha ?? 0,
-                    estrategia: asig.estrategia || pt.estrategia, mapa: humano?.mapa || pt.mapa, fantasma: !!asig.fantasma, esMonstruo: false };
+                    estrategia: asig.estrategia || pt.estrategia, mapa: humano?.mapa || asig.mapa || pt.mapa, fantasma: !!asig.fantasma, esMonstruo: false };
                 window._onlineRivalObservado = rv;
                 window.rivalActual = rv;
                 enemyLevel = rv.nivel;
@@ -441,7 +480,7 @@
             }
             try { if (typeof renderizar === 'function') renderizar(); } catch (e) { }
             try { actualizarPanel(); } catch (e) { }
-            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual); } catch (e) { }
+            try { if (typeof window.aplicarTerrenoActual === 'function') window.aplicarTerrenoActual(window.rivalActual, { observado: d }); } catch (e) { }
             setStatus('👁️ Espectando a ' + d.nombre);
             window.puedeCombatir = function () { return true; };
             if (origCombatir && d.board.length) await origCombatir();
@@ -777,9 +816,17 @@
         } catch (e) { }
 
         es = new EventSource('/api/events?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid));
-        es.onmessage = async (ev) => {
-            let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        const conexion = es;
+        let colaMensajes = Promise.resolve();
+        const procesarMensaje = async (msg) => {
+            if (es !== conexion || !window._modoOnline) return;
             if (msg.type === 'state') {
+                // Recuperar transiciones perdidas por una desconexión SSE.
+                if (window._modoSpectador && typeof msg.round === 'number' && msg.round < fase) return;
+                if (window._modoSpectador && msg.phase === 'prep' && msg.round > fase && rondaEnCombate !== null) {
+                    await procesarMensaje({ ...msg, type: 'nextRound',
+                        hp: (msg.players || []).map(p => ({ pid: p.pid, hp: p.hp })) });
+                }
                 jugadoresOnline = (msg.players || []).filter(p => p && p.pid);
                 window._jugadoresOnline = jugadoresOnline;
                 const otros = jugadoresOnline.filter(p => p.pid !== pid);
@@ -819,8 +866,12 @@
                 // Actualizar solamente los datos del próximo rival, sin revelar su equipo.
                 try { _mostrarRivalOnline(); pintarPreparacionObservada(); } catch (e) { }
                 actualizarPanel();
+                if (window._modoSpectador && msg.phase === 'combat' && msg.resolucion && rondaEnCombate !== msg.round) {
+                    resolverRonda(msg.resolucion);
+                }
             } else if (msg.type === 'torneoFin') {
-                if (replayEspectador) await detenerReplayEspectador();
+                if (estadoOnline === 'ended') return;
+                await mostrarResultadoEspectador(msg);
                 if (!window._modoOnline) return;
                 estadoOnline = 'ended';
                 restaurarVistaEspectador();
@@ -843,7 +894,8 @@
             } else if (msg.type === 'resolve') {
                 resolverRonda(msg);
             } else if (msg.type === 'nextRound') {
-                if (replayEspectador) await detenerReplayEspectador();
+                if (window._modoSpectador && msg.round <= fase && estadoOnline === 'prep') return;
+                await mostrarResultadoEspectador(msg);
                 if (!window._modoOnline) return;
                 restaurarVistaEspectador();
                 // 🎉 Nueva ronda del servidor: se corta cualquier celebración pendiente.
@@ -949,6 +1001,15 @@
                 try { if (window.recOnline && window.recOnline.limpiar) window.recOnline.limpiar(); } catch (e) { }
                 mostrarResultadosFinalesOnline(msg.hp, { empate: empate, ronda: msg.round, gane: gane });
             }
+        };
+        encolarEstadoOnline = msg => {
+            // Las transiciones no deben cortar el panel de resultado.
+            colaMensajes = colaMensajes.then(() => procesarMensaje(msg))
+                .catch(e => console.warn('[ONLINE] Evento:', e));
+        };
+        es.onmessage = ev => {
+            if (es !== conexion) return;
+            try { encolarEstadoOnline(JSON.parse(ev.data)); } catch (e) { }
         };
     }
 
@@ -1212,6 +1273,9 @@
     // ============================================================
     function aplicarModoEspectador(on) {
         try {
+            document.body.classList.toggle('modo-espectador-online', !!on);
+            if (on && typeof cerrarTienda === 'function') cerrarTienda();
+            if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
             let b = document.getElementById('spectatorBanner');
             if (on) {
                 if (!b) {
@@ -1801,6 +1865,7 @@
 
     function actualizarPanel() {
         if (estadoOnline === 'ended') return;
+        if (window._modoSpectador && typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda();
         // 🏆 El ranking del torneo online se pinta desde el estado del servidor
         const rk = document.getElementById('rankingTorneo');
         if (rk && !window._torneoOnline) rk.style.display = 'none';
@@ -1933,6 +1998,15 @@
                 const r = await fetch('/api/state?room=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid), { cache: 'no-store' });
                 const d = await r.json();
                 if (!d) return;
+                if (window._modoSpectador && encolarEstadoOnline) {
+                    if ((d.phase === 'prep' && d.round > fase) ||
+                        (d.phase === 'combat' && d.resolucion && d.round !== rondaEnCombate)) {
+                        encolarEstadoOnline({ ...d, type: 'state' });
+                    } else if (d.phase === 'ended' && d.torneo?.finalizado && estadoOnline !== 'ended') {
+                        encolarEstadoOnline({ ...d, type: 'torneoFin', posiciones: d.torneo.posiciones });
+                    }
+                    return;
+                }
                 if (!window._modoSpectador && typeof d.round === 'number' && d.round > (typeof fase !== 'undefined' ? fase : 1)) {
                     fase = d.round;
                     ronda = d.round;
@@ -2041,6 +2115,9 @@
         window._onlineSala = null;
         window._modoSpectador = false;
         window._modoEspectadorActivo = false;
+        rondaResultadoEspectador = null;
+        encolarEstadoOnline = null;
+        aplicarModoEspectador(false);
         try { cerrarEspiaOnline(true); } catch (e) { }
         evolucionesVistasCPU.clear(); colasEvolCPU.clear(); evolucionesPendientes.clear();
         for (const popup of popupsEvolCPU.values()) popup.remove();

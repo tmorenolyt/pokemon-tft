@@ -2,12 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {mundo}=require('./helpers');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function badge(protocol='https:', server='1234567890', css='1234567890') {
+function badge(protocol='https:', server='1234567890', css='1234567890', localArena='', arenaServer='') {
     const classes=new Set(), handlers={}; let calls=0;
     const el={dataset:{},classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)},addEventListener:(k,fn)=>handlers[k]=fn};
     const c=mundo(['js/ui/menu.js'],{
-        document:{getElementById:()=>el,querySelector:s=>({getAttribute:()=>s.startsWith('script')?'js/bundle.js?v=1234567890':'css/bundle.css?v='+css}),addEventListener(){}},
-        location:{protocol},fetch:async()=>{calls++;if(server===null)throw Error('offline');return {ok:true,json:async()=>({version:'0.2.0',commit:'abcdefg',build:server})};}
+        document:{getElementById:()=>el,querySelector:s=>({content:s.startsWith('meta')?localArena:undefined,getAttribute:()=>s.startsWith('script')?'js/bundle.js?v=1234567890':'css/bundle.css?v='+css}),addEventListener(){}},
+        location:{protocol},fetch:async()=>{calls++;if(server===null)throw Error('offline');return {ok:true,json:async()=>({version:'0.2.0',commit:'abcdefg',build:server,terrenos:arenaServer})};}
     });
     c.initVersionBadge();
     c.initVersionBadge();
@@ -35,4 +35,13 @@ test('audio de entrada: usa clip, volumen de efectos, silencio y cancelación',(
     c._volumenEfectosActual=.12;c.playSonidoTeletransporteSala();assert.equal(audios.length,1);assert.equal(audios[0].url,'assets/sounds/ui/teleport-room.mp3');assert.equal(audios[0].volume,.12);
     c.playSonidoTeletransporteSala();assert.equal(audios.length,1);assert.equal(audios[0].plays,2);
     c.detenerSonidoTeletransporteSala();assert.equal(audios[0].paused,true);assert.equal(audios[0].currentTime,0);
+});
+
+test('versión visible: detecta terrenos antiguos aunque JS y CSS coincidan',async()=>{
+    const b=badge('https:','1234567890','1234567890','1111111111111111','2222222222222222');
+    await tick();assert.match(b.el.textContent,/Recarga necesaria/);
+    assert.match(b.el.title,/Terrenos del navegador: 1111111111111111/);
+    assert.match(b.el.title,/Terrenos desplegados: 2222222222222222/);
+    const ok=badge('https:','1234567890','1234567890','2222222222222222','2222222222222222');
+    await tick();assert.match(ok.el.textContent,/Actualizado/);
 });

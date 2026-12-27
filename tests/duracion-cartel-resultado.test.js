@@ -144,3 +144,21 @@ test('online: presenta el duelo antes de combatir con retrato humano y HP real',
     assert.equal(overlay.classList.contains('active'),false);
     assert.deepEqual(errores,[]);
 });
+
+test('panel espectado usa las vidas autoritativas aunque el replay haya dejado HP distintos',()=>{
+    for(const victoria of [true,false]){
+        const {c,clock,fichas}=mundo();
+        c._modoOnline=true; c._modoSpectador=true;
+        c._onlineJugadorObservado={nombre:'Móvil',avatar:'rojo',hp:50};
+        c._onlineRivalObservado={nombre:'Karen',hp:42};
+        const vidasServidor={jugadorAntes:19,jugadorDespues:victoria?19:12,rivalAntes:26,rivalDespues:victoria?19:26};
+        c.mostrarResultadoCombate(victoria,0,99,0,()=>{},false,{vidasServidor,duracionMs:5900});
+        assert.equal(fichas.length,1);
+        assert.equal(fichas[0].jugador.vidaAnterior,19);
+        assert.equal(fichas[0].jugador.vidaNueva,vidasServidor.jugadorDespues);
+        assert.equal(fichas[0].rival.vidaAnterior,26);
+        assert.equal(fichas[0].rival.vidaNueva,vidasServidor.rivalDespues);
+        assert.equal(fichas[0].ganador,victoria?'jugador':'rival');
+        clock.advance(7000);
+    }
+});

@@ -37,6 +37,7 @@ class MO{constructor(cb){this.cb=cb;observers.push(this)}observe(el,opts){this.e
 const window={requestAnimationFrame(fn){fn();},Logros:{MAPAS:[{nombre:'Bosque',id:'planta',archivo:'terreno-planta.webp'}]},abrirUnirseSala(){return 45;},_salaConfig:{arenaArchivo:'terreno.webp'},addEventListener(){},abrirPartidaRapida(){return 42;},abrirCrearSala(){return 43;},abrirSalaEspera(){return 44;}};
 const document={readyState:'complete',createElement:t=>new El(t),getElementById:id=>root.querySelector('#'+id)};
 const warnings=[]; let sonidos=0, paradas=0;
+window.urlTerrenoActual = nombre => "url('assets/backgrounds/" + nombre + "?v=1122334455667788')";
 vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../js/ui/menusPartidaSalas.js'),'utf8'),{window,document,playSonidoTeletransporteSala(){sonidos++},detenerSonidoTeletransporteSala(){paradas++},MutationObserver:MO,navigator:{clipboard:{async readText(){return '7w wu';}}},Event:class{constructor(type,opts){this.type=type;}},console:{warn(...m){warnings.push(m)}},setTimeout:f=>{timers.set(++tid,f);return tid;},clearTimeout:id=>timers.delete(id),Promise});
 const api=window.MenusPartidaSalas;
 assert.equal(sonidos,1,'entrada inicial');
@@ -87,7 +88,7 @@ const totalAntes=sonidos;code.textContent='WXYZ';api.actualizarSala(l);assert.eq
 l.classList.remove('activa');api.limpiarSala(l);assert.equal(paradas,2,'detiene sonido al salir');assert.equal(l.querySelectorAll('.mr-actor').length,0);assert.equal(warnings.length,0);
 assert.equal(window.abrirUnirseSala(),45);
 assert.equal(ur.parentNode,ub);assert.equal(uficha.parentNode,ur);assert.equal(uj.parentNode,uf);
-assert.equal(r1.querySelector('.mr-recent-thumb').style.backgroundImage,'url("assets/backgrounds/terreno-planta.webp")');
+assert.equal(r1.querySelector('.mr-recent-thumb').style.backgroundImage,"url('assets/backgrounds/terreno-planta.webp?v=1122334455667788')");
 assert.equal(r2.querySelector('.mr-recent-thumb').classList.contains('mr-recent-unknown'),true);
 assert.equal(r1.querySelector('.un-rec-entrar'),originalEnter);
 assert.equal(r1.querySelector('.un-rec-info').querySelector('.un-rec-cod').textContent,'7WWU');

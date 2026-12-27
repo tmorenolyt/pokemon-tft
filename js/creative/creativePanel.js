@@ -1142,7 +1142,7 @@ function initModoCreativo() {
     if (typeof window.aplicarTerrenoActual === 'function') {
         window.aplicarTerrenoActual(window.rivalActual);
     } else {
-        document.body.style.setProperty('--terreno-actual', `url('../assets/backgrounds/terreno-creativo.webp')`);
+        document.body.style.setProperty('--terreno-actual', window.urlTerrenoActual('terreno-creativo.webp'));
     }
     console.log('🎨 Terreno forzado a creativo (Modo Creativo)');
     

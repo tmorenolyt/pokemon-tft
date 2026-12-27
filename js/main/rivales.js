@@ -363,13 +363,25 @@ function generarEquipoPlaceholderRival(rival) {
 // Esta función es la ÚNICA que toca --terreno-actual.
 // Cualquier otro sitio que quiera cambiar el terreno debe llamar aquí.
 // ============================================================
-// La misma URL versionada para PC y móvil. Los fondos que conservaban
-// nombre podían permanecer una semana en la caché HTTP del teléfono.
-function urlTerrenoActual(archivo) {
-    const nombre = /^terreno(?:-[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+// Una única URL por imagen en todos los dispositivos, miniaturas y combate.
+// La versión del servidor tiene prioridad sobre la que guardó el build.
+// Las URL absolutas evitan resolver rutas distintas al usarlas desde CSS.
+function rutaTerrenoVersionada(archivo) {
+    const nombre = /^terreno(?:-?[a-z0-9]+)?\.webp$/i.test(archivo || '') ? archivo : 'terreno.webp';
+    const meta = document.querySelector('meta[name="arena-revision"]');
+    const revision = String(meta?.content || '');
     const script = document.querySelector('script[src*="js/bundle.js?v="]');
     const build = script && String(script.src || '').match(/[?&]v=([a-f0-9]{10})/i);
-    return "url('../assets/backgrounds/" + nombre + "?v=" + (build ? build[1] : 'arenas-20261227') + "')";
+    const generada = String(window.__revisionTerrenosBuild || '');
+    const version = /^[a-f0-9]{16}$/i.test(revision) ? revision
+        : (/^[a-f0-9]{16}$/i.test(generada) ? generada : (build ? build[1] : 'arenas-20261227'));
+    const relativa = 'assets/backgrounds/' + nombre + '?v=' + version;
+    try { if (document.baseURI) return new URL(relativa, document.baseURI).href; } catch (e) { }
+    return relativa;
+}
+window.rutaTerrenoVersionada = rutaTerrenoVersionada;
+function urlTerrenoActual(archivo) {
+    return "url('" + rutaTerrenoVersionada(archivo) + "')";
 }
 window.urlTerrenoActual = urlTerrenoActual;
 
@@ -424,10 +436,7 @@ function aplicarTerrenoActual(rival, opciones) {
         return;
     }
 
-    if (opciones?.observado && !window.enRondaPvE) {
-        _aplicarTerrenoDeRival({ mapa: opciones.observado.mapa }, { ignorarPvE: true });
-        return;
-    }
+    const observado = opciones?.observado || (window._modoOnline && window._modoSpectador ? window._onlineJugadorObservado : null);
 
     // 🕒 FASE DE PREPARACIÓN: el terreno del rival (o del monstruo PvE) no
     //    se muestra durante la cuenta atrás; se ve el fondo de casa (y en la
@@ -435,6 +444,10 @@ function aplicarTerrenoActual(rival, opciones) {
     //    combate se vuelve a llamar a esta función con la fase ya terminada
     //    y se aplica el terreno que toque.
     if (typeof equipoRivalOcultoEnPreparacion === 'function' && equipoRivalOcultoEnPreparacion()) {
+        if (observado) {
+            _aplicarTerrenoDeRival({ mapa: observado.mapa }, { ignorarPvE: true });
+            return;
+        }
         const mapaElegidoPrep = (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') ? Logros.mapaActual() : null;
         const archivoCasaPrep = (mapaElegidoPrep && mapaElegidoPrep.archivo) ? mapaElegidoPrep.archivo : 'terreno.webp';
         document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasaPrep));
@@ -467,8 +480,8 @@ function aplicarTerrenoActual(rival, opciones) {
     //    rondas pares   -> el fondo del rival segun su tipo.
     // En creativo con un rival seleccionado se salta la alternancia y se
     // muestra siempre el terreno propio de ese rival.
-    if (!rivalForzadoCreativo && typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function') {
-        const mapaElegido = Logros.mapaActual();
+    if (!rivalForzadoCreativo && (observado || (typeof Logros !== 'undefined' && typeof Logros.mapaActual === 'function'))) {
+        const mapaElegido = observado ? null : Logros.mapaActual();
         let rondaActual = 1;
         try {
             if (typeof ronda !== 'undefined' && Number(ronda) > 0) rondaActual = Number(ronda);
@@ -476,6 +489,10 @@ function aplicarTerrenoActual(rival, opciones) {
         } catch (e) { }
         const usarMio = (rondaActual % 2 === 1);
         if (usarMio) {
+            if (observado) {
+                _aplicarTerrenoDeRival({ mapa: observado.mapa }, { ignorarPvE: true });
+                return;
+            }
             const archivoCasa = (mapaElegido && mapaElegido.archivo) ? mapaElegido.archivo : 'terreno.webp';
             document.body.style.setProperty('--terreno-actual', urlTerrenoActual(archivoCasa));
             const arena = document.querySelector('.arena-row');

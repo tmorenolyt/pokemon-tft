@@ -9,6 +9,7 @@ const path = require('path');
 const os = require('os');
 
 const ROOT = __dirname;
+const revisionTerrenos = require('./tools/version-terrenos').versionTerrenos(ROOT);
 const PORT = process.env.PORT || 8000;
 
 const MIME = {
@@ -72,7 +73,22 @@ const server = http.createServer((req, res) => {
             return;
         }
         const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        // La prueba por WiFi debe leer las mismas versiones que el servidor
+        // online, aun cuando se hayan actualizado solo imágenes en disco.
+        if (ext === '.html' && path.basename(filePath) === 'index.html') {
+            const meta = '<meta name="arena-revision" content="' + revisionTerrenos + '" />';
+            let html = data.toString('utf8');
+            if (/<meta name="arena-revision" content="[^"]*"\s*\/?\s*>/.test(html)) {
+                html = html.replace(/<meta name="arena-revision" content="[^"]*"\s*\/?\s*>/, meta);
+            } else html = html.replace('<head>', '<head>\n    ' + meta);
+            data = Buffer.from(html,'utf8');
+        }
+        const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+        if (ext === '.html') headers['Cache-Control'] = 'no-store';
+        else if (['.js','.css'].includes(ext) || filePath.includes(path.join('assets','backgrounds')+path.sep)) {
+            headers['Cache-Control'] = 'no-cache';
+        }
+        res.writeHead(200, headers);
         res.end(data);
     });
 });

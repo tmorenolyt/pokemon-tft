@@ -865,11 +865,13 @@ function mostrarResultadoCombate(victoria, ganancia, daño, racha, callback, esS
                 // 🩸 El daño se aplica DESPUÉS de mostrar el cartel: aquí se
                 // pinta la vida anterior y la que le queda al perdedor. La
                 // animación es SOLO visual (no aplica daño ni lo duplica).
-                const oldJug = Math.max(0, Math.min(hpMax, Number(vidaJugador) || 0));
-                const oldRiv = Math.max(0, Math.min(hpMax, Number(_hudVidaRivalVisual()) || 0));
+                const vidas = opciones.vidasServidor || {};
+                const limitarHP = n => Math.max(0, Math.min(hpMax, Number(n) || 0));
+                const oldJug = limitarHP(vidas.jugadorAntes ?? vidaJugador);
+                const oldRiv = limitarHP(vidas.rivalAntes ?? _hudVidaRivalVisual());
                 const danio = Math.max(0, Number(daño) || 0);
-                const newJug = victoria ? oldJug : Math.max(0, oldJug - danio);
-                const newRiv = victoria && !(window._modoOnline && window.rivalActual.fantasma) ? Math.max(0, oldRiv - danio) : oldRiv;
+                const newJug = limitarHP(vidas.jugadorDespues ?? (victoria ? oldJug : oldJug - danio));
+                const newRiv = limitarHP(vidas.rivalDespues ?? (victoria && !(window._modoOnline && window.rivalActual.fantasma) ? oldRiv - danio : oldRiv));
                 const nivJug = (typeof nivelJugador !== 'undefined' && nivelJugador) ? nivelJugador : 1;
                 const nivRiv = (typeof enemyLevel !== 'undefined' && enemyLevel) ? enemyLevel : 1;
                 datosPaneles = {
