@@ -80,3 +80,19 @@ test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orienta
     assert.equal(values.has('--vfx-familia-x'),false);
     assert.equal(values.get('--sprite-flip'),'-1');
 });
+
+test('proporciones de coste 1 se ajustan después del límite de casilla, solo en tablero',()=>{
+    const css=source('css/tablero-sprites-libres.css');
+    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:1.10,3:1.15};
+    const encontrados={};
+    for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
+        const selector=match[1];
+        assert.match(selector,/:is\(#playerBoard, #enemigoBoard\) > \.board-cell\.has-unit img\.unit-sprite/);
+        for (const id of selector.matchAll(/data-sprite-id="(\d+)"/g)) encontrados[id[1]]=Number(match[2]);
+    }
+    assert.deepEqual(encontrados,esperado);
+    assert.match(css,/--sprite-tablero-lado: calc\(var\(--sprite-tablero-base\) \* var\(--sprite-tablero-ajuste, 1\)\)/);
+    assert.match(css,/left: calc\(50% - var\(--sprite-tablero-lado\) \/ 2\)/);
+    assert.match(css,/bottom: 9% !important/);
+    assert.match(css,/image-rendering: pixelated !important/);
+});
