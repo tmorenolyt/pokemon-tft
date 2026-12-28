@@ -51823,6 +51823,28 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="815"],[data-sprite-id="655"],[data-sprite-id="724"]) {
     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh, 112cqw);
 }
+/* Revisión de familias: ajustes ópticos pendientes, sin cambiar GIF ni anclaje. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="813"] { --sprite-tablero-ajuste: .95; } /* Scorbunny */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="814"] { --sprite-tablero-ajuste: .95; } /* Raboot */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="8"] { --sprite-tablero-ajuste: .95; } /* Wartortle */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="9"] { --sprite-tablero-ajuste: 1.15; } /* Blastoise */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="888"] { --sprite-tablero-ajuste: 1.15; } /* Zacian */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="958"] { --sprite-tablero-ajuste: .95; } /* Tinkatuff */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="959"] { --sprite-tablero-ajuste: 1.25; } /* Tinkaton */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="10104"] { --sprite-tablero-ajuste: 1.15; } /* Ninetales de Alola */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="807"] { --sprite-tablero-ajuste: 1.10; } /* Zeraora */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="829"] { --sprite-tablero-ajuste: .95; } /* Gossifleur */
+/* Siluetas anchas: proteger las casillas vecinas. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="959"],[data-sprite-id="10104"],[data-sprite-id="807"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+}
+/* Blastoise y Zacian: preservar el espacio de barras y estrellas. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="9"],[data-sprite-id="888"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 62cqh, 112cqw);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="9"],[data-sprite-id="888"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh, 112cqw);
+}
 /* El sprite apaisado coronado mantiene su silueta completa. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
     object-fit: contain !important;
