@@ -83,7 +83,7 @@ test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orienta
 
 test('proporciones de coste 1 se ajustan después del límite de casilla, solo en tablero',()=>{
     const css=source('css/tablero-sprites-libres.css');
-    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:1.10,3:1.15,4:.95,6:1.25,66:.90,68:1.15,709:1.15};
+    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25};
     const encontrados={};
     for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
         const selector=match[1];
@@ -94,6 +94,7 @@ test('proporciones de coste 1 se ajustan después del límite de casilla, solo e
     assert.match(css,/--sprite-tablero-lado: calc\(var\(--sprite-tablero-base\) \* var\(--sprite-tablero-ajuste, 1\)\)/);
     assert.match(css,/left: calc\(50% - var\(--sprite-tablero-lado\) \/ 2\)/);
     assert.match(css,/--sprite-tablero-lado: min\(calc\(var\(--sprite-tablero-base\) \* var\(--sprite-tablero-ajuste, 1\)\), 112cqw\)/);
+    assert.match(css,/data-sprite-id="282"\] \{\s*--sprite-tablero-lado: min\(calc\(var\(--sprite-tablero-base\) \* var\(--sprite-tablero-ajuste, 1\)\), 62cqh\)/);
     assert.match(css,/bottom: 9% !important/);
     assert.match(css,/image-rendering: pixelated !important/);
 });

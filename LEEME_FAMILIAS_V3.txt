@@ -1,0 +1,10 @@
+Actualización de tamaños de familias de coste 1 - V3
+Compilación b93c3aa97e. Base: actualización V2 (32618920ca).
+Cambios respecto a V2:
+Ralts -15%, Kirlia -5%, Gardevoir +10% si hay espacio bajo las barras, Zoroark +10%, Piloswine -10%, Mamoswine +25%, Machamp -5%.
+Se conservan los demás ajustes. Mamoswine usa el mismo límite lateral de 112% aplicado a las evoluciones grandes, por lo que el aumento puede ser menor en casillas estrechas. Gardevoir tiene un límite vertical que puede impedir todo el aumento.
+Solamente cambia el CSS del tablero. Los GIF, el banco, la tienda, las barras, las animaciones y las reglas permanecen intactos.
+INSTALACION RAPIDA: si tienes la V2 y no has modificado estos archivos con otra IA, extrae el ZIP en la raíz y sustituye los archivos. No recompiles. Recarga con Ctrl+F5.
+Si has hecho cambios propios en los mismos archivos después de V2, no los sobrescribas. CAMBIOS_V3.patch es el diff de código fuente y pruebas (sin bundles): puedes comprobarlo y aplicarlo con git apply --check CAMBIOS_V3.patch y git apply CAMBIOS_V3.patch desde la raíz; después npm run build. No hagas ambos métodos. Si hay conflictos, revisa solo esos archivos.
+Los archivos de documentación/patch no forman parte del juego.
+Pruebas de tablero, compilación, carga y validación de datos correctas. Falta prueba visual en partida real.

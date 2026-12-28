@@ -282,18 +282,32 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="1"] { --sprite-tablero-ajuste: .80; } /* Bulbasaur: reducir el sobremuestreo del GIF de 45 × 49 px */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="183"],[data-sprite-id="220"],[data-sprite-id="133"]) { --sprite-tablero-ajuste: .90; } /* Marill, Swinub, Eevee */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="25"] { --sprite-tablero-ajuste: .95; } /* Pikachu */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="708"],[data-sprite-id="280"]) { --sprite-tablero-ajuste: 1.10; } /* Phantump y Ralts */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="708"] { --sprite-tablero-ajuste: 1.10; } /* Phantump */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="280"] { --sprite-tablero-ajuste: .935; } /* Ralts: -15% respecto a V2 (1.10 × .85) */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="3"] { --sprite-tablero-ajuste: 1.15; } /* Venusaur: presencia de evolución final */
 /* Segunda revisión: evolución visual de las familias de coste 1. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="4"] { --sprite-tablero-ajuste: .95; } /* Charmander */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="6"] { --sprite-tablero-ajuste: 1.25; } /* Charizard */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="66"] { --sprite-tablero-ajuste: .90; } /* Machop */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="68"] { --sprite-tablero-ajuste: 1.15; } /* Machamp */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="68"] { --sprite-tablero-ajuste: 1.0925; } /* Machamp: -5% respecto a V2 */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="709"] { --sprite-tablero-ajuste: 1.15; } /* Trevenant */
 /* En casillas estrechas limitar el exceso lateral a un 12% total.
    La medida y el centro utilizan el mismo límite para evitar desplazamientos. */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="6"],[data-sprite-id="68"],[data-sprite-id="709"]) {
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="6"],[data-sprite-id="68"],[data-sprite-id="709"],[data-sprite-id="473"]) {
     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+}
+/* Tercera revisión de familias: proporciones respecto a la V2. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="281"] { --sprite-tablero-ajuste: .95; } /* Kirlia */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="282"] { --sprite-tablero-ajuste: 1.10; } /* Gardevoir */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="571"] { --sprite-tablero-ajuste: 1.10; } /* Zoroark */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="221"] { --sprite-tablero-ajuste: .90; } /* Piloswine */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="473"] { --sprite-tablero-ajuste: 1.25; } /* Mamoswine */
+/* Gardevoir, alto y estrecho: ampliar sólo si el espacio bajo sus barras lo permite. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="282"] {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 62cqh);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite[data-sprite-id="282"] {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh);
 }
 /* El sprite apaisado coronado mantiene su silueta completa. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
