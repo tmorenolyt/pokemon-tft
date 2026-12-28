@@ -565,6 +565,7 @@ async function combatir() {
         for (let i = 0; i < tablero.length; i++) {
             if (!tablero[i] || tablero[i].esArticuno) continue;
             let n = tablero[i].clonarParaCombate();
+            window.EntradaZacian?.transferir(tablero[i], n);
             if (n.objetos && n.objetos.includes("Cuchara Peculiar") && n.reduceSpDefense === 0) {
                 n.reduceSpDefense = 0.45; n.duracionReduccion = 3;
             }
@@ -604,6 +605,7 @@ async function combatir() {
         for (let i = 0; i < enemyBoard.length; i++) {
             if (!enemyBoard[i]) continue;
             let n = enemyBoard[i].clonarParaCombate();
+            window.EntradaZacian?.transferir(enemyBoard[i], n, true);
             if (n.objetos && n.objetos.includes("Cuchara Peculiar") && n.reduceSpDefense === 0) {
                 n.reduceSpDefense = 0.45; n.duracionReduccion = 3;
             }
@@ -1634,7 +1636,8 @@ async function combatir() {
                             if (objetivoAnillo) {
                                 const dañoAnillo = daño;
                                 const posAnillo = obtenerPosicionUnidadActual(objetivoAnillo);
-                                if (typeof movMostrarLineaProyectil === 'function') {
+                                const replica=window.vfxFamilias?.start('hoopa-replica',at.unidad,objetivoAnillo,[],{origen:aliadoAnillo});
+                                if (!replica && typeof movMostrarLineaProyectil === 'function') {
                                     movMostrarLineaProyectil(aliadoAnillo, objetivoAnillo, 'rgba(168, 85, 247, 0.95)', 300);
                                 }
                                 at.unidad.damageDealt += dañoAnillo;
@@ -2367,10 +2370,7 @@ async function combatir() {
                 cell.style.animationDelay = '';
             });
 
-            // ⚠️ Liberar el estado de combate ANTES de renderizar: si se pinta
-            // con `combatiendo = true`, puedeArrastrar() solo engancha el
-            // banquillo y las cartas del tablero (propias y rivales) se quedan
-            // sin arrastre hasta el siguiente repintado.
+            // Desbloquear arrastre antes de regenerar las casillas del laboratorio.
             if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
             if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
             if (typeof aplicarSinergias === 'function') aplicarSinergias();

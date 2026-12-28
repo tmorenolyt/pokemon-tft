@@ -80,6 +80,8 @@ function bloquearEstadoCombate() {
 }
 
 function liberarEstadoCombate() {
+    window.vfxFamilias?.clear();
+    window.vfxCombateNuevo?.limpiar();
     window.EstadosNombreCombate?.terminar();
     window.VFXSinergias?.terminar();
     combatiendo = false;

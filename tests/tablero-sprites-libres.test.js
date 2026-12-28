@@ -1,0 +1,82 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { ROOT, mundo } = require('./helpers');
+const source = p => fs.readFileSync(ROOT + '/' + p, 'utf8');
+const ajustes = source('js/ui/ajustes.js');
+
+function preparar(valores = {}) {
+    const datos = new Map(Object.entries(valores)), clases = new Set(), botones = new Map();
+    const classList = set => ({
+        contains: k => set.has(k),
+        toggle(k, on) { if (on === undefined) on = !set.has(k); on ? set.add(k) : set.delete(k); }
+    });
+    const mk = () => ({
+        classList: classList(new Set()), aria: {}, callback: null,
+        setAttribute(k,v) { this.aria[k] = v; },
+        addEventListener(event, callback) { if(event === 'click') this.callback = callback; },
+        click() { this.callback({preventDefault(){}}); }
+    });
+    for (const id of ['btnPausarAjustes','btnMostrarCoordenadas','btnMostrarNombresTablero','btnMostrarCasillasTablero','btnConfirmarAbandonar']) botones.set(id, mk());
+    const c = mundo([], {
+        localStorage: {getItem:k=>datos.has(k)?datos.get(k):null,setItem:(k,v)=>datos.set(k,v)},
+        document: {body:{classList:classList(clases)},getElementById:id=>botones.get(id)||null}
+    });
+    // Carga de las preferencias del juego y del enlace de los switches reales, sin audio ni DOM de otros paneles.
+    vm.runInContext(ajustes.slice(ajustes.indexOf('const AJ_PREF_PAUSAR'),ajustes.indexOf('// Estado global de pausa')), c);
+    vm.runInContext(ajustes.slice(ajustes.indexOf('function _ajAplicarCoordenadas'),ajustes.indexOf('// 🎨 Gráficos: calidad')), c);
+    vm.runInContext(ajustes.slice(ajustes.indexOf('    function conectarSwitchJuego'),ajustes.indexOf('    // ============================================================\n    // Gráficos: calidad, resolución, FPS y partículas')), c);
+    return {datos,clases,botones};
+}
+test('preferencias del tablero independientes, guardadas y restauradas',()=>{
+    const a=preparar();
+    assert.equal(a.clases.has('sin-nombres-tablero'),false);
+    assert.equal(a.clases.has('sin-lineas-tablero'),false);
+    a.botones.get('btnMostrarNombresTablero').click();
+    assert.equal(a.datos.get('pktft_mostrarNombresTablero'),'0');
+    assert.equal(a.clases.has('sin-nombres-tablero'),true);
+    assert.equal(a.clases.has('sin-lineas-tablero'),false);
+    a.botones.get('btnMostrarCasillasTablero').click();
+    assert.equal(a.datos.get('pktft_mostrarCasillasTablero'),'0');
+    assert.equal(a.botones.get('btnMostrarCasillasTablero').aria['aria-checked'],'false');
+    const b=preparar(Object.fromEntries(a.datos));
+    assert.equal(b.clases.has('sin-nombres-tablero'),true);
+    assert.equal(b.clases.has('sin-lineas-tablero'),true);
+    b.botones.get('btnMostrarNombresTablero').click();
+    assert.equal(b.clases.has('sin-nombres-tablero'),false);
+    assert.equal(b.clases.has('sin-lineas-tablero'),true);
+});
+test('estilo solo en ambos tableros, nombres no ocultan estados y rejilla no desactiva interacción',()=>{
+    const css=source('css/tablero-sprites-libres.css'),html=source('index.html');
+    assert.match(css,/sin-nombres-tablero[^\n]+\.unit-name:not\(\.estado-nombre-combate\)/);
+    assert.match(css,/sin-lineas-tablero\s*\{\s*--tablero-linea: transparent/);
+    assert.match(css,/border-color: var\(--tablero-linea\)/);
+    assert.match(css,/\.casilla-quemadura,\.casilla-veneno,\.is-celebrating/);
+    assert.match(css,/\.drag-over-intercambio/);
+    assert.doesNotMatch(css,/#banquilloGrid|#enemyBanquilloGrid|#tiendaOverlay|pointer-events\s*:\s*none/);
+    for(const id of ['btnMostrarNombresTablero','btnMostrarCasillasTablero']) assert.match(html,new RegExp('id="'+id+'"[^>]+role="switch"[^>]+aria-checked="true"'));
+    const manifest=JSON.parse(source('tools/bundle-manifest.json'));
+    assert.equal(manifest.css.at(-1),'css/tablero-sprites-libres.css');
+});
+
+test('celebración no crea un marco de carta y estados no reponen bordes',()=>{
+    const css=source('css/tablero-sprites-libres.css'),cele=source('js/ui/celebracionCombate.js');
+    assert.match(css,/\.celebracion-borde\s*\{ display: none !important/);
+    assert.doesNotMatch(cele,/borde.className = 'celebracion-borde'/);
+    assert.match(cele,/const borde = null/);
+    assert.match(cele,/celebracion-confeti/);
+    assert.match(css,/\.is-celebrating,\.celebracion-destino\) \{\s*border-color: transparent !important/);
+    assert.match(css,/\#juegoContainer\#juegoContainer[^\n]*tienda-fusion-resaltada/);
+});
+test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orientación',()=>{
+    const render=source('js/ui/render.js'),c=mundo([]);
+    vm.runInContext(render.slice(render.indexOf('function _restablecerSpriteReutilizado'),render.indexOf('function _reutilizarSpriteEnCelda')),c);
+    const values=new Map([['--vfx-familia-x','45px'],['--vfx-familia-y','-12px'],['--vfx-familia-rot','20deg']]);
+    const old={style:{transform:'scale(1.2)',translate:'38px -8px',rotate:'15deg',scale:'1.2',visibility:'hidden',removeProperty:k=>values.delete(k),setProperty:(k,v)=>values.set(k,v)}};
+    const next={style:{getPropertyValue:k=>k==='--sprite-flip'?'-1':'1'}};
+    c._restablecerSpriteReutilizado(old,next);
+    for(const k of ['transform','translate','rotate','scale','visibility'])assert.equal(old.style[k],'');
+    assert.equal(values.has('--vfx-familia-x'),false);
+    assert.equal(values.get('--sprite-flip'),'-1');
+});

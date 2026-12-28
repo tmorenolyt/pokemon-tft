@@ -27,7 +27,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=307f4980ca" />
+    <link rel="stylesheet" href="css/bundle.css?v=1f75be0184" />
     <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
     <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
     <link rel="stylesheet" href="css/resultados-torneo.css?v=2" />
@@ -1589,6 +1589,30 @@
 
                         <div class="aj-row">
                             <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar nombres en el tablero" data-en="Show names on the board">Mostrar nombres en el tablero</span>
+                                <span class="aj-row-desc" data-es="Oculta solo los nombres; los estados de combate siguen visibles." data-en="Hide only unit names; combat statuses remain visible.">Oculta solo los nombres; los estados de combate siguen visibles.</span>
+                            </div>
+                            <button type="button" id="btnMostrarNombresTablero" class="aj-switch-btn on" title="Mostrar nombres en el tablero" role="switch" aria-checked="true" data-es-titulo="Mostrar nombres en el tablero" data-en-titulo="Show names on the board">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar casillas del tablero" data-en="Show board grid">Mostrar casillas del tablero</span>
+                                <span class="aj-row-desc" data-es="Muestra los bordes de las casillas sin cambiar la colocación." data-en="Show cell outlines without changing placement.">Muestra los bordes de las casillas sin cambiar la colocación.</span>
+                            </div>
+                            <button type="button" id="btnMostrarCasillasTablero" class="aj-switch-btn on" title="Mostrar casillas del tablero" role="switch" aria-checked="true" data-es-titulo="Mostrar casillas del tablero" data-en-titulo="Show board grid">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
                                 <span class="aj-row-txt" data-es="Confirmar al abandonar" data-en="Confirm when leaving">Confirmar al abandonar</span>
                                 <span class="aj-row-desc" data-es="Pide confirmación antes de salir de la partida actual." data-en="Ask for confirmation before leaving the current match.">Pide confirmación antes de salir de la partida actual.</span>
                             </div>
@@ -1768,7 +1792,7 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=307f4980ca"></script>
+    <script defer src="js/bundle.js?v=1f75be0184"></script>
     <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
     <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>
 

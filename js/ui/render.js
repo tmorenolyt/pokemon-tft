@@ -182,6 +182,21 @@ function _claveSpriteUnidad(u) {
     return u._spriteUid + ':' + sid + ':' + (u.esShiny ? 1 : 0);
 }
 
+// El nodo GIF sobrevive al repintado, sus traslaciones temporales no.
+function _restablecerSpriteReutilizado(anterior, nuevo) {
+    anterior.style.transform = '';
+    anterior.style.translate = '';
+    anterior.style.rotate = '';
+    anterior.style.scale = '';
+    anterior.style.visibility = '';
+    anterior.style.removeProperty('--vfx-familia-x');
+    anterior.style.removeProperty('--vfx-familia-y');
+    anterior.style.removeProperty('--vfx-familia-rot');
+    for (const prop of ['--sprite-scale','--sprite-escala','--sprite-offset-x','--sprite-flip']) {
+        anterior.style.setProperty(prop, nuevo.style.getPropertyValue(prop));
+    }
+}
+
 function _reutilizarSpriteEnCelda(cell, spritesPrevios, spriteKey) {
     cell.dataset.spriteUid = spriteKey;
     const imgPrevio = spritesPrevios.get(spriteKey);
@@ -194,7 +209,7 @@ function _reutilizarSpriteEnCelda(cell, spritesPrevios, spriteKey) {
     imgPrevio.className = imgNuevo.className;
     imgPrevio.style.opacity = '';
     imgPrevio.style.filter = '';
-    imgPrevio.style.transform = '';
+    _restablecerSpriteReutilizado(imgPrevio, imgNuevo);
     imgNuevo.replaceWith(imgPrevio);
 }
 
@@ -577,6 +592,85 @@ function _renderMarcarZona(cell, zona) {
     }, restante + 80);
 }
 
+// Invocación visual localizada: los estados de combate y las posiciones no cambian.
+window.EntradaZacian = (() => {
+    const DURACION = 1100;
+    const spriteAnimations = new WeakMap();
+    function marcar(u) {
+        if (u?.esZacian) u._entradaZacianPendiente = true;
+    }
+    function transferir(original, clon, rival = false) {
+        if (!clon?.esZacian) return;
+        // Si el equipo rival estaba oculto, su primera aparición es al combatir.
+        clon._entradaZacianPendiente = !!original._entradaZacianPendiente ||
+            (rival && !original._entradaZacianVista);
+        clon._entradaZacianInicio = Number.isFinite(original._entradaZacianInicio) &&
+            performance.now() - original._entradaZacianInicio < DURACION
+            ? original._entradaZacianInicio : undefined;
+        original._entradaZacianInicio = undefined;
+        original._entradaZacianPendiente = false;
+        original._entradaZacianVista = true;
+    }
+    function pintar(u, cell, combate = false) {
+        if (!u?.esZacian || u.muerto || u.hp <= 0 || !cell) return false;
+        u._entradaZacianVista = true;
+        if (u._entradaZacianPendiente) {
+            u._entradaZacianPendiente = false;
+            u._entradaZacianInicio = performance.now();
+        }
+        const inicio = u._entradaZacianInicio;
+        if (!Number.isFinite(inicio)) return false;
+        const edad = Math.max(0, performance.now() - inicio);
+        if (edad >= DURACION || document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            u._entradaZacianInicio = undefined;
+            return false;
+        }
+        if (cell.querySelector('.zacian-invocacion')) return false;
+        const fx = document.createElement('span');
+        fx.className = 'zacian-invocacion' + (u.nivel >= 3 ? ' zacian-invocacion-corona' : '');
+        fx.setAttribute('aria-hidden', 'true');
+        fx.style.setProperty('--zacian-retardo', '-' + edad + 'ms');
+        const sprite = cell.querySelector('.unit-sprite');
+        const r = cell.getBoundingClientRect?.(), sr = sprite?.getBoundingClientRect?.();
+        if (r?.height > 0 && sr?.height > 0) {
+            // Escalar el sello a los pies del sprite real, también en móvil.
+            const pies = Math.max(26, Math.min(70, (sr.bottom-r.top)/r.height*100 - 3));
+            fx.style.setProperty('--zacian-pies', pies.toFixed(1)+'%');
+        }
+        fx.innerHTML = '<i class="zacian-sello"></i><i class="zacian-sello-interior"></i><i class="zacian-corte"></i>' +
+            Array.from({length: 9}, (_, i) => {
+                const a = i * Math.PI * 2 / 9;
+                return '<i class="zacian-chispa" style="--dx:' + (Math.cos(a)*110).toFixed(1) +
+                    '%;--dy:' + (Math.sin(a)*110).toFixed(1) + '%;--angulo:' + (i*40) + 'deg"></i>';
+            }).join('');
+        cell.appendChild(fx);
+        setTimeout(() => fx.remove(), DURACION - edad + 30);
+        // Solo una animación por imagen; los repintados conservan el GIF.
+        // No escribir transform/translate durante combate (el motor los usa).
+        if (sprite?.animate && !spriteAnimations.has(sprite) && edad < 680) {
+            const dir = u.equipo === 'enemy' ? 1 : -1;
+            const keyframes = combate ? [
+                {opacity:0.55,offset:0},{opacity:1,offset:0.45},{opacity:1,offset:1}
+            ] : [
+                {opacity:0,translate:(dir*14)+'px 5px',offset:0},
+                {opacity:0.25,translate:(dir*12)+'px 4px',offset:0.22},
+                {opacity:1,translate:'0px 0px',offset:0.75},
+                {opacity:1,translate:'0px 0px',offset:1}
+            ];
+            try {
+                const anim = sprite.animate(keyframes,{duration:680,easing:'ease-out',fill:'none'});
+                anim.currentTime = edad;
+                spriteAnimations.set(sprite, anim);
+                const limpiar = () => { if(spriteAnimations.get(sprite)===anim) spriteAnimations.delete(sprite); };
+                anim.onfinish = limpiar;
+                anim.oncancel = limpiar;
+            } catch (_) { /* El efecto de casilla sigue disponible sin WAAPI. */ }
+        }
+        return true;
+    }
+    return { marcar, transferir, pintar };
+})();
+
 function renderizarTableroJugador() {
     const grid = document.getElementById("playerBoard");
     if (!grid) return;
@@ -690,11 +784,12 @@ function renderizarTableroJugador() {
             });
 
         } else {
-            cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▫</span>';
+            cell.innerHTML = '<span class="tablero-marcador-vacio" style="font-size:1.2rem;opacity:0.15;">▫</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;';
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
         }
                 grid.appendChild(cell);
+        window.EntradaZacian?.pintar(u, cell);
         intentarEngancharDrag(cell, 'tablero', i, u);
 
         // 🆕 FIX: volver a aplicar la zona activa si existe
@@ -817,8 +912,7 @@ function renderizarTableroEnemigo() {
             // 🆕 DOBLE CLICK para abrir la carta
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                // 🆕 La ficha del rival también se abre fuera del modo creativo
-                // 🧪 En modo creativo también se abre durante el combate.
+                // 🧪 La ficha rival también se abre durante combate creativo.
                 if (combatiendo && window.modoCreativo !== true) return;
                 if (e.target.closest('.objetos-equipados')) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBoard[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigo', i); return; }
@@ -826,11 +920,12 @@ function renderizarTableroEnemigo() {
             });
 
         } else {
-            cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▢</span>';
+            cell.innerHTML = '<span class="tablero-marcador-vacio" style="font-size:1.2rem;opacity:0.15;">▢</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;box-shadow:none;cursor:default;';
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
         }
                 grid.appendChild(cell);
+        window.EntradaZacian?.pintar(u, cell);
         intentarEngancharDrag(cell, 'enemigo', i, u);
 
         // 🆕 FIX: volver a aplicar la zona activa si existe
@@ -872,8 +967,7 @@ function renderizarBanquilloEnemigo() {
             // 🆕 DOBLE CLICK para abrir la carta
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
-                // 🆕 La ficha del rival también se abre fuera del modo creativo
-                // 🧪 En modo creativo también se abre durante el combate.
+                // 🧪 La ficha rival también se abre durante combate creativo.
                 if (combatiendo && window.modoCreativo !== true) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBanquillo[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigoBanquillo', i); return; }
                 if (enemyBanquillo[i]) abrirCarta('enemigoBanquillo', i);
@@ -1284,9 +1378,11 @@ function renderizarTablero(lado, unidades) {
                 imgPrevio.classList.remove('faint-fade-out', 'recall-suck');
                 imgPrevio.style.opacity = '';
                 imgPrevio.style.filter = '';
-                imgPrevio.style.transform = '';
                 const imgNuevo = cell.querySelector('.unit-sprite');
-                if (imgNuevo) imgNuevo.replaceWith(imgPrevio);
+                if (imgNuevo && imgPrevio.getAttribute('src') === imgNuevo.getAttribute('src')) {
+                    _restablecerSpriteReutilizado(imgPrevio, imgNuevo);
+                    imgNuevo.replaceWith(imgPrevio);
+                }
             }
 
             // 🖱️ En combate: guardar a qué unidad original corresponde este
@@ -1301,10 +1397,11 @@ function renderizarTablero(lado, unidades) {
             }
         } else {
             cell.classList.add('vacia');
-            cell.innerHTML = '<span style="font-size:1.2rem;opacity:0.15;">▢</span>';
+            cell.innerHTML = '<span class="tablero-marcador-vacio" style="font-size:1.2rem;opacity:0.15;">▢</span>';
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;';
         }
                 grid.appendChild(cell);
+        window.EntradaZacian?.pintar(unidad, cell, true);
 
         // 🆕 FIX: volver a aplicar la zona activa si existe
         if (typeof _zonaActivaEn === 'function') {

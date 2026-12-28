@@ -618,14 +618,16 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
 
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bola Voltio', 0.4);
 
-            if (typeof movMostrarLineaProyectil === 'function') {
+            const vuelo = window.vfxFamilias?.start('zapdos-bola',atacante,objetivoPrincipal);
+            if (!vuelo && typeof movMostrarLineaProyectil === 'function') {
                 movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 450);
             }
 
             setTimeout(() => {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
 
-                if (typeof movMostrarEfectoVisual === 'function') {
+                const impacto = window.vfxFamilias?.start('zapdos-impacto',atacante,objetivoPrincipal);
+                if (!impacto && typeof movMostrarEfectoVisual === 'function') {
                     movMostrarEfectoVisual(objetivoPrincipal, {
                         color: MOV_COLOR.YELLOW,
                         icono: 'mov:Bola Voltio',
@@ -664,8 +666,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 const GOLPES_EXPLOSION = 3;
                 const dañoPorGolpe = Math.max(1, Math.floor(dañoPorEnemigo / GOLPES_EXPLOSION));
 
+                const explosion = window.vfxFamilias?.start('zapdos-explosion',atacante,enemigosEnExplosion[0],enemigosEnExplosion,{area:[posImpacto,...casillasArea]});
                 enemigosEnExplosion.forEach((enemigo, idx) => {
-                    if (typeof movMostrarEfectoVisual === 'function') {
+                    if (!explosion && typeof movMostrarEfectoVisual === 'function') {
                         setTimeout(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             movMostrarEfectoVisual(enemigo, {
@@ -680,6 +683,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     for (let g = 0; g < GOLPES_EXPLOSION; g++) {
                         setTimeout(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
+                            window.vfxFamilias?.start('zapdos-impacto',atacante,enemigo);
                             movAplicarDaño(atacante, enemigo, dañoPorGolpe, false);
                         }, idx * 100 + g * 90);
                     }

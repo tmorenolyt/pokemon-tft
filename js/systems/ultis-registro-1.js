@@ -2605,7 +2605,24 @@ if (escudo > 0) {
                 playSonidoMovimiento('Pirueta del Eclipse', 0.5);
             }
 
-            if (typeof movMostrarEfectoVisual === 'function') {
+            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
+            const posAtkPE = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(atacante) : null;
+
+            // 🌑 "Área amplia" alrededor de Umbreon (radio 2)
+            const RADIO_PIRUETA = 2;
+            const enemigosEnAreaPE = [];
+            let areaVisualPE = [];
+            if (posAtkPE && typeof movCasillasEnArea === 'function' && typeof movUnidadEnPosicion === 'function') {
+                const casillasPE = movCasillasEnArea(posAtkPE, RADIO_PIRUETA);
+                areaVisualPE = casillasPE;
+                for (const c of casillasPE) {
+                    const u = movUnidadEnPosicion(c, enemigosVivos);
+                    if (u && u.hp > 0 && !u.muerto && !enemigosEnAreaPE.includes(u)) enemigosEnAreaPE.push(u);
+                }
+            }
+
+            const vfxPirueta = window.vfxFamilias?.start('pirueta-eclipse', atacante, null, [], {area:areaVisualPE});
+            if (!vfxPirueta && typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, {
                     color: MOV_COLOR.GRAY,
                     icono: 'mov:Pirueta del Eclipse',
@@ -2615,27 +2632,15 @@ if (escudo > 0) {
                 });
             }
 
-            const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-            const posAtkPE = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(atacante) : null;
-
-            // 🌑 "Área amplia" alrededor de Umbreon (radio 2)
-            const RADIO_PIRUETA = 2;
-            const enemigosEnAreaPE = [];
-            if (posAtkPE && typeof movCasillasEnArea === 'function' && typeof movUnidadEnPosicion === 'function') {
-                const casillasPE = movCasillasEnArea(posAtkPE, RADIO_PIRUETA);
-                for (const c of casillasPE) {
-                    const u = movUnidadEnPosicion(c, enemigosVivos);
-                    if (u && u.hp > 0 && !u.muerto && !enemigosEnAreaPE.includes(u)) enemigosEnAreaPE.push(u);
-                }
-            }
-
             let escudosRobados = 0;
             for (let enemigo of enemigosEnAreaPE) {
                 if (enemigo.escudoActual && enemigo.escudoActual > 0) {
                     escudosRobados += enemigo.escudoActual;
                     enemigo.escudoActual = 0;
                     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(enemigo);
-                    if (typeof movMostrarEfectoVisual === 'function') {
+                    const vfxRobo = window.vfxFamilias?.start('pirueta-eclipse-robo', atacante, enemigo);
+                    window.EstadosNombreCombate?.registrar(enemigo,'escudo-robado',900);
+                    if (!vfxRobo && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(enemigo, {
                             color: MOV_COLOR.GRAY,
                             icono: 'mov:Pirueta del Eclipse',
@@ -2652,12 +2657,17 @@ if (escudo > 0) {
                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
             }
 
+            if (atacante.escudoActual > 0) {
+                window.vfxFamilias?.start('umbreon-escudo', atacante, null);
+                window.EstadosNombreCombate?.registrar(atacante,'escudo-umbreon',3000);
+            }
             // 💥 80% de daño de Ataque a los enemigos dentro del área
             const dañoBase = Math.max(1, Math.floor((atacante.ataque || 0) * 0.80));
             enemigosEnAreaPE.forEach((enemigo, idx) => {
                 setTimeout(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
-                    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.GRAY, icono: 'mov:Pirueta del Eclipse', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
+                    const vfxImpacto = window.vfxFamilias?.start('pirueta-eclipse-impacto', atacante, enemigo);
+                    if (!vfxImpacto && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.GRAY, icono: 'mov:Pirueta del Eclipse', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
                     if (typeof movAplicarDaño === 'function') movAplicarDaño(atacante, enemigo, dañoBase, false);
                 }, idx * 100);
             });
@@ -2693,7 +2703,8 @@ if (escudo > 0) {
                 playSonidoMovimiento('Velo Aurora', 0.5);
             }
 
-            if (typeof movMostrarEfectoVisual === 'function') {
+            const vfxVelo = window.vfxFamilias?.start('velo-aurora-inicio', atacante, null);
+            if (!vfxVelo && typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, {
                     color: MOV_COLOR.CYAN,
                     icono: 'mov:Velo Aurora',
@@ -2711,7 +2722,9 @@ if (escudo > 0) {
                     aliado.bonusAttackSpeed = (aliado.bonusAttackSpeed || 1) * 1.25;
                     aliado.actualizarStats();
 
-                    if (typeof movMostrarEfectoVisual === 'function') {
+                    window.EstadosNombreCombate?.registrar(aliado, 'velo-aurora', Infinity);
+                    const vfxAliado = window.vfxFamilias?.start('velo-aurora-aliado', atacante, aliado, [], {origen:aliado});
+                    if (!vfxAliado && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(aliado, {
                             color: MOV_COLOR.CYAN,
                             icono: 'mov:Velo Aurora',
@@ -2750,7 +2763,10 @@ if (escudo > 0) {
                 playSonidoMovimiento('Chispazo', 0.5);
             }
 
-            if (typeof movMostrarEfectoVisual === 'function') {
+            const origenChispazo = movObtenerPosicionGlobal(atacante);
+            const areaChispazo = origenChispazo && typeof movCasillasEnArea === 'function' ? movCasillasEnArea(origenChispazo, 1) : [];
+            const vfxChispazo = window.vfxFamilias?.start('chispazo-zeraora', atacante, null, [], {area:areaChispazo});
+            if (!vfxChispazo && typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, {
                     color: MOV_COLOR.YELLOW,
                     icono: 'mov:Chispazo',
@@ -2789,7 +2805,8 @@ if (escudo > 0) {
                 setTimeout(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
-                    if (typeof movMostrarEfectoVisual === 'function') {
+                    const vfxImpactoChispazo = window.vfxFamilias?.start('chispazo-impacto', atacante, enemigo);
+                    if (!vfxImpactoChispazo && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(enemigo, {
                             color: MOV_COLOR.YELLOW,
                             icono: 'mov:Chispazo',
@@ -2810,11 +2827,13 @@ if (escudo > 0) {
             setTimeout(() => {
                 if (atacante.hp > 0 && !atacante.muerto && dañoTotal > 0) {
                     const curacion = Math.floor(dañoTotal * 0.50);
+                    const hpAntesCurar = atacante.hp;
                     if (typeof movCurar === 'function') {
                         movCurar(atacante, curacion);
                     } else {
                         atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
                     }
+                    if (atacante.hp > hpAntesCurar) window.vfxFamilias?.start('chispazo-curacion', atacante);
                 }
             }, enemigosEnArea.length * 100 + 100);
 

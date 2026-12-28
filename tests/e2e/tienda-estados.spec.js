@@ -138,11 +138,14 @@ test('tres estados de borde: normal, plateado y dorado animado (sin ×N, estrell
     let hl = await page.evaluate(() => ({
         fus: [...document.querySelectorAll('.tienda-fusion-resaltada')].map(e => e.closest('#playerBoard') ? 'T' + e.dataset.indice : 'B' + e.dataset.indice).sort(),
         cop: document.querySelectorAll('.tienda-copia-resaltada').length,
-        color: getComputedStyle(document.querySelector('#playerBoard .board-cell[data-indice="0"]')).borderColor
+        color: getComputedStyle(document.querySelector('#playerBoard .board-cell[data-indice="0"]')).borderColor,
+        grid: getComputedStyle(document.querySelector('#playerBoard .board-cell:not(.has-unit)')).borderColor,
+        spriteFilter: getComputedStyle(document.querySelector('#playerBoard .board-cell[data-indice="0"] .unit-sprite')).filter
     }));
     expect(hl.fus).toEqual(['B0', 'T0']);
     expect(hl.cop).toBe(0);
-    expect(hl.color).toBe('rgb(255, 215, 106)');
+    expect(hl.color).toBe(hl.grid);
+    expect(hl.spriteFilter).toContain('drop-shadow');
     await page.mouse.move(5, 5);
     await page.waitForTimeout(150);
     expect(await page.evaluate(() => document.querySelectorAll('.tienda-fusion-resaltada, .tienda-copia-resaltada').length)).toBe(0);

@@ -515,6 +515,7 @@ function aplicarSinergias() {
             }
 
             tablero[casillaLibre] = zacian;
+            window.EntradaZacian?.marcar(zacian);
 
             zacianUnidad = zacian;
             zacianNivel = starLevel;
@@ -530,16 +531,7 @@ function aplicarSinergias() {
                 }
             }
 
-            const board = document.getElementById('playerBoard');
-            if (board) {
-                board.style.transition = 'box-shadow 0.5s ease, background 0.5s ease';
-                board.style.boxShadow = '0 0 60px rgba(251, 191, 36, 0.4), inset 0 0 60px rgba(251, 191, 36, 0.1)';
-                board.style.background = 'rgba(251, 191, 36, 0.05)';
-                setTimeout(() => {
-                    board.style.boxShadow = '';
-                    board.style.background = '';
-                }, 1500);
-            }
+
         }
     }
 
@@ -1633,6 +1625,7 @@ function aplicarSinergiasEnemigo() {
                 }
 
                 enemyBoard[casillaLibre] = zacianEnemigo;
+                window.EntradaZacian?.marcar(zacianEnemigo);
 
                 window.zacianEnemigoUnidad = zacianEnemigo;
                 addConsoleMessage(`🎀 ¡ENEMIGO invoca a Zacian ${starLevel}★ — HP ${stats.hp} + ${hpBonusAliados} (aliados) + ${hpBonusHadas} (hadas) = ${hpFinalZacian}`, 'enemy');

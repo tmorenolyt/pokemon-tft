@@ -1,0 +1,360 @@
+/* Tablero: unidades libres, HUD compacto sobre el sprite.
+   La casilla sigue siendo la superficie de interacción. No afecta al banco,
+   a la tienda, a la ficha de unidad ni al cálculo de posiciones del combate. */
+html body.tft-layout {
+    --tablero-linea: rgba(235, 248, 232, .24);
+}
+html body.tft-layout.sin-lineas-tablero {
+    --tablero-linea: transparent;
+}
+
+/* Todas las casillas comparten una cuadrícula uniforme; jamás una carta
+   coloreada por rareza o estados. La zona de movimiento y el arrastre
+   tienen su propio feedback de suelo, no un marco de unidad. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice] {
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-radius: 2px !important;
+    border-color: var(--tablero-linea) !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice] {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.casilla-quemadura,.casilla-veneno,.is-celebrating,.celebracion-destino,.evolucionando,.evolving,.evolucion-pokemon,.tienda-copia-resaltada,.tienda-fusion-resaltada,.selected) {
+    background: transparent !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.is-celebrating,.celebracion-destino) {
+    border-color: transparent !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice]:is(.drag-over-valida,.drag-objeto-valido,.drag-objeto-hover) {
+    background: rgba(74,222,128,.15) !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice].drag-over-intercambio {
+    background: rgba(251,191,36,.17) !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice]:is(.drag-over-invalida,.drag-objeto-invalido) {
+    background: rgba(248,113,113,.14) !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+/* La tienda tenía selectores de doble ID: neutralizar explícitamente el
+   resaltado de carta y llevar la indicación al contorno de la criatura. */
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.tienda-copia-resaltada,.tienda-fusion-resaltada) {
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.tienda-copia-resaltada > .unit-sprite {
+    filter: drop-shadow(0 0 3px #dce8f3);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:is(.tienda-fusion-resaltada,.selected) > .unit-sprite {
+    filter: drop-shadow(0 0 4px #f4d47e);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice].drag-origen {
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+/* Las evoluciones conservan el brillo del sprite y sus partículas,
+   pero no la aureola rectangular heredada de la carta. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.evolucionando,.evolving,.evolucion-pokemon)::after {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    animation: none !important;
+}
+.celebracion-borde { display: none !important; }
+
+/* Compatibilidad con la celebración y las mejoras antiguas: la rejilla
+   nunca salta ni crece junto con el Pokémon. Sólo se anima su sprite. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.salto-victoria,.taking-damage,.evolucionando.mejora,.evolucionando.evolucion,.evolving) {
+    animation: none !important;
+    box-shadow: none !important;
+    border-radius: 2px !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.salto-victoria:not(.is-celebrating) > .unit-sprite {
+    animation: celebracionSalto .7s ease-in-out infinite;
+    animation-delay: inherit;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:is(.evolucionando.mejora,.evolucionando.evolucion):not(.evolucion-pokemon) > .unit-sprite {
+    animation: spriteLibreMejora 1.4s ease-in-out both !important;
+}
+@keyframes spriteLibreMejora {
+    0%, 100% { scale: 1; }
+    30%, 65% { scale: 1.16; }
+}
+
+/* Impactos y zonas elementales: luz sobre el terreno, nunca un contorno
+   cuadrado de carta. Los efectos de área y sus tiempos se mantienen. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice].mov-effect-cell::before,
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice]:is(.mov-zone-marcada,.casilla-nieve)::after {
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 50% !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice].mov-zone-marcada::after {
+    background: radial-gradient(ellipse at 50% 70%, rgba(var(--zonac,156,163,175),.34), transparent 76%) !important;
+    z-index: 1;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice].mov-effect-cell.strong {
+    animation: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.mov-effect-cell.strong:not(.is-celebrating):not(.evolucion-pokemon) > .unit-sprite {
+    animation: spriteLibreImpacto .35s ease-out;
+}
+@keyframes spriteLibreImpacto {
+    0%, 100% { transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1)); }
+    25% { transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1) - 2px)) scaleX(var(--sprite-flip, 1)); }
+    60% { transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1) + 2px)) scaleX(var(--sprite-flip, 1)); }
+}
+
+/* Los huecos siguen siendo interactivos aunque no se dibuje su borde. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell:not(.has-unit) > .tablero-marcador-vacio {
+    /* El pequeño ▫/▢ era redundante con la rejilla. */
+    visibility: hidden !important;
+}
+
+/* Usar las dimensiones reales de cada casilla, no un tamaño de escritorio.
+   El posicionamiento interior es independiente de las filas del tablero. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit {
+    display: block !important;
+    position: relative;
+    container-type: size;
+    container-name: carta-combate;
+    padding: 0 !important;
+    overflow: visible;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-traits-left {
+    display: none !important;
+}
+
+/* Primera fila: estrellas a la izquierda y objetos a la derecha.
+   El ancho total no supera el de la casilla ni siquiera con tres objetos. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right {
+    position: absolute !important;
+    top: 0 !important;
+    left: 7% !important;
+    right: auto !important;
+    bottom: auto !important;
+    height: 13% !important;
+    display: flex;
+    align-items: center;
+    z-index: 4;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right img.estrellas-img {
+    width: clamp(10px, min(29cqw, 20cqh), 30px) !important;
+    height: clamp(9px, 17cqh, 23px) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 1px 2px #07111cbd);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .objetos-equipados {
+    position: absolute !important;
+    top: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: 7% !important;
+    transform: none !important;
+    display: flex;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    max-width: 60% !important;
+    height: 13% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: clamp(1px, 1.3cqw, 3px) !important;
+    z-index: 5 !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .objetos-equipados > .vacio {
+    display: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .objetos-equipados > span {
+    width: clamp(7px, min(16cqw, 13cqh), 18px) !important;
+    height: clamp(7px, min(16cqw, 13cqh), 18px) !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box;
+    padding: 0 !important;
+    border-radius: 3px !important;
+    border-width: 1px !important;
+    background: rgba(10, 20, 35, .9) !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .objetos-equipados img {
+    width: clamp(6px, min(13cqw, 11cqh), 16px) !important;
+    height: clamp(6px, min(13cqw, 11cqh), 16px) !important;
+}
+
+/* Vida, movimiento y definitiva conservan el contenido y color del motor.
+   Articuno también puede renderizar la vida sin el contenedor hp-shock-wrap. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > :is(.hp-shock-wrap,.unit-hp-container),
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > :is(.energy-bar,.ulti-bar) {
+    position: absolute !important;
+    left: 7% !important;
+    right: 7% !important;
+    bottom: auto !important;
+    width: 86% !important;
+    max-width: 86% !important;
+    margin: 0 !important;
+    z-index: 4;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > :is(.hp-shock-wrap,.unit-hp-container) {
+    top: 13.5% !important;
+    height: 6.5% !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .hp-shock-wrap .unit-hp-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-hp-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 3px !important;
+    max-height: none !important;
+    margin: 0 !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .energy-bar {
+    top: 21% !important;
+    height: 3.8% !important;
+    min-height: 2px !important;
+    max-height: none !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .ulti-bar {
+    top: 25.6% !important;
+    height: 3.3% !important;
+    min-height: 2px !important;
+    max-height: none !important;
+}
+
+/* Sprite con la escala propia de cada criatura × 1.17. El límite de su
+   espacio disponible protege las casillas vecinas y el HUD de unidades grandes.
+   Se conserva transform (volteo y animaciones) del renderizador. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite {
+    position: absolute !important;
+    top: auto !important;
+    bottom: 9% !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 auto !important;
+    width: min(calc(81.9cqh * var(--sprite-escala, 1)), 96cqw, 62cqh) !important;
+    height: min(calc(81.9cqh * var(--sprite-escala, 1)), 96cqw, 62cqh) !important;
+    max-width: 96% !important;
+    max-height: 62% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    image-rendering: pixelated !important;
+    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1))) scaleX(var(--sprite-flip, 1));
+    transform-origin: center bottom;
+    translate: var(--vfx-familia-x, 0px) var(--vfx-familia-y, 0px);
+    rotate: var(--vfx-familia-rot, 0deg);
+    z-index: 2;
+}
+/* Si no existe definitiva, se aprovecha su espacio para el sprite. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite {
+    width: min(calc(81.9cqh * var(--sprite-escala, 1)), 96cqw, 66cqh) !important;
+    height: min(calc(81.9cqh * var(--sprite-escala, 1)), 96cqw, 66cqh) !important;
+    max-height: 66% !important;
+}
+/* El sprite apaisado coronado mantiene su silueta completa. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
+    object-fit: contain !important;
+    object-position: center bottom !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(.is-celebrating) img.unit-sprite {
+    background: var(--carta-sprite-sombra-oval) center bottom / 100% 100% no-repeat !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .unit-name {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    height: 10.5% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 1px !important;
+    font-size: clamp(5px, min(9cqh, 10cqw), 13px) !important;
+    line-height: 1.05 !important;
+    font-weight: 800 !important;
+    text-align: center;
+    text-shadow: 0 1px 2px #000, 1px 0 2px #000, -1px 0 2px #000 !important;
+    z-index: 3;
+}
+
+/* Ocultar nombres, pero no los estados temporales que los sustituyen.
+   visibility conserva el hueco y no altera la posición de la unidad. */
+html body.tft-layout.sin-nombres-tablero #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-name:not(.estado-nombre-combate) {
+    visibility: hidden !important;
+}
+
+/* Fantasma de arrastre desde el tablero: sigue mostrando el sprite libre. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.drag-clon.drag-clon-activo {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Prioridad frente a las reglas heredadas de carta (cartas-tablero.css):
+   `html body.tft-layout #juegoContainer #playerBoard .board-cell.has-unit.cost-N`
+   aplica fondos y bordes de rareza con !important y dos ID. Duplicamos el ID
+   del contenedor para que el tablero libre (sin fondo ni borde de rareza)
+   gane siempre, conservando el feedback de arrastre/selección. */
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice] {
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-radius: 2px !important;
+    border-color: var(--tablero-linea) !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice],
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.casilla-quemadura,.casilla-veneno,.evolucionando,.evolving,.evolucion-pokemon,.tienda-copia-resaltada,.tienda-fusion-resaltada,.selected) {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice]:is(.is-celebrating,.celebracion-destino) {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice]:is(.drag-over-valida,.drag-objeto-valido,.drag-objeto-hover) {
+    background: rgba(74,222,128,.15) !important;
+    background-image: none !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice].drag-over-intercambio {
+    background: rgba(251,191,36,.17) !important;
+    background-image: none !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice]:is(.drag-over-invalida,.drag-objeto-invalido) {
+    background: rgba(248,113,113,.14) !important;
+    background-image: none !important;
+    border-color: var(--tablero-linea) !important;
+    box-shadow: none !important;
+}

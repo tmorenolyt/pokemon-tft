@@ -25,6 +25,8 @@ const VOLUMEN_POKEMON_DEFAULT = 50;
 // ============================================================
 const AJ_PREF_PAUSAR = 'pktft_pausarAjustes';
 const AJ_PREF_COORDENADAS = 'pktft_mostrarCoordenadas';
+const AJ_PREF_NOMBRES_TABLERO = 'pktft_mostrarNombresTablero';
+const AJ_PREF_LINEAS_TABLERO = 'pktft_mostrarCasillasTablero';
 const AJ_PREF_CONFIRMAR = 'pktft_confirmarAbandonar';
 const AJ_PREF_CALIDAD = 'pktft_calidadGrafica';
 const AJ_PREF_RESOLUCION = 'pktft_resolucion';
@@ -80,6 +82,13 @@ window.desactivarPausaJuego = desactivarPausaJuego;
 
 function _ajAplicarCoordenadas(mostrar) {
     try { document.body.classList.toggle('sin-coordenadas', !mostrar); } catch (e) { }
+}
+
+function _ajAplicarNombresTablero(mostrar) {
+    try { document.body.classList.toggle('sin-nombres-tablero', !mostrar); } catch (e) { }
+}
+function _ajAplicarLineasTablero(mostrar) {
+    try { document.body.classList.toggle('sin-lineas-tablero', !mostrar); } catch (e) { }
 }
 
 // 🎨 Gráficos: calidad (Alta / Media / Baja) — Baja equivale a Modo rendimiento
@@ -199,6 +208,8 @@ if (typeof window._ajustesConfirmarAbandonar === 'undefined') {
     window._ajustesConfirmarAbandonar = _ajLeerBool(AJ_PREF_CONFIRMAR, true);
 }
 _ajAplicarCoordenadas(_ajLeerBool(AJ_PREF_COORDENADAS, false));
+_ajAplicarNombresTablero(_ajLeerBool(AJ_PREF_NOMBRES_TABLERO, true));
+_ajAplicarLineasTablero(_ajLeerBool(AJ_PREF_LINEAS_TABLERO, true));
 _ajAplicarParticulas(_ajLeerBool(AJ_PREF_PARTICULAS, true));
 _ajAplicarResolucion(_ajLeerTexto(AJ_PREF_RESOLUCION, 'auto'));
 
@@ -394,6 +405,19 @@ function initAjustes() {
     conectarSwitchJuego('btnMostrarCoordenadas', mostrarCoordInicial, function (on) {
         _ajGuardarBool(AJ_PREF_COORDENADAS, on);
         _ajAplicarCoordenadas(on);
+    });
+
+    const nombresInicial = _ajLeerBool(AJ_PREF_NOMBRES_TABLERO, true);
+    _ajAplicarNombresTablero(nombresInicial);
+    conectarSwitchJuego('btnMostrarNombresTablero', nombresInicial, function (on) {
+        _ajGuardarBool(AJ_PREF_NOMBRES_TABLERO, on);
+        _ajAplicarNombresTablero(on);
+    });
+    const lineasInicial = _ajLeerBool(AJ_PREF_LINEAS_TABLERO, true);
+    _ajAplicarLineasTablero(lineasInicial);
+    conectarSwitchJuego('btnMostrarCasillasTablero', lineasInicial, function (on) {
+        _ajGuardarBool(AJ_PREF_LINEAS_TABLERO, on);
+        _ajAplicarLineasTablero(on);
     });
 
     conectarSwitchJuego('btnConfirmarAbandonar', _ajLeerBool(AJ_PREF_CONFIRMAR, true), function (on) {

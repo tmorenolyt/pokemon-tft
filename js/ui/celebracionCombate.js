@@ -438,19 +438,8 @@
             }
             capa.trasera.appendChild(foco);
 
-            // --- Borde dorado temporal (capa delantera, sobre el borde) ---
-            const borde = document.createElement('div');
-            borde.className = 'celebracion-borde';
-            borde.setAttribute('aria-hidden', 'true');
-            borde.style.setProperty('--celebration-delay', retraso + 'ms');
-            borde.style.setProperty('--celebration-duracion', duracion + 'ms');
-            try {
-                const cs = window.getComputedStyle ? window.getComputedStyle(celda) : null;
-                borde.style.borderRadius = (cs && cs.borderTopLeftRadius) ? cs.borderTopLeftRadius : '10px';
-            } catch (e) {
-                borde.style.borderRadius = '10px';
-            }
-            capa.delantera.appendChild(borde);
+            // No dibujar marcos rectangulares: sólo foco, anillo, confeti y salto.
+            const borde = null;
 
             // --- Confeti individual (capa delantera) ---
             const confeti = document.createElement('div');

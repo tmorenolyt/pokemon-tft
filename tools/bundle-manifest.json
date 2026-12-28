@@ -151,6 +151,7 @@
     "css/ui-inferior.css",
     "css/ui-resultado.css",
     "css/ui-inicio-combate.css",
-    "css/celebracion-combate.css"
+    "css/celebracion-combate.css",
+    "css/tablero-sprites-libres.css"
   ]
 }

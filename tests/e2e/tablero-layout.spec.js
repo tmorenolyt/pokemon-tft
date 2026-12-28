@@ -51,7 +51,7 @@ test('el tablero no se sube al renderizar el combate', async ({ page }) => {
     expect(Math.abs(res.huecoCentro - 16)).toBeLessThanOrEqual(1);
 });
 
-test('cartas del tablero: fondo azul marino y borde por coste', async ({ page }) => {
+test('tablero libre: sprites centrados, sin cartas ni marcos de estados', async ({ page }) => {
     test.setTimeout(60000);
     await page.addInitScript(() => {
         localStorage.setItem('tutorial1jVisto', '1');
@@ -69,27 +69,41 @@ test('cartas del tablero: fondo azul marino y borde por coste', async ({ page })
     await page.waitForTimeout(800);
 
     const res = await page.evaluate(() => {
-        const p = TODOS_POKEMONS.find(x => x.nombre === 'Machamp'); // coste 4
-        const u = new Unidad(p, 1, p.id, p.coste);
-        u.equipo = 'player'; u._indiceActual = 0; u._indiceTablero = 'player';
-        u._filaGlobal = 0; u._colGlobal = 0; u.objetos = [];
-        u.actualizarStats(); u.hp = u.maxHp;
-        tablero[0] = u;
+        for (const [i,nombre] of ['Lucario','Raboot'].entries()) {
+            const p = TODOS_POKEMONS.find(x => x.nombre === nombre);
+            const u = new Unidad(p, 2, p.id, p.coste);
+            u.equipo = 'player'; u._indiceActual = i; u._indiceTablero = 'player';
+            u._filaGlobal = 0; u._colGlobal = i; u.objetos = [];
+            u.actualizarStats(); u.hp = u.maxHp;
+            tablero[i] = u;
+        }
         renderizar();
-        const cell = document.querySelector('#playerBoard .board-cell[data-indice="0"]');
-        const cs = getComputedStyle(cell);
-        const coste4 = getComputedStyle(document.documentElement).getPropertyValue('--carta-coste-4').trim();
-        return { bg: cs.backgroundImage, border: cs.borderColor, borderWidth: cs.borderTopWidth, radio: cs.borderRadius, coste4 };
+        const get = i => document.querySelector('#playerBoard .board-cell[data-indice="'+i+'"]');
+        const gridColor = getComputedStyle(get(3)).borderColor;
+        const medir = c => {
+            const cs = getComputedStyle(c), sprite=c.querySelector('.unit-sprite');
+            const r=c.getBoundingClientRect(), sr=sprite.getBoundingClientRect();
+            return {bg:cs.backgroundImage,border:cs.borderColor,shadow:cs.boxShadow,delta:Math.abs((sr.left+sr.width/2)-(r.left+r.width/2))};
+        };
+        const normal=[medir(get(0)),medir(get(1))];
+        get(0).classList.add('casilla-quemadura','tienda-fusion-resaltada');
+        get(1).classList.add('casilla-veneno');
+        const estado=[medir(get(0)),medir(get(1))];
+        document.body.classList.add('sin-lineas-tablero');
+        const oculto=medir(get(0));
+        get(1).classList.add('is-celebrating');
+        const celebra=medir(get(1));
+        return {normal,estado,oculto,celebra,gridColor};
     });
+    for(const c of [...res.normal,...res.estado]){
+        expect(c.bg).toBe('none');
+        expect(c.border).toBe(res.gridColor);
+        expect(c.shadow).toBe('none');
+        expect(c.delta).toBeLessThanOrEqual(2);
+    }
+    expect(res.oculto.border).toBe('rgba(0, 0, 0, 0)');
+    expect(res.celebra.border).toBe('rgba(0, 0, 0, 0)');
 
-    // Paleta original por rareza: Machamp es coste 4 → naranja #C5754A.
-    // El fondo es el azul marino común con un ligero matiz del color del coste.
-    expect(res.coste4.toUpperCase()).toBe('#C5754A');
-    expect(res.bg).toContain('linear-gradient');
-    expect(res.bg).not.toContain('rgb(184, 99, 56)');
-    expect(res.border).toBe('rgb(197, 117, 74)');
-    expect(res.borderWidth).toBe('2px');
-    expect(res.radio).not.toBe('0px');
 });
 
 test('el tablero nunca se mete debajo de la barra de acciones', async ({ browser }) => {
