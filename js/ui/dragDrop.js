@@ -669,6 +669,13 @@
 
         const unidad = obtenerUnidadDe(tipo, indice);
         if (!unidad) return;
+        // La selección y el arrastre nativos arrancan ANTES del pointermove.
+        // Cancelar el default desde el inicio: los eventos pointer/click
+        // siguen disponibles y los objetos equipados se excluyeron arriba.
+        if (e.cancelable) e.preventDefault();
+        if (e.pointerType === 'mouse') {
+            try { window.getSelection()?.removeAllRanges(); } catch (_) {}
+        }
 
         // 🧩 Al pulsar un Pokémon (incluso si se deja pulsado sin moverlo)
         // se cierra la sinergia que estuviera abierta en el panel, igual que
@@ -677,6 +684,7 @@
             try { window.cerrarSinergiasAlMover(); } catch (e) { }
         }
 
+        document.querySelectorAll('.drag-ghost:not(.drag-sprite-libre), .drag-clon').forEach(el => el.remove());
         dragState.activo = true;
         dragState.tipoOrigen = tipo;
         dragState.indiceOrigen = indice;
@@ -927,6 +935,7 @@
 
     function resetEstado() {
         if (dragState.fantasma) dragState.fantasma.remove();
+        document.querySelectorAll('.drag-ghost, .drag-clon').forEach(el => el.remove());
         if (dragState.celdaOrigen) {
             // También se restaura si moverUnidad rechaza el destino o si
             // el render de la partida se aplaza durante la celebración.
@@ -974,6 +983,8 @@
 
     function engancharDrag(cell, tipo, indice) {
         if (!cell) return;
+        initDragDrop();
+        cell.draggable = false;
         if (cell.dataset.dragEnganchado === '1') return;
         cell.dataset.dragEnganchado = '1';
 
@@ -982,34 +993,38 @@
         });
     }
 
+    let dragInicializado = false;
+    let arrastresNativosBloqueados = 0;
     function initDragDrop() {
-        window.__dragPerfV = 25;
-        console.log('🎴 DragDrop inicializado (v26 - sprite independiente sin carta)');
+        if (dragInicializado) return;
+        dragInicializado = true;
+        console.log('🎴 DragDrop inicializado (v27 - bloqueo nativo activo)');
 
         document.addEventListener('dragstart', function (e) {
-            const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
-            if (dentroDeCelda) {
+            const dentroDeCelda = e.target?.closest?.('.board-cell, .bank-cell, .drag-ghost');
+            if (dragState.activo || dentroDeCelda) {
                 e.preventDefault();
+                arrastresNativosBloqueados++;
                 return false;
             }
         }, true);
 
         document.addEventListener('dragover', function (e) {
-            const dentroDeCelda = e.target.closest('.board-cell, .bank-cell');
+            const dentroDeCelda = e.target?.closest?.('.board-cell, .bank-cell');
             if (dentroDeCelda) {
                 e.preventDefault();
             }
         }, true);
 
         document.addEventListener('drop', function (e) {
-            const dentroDeCelda = e.target.closest('.board-cell, .bank-cell');
+            const dentroDeCelda = e.target?.closest?.('.board-cell, .bank-cell');
             if (dentroDeCelda) {
                 e.preventDefault();
             }
         }, true);
 
         document.addEventListener('selectstart', function (e) {
-            const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
+            const dentroDeCelda = e.target?.closest?.('.board-cell, .bank-cell, .drag-ghost');
             if (dentroDeCelda) {
                 e.preventDefault();
                 return false;
@@ -1047,5 +1062,27 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    console.log('✅ dragDrop.js cargado (v26 - sprite independiente sin carta)');
+    window.__dragPerfV = 27;
+    window.diagnosticoArrastre = function () {
+        const celdas = Array.from(document.querySelectorAll('#playerBoard > .board-cell.has-unit, #enemigoBoard > .board-cell.has-unit'));
+        return {
+            version: window.__dragPerfV,
+            inicializado: dragInicializado,
+            activo: dragState.activo,
+            nativosBloqueados: arrastresNativosBloqueados,
+            clones: Array.from(document.querySelectorAll('.drag-ghost, .drag-clon')).map(el=>el.className),
+            celdas: celdas.map(el => {
+                const cs = getComputedStyle(el);
+                const sp = el.querySelector('.unit-sprite');
+                const r = sp?.getBoundingClientRect();
+                return { indice:el.dataset.indice, lado:el.dataset.tipo,
+                    nombre:el.querySelector('.unit-name')?.textContent,
+                    fondo:cs.background, sombra:cs.boxShadow, opacidad:cs.opacity,
+                    sprite:r ? [Math.round(r.width),Math.round(r.height)] : null };
+            }),
+            js: document.querySelector('script[src*="js/bundle.js"]')?.getAttribute('src'),
+            css: document.querySelector('link[href*="css/bundle.css"]')?.getAttribute('href')
+        };
+    };
+    console.log('✅ dragDrop.js cargado (v27 - bloqueo nativo activo)');
 })();

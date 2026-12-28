@@ -1,37 +1,39 @@
-CORRECCION DE ARRASTRE V26
+CORRECCION DE ARRASTRE V27
 ========================
 
-Causa encontrada:
-- El arrastre seguia clonando una celda completa, incluido el marco antiguo.
-  En v26 se crea un elemento independiente con un unico IMG.
-- Las reglas body.dragging-active imponian una escala inferior a los
-  sprites de todo el banco y anulaban transforms de contenedores.
-  Esas reglas se han eliminado sin cambiar los tamanos normales por especie.
-- Al soltar, cancelar o vender, el sprite flotante desaparece antes
-  de repintar la unidad real. No hay encaje tardio de una carta.
+Incluye toda la correccion V26 y estos cambios adicionales:
+- initDragDrop() estaba definido, pero el codigo disponible no lo
+  llamaba. Ahora se inicializa al registrar la primera unidad, una
+  sola vez aunque se repinten las celdas.
+- Se cancela el gesto nativo del navegador desde pointerdown, no
+  solo al empezar a mover el puntero. Los objetos equipados conservan
+  su mecanismo independiente.
+- Se eliminan restos de clones antiguos y el CSS impide que se vean.
+- El diagnostico muestra version (27), inicializacion, estado,
+  arrastres nativos bloqueados, fondo y medidas de las unidades.
 
-INSTALACION LOCAL (Windows):
-1. Cierra el servidor del juego si esta iniciado.
-2. Descomprime este ZIP dentro de la carpeta principal del repositorio,
-   donde estan package.json, js y css. Acepta sobrescribir los archivos
-   correspondientes. No borres las carpetas originales.
-3. Ejecuta RECOMPILAR.cmd desde esa carpeta. Usa el build del propio
-   proyecto. Genera bundle.js, bundle.css, sus versiones comprimidas y
-   el hash de index.html, sin sobrescribir otros cambios locales.
-4. Abre el juego como haces habitualmente y pulsa Ctrl+F5.
-5. En F12 > Consola debe aparecer:
-   dragDrop.js cargado (v26 - sprite independiente sin carta)
-   Si ves v25, estas usando archivos antiguos o un servidor distinto.
+INSTALACION LOCAL:
+1. Deten el servidor del juego.
+2. Extrae este ZIP dentro de la carpeta principal del juego, junto a
+   package.json, js y css. Acepta sobrescribir los archivos.
+3. Haz doble clic en RECOMPILAR.cmd. Debe decir:
+   Correcto: arrastre V27 incluido en los bundles.
+4. Reinicia el servidor, abre el juego y pulsa Ctrl+F5.
+5. Arrastra una unidad del tablero a otra casilla, luego reorganiza
+   dos unidades del banco. Comprueba tambien el doble clic de ficha.
 
-No es necesario enviar el ZIP a otra IA ni cambiar GitHub antes de probar.
-Si quieres, puedes subir los cambios a GitHub una vez comprobados.
-El archivo CAMBIOS_DRAG_V26.patch es una alternativa a copiar los archivos;
-se basa en la correccion anterior. No apliques el patch ademas de copiar.
+SI EL FALLO CONTINUA:
+Sal de pantalla completa, pulsa F12, selecciona Consola y escribe
+diagnosticoArrastre()
+Pulsa Enter y haz una captura del resultado tras arrastrar y soltar.
+La version debe ser 27 y 'inicializado' debe ser true. No pegues datos
+personales: solo necesitamos el resultado de esta funcion.
 
-Cambios de ejecucion: js/ui/dragDrop.js y css/drag-drop.css.
-Pruebas: tests/drag-tablero-libre.test.js y tests/e2e/drag-regresion.spec.js.
-El segundo test es una prueba de navegador para ejecutar en el PC local
-(con Playwright instalado y su configuracion del repositorio).
-Verificado: 13 pruebas de arrastre y tablero, compilacion, carga del
-bundle, integridad de archivos comprimidos y validacion de datos.
-No fue posible ejecutar la prueba visual en navegador en este entorno.
+Solo se cambian 2 archivos de ejecucion: js/ui/dragDrop.js y
+css/drag-drop.css. Se adjuntan las pruebas y el patch como alternativa
+a copiar los archivos (no hagas las dos cosas). El patch parte de V26.
+No se incluyen bundles de otra version: recompila los de tu proyecto.
+
+Verificado: 15 pruebas de arrastre y tablero, compilacion, smoke y
+verificacion de recursos. El navegador no estaba disponible en este
+entorno, asi que queda pendiente comprobar el efecto visual real.

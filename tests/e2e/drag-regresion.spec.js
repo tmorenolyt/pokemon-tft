@@ -27,6 +27,13 @@ test('arrastre libre: sin carta en tablero y otros sprites del banco mantienen m
         poner(banquillo, 1, 'Charmander');
         renderizar();
     });
+    const nativo = await page.locator('#playerBoard .board-cell.has-unit').first().evaluate(el => {
+        const evento = new Event('dragstart', {bubbles:true,cancelable:true});
+        el.dispatchEvent(evento);
+        return {cancelado:evento.defaultPrevented,version:window.__dragPerfV,
+            inicializado:window.diagnosticoArrastre().inicializado};
+    });
+    expect(nativo).toEqual({cancelado:true,version:27,inicializado:true});
     const centro = async sel => {
         const r = await page.locator(sel).boundingBox();
         return [r.x+r.width/2,r.y+r.height/2];
@@ -54,6 +61,7 @@ test('arrastre libre: sin carta en tablero y otros sprites del banco mantienen m
     const medida = await medir(origen+' .unit-sprite');
     await page.mouse.move(...await centro(origen));
     await page.mouse.down();
+    await page.waitForTimeout(300);
     await page.mouse.move(...await centro(destino),{steps:10});
     const ghost = page.locator('.drag-sprite-libre');
     await expect(ghost).toBeVisible();

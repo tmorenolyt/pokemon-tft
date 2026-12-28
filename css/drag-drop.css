@@ -4,8 +4,7 @@
    No modifica ninguna clase existente del juego.
    Solo añade comportamiento visual durante el arrastre.
 
-   v23: el fantasma es un clon real de la carta y los estados de
-   destino viven en cartas-tablero.css.
+   v27: representación independiente, sin arrastre nativo de navegador.
    ============================================================ */
 
 /* ============================================================
@@ -544,4 +543,12 @@ body.dragging-active * {
     #juegoContainer :is(#playerBoard,#enemigoBoard,#banquilloGrid,#enemyBanquilloGrid) {
         touch-action: none !important;
     }
+}
+
+/* V27: un fantasma antiguo nunca puede verse fuera de su tablero.
+   El sprite independiente (.drag-sprite-libre) permanece visible. */
+:is(.board-cell,.bank-cell).drag-ghost,
+:is(.board-cell,.bank-cell).drag-clon {
+    display: none !important;
+    visibility: hidden !important;
 }

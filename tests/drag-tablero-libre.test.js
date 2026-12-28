@@ -89,3 +89,39 @@ test('CSS de arrastre no modifica escala, posición ni animación de otras unida
     assert.match(css,/\.drag-ghost\.drag-sprite-libre \{[^}]*background: transparent !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;/);
     assert.match(css,/\.drag-ghost\.drag-sprite-libre > img \{[^}]*width: 100%;[^}]*height: 100%;[^}]*transform: scaleX/);
 });
+test('engancharDrag inicializa una sola vez el bloqueo nativo incluso tras repintados',()=>{
+    const funciones = source.slice(source.indexOf('    function engancharDrag('), source.indexOf('    window.initDragDrop ='));
+    const eventos = new Map(), registros=[];
+    const c = {
+        dragState:{activo:false},
+        document:{
+            addEventListener(tipo,fn,capture){registros.push(tipo);eventos.set(tipo,{fn,capture});},
+            getElementById(){return null;}
+        },
+        window:{addEventListener(){}},console:{log(){}},
+        onPointerDown(){}
+    };
+    vm.createContext(c);vm.runInContext(funciones,c);
+    const celda = ()=>({dataset:{},draggable:true,addEventListener(){}});
+    const a=celda(),b=celda();
+    c.engancharDrag(a,'tablero',0);c.engancharDrag(b,'banquillo',0);
+    assert.equal(a.draggable,false);
+    assert.equal(b.draggable,false);
+    assert.equal(registros.filter(x=>x==='dragstart').length,1);
+    assert.equal(eventos.get('dragstart').capture,true);
+    let cancelado=0;
+    eventos.get('dragstart').fn({target:{closest:()=>a},preventDefault(){cancelado++;}});
+    assert.equal(cancelado,1);
+    eventos.get('dragstart').fn({target:{closest:()=>null},preventDefault(){cancelado++;}});
+    assert.equal(cancelado,1,'no bloquea otras zonas');
+    c.dragState.activo=true;
+    eventos.get('dragstart').fn({target:{},preventDefault(){cancelado++;}});
+    assert.equal(cancelado,2,'bloquear incluso si el puntero sale del tablero');
+});
+test('el pointerdown cancela el inicio del drag nativo y no interfiere con objetos',()=>{
+    const down = source.slice(source.indexOf('    function onPointerDown('),source.indexOf('    function impedirScrollDuranteDrag('));
+    assert.match(down,/closest\('\.objetos-equipados[^\n]+\n\s*return;/);
+    assert.match(down,/if \(e\.cancelable\) e\.preventDefault\(\);/);
+    const css=fs.readFileSync(path.join(root,'css/drag-drop.css'),'utf8');
+    assert.match(css,/:is\(\.board-cell,\.bank-cell\)\.drag-clon\s*\{\s*display: none !important;/);
+});
