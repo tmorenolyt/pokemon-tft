@@ -51802,6 +51802,27 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite[data-sprite-id="282"] {
     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh);
 }
+/* Coste 2 y sus evoluciones: revisión de proporciones individuales. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="24"] { --sprite-tablero-ajuste: 1.15; } /* Arbok */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="613"] { --sprite-tablero-ajuste: .90; } /* Cubchoo */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="614"] { --sprite-tablero-ajuste: 1.15; } /* Beartic */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="815"] { --sprite-tablero-ajuste: 1.10; } /* Cinderace */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="653"] { --sprite-tablero-ajuste: .95; } /* Fennekin */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="655"] { --sprite-tablero-ajuste: 1.10; } /* Delphox */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="722"] { --sprite-tablero-ajuste: .85; } /* Rowlet */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="724"] { --sprite-tablero-ajuste: 1.10; } /* Decidueye */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="134"] { --sprite-tablero-ajuste: 1.15; } /* Vaporeon */
+/* Aumentar las siluetas anchas sin invadir más de un 12% lateral. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="24"],[data-sprite-id="134"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+}
+/* Las evoluciones altas ganan tamaño sólo si hay espacio bajo el HUD. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="815"],[data-sprite-id="655"],[data-sprite-id="724"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 62cqh, 112cqw);
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="815"],[data-sprite-id="655"],[data-sprite-id="724"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh, 112cqw);
+}
 /* El sprite apaisado coronado mantiene su silueta completa. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
     object-fit: contain !important;
