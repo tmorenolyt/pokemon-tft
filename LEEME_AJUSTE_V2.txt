@@ -1,0 +1,38 @@
+AJUSTE VISUAL V2 — CUATRO SPRITES
+Base: actualización anterior de ajustes finales y orientación de Mewtwo.
+
+Gyarados +10% (factor 1.43 -> 1.573)
+Miraidon +10% (1.38 -> 1.518)
+Ho-Oh +15% (1.54 -> 1.771)
+Dragonite +5% (1.2075 -> 1.267875)
+
+Aumenta también el límite vertical de los cuatro sprites (66/70 cqh,
+68/72 cqh Ho-Oh y 65/69 cqh Dragonite). Los porcentajes son objetivos;
+la ampliación visible puede ser menor por el espacio de las casillas.
+Se conservan las posiciones de HUD, nombres, pies y estrellas, así como
+la proporción del sprite. El HUD sigue delante del sprite. En algunos
+fotogramas altos puede haber contacto visual con el HUD: comprobar
+en una partida real antes de publicar.
+No se modifica el JavaScript, la orientación de Mewtwo ni los GIF.
+
+INSTALACIÓN DIRECTA EN LOCAL
+1. Guarda una copia de tu carpeta o verifica que los cambios anteriores
+   estén guardados en Git antes de sobrescribir.
+2. Extrae el ZIP dentro de la raíz del proyecto (donde está package.json).
+   Acepta sustituir los dos archivos de css/ y tests/.
+3. Haz doble clic en RECOMPILAR.cmd. Alternativa: npm run build.
+4. Prueba los cuatro sprites y sube los cambios a GitHub como siempre.
+
+No he podido contrastar el HEAD actual de GitHub. Si desde el ZIP
+anterior hiciste cambios en css/tablero-sprites-libres.css o en
+tests/tablero-sprites-libres.test.js, no reemplaces esos archivos.
+En ese caso utiliza únicamente CAMBIOS_AJUSTE_V2.patch sobre tu versión:
+git apply --check CAMBIOS_AJUSTE_V2.patch
+git apply CAMBIOS_AJUSTE_V2.patch
+npm run build
+No aplicar ambos procedimientos. No incluir el ZIP, el .cmd ni el
+README/patch en el commit salvo que quieras conservarlos.
+
+No se incluyen bundles de otra versión; el .cmd los genera desde las
+fuentes locales actuales, actualiza el índice y sus comprimidos.
+Ocho pruebas de tablero correctas; falta validación visual en PC/móvil.

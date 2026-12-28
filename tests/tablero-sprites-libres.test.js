@@ -83,7 +83,7 @@ test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orienta
 
 test('proporciones de familias revisadas se ajustan después del límite de casilla, solo en tablero',()=>{
     const css=source('css/tablero-sprites-libres.css');
-    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.9025,891:.8075,892:1.05,250:1.54,131:1.155,248:1.155,1008:1.38,818:1.05,145:1.43,149:1.2075,130:1.43,143:1.2075};
+    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.9025,891:.8075,892:1.05,250:1.771,131:1.155,248:1.155,1008:1.518,818:1.05,145:1.43,149:1.267875,130:1.573,143:1.2075};
     const encontrados={};
     for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
         const selector=match[1];
@@ -136,4 +136,20 @@ test('Mewtwo mira al lado correcto en los dos equipos, incluso shiny, estatico y
             assert.ok(html.includes('src="'+(estatico?'static':'animated')+'-150-'+esShiny+'"'));
         }
     }
+});
+
+test('ajustes V2: los cuatro sprites ganan margen sin cambiar el HUD ni el anclaje',()=>{
+    const css=source('css/tablero-sprites-libres.css');
+    const bloque=css.slice(css.indexOf('/* Ajuste óptico V2'),css.indexOf('/* El sprite apaisado coronado'));
+    const reglas=[...bloque.matchAll(/([^{}]+)\{\s*--sprite-tablero-altura-segura: (\d+)cqh;\s*\}/g)];
+    assert.equal(reglas.length,6);
+    const limites={};
+    for (const [,selector,alto] of reglas){
+        assert.match(selector,/:is\(#playerBoard, #enemigoBoard\) > \.board-cell\.has-unit/);
+        for(const m of selector.matchAll(/data-sprite-id="(\d+)"/g)){
+            (limites[m[1]]??=[]).push(Number(alto));
+        }
+    }
+    assert.deepEqual(limites,{130:[66,70],149:[65,69],250:[68,72],1008:[66,70]});
+    assert.doesNotMatch(bloque,/\.(?:energy-bar|unit-hp-container|unit-name|unit-stars-right)|\b(?:top|bottom|left|transform):/);
 });
