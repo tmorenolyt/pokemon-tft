@@ -1,0 +1,28 @@
+AJUSTES DE TAMAÑO — EVOLUCIONES Y LEGENDARIOS
+Base verificada en GitHub: 0f43db5b0c439fb33e175497f59475e1db6cd24a.
+Versión de compilación de la entrega: 21da811553.
+
+15 cambios relativos a la revisión anterior:
+Cinderace +10%, Zacian coronado +25%, Eldegoss -5%, Blastoise +5%.
+Kubfu -15%, Urshifu +5%, Ho-Oh +40%, Lapras +10%, Tyranitar +10%,
+Miraidon +20%, Inteleon +5%, Zapdos +30%, Dragonite +15%, Gyarados +30%,
+Snorlax +15%.
+Los factores de Cinderace y Blastoise son acumulativos (1.21 y 1.2075).
+Todos los demás tamaños anteriores se conservan.
+
+Los porcentajes son objetivos de escala, limitados por el espacio de la
+casilla. Las unidades grandes usan un marco rectangular con ancho máximo
+112% de casilla y alto seguro; su proporción real se mantiene con
+object-fit: contain. Cinderace y Blastoise recuperan un 4% de altura útil
+elevando ligeramente su HUD completo; ni pies ni nombres se desplazan.
+No se cambian GIF, animaciones, tienda, banco, lógica ni JavaScript.
+Aplica a ambos tableros, incluidos shiny y estáticos.
+
+Instalación normal: extraer en la raíz y sustituir archivos.
+Si tu proyecto ha cambiado desde la base, usa el parche de fuentes
+CAMBIOS_COSTE4.patch y recompila (npm run build) en su lugar.
+No aplicar las dos formas consecutivamente.
+Se incluyen CSS compilado y comprimidos.
+Pruebas: 6 tests de tablero, smoke y validación de datos correctos.
+Validación visual en PC/móvil pendiente. Aviso previo no bloqueante:
+menu.ogg no existe pero tiene formato alternativo.

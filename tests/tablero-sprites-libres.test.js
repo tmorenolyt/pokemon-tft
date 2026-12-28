@@ -83,7 +83,7 @@ test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orienta
 
 test('proporciones de familias revisadas se ajustan después del límite de casilla, solo en tablero',()=>{
     const css=source('css/tablero-sprites-libres.css');
-    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.10,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.15,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95};
+    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.95,891:.85,892:1.05,250:1.40,131:1.10,248:1.10,1008:1.20,818:1.05,145:1.30,149:1.15,130:1.30,143:1.15};
     const encontrados={};
     for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
         const selector=match[1];
@@ -98,4 +98,15 @@ test('proporciones de familias revisadas se ajustan después del límite de casi
     assert.match(css,/--sprite-tablero-lado: min\(calc\(var\(--sprite-tablero-base\) \* var\(--sprite-tablero-ajuste, 1\)\), 62cqh, 112cqw\)/);
     assert.match(css,/bottom: 9% !important/);
     assert.match(css,/image-rendering: pixelated !important/);
+});
+
+test('marco rectangular de especies grandes conserva proporciones y límite vertical',()=>{
+    const css=source('css/tablero-sprites-libres.css');
+    assert.match(css,/height: min\(var\(--sprite-tablero-lado\), var\(--sprite-tablero-altura-segura\)\) !important/);
+    assert.match(css,/--sprite-tablero-altura-segura: 62cqh/);
+    assert.match(css,/--sprite-tablero-altura-segura: 66cqh/);
+    assert.match(css,/--sprite-tablero-altura-segura: 70cqh/);
+    assert.match(css,/data-sprite-id="815"[^\n]*data-sprite-id="9"[^\n]*\.energy-bar \{ top: 17% !important/);
+    assert.match(css,/object-fit: contain !important/);
+    assert.match(css,/bottom: 9% !important/);
 });

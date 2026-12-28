@@ -1,0 +1,112 @@
+--- a/css/tablero-sprites-libres.css
++++ b/css/tablero-sprites-libres.css
+@@ -313,7 +313,7 @@
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="24"] { --sprite-tablero-ajuste: 1.15; } /* Arbok */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="613"] { --sprite-tablero-ajuste: .90; } /* Cubchoo */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="614"] { --sprite-tablero-ajuste: 1.15; } /* Beartic */
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="815"] { --sprite-tablero-ajuste: 1.10; } /* Cinderace */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="815"] { --sprite-tablero-ajuste: 1.21; } /* Cinderace */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="653"] { --sprite-tablero-ajuste: .95; } /* Fennekin */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="655"] { --sprite-tablero-ajuste: 1.10; } /* Delphox */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="722"] { --sprite-tablero-ajuste: .85; } /* Rowlet */
+@@ -324,17 +324,17 @@
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+ }
+ /* Las evoluciones altas ganan tamaño sólo si hay espacio bajo el HUD. */
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="815"],[data-sprite-id="655"],[data-sprite-id="724"]) {
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="655"],[data-sprite-id="724"]) {
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 62cqh, 112cqw);
+ }
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="815"],[data-sprite-id="655"],[data-sprite-id="724"]) {
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="614"],[data-sprite-id="655"],[data-sprite-id="724"]) {
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh, 112cqw);
+ }
+ /* Revisión de familias: ajustes ópticos pendientes, sin cambiar GIF ni anclaje. */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="813"] { --sprite-tablero-ajuste: .95; } /* Scorbunny */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="814"] { --sprite-tablero-ajuste: .95; } /* Raboot */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="8"] { --sprite-tablero-ajuste: .95; } /* Wartortle */
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="9"] { --sprite-tablero-ajuste: 1.15; } /* Blastoise */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="9"] { --sprite-tablero-ajuste: 1.2075; } /* Blastoise */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="888"] { --sprite-tablero-ajuste: 1.15; } /* Zacian */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="958"] { --sprite-tablero-ajuste: .95; } /* Tinkatuff */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="959"] { --sprite-tablero-ajuste: 1.25; } /* Tinkaton */
+@@ -345,12 +345,50 @@
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="959"],[data-sprite-id="10104"],[data-sprite-id="807"]) {
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+ }
+-/* Blastoise y Zacian: preservar el espacio de barras y estrellas. */
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="9"],[data-sprite-id="888"]) {
++/* Zacian normal: preservar el espacio de barras y estrellas. */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="888"] {
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 62cqh, 112cqw);
+ }
+-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="9"],[data-sprite-id="888"]) {
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite[data-sprite-id="888"] {
+     --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 66cqh, 112cqw);
++}
++/* Revisión final de proporciones: evoluciones, coste alto y legendarios. */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="10188"] { --sprite-tablero-ajuste: 1.25; } /* Zacian coronado */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="830"] { --sprite-tablero-ajuste: .95; } /* Eldegoss */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="891"] { --sprite-tablero-ajuste: .85; } /* Kubfu */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="892"] { --sprite-tablero-ajuste: 1.05; } /* Urshifu */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="250"] { --sprite-tablero-ajuste: 1.40; } /* Ho-Oh */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="131"] { --sprite-tablero-ajuste: 1.10; } /* Lapras */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="248"] { --sprite-tablero-ajuste: 1.10; } /* Tyranitar */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="1008"] { --sprite-tablero-ajuste: 1.20; } /* Miraidon */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="818"] { --sprite-tablero-ajuste: 1.05; } /* Inteleon */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="145"] { --sprite-tablero-ajuste: 1.30; } /* Zapdos */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="149"] { --sprite-tablero-ajuste: 1.15; } /* Dragonite */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="130"] { --sprite-tablero-ajuste: 1.30; } /* Gyarados */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="143"] { --sprite-tablero-ajuste: 1.15; } /* Snorlax */
++/* Marco rectangular: la anchura y la altura segura pueden variar por separado.
++   object-fit: contain conserva la proporción real del GIF/WebP. */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"],[data-sprite-id="10188"],[data-sprite-id="892"],[data-sprite-id="250"],[data-sprite-id="131"],[data-sprite-id="248"],[data-sprite-id="1008"],[data-sprite-id="818"],[data-sprite-id="145"],[data-sprite-id="149"],[data-sprite-id="130"],[data-sprite-id="143"]) {
++    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
++    --sprite-tablero-altura-segura: 62cqh;
++    height: min(var(--sprite-tablero-lado), var(--sprite-tablero-altura-segura)) !important;
++    max-height: none !important;
++}
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"],[data-sprite-id="10188"],[data-sprite-id="892"],[data-sprite-id="250"],[data-sprite-id="131"],[data-sprite-id="248"],[data-sprite-id="1008"],[data-sprite-id="818"],[data-sprite-id="145"],[data-sprite-id="149"],[data-sprite-id="130"],[data-sprite-id="143"]) {
++    --sprite-tablero-altura-segura: 66cqh;
++    max-height: none !important;
++}
++/* Cinderace y Blastoise ya alcanzaban el límite anterior.
++   Ganar un 4% de altura útil elevando en bloque su HUD, no sus pies. */
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > :is(.hp-shock-wrap,.unit-hp-container) { top: 9.5% !important; }
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > .energy-bar { top: 17% !important; }
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > .ulti-bar { top: 21.6% !important; }
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) :is(.unit-stars-right,.objetos-equipados) { top: -4% !important; }
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"]) {
++    --sprite-tablero-altura-segura: 66cqh;
++}
++html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:not(:has(> .ulti-bar)) img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"]) {
++    --sprite-tablero-altura-segura: 70cqh;
+ }
+ /* El sprite apaisado coronado mantiene su silueta completa. */
+ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
+--- a/tests/tablero-sprites-libres.test.js
++++ b/tests/tablero-sprites-libres.test.js
+@@ -83,7 +83,7 @@
+ 
+ test('proporciones de familias revisadas se ajustan después del límite de casilla, solo en tablero',()=>{
+     const css=source('css/tablero-sprites-libres.css');
+-    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.10,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.15,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95};
++    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.95,891:.85,892:1.05,250:1.40,131:1.10,248:1.10,1008:1.20,818:1.05,145:1.30,149:1.15,130:1.30,143:1.15};
+     const encontrados={};
+     for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
+         const selector=match[1];
+@@ -99,3 +99,14 @@
+     assert.match(css,/bottom: 9% !important/);
+     assert.match(css,/image-rendering: pixelated !important/);
+ });
++
++test('marco rectangular de especies grandes conserva proporciones y límite vertical',()=>{
++    const css=source('css/tablero-sprites-libres.css');
++    assert.match(css,/height: min\(var\(--sprite-tablero-lado\), var\(--sprite-tablero-altura-segura\)\) !important/);
++    assert.match(css,/--sprite-tablero-altura-segura: 62cqh/);
++    assert.match(css,/--sprite-tablero-altura-segura: 66cqh/);
++    assert.match(css,/--sprite-tablero-altura-segura: 70cqh/);
++    assert.match(css,/data-sprite-id="815"[^\n]*data-sprite-id="9"[^\n]*\.energy-bar \{ top: 17% !important/);
++    assert.match(css,/object-fit: contain !important/);
++    assert.match(css,/bottom: 9% !important/);
++});
