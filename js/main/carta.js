@@ -55,21 +55,25 @@ window.verHabilidadCarta = verHabilidadCarta;
 // ============================================================
 function elegirMovimientoMini(tipo) {
     if (!cartaUnidadActual) return;
+    const esCreativo = window.modoCreativo === true;
     // ⛔ No se puede cambiar el movimiento en mitad de un combate ni en la
     // ficha de un rival: la ficha en combate es solo para consultar.
-    if (typeof combatiendo !== 'undefined' && combatiendo) {
+    // 🧪 En modo creativo sí se permite: ambos equipos y también en combate.
+    if (!esCreativo && typeof combatiendo !== 'undefined' && combatiendo) {
         addConsoleMessage('⛔ No puedes cambiar el movimiento durante el combate', 'error');
         return;
     }
-    if (cartaTipoUbicacion === 'enemigo' || cartaTipoUbicacion === 'enemigoBanquillo') return;
+    if (!esCreativo && (cartaTipoUbicacion === 'enemigo' || cartaTipoUbicacion === 'enemigoBanquillo')) return;
     const unidad = cartaUnidadActual;
     if ((unidad.movimientoActivo || 'principal') === tipo) return;
-    if (tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || unidad.nivel >= 2)) {
+    if (tipo === 'secundario' && !getMovimientosPokemon(unidad.pokemon.nombre)[1]) return;
+    if (!esCreativo && tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || unidad.nivel >= 2)) {
         addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ para cambiar de movimiento`, 'error');
         return;
     }
     const detalleAbierto = cartaHabilidadVista;
     const ventanaAbierta = ventanaMovsAbierta;
+    const enCombate = typeof combatiendo !== 'undefined' && combatiendo;
     if (typeof cambiarMovimientoActivo === 'function' && cambiarMovimientoActivo(unidad, tipo)) {
         abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
         if (detalleAbierto === 'movimiento') {
@@ -78,7 +82,9 @@ function elegirMovimientoMini(tipo) {
         } else if (ventanaAbierta) {
             verMovimientosCarta();
         }
-        if (typeof renderizar === 'function') renderizar();
+        // En combate no se repinta el tablero completo: destruiría la vista del
+        // combate en curso (el cambio ya está aplicado a la unidad y su clon).
+        if (typeof renderizar === 'function' && !enCombate) renderizar();
         playButtonSound();
     }
 }
@@ -123,7 +129,7 @@ function renderDetalleHabilidadCarta() {
         const clave = movData && movData.iconoKey ? movData.iconoKey : nombre;
         const ico = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(clave, 64) : '⚔️';
         const activo = (esSec ? 'secundario' : 'principal') === (unidad.movimientoActivo || 'principal');
-        const bloqueado = esSec && !(unidad.movSecundarioDesbloqueado || (unidad.nivel >= 2));
+        const bloqueado = (window.modoCreativo !== true) && esSec && !(unidad.movSecundarioDesbloqueado || (unidad.nivel >= 2));
         const tipoTxt = desc ? ((typeof tTipo === 'function') ? tTipo(desc.tipo) : desc.tipo) : '';
 
         cont.style.display = 'flex';
@@ -242,7 +248,7 @@ function renderVentanaMovimientos() {
         const desc = getDescripcionMovimiento(n, md.iconoKey);
         const ico = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(md.iconoKey || n, 44) : '⚔️';
         const esActivo = activo === tipo;
-        const bloq = tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivel >= 2);
+        const bloq = (window.modoCreativo !== true) && tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivel >= 2);
         const tipoTxt = desc ? ((typeof tTipo === 'function') ? tTipo(desc.tipo) : desc.tipo) : '';
         return `<div class="cmv-card${esActivo ? ' activa' : ''}${bloq ? ' bloqueada' : ''}">
             ${esActivo ? '<span class="cmv-tag">EN USO</span>' : (bloq ? '<span class="cmv-tag bloqueada">2\u2605</span>' : '')}
@@ -411,7 +417,7 @@ function abrirCarta(tipo, indice) {
         const n = limpiarNombreMovimiento(md.nombre);
         const ico2 = typeof getIconoMovimientoHtml === 'function' ? getIconoMovimientoHtml(md.iconoKey || n, 26) : '⚔️';
         const activo = (unidad.movimientoActivo || 'principal') === tipo;
-        const bloq = tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivelUnidad >= 2);
+        const bloq = (window.modoCreativo !== true) && tipo === 'secundario' && !(unidad.movSecundarioDesbloqueado || nivelUnidad >= 2);
         return `<button type="button" class="carta-mov-mini${activo ? ' activo' : ''}${bloq ? ' bloqueado' : ''}" data-mov="${tipo}" onclick="elegirMovimientoMini('${tipo}')" title="${n}">
             <span class="carta-mov-mini-ico">${ico2}${bloq ? '<span class="carta-mov-mini-lock">🔒</span>' : ''}</span>
             <span class="carta-mov-mini-nombre">${n}</span>
@@ -811,10 +817,17 @@ function viewMove(tipo) {
 
 function activarMovimientoDesdeCarta(nuevoActivo) {
     if (!cartaUnidadActual) return;
+    const esCreativo = window.modoCreativo === true;
+    const enCombate = typeof combatiendo !== 'undefined' && combatiendo;
+    if (!esCreativo && enCombate) {
+        addConsoleMessage('⛔ No puedes cambiar el movimiento durante el combate', 'error');
+        return;
+    }
     const unidad = cartaUnidadActual;
 
     if (unidad.movimientoActivo === nuevoActivo) return;
-    if (unidad.nivel < 2 || !unidad.movSecundarioDesbloqueado) {
+    if (nuevoActivo === 'secundario' && !getMovimientosPokemon(unidad.pokemon.nombre)[1]) return;
+    if (!esCreativo && (unidad.nivel < 2 || !unidad.movSecundarioDesbloqueado)) {
         addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ para cambiar de movimiento`, 'error');
         return;
     }
@@ -825,7 +838,7 @@ function activarMovimientoDesdeCarta(nuevoActivo) {
             abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
             // Mantener el detalle abierto con el movimiento recién activado
             if (typeof verHabilidadCarta === 'function') verHabilidadCarta('movimiento');
-            if (typeof renderizar === 'function') renderizar();
+            if (typeof renderizar === 'function' && !enCombate) renderizar();
         }
     }
 }

@@ -2195,7 +2195,8 @@ function actualizarBordeLlamasCombate() {
         _destruirFuegoTablero(enemyBoard);
         _destruirFuegoGap(host);
         // Un único canvas para todo el tablero: rodea el conjunto sin hueco central.
-        _crearFuegoArena(playerBoard, enemyBoard);
+        if (window.VFXSinergias) _destruirFuegoArena(host);
+        else _crearFuegoArena(playerBoard, enemyBoard);
     } else {
         _destruirFuegoTablero(playerBoard);
         _destruirFuegoTablero(enemyBoard);

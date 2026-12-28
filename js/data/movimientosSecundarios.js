@@ -61,7 +61,6 @@ const MOVIMIENTOS_SECUNDARIOS = {
     // ============================================================
     // ===== COSTE 2 =====
     // ============================================================
-    "Squirtle": { nombre: "Giro Rápido", tipo: "Normal" },
     "Wartortle": { nombre: "Giro Rápido", tipo: "Normal" },
     "Blastoise": { nombre: "Giro Rápido", tipo: "Normal" },
     

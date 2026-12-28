@@ -1,0 +1,46 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {mundo}=require('./helpers');
+const cases={
+ Tinkatuff:['martillo-hielo','martillo-colosal','martillo-hielo-impacto','martillo-colosal-impacto','martillo-hielo-estado','besito-mimir-salto','besito-mimir-impacto','besito-mimir-inmovilizado','besito-mimir-potenciado','besito-mimir-basico'],
+ Tinkaton:['martillo-hielo','martillo-colosal','martillo-hielo-impacto','martillo-colosal-impacto','martillo-hielo-estado','besito-mimir-salto','besito-mimir-impacto','besito-mimir-inmovilizado','besito-mimir-potenciado','besito-mimir-basico'],
+ Squirtle:['hidrobomba-squirtle','hidrobomba-inmovilizado'],
+ Wartortle:['hidrobomba-squirtle','giro-rapido','salpicar-squirtle'],
+ Blastoise:['hidrobomba-squirtle','giro-rapido','salpicar-squirtle'],
+ Scorbunny:["ascuas-scorbunny","patada-ignea-entrada","patada-ignea-impacto","patada-ignea-vuelta","amago-guardia","amago-bola","amago-bola-secundaria"],
+ Raboot:["ascuas-scorbunny","patada-ignea-impacto","amago-guardia","amago-bola"],
+ Cinderace:["ascuas-scorbunny","patada-ignea-impacto","amago-guardia","amago-bola"],
+ Decidueye:["sombra-vil","lluevehojas","lluevehojas-impacto","hoja-afilada-rowlet","hoja-afilada-rowlet-proyectil"],
+ Rowlet:["sombra-vil","lluevehojas","hoja-afilada-rowlet"],
+ Dartrix:["sombra-vil","lluevehojas","hoja-afilada-rowlet"],
+ 'Mr. Mime':['cambiafuerza','cambiafuerza-curacion','psiquico','psiquico-inmovilizado','pasen-y-vean','pasen-y-vean-impacto','pasen-y-vean-provocado'],
+ Lucario:['velocidad-extrema','a-bocajarro','ataque-oseo-golpe','ataque-oseo-lanzamiento','ataque-oseo-salto','ataque-oseo-final'],
+ Ceruledge:['espada-lamento','psicocorte','espadazo-espectral'],Beartic:['nieve-polvo','chuzos','paisaje-nevado'],Delphox:['giro-fuego','giro-fuego-remolino','nitrocarga','llamarada-fennekin'],Leafeon:['hoja-afilada','hoja-aguda','cuchilla-solar'],
+ Arbok:['bomba-acida','picotazo-veneno','deslumbrar'],
+ Cramorant:['vendaval','tajo-aereo','tragamisil','tragamisil-proyectil','tragamisil-rebote'],Crustle:['trampa-rocas','tijera-x','remolino-petreo'],Machamp:['tajo-cruzado','sumision','somanta-epica'],Azumarill:['torbellino','carantona','acua-cola'],Trevenant:['divide-dolor','divide-dolor-transfer','asta-drenaje','bosquridad-espectral'],Pikachu:['bola-voltio','placaje-electrico','trueno'],Gardevoir:['fuerza-lunar','premonicion','psicocarga-carga','psicocarga-bomba'],Mamoswine:['colmillo-hielo','terremoto','planca-corpulenta'],Zoroark:['finta','garra-umbria','pulso-medianoche']
+};
+for(const [name,ids] of Object.entries(cases))test('Familia '+name+': animaciones y limpieza',()=>{
+ let time=0,frames=new Map(),seq=0,draws=0,warnings=[];
+ const grad={addColorStop(){}};
+ const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})}, {get(o,k){return o[k]??(k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:(...args)=>{if(args.some(x=>typeof x==='number'&&!Number.isFinite(x)))throw Error('non-finite '+k);if(k==='ellipse'&&(args[2]<0||args[3]<0))throw Error('negative radius');draws++;});}});
+ const cell=(x,y)=>{const sp={style:{translate:''}};return {sp,querySelector:()=>sp,getBoundingClientRect:()=>({left:x,top:y,width:72,height:90})}};
+ const tiles=Array.from({length:20},(_,i)=>cell(100+i%4*72,40+Math.floor(i/4)*90));
+ const document={hidden:false,body:{appendChild(el){el.isConnected=true;}},getElementById:()=>({children:tiles}),createElement:()=>({style:{},setAttribute(){},getContext:()=>ctx,remove(){this.isConnected=false;}}),addEventListener(){}};
+ const env=mundo(['js/ui/vfxFamilias.js'],{document,innerWidth:1000,innerHeight:720,combatiendo:true,performance:{now:()=>time},console:{warn:(...v)=>warnings.push(v)},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),obtenerPosicionUnidadActual:u=>({elemento:u.cell}),movObtenerPosicionGlobal:u=>u.pos,movCasillasEnArea:()=>[{fila:1,col:1},{fila:1,col:2}]});
+ const a={pokemon:{nombre:name},hp:100,cell:cell(160,260),pos:{fila:1,col:1}},b={pokemon:{nombre:'Target'},hp:100,cell:cell(310,260),pos:{fila:1,col:2}};
+ a._besitoMimirActivo=true;a._besitoMimirHasta=1000000;b._sinRecuperacionEnergiaHasta=1000000;
+ a._hojaAfiladaActiva=true;a._hojaAfiladaFin=1000000;
+ a.enlaceDolor={activo:true,objetivo:b};b.taunt={atacante:a};
+ for(const id of ids){
+  const before=draws;
+  const dash=id==='patada-ignea-entrada'||id==='patada-ignea-vuelta';
+  const anchor=dash?{cx:68,cy:305,w:72,h:90,x:32,y:260}:undefined;
+  assert.equal(env.vfxFamilias.start(id,a,b,[b],{area:[{fila:1,col:1}],friends:[a],heal:true,dir:-1,anchor}),true,id);
+  for(let i=0;i<100;i++){time+=50;let f=[...frames.values()];frames.clear();for(const fn of f)fn(time);if(dash&&i===0)assert.notEqual(a.cell.sp.style.translate,'',id);}
+  assert(draws>before,id);
+  env.vfxFamilias.clear();
+  assert.equal(a.cell.sp.style.translate,'',id);assert.equal(b.cell.sp.style.translate,'',id);assert.notEqual(a.cell.sp.style.visibility,'hidden',id);
+ }
+ assert.deepEqual(warnings,[]);
+ assert.equal(env.vfxFamilias.start('fuerza-lunar',{...a,pokemon:{nombre:'Otro'}},b),false);
+});

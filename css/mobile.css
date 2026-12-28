@@ -4466,3 +4466,19 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         background-repeat: no-repeat;
     }
 }
+
+/* Pequeña separación central en horizontal: 2 px por cada wrapper
+   y 2 px de gap de la fila (6 px en total). Sin borde interior adicional.
+   Se conservan el alto de las casillas y el espacio del banco. */
+@media (max-height: 700px) and (max-width: 1100px) {
+    html body.tft-layout.bancos-horizontal-movil:not(.turno-j2) #juegoContainer .board-wrapper-player,
+    html body.tft-layout.bancos-horizontal-movil.turno-j2 #juegoContainer .board-wrapper-enemy {
+        padding-right: 2px !important;
+        border-right-width: 0 !important;
+    }
+    html body.tft-layout.bancos-horizontal-movil:not(.turno-j2) #juegoContainer .board-wrapper-enemy,
+    html body.tft-layout.bancos-horizontal-movil.turno-j2 #juegoContainer .board-wrapper-player {
+        padding-left: 2px !important;
+        border-left-width: 0 !important;
+    }
+}

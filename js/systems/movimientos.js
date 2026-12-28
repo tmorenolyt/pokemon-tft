@@ -561,6 +561,7 @@ function movAplicarSlow(objetivo, porcentaje, duracionSeg, etiqueta = '') {
     objetivo._slowsActivos = (objetivo._slowsActivos || 0) + 1;
 
     objetivo.bonusAttackSpeed = objetivo._slowBase * (1 - reduccion);
+    window.EstadosNombreCombate?.slow(objetivo,etiqueta,duracionSeg,reduccion);
     objetivo.actualizarStats();
 
     if (typeof addConsoleMessage === 'function') {

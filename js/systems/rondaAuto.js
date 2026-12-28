@@ -384,7 +384,8 @@ window.lanzarCombateAuto = lanzarCombateAuto;
             // El terreno del rival elegido en el selector (y el de la vista
             // previa PvE) son fondos válidos del modo creativo: no se revierten.
             const rivalElegidoCreativo = !!(window._rivalForzado && (window.RIVALES_INFO || []).some(function (r) { return r && r.nombre === window._rivalForzado; }));
-            if (window._creativoPveActivo !== true && !rivalElegidoCreativo && t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
+            // El terreno elegido a mano en el laboratorio también es válido.
+            if (window._creativoPveActivo !== true && !rivalElegidoCreativo && !window._terrenoForzadoCreativo && t.indexOf('terreno-creativo') === -1 && typeof window.aplicarTerrenoActual === 'function') {
                 window.aplicarTerrenoActual(window.rivalActual);
             }
             if (typeof actualizarBotonCombatir === 'function') actualizarBotonCombatir();

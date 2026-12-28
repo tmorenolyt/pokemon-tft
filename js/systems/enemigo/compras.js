@@ -77,16 +77,23 @@ function enemyVerificarTodasLasFusiones() {
         return false;
     }
 
+    const esCreativo = window.modoCreativo === true;
+
     // 🆕 FIX RONDA 2: no fusionar en ronda 2.
     // Queremos que el rival tenga 2 unidades en el tablero,
     // aunque sean repetidas. La fusión empieza en ronda 3.
-    if (typeof fase !== 'undefined' && fase <= 2) {
+    // 🧪 En modo creativo sí se fusiona desde cualquier ronda.
+    if (!esCreativo && typeof fase !== 'undefined' && fase <= 2) {
         return false;
     }
 
 
     // ?? Si ya hay un 3? de una familia, fuera las copias base sueltas.
-    try { enemyEliminarCopiasBaseSiEvolucion3Estrellas(); } catch (e3s) { }
+    // 🧪 En creativo no se venden copias puestas a mano: solo se fusionan
+    // las 3 copias (igual que el jugador).
+    if (!esCreativo) {
+        try { enemyEliminarCopiasBaseSiEvolucion3Estrellas(); } catch (e3s) { }
+    }
     let fusionRealizada = false;
     let maxIter = 25;
 

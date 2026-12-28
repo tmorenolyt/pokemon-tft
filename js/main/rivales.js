@@ -399,6 +399,14 @@ function aplicarTerrenoActual(rival, opciones) {
         if (arena) arena.style.backgroundImage = 'none';
         return;
     }
+    // 🆕 MODO CREATIVO: terreno elegido a mano en el laboratorio.
+    // Tiene prioridad sobre cualquier otro criterio (salvo la vista previa PvE).
+    if (window.modoCreativo === true && window._creativoPveActivo !== true && window._terrenoForzadoCreativo) {
+        document.body.style.setProperty('--terreno-actual', urlTerrenoActual(window._terrenoForzadoCreativo));
+        const arena = document.querySelector('.arena-row');
+        if (arena) arena.style.backgroundImage = 'none';
+        return;
+    }
     // 🆕 MODO CREATIVO: terreno creativo por defecto.
     // Si en el laboratorio se ha elegido un rival concreto en el selector,
     // se aplica el terreno correspondiente a ese rival (y al volver a

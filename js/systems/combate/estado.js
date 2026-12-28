@@ -60,6 +60,8 @@ function bloquearEstadoCombate() {
     window.articunoEnemigoTimer = 0;
     window.articunoEnemigoInicio = null;
     window.articunoEnemigoActivado = false;
+    window.EstadosNombreCombate?.iniciar();
+    window.VFXSinergias?.iniciar();
     // 🎞️ En móvil, sprites estáticos mientras dura el combate (menos CPU)
     if (window.spritesCombate) window.spritesCombate.estaticos();
     const btnPost = document.getElementById('btnPostCombate');
@@ -78,6 +80,8 @@ function bloquearEstadoCombate() {
 }
 
 function liberarEstadoCombate() {
+    window.EstadosNombreCombate?.terminar();
+    window.VFXSinergias?.terminar();
     combatiendo = false;
     enemyCombatiendo = false;
     // (No se toca _fasePreparacionActiva aquí: al terminar el combate se

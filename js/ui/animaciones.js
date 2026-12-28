@@ -374,7 +374,8 @@ function _asegurarEstilosOlaGigante() {
 // Ola grande en vertical que cruza la pantalla EN HORIZONTAL desde el
 // lado del tablero que la activa (jugador: izquierda → derecha; rival:
 // derecha → izquierda).
-function mostrarOlaGigante(lado = 'player') {
+function mostrarOlaGigante(lado = 'player', nivel = 5, aliados = [], enemigos = []) {
+    if (window.VFXSinergias) { window.VFXSinergias.agua(lado,nivel,aliados,enemigos); return; }
     try {
         _asegurarEstilosOlaGigante();
         const d = document.createElement('div');
@@ -404,6 +405,7 @@ function mostrarOlaGigante(lado = 'player') {
 
 // Salpicadura azul al impactar la ola en cada enemigo.
 function mostrarImpactoAgua(x, y) {
+    if (window.VFXSinergias) return;
     if (typeof x !== 'number' || typeof y !== 'number') return;
     try {
         _asegurarEstilosOlaGigante();
@@ -752,6 +754,19 @@ function mostrarProyectilBasico(atacante, objetivo, elementoOrigen, elementoDest
         const x2 = rD.left + rD.width / 2, y2 = rD.top + rD.height / 2;
         let tipoP = 'Normal';
         if (atacante.pokemon && atacante.pokemon.tipos && atacante.pokemon.tipos.length > 0) tipoP = atacante.pokemon.tipos[0];
+        if (atacante.ultiTragamisilActiva && window.vfxFamilias?.start('tragamisil-proyectil', atacante, objetivo)) {
+            playSonidoProyectilBasico(tipoP);
+            return;
+        }
+        if (atacante._hojaAfiladaActiva && performance.now() < atacante._hojaAfiladaFin &&
+            window.vfxFamilias?.start('hoja-afilada-rowlet-proyectil', atacante, objetivo)) {
+            playSonidoProyectilBasico(tipoP);
+            return;
+        }
+        if (window.vfxCombateNuevo?.movimiento('projectile', atacante, objetivo, null, {origin: elementoOrigen, target: elementoDestino})) {
+            playSonidoProyectilBasico(tipoP);
+            return;
+        }
         const cfg = CONFIGURACION_PROYECTILES[tipoP] || CONFIGURACION_PROYECTILES['Normal'];
         const dx = x2 - x1, dy = y2 - y1;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -955,6 +970,7 @@ function _asegurarEstilosVentiscaHielo() {
 }
 
 function mostrarVentiscaHielo(opciones = {}) {
+    if (window.VFXSinergias) { window.VFXSinergias.hielo(opciones.lado || 'player', opciones.intensidad === 'ataque'); return; }
     try {
         if (typeof document === 'undefined' || !document.body) return;
         const fuerte = opciones.intensidad === 'ataque';
@@ -1018,7 +1034,8 @@ function mostrarVentiscaHielo(opciones = {}) {
 }
 
 // Ventisca CONTINUA: se queda activa hasta que termina el combate.
-function mostrarVentiscaHieloPersistente() {
+function mostrarVentiscaHieloPersistente(lado = 'player') {
+    if (window.VFXSinergias) { window.VFXSinergias.hielo(lado,false); return; }
     try {
         if (window._ventiscaHieloPersistente) return;
         if (typeof document === 'undefined' || !document.body) return;
@@ -1080,6 +1097,7 @@ function mostrarVentiscaHieloPersistente() {
 }
 
 function ocultarVentiscaHieloPersistente() {
+    window.VFXSinergias?.quitarHielo();
     if (window._ventiscaHieloPersistente) {
         if (window._ventiscaHieloPersistente.parentNode) window._ventiscaHieloPersistente.remove();
         window._ventiscaHieloPersistente = null;
@@ -1310,7 +1328,9 @@ function mostrarAnimacionAtaquePokemon(origen, destino, daño, crit = false, are
         }
     } else if (typeof esMeleeForzado === 'boolean') esMeleeVisual = esMeleeForzado;
 
-    if (origen && origen.elemento && origen.elemento.style) {
+    const vfxBasicoNuevo = esMeleeVisual && origen?.unidad && destino?.unidad &&
+        window.vfxCombateNuevo?.movimiento('charmander-basico', origen.unidad, destino.unidad, null, {origin: origen.elemento, target: destino.elemento});
+    if (!vfxBasicoNuevo && origen && origen.elemento && origen.elemento.style) {
         try {
             if (esMeleeVisual) {
                 const sprite = origen.elemento.querySelector('.unit-sprite');
@@ -2822,7 +2842,12 @@ function aparecerArticunoYVentisca() {
     if (!articunoUnidad) return; // por si se perdió la sinergia
     _articunoEsperandoCombate = false;
     if (typeof mostrarArticunoUI === 'function') mostrarArticunoUI();
-    setTimeout(() => { lanzarVentisca(); }, 750);
+    const invocacion = articunoUnidad, combateId = window._combateSeq;
+    setTimeout(() => {
+        if (typeof combatiendo !== 'undefined' && !combatiendo) return;
+        if (window._combateSeq !== combateId || articunoUnidad !== invocacion) return;
+        lanzarVentisca();
+    }, 1750);
 }
 
 function lanzarVentisca() {
@@ -2847,7 +2872,7 @@ function lanzarVentisca() {
                 ? obtenerPosicionUnidadActual(enemy)
                 : obtenerPosicionUnidad('enemy', 0);
             if (pos && pos.elemento) {
-                mostrarEfectoImpacto(pos.x, pos.y, false, true);
+                if (!window.VFXSinergias) mostrarEfectoImpacto(pos.x, pos.y, false, true);
                 mostrarNumeroDaño(pos.x, pos.y, damage, false);
                 actualizarBarraVida(pos.elemento, enemy.hp, enemy.maxHp);
             }
@@ -2857,7 +2882,9 @@ function lanzarVentisca() {
             }
         }
     }
+    const invocacion = articunoUnidad, combateId = window._combateSeq;
     setTimeout(() => {
+        if (window._combateSeq !== combateId || articunoUnidad !== invocacion) return;
         quitarArticunoDelTablero();
         articunoUnidad = null; articunoVisible = false; articunoActivado = false;
         articunoTimer = 0; _articunoTiempoRealInicio = null; _articunoEsperandoCombate = true;

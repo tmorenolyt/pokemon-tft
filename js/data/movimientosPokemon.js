@@ -188,8 +188,7 @@ const MOVIMIENTOS_POKEMON = {
         { nombre: "Patada Ígnea", tipo: "Fuego" }
     ],
     "Squirtle": [
-        { nombre: "Hidrobomba", tipo: "Agua" },
-        { nombre: "Giro Rápido", tipo: "Normal" }
+        { nombre: "Hidrobomba", tipo: "Agua" }
     ],
     "Wartortle": [
         { nombre: "Hidrobomba", tipo: "Agua" },

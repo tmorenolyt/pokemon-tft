@@ -41,6 +41,7 @@ function actualizarCopiaEstadisticas(unidad, statKey, valor) {
 function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unidad = null) {
     if (!elemento || typeof elemento.querySelector !== 'function') return;
     try {
+        if (unidad) window.EstadosNombreCombate?.pintar(unidad,elemento);
         const hpBar = elemento.querySelector('.hp-fill');
         if (!hpBar) return;
         const percent = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -304,6 +305,7 @@ function procesarRegeneracion(unidad, tickInterval) {
             let curacion = Math.floor(unidad.maxHp * unidad.grassyFieldHeal);
             let curado = unidad.curar(curacion);
             if (curado > 0) {
+                window.VFXSinergias?.curacion(unidad);
                 let pos = obtenerPosicionUnidadActual(unidad);
                 if (pos && curado >= unidad.maxHp * COMBAT_CONFIG.UMBRAL_CURACION_VISIBLE) {
                     if (typeof mostrarNumeroCuracion === 'function') mostrarNumeroCuracion(pos.x, pos.y, curado);

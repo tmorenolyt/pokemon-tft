@@ -818,7 +818,8 @@ function renderizarTableroEnemigo() {
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 // 🆕 La ficha del rival también se abre fuera del modo creativo
-                if (combatiendo) return;
+                // 🧪 En modo creativo también se abre durante el combate.
+                if (combatiendo && window.modoCreativo !== true) return;
                 if (e.target.closest('.objetos-equipados')) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBoard[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigo', i); return; }
                 if (enemyBoard[i]) abrirCarta('enemigo', i);
@@ -872,7 +873,8 @@ function renderizarBanquilloEnemigo() {
             registrarDoblePulsacion(cell, function (e) {
                 e.stopPropagation();
                 // 🆕 La ficha del rival también se abre fuera del modo creativo
-                if (combatiendo) return;
+                // 🧪 En modo creativo también se abre durante el combate.
+                if (combatiendo && window.modoCreativo !== true) return;
                 if (objetoSeleccionado && objetoSeleccionado.lado === 'enemigo' && enemyBanquillo[i]) { equiparObjetoAEnemigo(objetoSeleccionado.index, 'enemigoBanquillo', i); return; }
                 if (enemyBanquillo[i]) abrirCarta('enemigoBanquillo', i);
             });
@@ -980,66 +982,83 @@ function _indiceCeldaArticunoVirtual() {
     return -1;
 }
 
-// Casilla fija de Articuno: A3 en tu tablero y H3 en el rival.
-function _indiceCeldaArticuno(lado) {
-    const coord = (lado === 'enemy') ? 'H3' : 'A3';
-    try {
-        if (typeof getIndiceDesdeCoordenada === 'function') {
-            const r = getIndiceDesdeCoordenada(coord);
-            if (r && r.indice >= 0) return r.indice;
+// Articuno es una invocación visual: la ocupación procede de los clones vivos,
+// incluidos enemigos que ya cruzaron a nuestro lado. No alteramos su ruta.
+function _indiceCeldaArticuno(lado, preferida = -1) {
+    const enemy = lado === 'enemy';
+    const offset = enemy ? 4 : 0;
+    const ocupadas = new Set();
+    for (const u of [...(window.jugadores || []), ...(window.rivales || [])]) {
+        if (!u || u.muerto || u.hp <= 0 || u.esArticuno) continue;
+        if (typeof movAsegurarPosicionGlobal === 'function') movAsegurarPosicionGlobal(u);
+        if (Number.isInteger(u._filaGlobal) && u._colGlobal >= offset && u._colGlobal < offset + 4)
+            ocupadas.add(u._filaGlobal * 4 + u._colGlobal - offset);
+    }
+    if (Number.isInteger(preferida) && preferida >= 0 && preferida < 20 && !ocupadas.has(preferida)) return preferida;
+    // Centro trasero, laterales próximos, extremos; después la siguiente columna.
+    for (const col of enemy ? [3,2,1,0] : [0,1,2,3])
+        for (const fila of [2,1,3,0,4]) {
+            const indice = fila * 4 + col;
+            if (!ocupadas.has(indice)) return indice;
         }
-    } catch (e) { }
-    return (lado === 'enemy') ? 11 : 8;
+    return -1;
 }
 
-// Durante el combate no se pinta la carta: se coloca SOLO el sprite de
-// Articuno en A3 (jugador) o H3 (rival) y se queda hasta el final.
 function mostrarArticunoEnCasilla(lado = 'player') {
-    const esEnemigo = lado === 'enemy';
-    const clave = esEnemigo ? '_articunoFlotanteEnemy' : '_articunoFlotantePlayer';
+    const enemy = lado === 'enemy', clave = enemy ? '_articunoFlotanteEnemy' : '_articunoFlotantePlayer';
     if (window[clave]) return;
-    const grid = document.getElementById(esEnemigo ? 'enemigoBoard' : 'playerBoard');
-    if (!grid) return;
-    const indice = _indiceCeldaArticuno(lado);
-    if (indice < 0 || !grid.children[indice]) return;
-    const r = grid.children[indice].getBoundingClientRect();
-    if (!r || r.width < 5) return;
-
-    const img = document.createElement('img');
+    if (!document.getElementById(enemy ? 'enemigoBoard' : 'playerBoard')) return;
+    const img = document.createElement('img'), sombra = document.createElement('div');
     img.className = 'articuno-flotante';
-    img.src = getSpriteUrl(144, 'Articuno', false);
-    img.alt = 'Articuno';
+    img.src = getSpriteUrl(144, 'Articuno', false); img.alt = 'Articuno';
     img.setAttribute('draggable', 'false');
-    // Grande, como el Articuno de la animación central, pero en su casilla.
-    const vmin = Math.min(window.innerWidth, window.innerHeight);
-    const esMovil = window.innerWidth < 900;
-    const size = Math.max(esMovil ? 72 : 120, Math.round(vmin * (esMovil ? 0.20 : 0.22)));
-    let flip = esEnemigo ? 1 : -1;
-    if (window.modoDosJugadores && window.turnoJugador === 2) flip = -flip;
-    img.style.cssText = 'position:fixed;z-index:6001;pointer-events:none;' +
-        'left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;' +
-        'width:' + size + 'px;height:' + size + 'px;object-fit:contain;' +
-        'transform:translate(-50%,-50%) scaleX(' + flip + ');' +
-        'filter:drop-shadow(0 0 18px rgba(191,232,255,0.95)) drop-shadow(0 0 40px rgba(79,184,255,0.65));';
-    try {
-        img.animate([
-            { opacity: 0, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(0.4)' },
-            { opacity: 1, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(1)', offset: 0.25 },
-            { opacity: 1, transform: 'translate(-50%,-50%) scaleX(' + flip + ') scale(1)' }
-        ], { duration: 700, easing: 'ease-out' });
-    } catch (e) { }
-    document.body.appendChild(img);
-    window[clave] = img;
+    sombra.setAttribute('aria-hidden', 'true');
+    img.style.cssText = 'position:fixed;z-index:6001;pointer-events:none;object-fit:contain;opacity:0;image-rendering:pixelated;transform-origin:50% 70%;filter:drop-shadow(0 3px 4px #0e26396b)';
+    sombra.style.cssText = 'position:fixed;z-index:6000;pointer-events:none;opacity:0;border-radius:50%;background:radial-gradient(ellipse,#061a328c 10%,#10213660 44%,transparent 73%)';
+    (document.fullscreenElement || document.body).append(sombra,img);
+    img._sombraArticuno = sombra; window[clave] = img;
+    let inicio = performance.now(), indice = -1, ultimaConsulta = -Infinity;
+    const duracion = 1350;
+    function frame(ahora) {
+        if (window[clave] !== img || !img.isConnected) return;
+        const grid = document.getElementById(enemy ? 'enemigoBoard' : 'playerBoard');
+        if (ahora - ultimaConsulta >= 80) {
+            indice = _indiceCeldaArticuno(lado,indice);
+            ultimaConsulta = ahora;
+        }
+        const cell = indice >= 0 && grid?.children[indice];
+        const r = cell && cell.getBoundingClientRect();
+        // No se ocupa ni se bloquea una casilla de combate. Si toda la
+        // mitad está llena, ocultar el sprite hasta que haya espacio.
+        if (!r || r.width < 5 || r.height < 5) { img.style.opacity = '0'; sombra.style.opacity = '0'; }
+        else {
+            const own = grid.getBoundingClientRect(), other = document.getElementById(enemy?'playerBoard':'enemigoBoard')?.getBoundingClientRect();
+            const dir = other ? (other.left > own.left ? 1 : -1) : (enemy ? -1 : 1);
+            const size = Math.min(r.width*2,r.height*2.5,Math.min(window.innerWidth,window.innerHeight)*.28);
+            const x=r.left+r.width/2,y=r.top+r.height*.9;
+            const elapsed = ahora-inicio, q=Math.max(0,Math.min(1,elapsed/duracion)), smooth=q*q*(3-2*q);
+            const dy=-(y+window.innerHeight*.38)*(1-smooth)+ (elapsed>duracion+350?Math.sin((elapsed-duracion-350)*.003)*r.height*.021:0);
+            const dx=-dir*window.innerWidth*.10*(1-smooth)+Math.sin(q*Math.PI)*dir*window.innerWidth*.035;
+            const settle=elapsed>=duracion&&elapsed<duracion+350?Math.sin((elapsed-duracion)/350*Math.PI)*r.height*.07:0;
+            img.style.left=(x-size/2)+'px';img.style.top=(y-size*.79)+'px';
+            img.style.width=size+'px';img.style.height=size+'px';
+            img.style.opacity='1';img.style.transform='translate('+dx+'px,'+(dy+settle)+'px) scale('+(.72+.28*smooth)+') scaleX('+(-dir)+')';
+            sombra.style.left=(x-r.width*.445)+'px';sombra.style.top=(y-r.height*.17)+'px';
+            sombra.style.width=r.width*.89+'px';sombra.style.height=r.height*.30+'px';
+            sombra.style.opacity=String(.10+.62*smooth);sombra.style.transform='scale('+(.55+.45*smooth)+')';
+        }
+        img._rafArticuno=requestAnimationFrame(frame);
+    }
+    img._rafArticuno=requestAnimationFrame(frame);
 }
 
 function ocultarArticunoEnCasilla() {
-    ['_articunoFlotantePlayer', '_articunoFlotanteEnemy'].forEach(function (clave) {
-        const img = window[clave];
-        if (img && img.parentNode) img.remove();
-        window[clave] = null;
-    });
-    // Compatibilidad con el nombre anterior
-    if (window._articunoFlotante) window._articunoFlotante = null;
+    for (const clave of ['_articunoFlotantePlayer','_articunoFlotanteEnemy']) {
+        const img=window[clave];
+        if(img){if(img._rafArticuno)cancelAnimationFrame(img._rafArticuno);img._sombraArticuno?.remove();img.remove();}
+        window[clave]=null;
+    }
+    window._articunoFlotante=null;
 }
 
 function renderizarUnidadesVirtuales() {
@@ -1259,6 +1278,7 @@ function renderizarTablero(lado, unidades) {
             }
             const spriteKey = unidad._spriteUid + ':' + (unidad.spriteIdAlternativo || (unidad.pokemon ? unidad.pokemon.spriteId : '')) + ':' + (unidad.esShiny ? 1 : 0);
             cell.dataset.spriteUid = spriteKey;
+            window.EstadosNombreCombate?.pintar(unidad,cell);
             const imgPrevio = spritesPrevios.get(spriteKey);
             if (imgPrevio && !imgPrevio.isConnected) {
                 imgPrevio.classList.remove('faint-fade-out', 'recall-suck');
@@ -1317,6 +1337,7 @@ function _htmlHojasCampo() {
 }
 
 function _actualizarCapasCampoHierba() {
+    if (window.VFXSinergias) return;
     try {
         const arena = document.querySelector('#juegoContainer .arena-row');
         if (!arena) return;

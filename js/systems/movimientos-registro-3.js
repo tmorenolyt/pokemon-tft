@@ -1160,7 +1160,6 @@ const MOV_BOMBA_LODO_COSTE3 = {
         else { candidatos.sort((a, b) => movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)); objetivoPrincipal = candidatos[0]; }
         const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 4.00));
         if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bomba Lodo', 0.4);
-        if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(126, 34, 206, 0.95)', 500);
         const origenObjetivo = movObtenerPosicionGlobal(objetivoPrincipal);
         const enemigosEnArea = [objetivoPrincipal];
         if (origenObjetivo) {
@@ -1170,15 +1169,17 @@ const MOV_BOMBA_LODO_COSTE3 = {
                 if (u && !enemigosEnArea.includes(u)) enemigosEnArea.push(u);
             }
         }
+        const animacionNueva = window.vfxCombateNuevo?.movimiento('lodo', atacante, objetivoPrincipal, enemigosEnArea);
+        if (!animacionNueva && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(126, 34, 206, 0.95)', 500);
         enemigosEnArea.forEach((enemigo, idx) => {
             setTimeout(() => {
                 if (enemigo.hp <= 0 || enemigo.muerto) return;
-                if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Lodo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
+                if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Lodo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
                 movAplicarDaño(atacante, enemigo, dañoFinal, false);
                 if (enemigo.hp > 0 && !enemigo.muerto && !enemigo.inmuneImpedimentos) {
                     // Veneno: 40 (120 a 3★) de daño por segundo durante 5 s
                     if (typeof movAplicarVeneno === 'function') movAplicarVeneno(enemigo, ((atacante.nivel || 1) >= 3 ? 120 : 40), 5, atacante);
-                    setTimeout(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Lodo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-poison' }); }, 300);
+                    setTimeout(() => { if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Lodo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-poison' }); }, 300);
                 }
             }, idx * 100);
         });

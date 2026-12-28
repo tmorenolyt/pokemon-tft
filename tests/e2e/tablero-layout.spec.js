@@ -47,8 +47,8 @@ test('el tablero no se sube al renderizar el combate', async ({ page }) => {
     expect(Math.abs(res.despues - res.antes)).toBeLessThanOrEqual(1);
     // Cartas un poco más grandes y tableros más cerca en el centro.
     expect(res.anchoCarta).toBeGreaterThanOrEqual(74);
-    // Los dos tableros quedan pegados en el centro (sin hueco).
-    expect(res.huecoCentro).toBeLessThanOrEqual(1);
+    // Pequeña separación de 16 px entre ambos equipos.
+    expect(Math.abs(res.huecoCentro - 16)).toBeLessThanOrEqual(1);
 });
 
 test('cartas del tablero: fondo azul marino y borde por coste', async ({ page }) => {
@@ -119,5 +119,64 @@ test('el tablero nunca se mete debajo de la barra de acciones', async ({ browser
         expect(r.bottom, `tablero vs barra en ${vp.width}x${vp.height}`).toBeLessThan(r.barraTop);
         expect(r.h, `carta más alta que ancha en ${vp.width}x${vp.height}`).toBeGreaterThan(r.w);
         await ctx.close();
+    }
+});
+
+test('los dos tableros conservan una separación discreta en PC, móvil y vista invertida', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.addInitScript(() => {
+        localStorage.setItem('tutorial1jVisto', '1');
+        localStorage.setItem('pktft_perfil_v1', JSON.stringify({
+            nombre: 'Tester', avatar: 'rojo', titulo: 'Entrenador',
+            frase: 'Hola', insignias: [], emote: '😀', efecto: 'ninguno',
+            mapa: 'auto', colorBorde: '#4dd4f7'
+        }));
+    });
+    await page.goto('/');
+    await page.click('#miBtnJugar');
+    await page.click('#jmRapida');
+    await page.locator('#prIniciar').click();
+    await page.locator('#playerBoard .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+
+    for (const viewport of [
+        { width: 1920, height: 900 },
+        { width: 1920, height: 1080 },
+        { width: 1366, height: 768 },
+        { width: 844, height: 390 }
+    ]) {
+        await page.setViewportSize(viewport);
+        if (viewport.width <= 1100) {
+            await page.waitForFunction(() => document.body.classList.contains('bancos-horizontal-movil'));
+        }
+        let dimensiones;
+        try {
+            for (const invertido of [false, true]) {
+                await page.evaluate(j2 => document.body.classList.toggle('turno-j2', j2), invertido);
+                const res = await page.evaluate(j2 => {
+                    const p = document.getElementById('playerBoard').getBoundingClientRect();
+                    const e = document.getElementById('enemigoBoard').getBoundingClientRect();
+                    const izq = j2 ? e : p;
+                    const der = j2 ? p : e;
+                    return {
+                        centro: der.left - izq.right,
+                        xIzq: izq.left, xDer: der.right,
+                        ancho: p.width, alto: p.height,
+                        filas: document.querySelectorAll('#playerBoard .board-cell').length
+                    };
+                }, invertido);
+                const caso = viewport.width + '×' + viewport.height + ' J' + (invertido ? 2 : 1);
+                expect(res.centro, caso + ': sin superposición').toBeGreaterThanOrEqual(-1);
+                expect(Math.abs(res.centro - (viewport.width > 1100 ? 16 : 6)), caso + ': separación central').toBeLessThanOrEqual(1);
+                expect(res.filas).toBe(20);
+                if (dimensiones) {
+                    expect(Math.abs(res.ancho - dimensiones.ancho)).toBeLessThanOrEqual(1);
+                    expect(Math.abs(res.alto - dimensiones.alto)).toBeLessThanOrEqual(1);
+                }
+                dimensiones = res;
+            }
+        } finally {
+            await page.evaluate(() => document.body.classList.remove('turno-j2'));
+        }
     }
 });

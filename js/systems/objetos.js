@@ -223,7 +223,8 @@ function aplicarObjeto(unidad, objetoNombre) {
     // 🎯 FASE 4: DISCO DEFINITIVO - Solo 2★ o 3★
     // ============================================================
     if (objeto.efecto && objeto.efecto.esDiscoUlti) {
-        if (unidad.nivel < 2) {
+        // 🧪 En modo creativo se permite el Disco en cualquier estrella
+        if (!window.modoCreativo && unidad.nivel < 2) {
             addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ o 3★ para equipar el Disco Definitivo`, 'error');
             return false;
         }

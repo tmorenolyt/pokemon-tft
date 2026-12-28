@@ -682,6 +682,34 @@ body.combatiendo .side-column-enemy .traits-vertical.turno-inactivo {
         gap: var(--board-row-gap) 6px;
     }
 
+    /* Cada grid puede tener un ancho máximo para no solapar la barra inferior.
+       Centrar los dos por separado deja un pasillo al medio en pantallas anchas.
+       Alinear sus bordes interiores conserva el tamaño y alto de las cartas.
+       Usar márgenes físicos porque el turno J2 invierte también direction. */
+    html body:not(.turno-j2) #juegoContainer #playerBoard,
+    html body.turno-j2 #juegoContainer #enemigoBoard {
+        margin-left: auto;
+        margin-right: 0;
+    }
+    html body:not(.turno-j2) #juegoContainer #enemigoBoard,
+    html body.turno-j2 #juegoContainer #playerBoard {
+        margin-left: 0;
+        margin-right: auto;
+    }
+
+    /* Separación central discreta: 8 px a cada lado (16 px en total).
+       Mantener alineados los grids hacia el centro y reservar espacio solo
+       dentro de los wrappers, sin modificar la fila, el banco ni el HUD.
+       En pantallas con poco ancho las casillas se ajustan automáticamente. */
+    html body:not(.turno-j2) #juegoContainer .board-wrapper-player,
+    html body.turno-j2 #juegoContainer .board-wrapper-enemy {
+        padding-right: 8px;
+    }
+    html body:not(.turno-j2) #juegoContainer .board-wrapper-enemy,
+    html body.turno-j2 #juegoContainer .board-wrapper-player {
+        padding-left: 8px;
+    }
+
     /* Las cartas crecen con el ancho disponible (aspect-ratio), pero nunca
        deben meterse debajo de la barra de acciones. En pantallas bajas
        (1366×768, 1600×900) se limitan al alto real disponible:

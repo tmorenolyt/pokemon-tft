@@ -4099,7 +4099,10 @@
 }
 .perfil-avatar-view .perfil-preview,
 #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview {
-    grid-area: preview; min-width: 0; min-height: 0; width: auto;
+    /* El resto del perfil usa align-self:start para ajustar sus fichas.
+       En Avatares la columna tiene que estirarse o el escenario colapsa. */
+    grid-area: preview; align-self: stretch; justify-self: stretch;
+    min-width: 0; min-height: 0; width: auto; height: auto;
     overflow: hidden; padding: clamp(10px,1.25vw,20px);
     display: flex; flex-direction: column; align-items: stretch;
     background: linear-gradient(165deg, rgba(18,43,82,.94), rgba(7,18,38,.96));
@@ -4107,7 +4110,7 @@
 }
 .perfil-avatar-view .perfil-preview-contenido,
 #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview-contenido {
-    display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; height: auto;
+    display: flex; flex-direction: column; flex: 1 1 0px; min-height: 0; width: 100%; height: auto;
     overflow: hidden; padding: 0; justify-content: center;
 }
 .perfil-trainer-head {
@@ -4160,21 +4163,25 @@
 }
 .perfil-trainer-preview {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    width: 100%; flex: 1; min-height: 0;
+    width: 100%; flex: 1 1 0px; min-height: 0;
 }
 .perfil-trainer-stage {
-    position: relative; width: 100%; min-height: 80px; flex: 1 1 0; max-height: 540px;
+    --perfil-pedestal-alto: clamp(30px, 5vh, 58px);
+    position: relative; width: 100%; min-width: 0; min-height: 0;
+    flex: 1 1 0px; max-height: 600px;
     display: grid; place-items: end center; isolation: isolate;
 }
 .perfil-trainer-stage img {
-    width: 100%; height: 92%; min-height: 0; max-width: 310px; max-height: 100%;
+    width: 100%; height: calc(100% - var(--perfil-pedestal-alto) / 2);
+    min-height: 0; max-width: none; max-height: 100%;
     object-fit: contain; object-position: center bottom; image-rendering: pixelated;
-    display: block; position: absolute; bottom: 8%; z-index: 1; user-select: none;
+    display: block; position: absolute; left: 0; bottom: calc(var(--perfil-pedestal-alto) / 2);
+    z-index: 1; user-select: none;
     filter: drop-shadow(0 3px 4px rgba(0,0,0,.4));
 }
 .perfil-trainer-platform {
-    position: absolute; z-index: 0; left: 7%; right: 7%; bottom: 4%;
-    height: clamp(27px, 8vh, 65px); border-radius: 50%;
+    position: absolute; z-index: 0; left: 12%; right: 12%; bottom: 0;
+    height: var(--perfil-pedestal-alto); border-radius: 50%;
     background: radial-gradient(ellipse, #30506b70 5%, #204365 46%, #172938 69%, #06162a00 73%);
     border: 1px solid #7295b76f; box-shadow: 0 8px 0 -3px #081626, 0 15px 20px #0004, inset 0 0 0 4px #0f244199;
 }
@@ -4183,13 +4190,13 @@
     border: 1.5px solid #edcd846e; border-radius: 50%; box-shadow: 0 0 12px #f7d66a36;
 }
 .perfil-trainer-status {
-    padding: 4px 13px; font-size: .72rem; color: #b7d3e8; border: 1px solid #5281a0;
+    flex: 0 0 auto; padding: 4px 13px; font-size: .72rem; color: #b7d3e8; border: 1px solid #5281a0;
     border-radius: 18px; background: #142e4b;
 }
 .perfil-trainer-status.en-uso { background: #d3ac5b; color: #202537; font-weight: 800; border-color: #ffe6aa; }
-.perfil-trainer-preview h3 { font-size: clamp(1.1rem, 2.3vw, 2.05rem); text-align: center; }
+.perfil-trainer-preview h3 { flex: 0 0 auto; font-size: clamp(1.1rem, 2.3vw, 2.05rem); text-align: center; }
 .perfil-trainer-animation {
-    display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 5px;
+    display: flex; flex: 0 0 auto; align-items: center; gap: 6px; width: 100%; padding: 8px 5px;
     border-top: 1px solid #57789965; color: #c8dcec;
 }
 .perfil-trainer-animation button {
@@ -4252,7 +4259,7 @@
     .perfil-trainer-check { width: 16px; height: 16px; font-size: .7rem; top: 4px; right: 4px; }
     .perfil-trainer-preview { gap: 5px; }
     .perfil-trainer-preview h3 { font-size: 1rem; }
-    .perfil-trainer-platform { height: 25px; }
+    .perfil-trainer-stage { --perfil-pedestal-alto: 25px; max-height: none; }
     .perfil-trainer-animation { padding: 4px 0; gap: 4px; }
     .perfil-trainer-animation button { width: 24px; height: 24px; font-size: .66rem; }
     .perfil-trainer-anim-label { display: none; }
@@ -4272,13 +4279,12 @@
     .perfil-avatar-view .perfil-preview, #menuPrincipal #vistaPerfil .perfil-avatar-view .perfil-preview { padding: 5px 8px; }
     .perfil-trainer-preview {
         display: grid; grid-template-columns: minmax(100px, 46%) minmax(0,1fr);
-        grid-template-rows: auto auto auto; align-items: center; align-content: center; gap: 5px 8px;
+        grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 5px 8px;
     }
-    .perfil-trainer-stage { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; height: 100%; min-height: 100px; }
+    .perfil-trainer-stage { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; height: auto; min-height: 0; --perfil-pedestal-alto: 20px; }
     .perfil-trainer-status { justify-self: start; }
     .perfil-trainer-preview h3 { text-align: left; }
     .perfil-trainer-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .perfil-trainer-card { min-height: 98px; max-height: 135px; height: 17vh; }
     .perfil-trainer-head h2 { font-size: 1.15rem; }
-    .perfil-trainer-stage img { bottom: 5%; height: 95%; }
 }

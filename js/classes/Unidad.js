@@ -901,6 +901,7 @@ class Unidad {
 
             if (objetivoEnlace && objetivoEnlace.hp > 0 && !objetivoEnlace.muerto) {
                 const dañoTransferido = Math.floor(dañoReal * this.enlaceDolor.porcentaje);
+                if (dañoTransferido > 0) window.vfxFamilias?.start('divide-dolor-transfer', this, objetivoEnlace);
 
                 if (dañoTransferido > 0 && isFinite(dañoTransferido) && !isNaN(dañoTransferido)) {
                     objetivoEnlace.hp = Math.max(0, objetivoEnlace.hp - dañoTransferido);

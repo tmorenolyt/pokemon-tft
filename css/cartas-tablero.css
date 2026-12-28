@@ -766,3 +766,18 @@ html body.tft-layout #juegoContainer .drag-clon .unit-sprite:hover {
     transition: none !important;
 }
 
+
+/* El estado utiliza el mismo hueco que el nombre. */
+html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate {
+ color:#ffe3a2!important;text-shadow:0 1px 2px #071326,0 0 3px #071326!important;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;
+}
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="congelado"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="escarcha"]{color:#b5edff!important}
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="envenenado"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="dormido"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="silenciado"]{color:#dec2ff!important}
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="quemado"]{color:#ffb472!important}
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="energia"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="debilitado"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="defensas"]{color:#ff9ea9!important}

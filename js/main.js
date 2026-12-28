@@ -655,6 +655,8 @@ function reiniciarJuego(opts) {
 
     zacianUnidad = null; zacianNivel = 0; articunoUnidad = null; articunoTimer = 0; articunoActivado = false; articunoVisible = false;
     if (typeof resetArticunoAlTerminarCombate === 'function') resetArticunoAlTerminarCombate();
+    window.VFXSinergias?.limpiar();
+    window.EstadosNombreCombate?.terminar();
 
     estadisticasGlobales = { totalDaño: 0, totalRecibido: 0, totalCuracion: 0, victorias: 0, rondas: 0, mvp: null, topDaño: 0, topRecibido: 0, mejoresPokemon: [] };
 
@@ -843,6 +845,8 @@ function init() {
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
     // ❄️ Nueva partida: limpiar el estado de Articuno (flag de Ventisca incluido)
     if (typeof resetArticunoAlTerminarCombate === 'function') resetArticunoAlTerminarCombate();
+    window.VFXSinergias?.limpiar();
+    window.EstadosNombreCombate?.terminar();
     window.articunoEnemigoUnidad = null; window.articunoEnemigoTimer = 0; window.articunoEnemigoInicio = null; window.articunoEnemigoActivado = false;
 
     // 🧪 El modo creativo se activa después de init(); una partida normal

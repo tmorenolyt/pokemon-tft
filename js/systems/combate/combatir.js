@@ -35,6 +35,7 @@ function _limpiarEstadosNegativosOla(u) {
             u.bonusAttackSpeed = u._slowBase;
         }
         if (typeof u.actualizarStats === 'function') u.actualizarStats();
+        window.EstadosNombreCombate?.limpiarUnidad(u);
     } catch (e) { }
 }
 
@@ -45,7 +46,7 @@ function _lanzarOlaGigante(lado, nivel, aliados, enemigos) {
     if (typeof addConsoleMessage === 'function') {
         addConsoleMessage('🌊 ¡OLA GIGANTE de ' + etiqueta + ' arrasa el campo!', 'battle');
     }
-    try { if (typeof mostrarOlaGigante === 'function') mostrarOlaGigante(lado); } catch (e) { }
+    try { if (typeof mostrarOlaGigante === 'function') mostrarOlaGigante(lado,nivel,aliados,enemigos); } catch (e) { }
     for (const objetivo of (enemigos || [])) {
         if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) continue;
         const damage = Math.max(1, Math.floor(objetivo.maxHp * pct));
@@ -114,6 +115,7 @@ function _golpeRemolinoVolador(objetivo, ladoAtacante) {
         actualizarCopiaEstadisticas(objetivo, 'damageTaken', damage);
     }
     objetivo.bonusAttackSpeed *= 0.60;
+    window.EstadosNombreCombate?.registrar(objetivo,'ralentizado',3000);
     objetivo.actualizarStats();
     setTimeout(() => {
         if (!objetivo) return;
@@ -696,6 +698,7 @@ async function combatir() {
         try {
             const fuegoJ = getSinergiasActivas().types["Fuego"];
             if (fuegoJ && fuegoJ.nivel >= 5) {
+                window.VFXSinergias?.fuego('player');
                 rivales.forEach(u => {
                     if (!u || u.hp <= 0 || u.muerto) return;
                     u.burnDamage = Math.max(u.burnDamage || 0, 0.03);
@@ -707,6 +710,7 @@ async function combatir() {
             }
             const fuegoR = getSinergiasActivasEnemigo().types["Fuego"];
             if (fuegoR && fuegoR.nivel >= 5) {
+                window.VFXSinergias?.fuego('enemy');
                 jugadores.forEach(u => {
                     if (!u || u.hp <= 0 || u.muerto) return;
                     u.burnDamage = Math.max(u.burnDamage || 0, 0.03);
@@ -766,9 +770,14 @@ async function combatir() {
             } catch (e) { }
             return (performance.now() - tiempoInicioCombate - pausado) / 1000;
         };
+        // ⚡ Velocidad del sandbox (modo creativo): acelera solo las esperas
+        // internas del combate de laboratorio, nunca las de partidas reales.
+        const _velocidadSandbox = _esSandbox
+            ? Math.max(1, Math.min(4, Number(window._velocidadCombateCreativo) || 1))
+            : 1;
         // ⏸️ Espera que respeta la pausa (ataques, movimiento, ticks y transiciones)
         const _esperarCombate = async function (ms) {
-            let restante = Math.max(0, ms);
+            let restante = Math.max(0, ms) / _velocidadSandbox;
             while (restante > 0 && !_cancelarReplay() && _partidaVigente()) {
                 while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
                     await new Promise(r => setTimeout(r, 100));
@@ -1179,9 +1188,12 @@ async function combatir() {
                 window.articunoEnemigoTimer = (performance.now() - window.articunoEnemigoInicio) / 1000;
                 if (window.articunoEnemigoTimer >= 10) {
                     window.articunoEnemigoActivado = true;
-                    addConsoleMessage(`❄️ ¡ARTICUNO ENEMIGO usa VENTISCA!`, 'battle');
                     if (typeof mostrarArticunoEnCasilla === 'function') mostrarArticunoEnCasilla('enemy');
-                    if (typeof mostrarVentiscaHieloPersistente === 'function') mostrarVentiscaHieloPersistente();
+                    if (typeof mostrarVentiscaHieloPersistente === 'function') mostrarVentiscaHieloPersistente('enemy');
+                    const invocacionRival=window.articunoEnemigoUnidad, combateId=window._combateSeq;
+                    setTimeout(() => {
+                    if (!combatiendo || window._combateSeq !== combateId || window.articunoEnemigoUnidad !== invocacionRival || window.jugadores !== jugadores) return;
+                    addConsoleMessage(`❄️ ¡ARTICUNO ENEMIGO usa VENTISCA!`, 'battle');
                     if (typeof mostrarVentiscaHielo === 'function') mostrarVentiscaHielo({ intensidad: 'ataque', lado: 'enemy' });
                     for (let jugador of jugadores) {
                         if (jugador && jugador.hp > 0 && !jugador.muerto) {
@@ -1192,13 +1204,14 @@ async function combatir() {
                             jugador.frozen = true; jugador.frozenRealInicio = performance.now();
                             jugador.frozenDuracion = 3; jugador.frozenTimer = 3;
                             let pos = obtenerPosicionUnidadActual(jugador);
-                            mostrarEfectoImpacto(pos.x, pos.y, false, true);
+                            if (!window.VFXSinergias) mostrarEfectoImpacto(pos.x, pos.y, false, true);
                             mostrarNumeroDaño(pos.x, pos.y, damage, false);
                             if (pos.elemento) actualizarBarraVidaPokemon(pos.elemento, jugador.hp, jugador.maxHp, damage, jugador);
                         }
                     }
                     window.articunoEnemigoUnidad = null;
                     window.articunoEnemigoInicio = null;
+                    }, 1750);
                 }
             }
 
@@ -1577,6 +1590,7 @@ async function combatir() {
                         if (!masCercano) masCercano = otrosObjetivos[0];
                         if (masCercano) {
                             // El original solo dice "bounce once" (sin reducción) → el rebote hace el mismo daño.
+                            window.vfxFamilias?.start('tragamisil-rebote', at.unidad, masCercano, [], { origen: target });
                             const dañoRebote = daño;
                             const posRebote = obtenerPosicionUnidadActual(masCercano);
                             at.unidad.damageDealt += dañoRebote;
@@ -1974,6 +1988,7 @@ async function combatir() {
                                 const u = movUnidadEnPosicion(c, vivosBes);
                                 if (u && !enemigosCercaBes.includes(u)) enemigosCercaBes.push(u);
                             }
+                            window.vfxFamilias?.start('besito-mimir-basico', at.unidad, target, enemigosCercaBes);
                             for (const otro of enemigosCercaBes) {
                                 const dañoAreaBes = Math.max(1, Math.floor(daño * 0.50));
                                 at.unidad.damageDealt += dañoAreaBes;
@@ -2352,11 +2367,15 @@ async function combatir() {
                 cell.style.animationDelay = '';
             });
 
+            // ⚠️ Liberar el estado de combate ANTES de renderizar: si se pinta
+            // con `combatiendo = true`, puedeArrastrar() solo engancha el
+            // banquillo y las cartas del tablero (propias y rivales) se quedan
+            // sin arrastre hasta el siguiente repintado.
+            if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
             if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
             if (typeof aplicarSinergias === 'function') aplicarSinergias();
             if (typeof aplicarSinergiasEnemigo === 'function') aplicarSinergiasEnemigo();
             if (typeof renderizar === 'function') renderizar();
-            if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
 
             window.jugadores = null;
             window.rivales = null;

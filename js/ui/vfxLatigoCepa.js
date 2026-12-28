@@ -68,6 +68,9 @@
 
     function reproducirVfxLatigoCepa(atacante, objetivo, opts) {
         opts = opts || {};
+        const impactoMsNuevo = Math.max(0, ((opts.impactoFrame ?? F_IMPACTO) - (opts.frameInicio ?? F_INI)) / (opts.fps || FPS) * 1000);
+        // Preferir el látigo natural. El VFX anterior se conserva como respaldo.
+        if (window.vfxCombateNuevo?.movimiento('latigo', atacante, objetivo, opts.objetivos, { onImpact: opts.onImpact, impactMs: impactoMsNuevo })) return true;
         if (!listo || !img.naturalWidth) return false;
         var cell = celdaDe(atacante);
         if (!cell || !cell.getBoundingClientRect) return false;

@@ -480,26 +480,65 @@ function resetCambioMovimientoRonda() {
     console.log('🎯 Cambio de movimiento por ronda reseteado');
 }
 
+// 🧪 Modo creativo: el combate sandbox pelea con clones de tablero/enemyBoard.
+// Al cambiar el movimiento de una unidad en pleno combate hay que reflejarlo
+// también en su clon activo (así afecta a los siguientes ataques del combate).
+function _sincronizarMovimientoClonCreativo(unidad, nuevoActivo, desbloqueado) {
+    try {
+        const idxTablero = (typeof tablero !== 'undefined' && Array.isArray(tablero)) ? tablero.indexOf(unidad) : -1;
+        if (idxTablero >= 0 && Array.isArray(window.jugadores) && Array.isArray(window.jugadoresIndices)) {
+            const k = window.jugadoresIndices.indexOf(idxTablero);
+            if (k >= 0 && window.jugadores[k]) {
+                window.jugadores[k].movimientoActivo = nuevoActivo;
+                if (desbloqueado) window.jugadores[k].movSecundarioDesbloqueado = true;
+                return true;
+            }
+        }
+        const idxEnemy = (typeof enemyBoard !== 'undefined' && Array.isArray(enemyBoard)) ? enemyBoard.indexOf(unidad) : -1;
+        if (idxEnemy >= 0 && Array.isArray(window.rivales) && Array.isArray(window.rivalesIndices)) {
+            const k = window.rivalesIndices.indexOf(idxEnemy);
+            if (k >= 0 && window.rivales[k]) {
+                window.rivales[k].movimientoActivo = nuevoActivo;
+                if (desbloqueado) window.rivales[k].movSecundarioDesbloqueado = true;
+                return true;
+            }
+        }
+    } catch (e) { }
+    return false;
+}
+
 function cambiarMovimientoActivo(unidad, nuevoActivo) {
     if (!unidad) return false;
+    const esCreativo = window.modoCreativo === true;
+    if (nuevoActivo === "secundario" && unidad.pokemon?.nombre === "Squirtle") return false;
 
-    if (unidad.nivel < 2) {
-        addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ para cambiar de movimiento`, 'error');
-        return false;
-    }
+    if (esCreativo) {
+        // 🧪 En modo creativo se puede alternar cuando se quiera: sin requisito
+        // de 2★, sin límite por ronda, para ambos equipos y también en combate.
+        if (nuevoActivo === 'secundario') {
+            const movs = (typeof getMovimientosPokemon === 'function') ? getMovimientosPokemon(unidad.pokemon.nombre) : null;
+            if (!movs || !movs[1]) return false;
+            unidad.movSecundarioDesbloqueado = true;
+        }
+    } else {
+        if (unidad.nivel < 2) {
+            addConsoleMessage(`❌ ${unidad.pokemon.nombre} necesita ser 2★ para cambiar de movimiento`, 'error');
+            return false;
+        }
 
-    if (!unidad.movSecundarioDesbloqueado && unidad.nivel >= 2) {
-        unidad.movSecundarioDesbloqueado = true;
-    }
+        if (!unidad.movSecundarioDesbloqueado && unidad.nivel >= 2) {
+            unidad.movSecundarioDesbloqueado = true;
+        }
 
-    if (!unidad.movSecundarioDesbloqueado) {
-        addConsoleMessage(`❌ ${unidad.pokemon.nombre} no tiene el secundario desbloqueado`, 'error');
-        return false;
-    }
+        if (!unidad.movSecundarioDesbloqueado) {
+            addConsoleMessage(`❌ ${unidad.pokemon.nombre} no tiene el secundario desbloqueado`, 'error');
+            return false;
+        }
 
-    if (window.cambioMovimientoUsadoEstaRonda) {
-        addConsoleMessage(`❌ Ya has usado el cambio de movimiento esta ronda`, 'error');
-        return false;
+        if (window.cambioMovimientoUsadoEstaRonda) {
+            addConsoleMessage(`❌ Ya has usado el cambio de movimiento esta ronda`, 'error');
+            return false;
+        }
     }
 
     if (unidad.movimientoActivo === nuevoActivo) {
@@ -508,7 +547,11 @@ function cambiarMovimientoActivo(unidad, nuevoActivo) {
     }
 
     unidad.movimientoActivo = nuevoActivo;
-    window.cambioMovimientoUsadoEstaRonda = true;
+    if (!esCreativo) {
+        window.cambioMovimientoUsadoEstaRonda = true;
+    } else if (typeof combatiendo !== 'undefined' && combatiendo) {
+        _sincronizarMovimientoClonCreativo(unidad, nuevoActivo, true);
+    }
 
     let nombreMov;
     if (nuevoActivo === 'secundario') {
