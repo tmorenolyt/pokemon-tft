@@ -5,6 +5,42 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=v=>1-(1-clamp(v))**3,mod
 let ctx,over,width,height,scale=1,movil=false,rect,side=0,level=5;
 let canvas,fx,arena,frameId=0,running=false,ending=0,started=0,lastPaint=0,lastGeo=0,geo=null;
 let fireSides=[],iceEffects=[],waves=[],heals=[],areas=[],cells=[],labelsAt=0;
+let sonidos=[], viento=null;
+function volumenSonido(s,fade=1){
+ const ajuste=s.grito?(window._volumenPokemonActual??.20):(window._volumenEfectosActual??.50)/.50;
+ s.audio.volume=clamp(s.base*ajuste*fade);
+}
+function sonar(nombre,base,loop=false,grito=false){
+ if(typeof Audio==='undefined')return null;
+ try{
+  const audio=new Audio('assets/sounds/ui/'+nombre+'.mp3');
+  const s={audio,base,grito};audio.loop=loop;
+  volumenSonido(s);sonidos.push(s);
+  const intento=audio.play();if(intento?.catch)intento.catch(()=>{detenerSonido(s);});
+  return s;
+ }catch(_){return null;}
+}
+function detenerSonido(s){
+ if(!s)return;
+ try{s.audio.pause();s.audio.currentTime=0;}catch(_){}
+ sonidos=sonidos.filter(x=>x!==s);
+ if(viento===s)viento=null;
+}
+let vientoIntentado=false;
+function actualizarAudio(now){
+ if(!ending){
+  if(!vientoIntentado&&iceEffects.some(e=>e.attack!==null||now-e.start>=1250)){
+   vientoIntentado=true;viento=sonar('sinergia-ventisca',.65,true);
+  }
+  for(const w of waves)if(!w.grito&&now-w.start>=1335&&now-w.start<3650){
+   w.grito=true;sonar('sinergia-magikarp',.83,false,true);
+  }
+ }
+ for(const s of [...sonidos]){
+  if(s.audio.ended)detenerSonido(s);
+  else volumenSonido(s,ending?1-clamp((now-ending)/400):1);
+ }
+}
 let seed=524;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 const particles=Array.from({length:260},()=>({x:rand(),y:rand(),s:rand(),a:rand(),b:rand(),c:rand(),p:rand(),v:rand()}));
 const flora=Array.from({length:220},()=>({x:rand(),y:rand(),s:rand(),a:rand(),b:rand(),c:rand()}));
@@ -155,62 +191,134 @@ function drawField(a,age,alive){
  over.restore();
 }
 function droplet(c,x,y,r,angle,alpha){c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha=alpha;c.beginPath();c.moveTo(0,-r*1.25);c.quadraticCurveTo(r*.9,-r*.10,r*.74,r*.55);c.quadraticCurveTo(0,r*1.1,-r*.76,r*.55);c.quadraticCurveTo(-r*.9,-r*.12,0,-r*1.25);c.fillStyle="#a9eaff";c.fill();ellipse(c,-r*.2,-r*.1,r*.19,r*.36,"#efffff");c.restore();}
-function curve(y,age,travel){let u=y/rect.h;return Math.sin(u*7.9+age*7.5)*17*scale+Math.sin(u*17.6-age*10.4)*8*scale+Math.sin(u*Math.PI)*37*scale+Math.sin(u*4.2+travel*3.5)*10*scale;}
-function drawWave(age){
- if(age<0||age>1.92)return;
- const q=clamp(age/1.26),dir=side?-1:1,boost=level>=6?1.18:1,flow=smooth(age/.18),life=fade(age,0,.12,1.34,1.90);
- const X=rect.x+rect.w*(-.12+q*1.28),Y=rect.y,h=rect.h,depth=rect.w*.28*boost*(.72+.28*flow),x=side?width-X:X;
- // Se dibuja en sistema local: el mismo frente se puede reflejar hacia el lado rival.
- ctx.save();ctx.translate(x,Y);ctx.scale(dir,1);
- let grad=ctx.createLinearGradient(-depth,0,26*scale,0);
- grad.addColorStop(0,"#2b8ea500");grad.addColorStop(.21,col("27,121,165",life*.24));grad.addColorStop(.61,col("26,149,192",life*.75));grad.addColorStop(.88,col("72,210,227",life*.83));grad.addColorStop(1,col("176,245,248",life*.76));
- ctx.beginPath();ctx.moveTo(-depth*.20,0);
- for(let i=0;i<=100;i++){let y=h*i/100;ctx.lineTo(curve(y,age,q),y);}
- ctx.quadraticCurveTo(-depth*.1,h+14*scale,-depth*.30,h);
- for(let i=100;i>=0;i--){let y=h*i/100;ctx.lineTo(curve(y,age,q)-depth*(.76+.16*Math.sin(i*.085+age*4)),y);}
- ctx.closePath();ctx.fillStyle=grad;ctx.fill();
- // Corrientes interiores: líneas curvas de distintas profundidades.
- for(let i=0;i<15;i++){let p=particles[i],dy=p.y*h,dx=-depth*(.16+p.x*.72),len=depth*(.22+p.s*.58);let g=ctx.createLinearGradient(dx-len,0,dx+18*scale,0);g.addColorStop(0,"#a4e9f800");g.addColorStop(.6,col("121,225,237",life*.42));g.addColorStop(1,col("220,253,250",life*.6));ctx.beginPath();ctx.moveTo(dx-len,dy+14*scale);ctx.bezierCurveTo(dx-len*.5,dy-22*scale,dx-len*.22,dy+14*scale,dx+16*scale,dy-4*scale);ctx.lineWidth=(1.2+p.s*3.6)*scale;ctx.strokeStyle=g;ctx.lineCap="round";ctx.stroke();}
- // Superficie del oleaje: vetas anchas de azul profundo bajo la espuma.
- for(let i=0;i<5;i++){let p=particles[i+45],d=-depth*(.18+i*.105);ctx.beginPath();
- for(let j=0;j<=60;j++){let y=h*j/60,x=curve(y,age,q)+d+Math.sin(y/(22*scale)+age*7+i)*9*scale;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}
- ctx.strokeStyle=col(i%2?"101,222,230":"13,105,159",life*.16);ctx.lineWidth=(8+p.s*18)*scale;ctx.stroke();}
+const olaAprobada=(()=>{
+const W=1000,H=560,TAU=Math.PI*2;
+const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+let ctx,level;
+let seed=36512;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const specks=Array.from({length:105},()=>({y:rnd()*H,x:rnd(),size:rnd(),v:rnd(),a:rnd(),b:rnd()}));
+const splash=Array.from({length:116},()=>({y:rnd()*H,v:rnd(),height:rnd(),size:rnd(),delay:rnd(),drift:rnd(),rot:rnd()}));
+function c(r,g,b,a){return 'rgba('+r+','+g+','+b+','+clamp(a)+')'}
+function line(points,color,width){ctx.beginPath();for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+function ellipse(x,y,rx,ry,col,angle=0){if(rx<=0||ry<=0)return;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,TAU);ctx.fillStyle=col;ctx.fill()}
+function crest(y,t){return 9*Math.sin(y*.022-t*5)+6*Math.sin(y*.067+t*3.4)+3*Math.sin(y*.113-t*8)+8*Math.cos(y*.010+t*2)}
+function frontAt(x,y,t){return x+crest(y,t)}
+function rearAt(x,y,t,len){return x-len+22*Math.sin(y*.019+t*3)+9*Math.sin(y*.052-t*4)}
+function outline(x,t,len){ctx.beginPath();ctx.moveTo(frontAt(x,0,t),0);for(let y=5;y<=H;y+=5)ctx.lineTo(frontAt(x,y,t),y);ctx.lineTo(rearAt(x,H,t,len),H);for(let y=H-5;y>=0;y-=5)ctx.lineTo(rearAt(x,y,t,len),y);ctx.closePath()}
+function mesh(x,t,len,alpha){
+ // Reflejos amplios y dispersos: curvas suaves en lugar de una malla de líneas.
+ const sx=139,sy=102;
+ const mini=Math.floor((x-len-x*.74)/sx)-1,maxi=Math.ceil((x-x*.74)/sx)+1;
+ for(let j=-1;j<7;j++)for(let i=mini;i<=maxi;i++){
+  const cx=i*sx+((j%2+2)%2)*sx*.48+x*.74+14*Math.sin(i*2.7+j*1.3+t*4);
+  const cy=j*sy+15*Math.sin(i*1.7-j*2.1+t*3.4);
+  const wobble=8*Math.sin(t*3+i*1.4+j*.7),strength=(.36+.32*Math.sin(i*2.1+j*1.6+t*3)**2)*alpha;
+  const g=ctx.createLinearGradient(cx-55,cy,cx+55,cy);
+  g.addColorStop(0,c(178,247,255,0));g.addColorStop(.45,c(195,252,255,.48*strength));g.addColorStop(1,c(178,247,255,0));
+  ctx.beginPath();ctx.moveTo(cx-55,cy+18);ctx.bezierCurveTo(cx-28,cy-35+wobble,cx+16,cy-36,cx+55,cy+13+wobble);
+  ctx.strokeStyle=g;ctx.lineWidth=4.5;ctx.lineCap='round';ctx.stroke();
+  if((i+j)%3===0){ctx.strokeStyle=c(110,221,246,.10*strength);ctx.lineWidth=8;ctx.stroke()}
+ }
+}
+function drawWave(x,t,len,alpha){
+ if(alpha<=0)return;ctx.save();ctx.beginPath();ctx.rect(-1,0,W+2,H);ctx.clip();
+ outline(x,t,len);let g=ctx.createLinearGradient(x-len-22,0,x+20,0);
+ g.addColorStop(0,c(28,110,195,0));g.addColorStop(.21,c(26,144,211,.25*alpha));g.addColorStop(.56,c(15,159,221,.64*alpha));g.addColorStop(.84,c(30,209,235,.73*alpha));g.addColorStop(.96,c(113,244,251,.85*alpha));g.addColorStop(1,c(206,255,252,.86*alpha));ctx.fillStyle=g;ctx.fill();ctx.save();ctx.clip();
+ mesh(x,t,len,alpha);
+ // El agua mantiene reflejos que fluyen hacia la cresta.
+ for(const p of specks.filter((_,i)=>i%3===0)){let vy=p.y+9*Math.sin(t*4+p.x*11);let depth=((p.x+t*(.4+p.v*.4))%1)*len;let px=x-depth,amount=(1-depth/len)*alpha;
+  ellipse(px,vy,4+p.size*14,1+p.a*2.5,c(201,254,255,amount*.17),.14*Math.sin(p.b*10));
+ }
+ // Solo una franja suave se difunde por detrás de la cresta.
+ ctx.beginPath();for(let y=0;y<=H;y+=5){const px=frontAt(x,y,t)-21-7*Math.sin(y*.041-t*5);if(!y)ctx.moveTo(px,y);else ctx.lineTo(px,y)}
+ ctx.strokeStyle=c(190,251,255,.14*alpha);ctx.lineWidth=12;ctx.stroke();
  ctx.restore();
- // Cresta móvil translúcida por encima de las cartas, con borde irregular de espuma.
- over.save();over.translate(x,Y);over.scale(dir,1);
- let front=over.createLinearGradient(-depth*.23,0,25*scale,0);
- front.addColorStop(0,"#72d5e400");front.addColorStop(.47,col("65,193,221",life*.29));front.addColorStop(.82,col("172,245,249",life*.64));front.addColorStop(1,col("229,254,255",life*.43));
- over.beginPath();for(let i=0;i<=100;i++){let y=h*i/100,px=curve(y,age,q);i?over.lineTo(px+9*scale,y):over.moveTo(px+9*scale,y);}
- for(let i=100;i>=0;i--){let y=h*i/100;over.lineTo(curve(y,age,q)-depth*.27,y);}
- over.closePath();over.fillStyle=front;over.fill();
- // Irregularidad de espuma: crestas curvas conectadas, no un borde de luz rígido.
- over.lineCap="round";over.lineJoin="round";
- over.beginPath();for(let i=0;i<=110;i++){let y=h*i/110,px=curve(y,age,q)+Math.sin(i*.67-age*22)*3.1*scale;i?over.lineTo(px,y):over.moveTo(px,y);}
- over.strokeStyle=col("123,219,232",life*.75);over.lineWidth=12*scale*boost;over.stroke();over.strokeStyle=col("234,255,255",life*.92);over.lineWidth=3.2*scale*boost;over.stroke();
- // Espuma con masas cortas de formas variables junto a la línea del oleaje.
- for(let i=0;i<43;i++){let p=particles[i+147],yy=(i+.18+p.y*.55)*h/43,px=curve(yy,age,q),swell=(.67+.33*Math.sin(age*12+p.a*6)),r=(4+p.s*10)*scale*boost*swell;
- over.beginPath();over.moveTo(px-r*1.35,yy-r*.55);over.bezierCurveTo(px-r*.55,yy-r*1.15,px+r*.7,yy-r*.8,px+r*.47,yy);over.bezierCurveTo(px+r*.92,yy+r*.62,px-r*.42,yy+r*.99,px-r*1.1,yy+r*.35);over.closePath();over.fillStyle=col("235,255,255",life*(.32+p.b*.48));over.fill();}
+ // Cresta precisa, ondulada y segmentada en espuma blanca, con una segunda banda turquesa.
+ const pts=[];for(let y=0;y<=H;y+=4)pts.push([frontAt(x,y,t),y]);
+ line(pts,c(39,194,228,.27*alpha),20);
+ line(pts.map(([xx,y])=>[xx-3,y]),c(118,245,249,.52*alpha),10);
+ line(pts.map(([xx,y])=>[xx-1,y]),c(236,255,253,.72*alpha),3.3);
+ for(let i=0;i<specks.length;i+=3){const p=specks[i],yy=p.y;let a=.35+.55*Math.sin(t*10+p.a*22)**2;const px=frontAt(x,yy,t)-p.x*18;ellipse(px,yy,2+p.size*6,1+p.v*3,c(232,255,252,a*alpha*.70),.2)}
+ ctx.restore()
+}
+let fishAtlas=null;
+const fishFrames={w:76,h:133,cols:7,times:[30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],total:1.26};
+const fishGroundHold=1;
+function frameAt(frames,t){let ms=Math.min(Math.max(0,t),frames.total-.001)*1000,index=0;while(index<frames.times.length-1&&ms>=frames.times[index]){ms-=frames.times[index];index++}return index}
+function drawFish(age){
+ const t=age-.035;
+ if(t<0||t>=fishFrames.total+fishGroundHold||!fishAtlas || !fishAtlas.complete||!fishAtlas.naturalWidth)return;
+ const q=clamp(t/fishFrames.total),a=ease(t/.08)*(1-ease((t-(fishFrames.total+fishGroundHold-.18))/.18));
+ const x=W-9+30*ease(q),y=H*.49+3*Math.sin(q*Math.PI),scale=1.19;
+ const {w,h,cols}=fishFrames;
+ const groundAge=Math.max(0,t-fishFrames.total);
+ // El último fotograma (41) y el primero (0) son prácticamente idénticos.
+ // Los fotogramas 0–12 se mantienen a ras de suelo: repetirlos sin otro salto.
+ const grounded=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+ const index=t<fishFrames.total?frameAt(fishFrames,t):grounded[Math.floor(groundAge/.040)%grounded.length];
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(x-15*scale,y);
+ ctx.globalAlpha*=a;
+ ctx.drawImage(fishAtlas,(index%cols)*w,Math.floor(index/cols)*h,w,h,-w*scale/2,-h*scale,w*scale,h*scale);
+ ctx.restore();
+ if(q>.80&&t<fishFrames.total){const z=(q-.8)/.2;ctx.beginPath();ctx.ellipse(x,y,5+18*z,2+5*z,0,0,TAU);ctx.strokeStyle=c(169,240,255,.62*Math.sin(z*Math.PI));ctx.lineWidth=1.8;ctx.stroke()}
+}
+function drawBreak(t){
+ // El borde de la primera ola se deshace en una lluvia de gotas sueltas.
+ // Sin lenguas de espuma largas ni una segunda pared de agua.
+ const life=clamp(t/.78),energy=level===6?1.12:1;
+ if(life>=1)return;
+ // Una hilera de espuma fina, breve, justo donde rompe la cresta.
+ const baseAlpha=(1-ease(t/.29))*.60;
+ if(baseAlpha>0){
+   for(let j=0;j<specks.length;j++){const p=specks[j];const y=p.y;const x=W-5+11*Math.sin(y*.08+t*9);const r=(2.0+p.size*5.2)*(1+life*.45);
+      ellipse(x,y,r*1.35,r*.55,c(205,251,255,baseAlpha*(.45+p.a*.55)),.15);
+   }
+ }
+ // Gotas relativamente grandes, visibles, mezcladas con microgotas.
+ // Cada gota nace en la cresta y hace una trayectoria con gravedad propia.
+ for(let i=0;i<splash.length;i++){
+   const p=splash[i],delay=p.delay*.15,d=.46+p.v*.19,u=(t-delay)/d;
+   if(u<=0||u>=1)continue;
+   const a=ease(u/.11)*(1-ease((u-.56)/.44));
+   const forward=(p.v>.19?1:-.39);
+   const vx=(28+p.v*88)*forward*energy;
+   const lift=13+p.height*51;
+   const px=W-2+vx*u;
+   const py=p.y-4*lift*u*(1-u)+(p.drift-.5)*53*u;
+   const radius=(1.65+p.size*p.size*4.4)*(level===6?1.07:1)*(1-.18*u);
+   const vy=-4*lift*(1-2*u)+(p.drift-.5)*53;
+   const angle=Math.atan2(vy,vx);
+   const stretch=1.1+.75*Math.max(0,1-u);
+   ctx.save();ctx.translate(px,py);ctx.rotate(angle);
+   // Silueta de gota: punta hacia atrás y cabeza redondeada.
+   ctx.beginPath();ctx.moveTo(-radius*stretch*1.55,0);
+   ctx.bezierCurveTo(-radius*.4,-radius*.82,radius*.45,-radius*.96,radius*stretch*.82,-radius*.43);
+   ctx.bezierCurveTo(radius*stretch*1.24,-radius*.12,radius*stretch*1.19,radius*.45,radius*.56,radius*.73);
+   ctx.bezierCurveTo(-radius*.19,radius*.92,-radius*.80,radius*.35,-radius*stretch*1.55,0);ctx.closePath();
+   ctx.fillStyle=c(47,186,233,.92*a);ctx.fill();
+   ctx.strokeStyle=c(153,238,251,.76*a);ctx.lineWidth=.85;ctx.stroke();
+   ellipse(radius*.40,-radius*.27,radius*.43,radius*.22,c(243,255,255,.92*a),.10);
+   ctx.restore();
+   if(i%3===0){const sx=px-vx*.065,sy=py-2.5-p.size*5;ellipse(sx,sy,radius*.32,radius*.25,c(192,249,255,.79*a));}
+   // Al caer, algunas gotas dejan una diminuta onda circular en el suelo.
+   if(u>.70&&p.size>.65){const b=(u-.70)/.30;
+      ctx.beginPath();ctx.ellipse(px,p.y+(p.drift-.5)*53*u,1+b*7,1+b*2.9,0,0,TAU);ctx.strokeStyle=c(138,222,247,.35*(1-b));ctx.lineWidth=1;ctx.stroke();
+   }
+ }
+}
 
- for(let i=0;i<21;i++){let p=particles[i+22],yy=(i+.10+p.y*.75)*h/21,px=curve(yy,age,q),sz=(7+p.s*13)*scale*boost,roll=Math.sin(age*12+p.a*6);
-   over.beginPath();over.moveTo(px-sz*1.65,yy+sz*.45);over.bezierCurveTo(px-sz*.7,yy-sz*.87,px+sz*.55,yy-sz*.75,px+sz*.43,yy+sz*.12);over.bezierCurveTo(px+sz*.28,yy+sz*.67,px-sz*.55,yy+sz*.47,px-sz*.42,yy+roll*sz*.25);
-   over.lineWidth=(2.0+p.s*1.5)*scale;over.strokeStyle=col("228,255,255",life*(.32+p.s*.43));over.stroke();
- }
- // Rocío y burbujas desprendidos del frente.
- for(let i=0;i<100;i++){let p=particles[i+62],u=mod(age*(1.9+p.a*.8)+p.b,1),y=p.y*h+Math.sin(u*5+p.s*8)*14*scale,dx=curve(clamp(y,0,h),age,q)+(8+u*(24+p.x*49))*scale;let a=Math.sin(u*Math.PI)*life*(.46+p.c*.48);
-   if(p.s>.63)droplet(over,dx,y,(1.8+p.s*4)*scale,1.1+u*.8,a);else ellipse(over,dx,y,(.9+p.s*2.1)*scale,(.9+p.s*1.5)*scale,col("235,255,255",a));
- }
- over.restore();
-}
-function drawWake(age){
- if(age<0||age>2.65)return;
- let q=clamp(age/1.26),dir=side?-1:1,len=rect.w*clamp(q*1.32-.12),a=fade(age,0,.24,1.45,2.65);
- let x=dir>0?rect.x:rect.x+rect.w;ctx.save();ctx.translate(x,rect.y);ctx.scale(dir,1);
- ctx.beginPath();ctx.rect(0,0,Math.max(1,len),rect.h);ctx.clip();
- let g=ctx.createLinearGradient(0,0,Math.max(1,len),0);g.addColorStop(0,col("62,163,193",.04*a));g.addColorStop(.7,col("54,160,197",.24*a));g.addColorStop(1,col("104,219,231",.38*a));ctx.fillStyle=g;ctx.fillRect(0,0,len,rect.h);
- for(let i=0;i<42;i++){let p=particles[i],x=p.x*rect.w,y=p.y*rect.h,rx=(8+p.s*24)*scale;
-  if(x>len)continue;ctx.beginPath();ctx.ellipse(x+Math.sin(age*3+p.a*6)*4*scale,y,rx*(1+age*.10),rx*.24,0,.1,Math.PI*1.34);ctx.strokeStyle=col("205,247,251",a*(.17+p.b*.25));ctx.lineWidth=1.2*scale;ctx.stroke();}
- ctx.restore();
-}
+ return function (ctxReal,area,dir,nivel,t,alive){
+   ctx=ctxReal;level=nivel;
+   if(!fishAtlas&&typeof Image!=='undefined'){fishAtlas=new Image();fishAtlas.src='assets/sprites/pokemon/efectos/magikarp-ola-frames.png';}
+   const travel=1.30,breaking=.80,len=300+(level===6?35:0);
+   ctx.save();
+   try{
+    ctx.translate(dir>0?area.x:area.x+area.w,area.y);ctx.scale(dir*area.w/W,area.h/H);ctx.globalAlpha=alive;
+    if(t<travel){const q=clamp(t/travel);drawWave(-30+(W+30)*q,t,len,ease(q/.10));}
+    else {const b=t-travel;if(b<breaking){drawWave(W+Math.min(100,b*170),t,len*(1-.88*ease(b/.35)),(1-ease(b/.33))*.9);drawBreak(b);}drawFish(b);}
+   } finally {ctx.restore();}
+ };
+})();
 function impact(u,age,boost){
  let b=u,pos=(b.x-rect.x)/rect.w;if(side)pos=1-pos;
  // Momento de llegada de la cresta para el efecto de salpicadura solamente.
@@ -327,6 +435,8 @@ function paint(now){
  if(now-lastPaint<(movil?40:32)){frameId=requestAnimationFrame(paint);return;}lastPaint=now;
  try {
  if(ending&&now-ending>=400){stop();return;}
+ actualizarAudio(now);
+ waves=waves.filter(w=>now-w.start<3650);
  if(now-labelsAt>=90&&!ending){labelsAt=now;window.EstadosNombreCombate?.actualizar();}
  if(!canvas&&!fireSides.length&&!iceEffects.length&&!waves.length&&!heals.length&&!Object.keys(window._campoHierbaCentros||{}).length){frameId=requestAnimationFrame(paint);return;}
  if(!ensureCanvas()||!geometry(now)){frameId=requestAnimationFrame(paint);return;}
@@ -336,22 +446,21 @@ function paint(now){
  rect=geo.board;if(!ending)areas=fieldAreas();for(const a of areas)drawField(a,age,alive);
  if(fireSides.length){side=fireSides.length>1?2:visualSide(fireSides[0]);rect={x:geo.board.x-12*scale,y:geo.board.y-9*scale,w:geo.board.w+24*scale,h:geo.board.h+19*scale,r:12*scale};drawFire(age,alive);}
  rect=geo.board;for(const e of iceEffects)drawIce(e,now,alive);
- waves=waves.filter(w=>now-w.start<2700);
- for(const w of waves){side=visualSide(w.lado);level=w.nivel;const a=(now-w.start)/1000;drawWake(a);drawWave(a);for(const u of w.enemigos){const p=unitPosition(u);if(p)impact(p,a,level>=6?1.18:1);}if(level>=6)for(const u of w.aliados){const p=unitPosition(u);if(p)cleanse(p,a);}}
+ for(const w of waves){side=visualSide(w.lado);level=w.nivel;const a=(now-w.start)/1000;olaAprobada(over,rect,side?-1:1,level,a,alive);for(const u of w.enemigos){const p=unitPosition(u);if(p)impact(p,a,level>=6?1.18:1);}if(level>=6)for(const u of w.aliados){const p=unitPosition(u);if(p)cleanse(p,a);}}
  heals=heals.filter(h=>now-h.start<700);for(const h of heals){const p=unitPosition(h.u);if(!p)continue;const q=clamp((now-h.start)/700),a=(1-q)*alive;over.strokeStyle=col("217,249,159",a*.9);over.lineWidth=1.6*scale;over.beginPath();over.ellipse(p.x,p.y+p.h*.30,p.w*(.20+q*.27),p.h*(.05+q*.07),0,0,6.283);over.stroke();}
  }
  }catch(e){if(!window._avisoVfxSinergias){window._avisoVfxSinergias=true;console.warn('VFX sinergias:',e);}}
  if(running)frameId=requestAnimationFrame(paint);
 }
-function stop(){running=false;ending=0;if(frameId)cancelAnimationFrame(frameId);frameId=0;canvas?.remove();fx?.remove();canvas=fx=arena=geo=null;fireSides=[];iceEffects=[];waves=[];heals=[];areas=[];cells=[];lastGeo=lastPaint=labelsAt=0;}
+function stop(){for(const s of [...sonidos])detenerSonido(s);vientoIntentado=false;running=false;ending=0;if(frameId)cancelAnimationFrame(frameId);frameId=0;canvas?.remove();fx?.remove();canvas=fx=arena=geo=null;fireSides=[];iceEffects=[];waves=[];heals=[];areas=[];cells=[];lastGeo=lastPaint=labelsAt=0;}
 function start(){stop();if(typeof requestAnimationFrame!=='function')return;running=true;started=performance.now();frameId=requestAnimationFrame(paint);}
 function ensureRunning(){if(!running&&typeof combatiendo!=='undefined'&&!combatiendo)return false;if(!running)start();return running&&!ending;}
 window.VFXSinergias={
  iniciar:start,limpiar:stop,terminar(){if(running&&!ending)ending=performance.now();},
  fuego(lado){if(!ensureRunning())return;if(!fireSides.includes(lado))fireSides.push(lado);},
  hielo(lado='player',ataque=false){if(!ensureRunning())return;let e=iceEffects.find(e=>e.lado===lado);if(!e){e={lado,start:performance.now(),attack:null};iceEffects.push(e);}if(ataque&&e.attack===null)e.attack=performance.now();},
- quitarHielo(){iceEffects=[];},
- agua(lado,nivel,aliados,enemigos){if(!ensureRunning())return;waves.push({lado,nivel,aliados:aliados||[],enemigos:enemigos||[],start:performance.now()});},
+ quitarHielo(){iceEffects=[];detenerSonido(viento);vientoIntentado=false;},
+ agua(lado,nivel,aliados,enemigos){if(!ensureRunning())return;waves.push({lado,nivel,aliados:aliados||[],enemigos:enemigos||[],start:performance.now(),grito:false});sonar('sinergia-surf',.50);},
  curacion(u){if(running&&!ending)heals.push({u,start:performance.now()});},
  activo:()=>running
 };

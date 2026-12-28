@@ -3040,51 +3040,17 @@ body.combatiendo .objetos-equipados:not(:has(> :not(.vacio))) {
    🔥 AURA DE FUEGO POR POKÉMON (sinergia Fuego activa)
    Dos arcos de fuego girando alrededor del borde de la casilla.
    ============================================================ */
-.fuego-aura-ring {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 1;
-    overflow: visible;
-}
-.fuego-aura-ring .fuego-aura-glow {
-    fill: none;
-    stroke: rgba(255, 95, 0, 0.42);
-    stroke-width: 11;
-    filter: blur(4px);
-}
-.fuego-aura-ring .fuego-aura-arc {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.fuego-aura-ring .fuego-aura-arc-a {
-    stroke: #ffd23f;
-    stroke-width: 4;
-    stroke-dasharray: 34 66;
-    filter: drop-shadow(0 0 5px rgba(255, 180, 0, 0.95)) drop-shadow(0 0 10px rgba(255, 90, 0, 0.75));
-    animation: fuegoAuraDash 2.4s linear infinite;
-}
-.fuego-aura-ring .fuego-aura-arc-b {
-    stroke: #ff7a00;
-    stroke-width: 8;
-    stroke-dasharray: 24 76;
-    opacity: 0.85;
-    filter: blur(1.6px) drop-shadow(0 0 8px rgba(255, 80, 0, 0.85));
-    animation: fuegoAuraDash 3.6s linear infinite reverse;
-}
-@keyframes fuegoAuraDash {
-    from { stroke-dashoffset: 0; }
-    to   { stroke-dashoffset: -200; }
-}
-@media (max-width: 900px), (max-height: 560px) {
-    .fuego-aura-ring .fuego-aura-glow { stroke-width: 9; }
-    .fuego-aura-ring .fuego-aura-arc-a { stroke-width: 3; }
-    .fuego-aura-ring .fuego-aura-arc-b { stroke-width: 6; }
-}
-
+/* Aros suaves bajo los pies, ambos giran en sentido horario. */
+.fuego-aura-ring {position:absolute;inset:auto 5% 7%;width:90%;height:38%;pointer-events:none;z-index:1;overflow:visible;}
+.fuego-aura-ground {fill:#ff7016;opacity:.19;}
+.fuego-aura-glow {fill:none;stroke:#ff6903;stroke-width:6;opacity:.26;filter:blur(2.2px);}
+.fuego-aura-base {fill:none;stroke:#e56b0e;stroke-width:1.6;opacity:.9;}
+.fuego-aura-arc {fill:none;stroke-linecap:round;filter:drop-shadow(0 0 2px #ff5b00);animation:fuegoAuraDash 2.4s linear infinite;}
+.fuego-aura-arc-a {stroke:#ffea92;stroke-width:2.6;stroke-dasharray:25 75;}
+.fuego-aura-arc-b {stroke:#ff8a15;stroke-width:3.8;stroke-dasharray:17 83;animation-delay:-1.2s;}
+@keyframes fuegoAuraDash {to{stroke-dashoffset:-100;}}
+.board-cell.is-celebrating .fuego-aura-ring {opacity:0;}
+@media(prefers-reduced-motion:reduce){.fuego-aura-arc{animation:none;}.fuego-aura-arc-b{stroke-dashoffset:-50;}}
 /* ============================================================
    🔥 LLAMA PERIÓDICA SOBRE UNIDADES QUEMADAS (cada 2 s)
    ============================================================ */

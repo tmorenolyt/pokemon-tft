@@ -387,11 +387,12 @@ function shockStacksSplitHtml(stacks) {
 
 // Aura de fuego: dos arcos girando alrededor del borde de la casilla.
 function renderAuraFuegoHtml() {
-    return '<svg class="fuego-aura-ring" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">' +
-        '<rect class="fuego-aura-glow" x="6" y="6" width="88" height="108" rx="14" vector-effect="non-scaling-stroke"></rect>' +
-        '<rect class="fuego-aura-arc fuego-aura-arc-a" x="6" y="6" width="88" height="108" rx="14" pathLength="200" vector-effect="non-scaling-stroke"></rect>' +
-        '<rect class="fuego-aura-arc fuego-aura-arc-b" x="6" y="6" width="88" height="108" rx="14" pathLength="200" vector-effect="non-scaling-stroke"></rect>' +
-        '</svg>';
+    return '<svg class="fuego-aura-ring" viewBox="0 0 120 48" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+        '<ellipse class="fuego-aura-ground" cx="60" cy="33" rx="43" ry="12"></ellipse>' +
+        '<ellipse class="fuego-aura-glow" cx="60" cy="33" rx="43" ry="12"></ellipse>' +
+        '<ellipse class="fuego-aura-base" cx="60" cy="33" rx="43" ry="12"></ellipse>' +
+        '<ellipse class="fuego-aura-arc fuego-aura-arc-a" cx="60" cy="33" rx="43" ry="12" pathLength="100"></ellipse>' +
+        '<ellipse class="fuego-aura-arc fuego-aura-arc-b" cx="60" cy="33" rx="43" ry="12" pathLength="100"></ellipse></svg>';
 }
 
 function renderShockStacks(unidad, inline) {

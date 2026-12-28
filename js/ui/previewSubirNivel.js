@@ -157,7 +157,10 @@
 
         // 🧪 Creativo: el botón es idéntico al de partida normal (mismo texto
         //    y mismo tooltip), sólo que nunca se bloquea por nivel máximo.
+        if (!btn.dataset.expAriaOriginal) btn.dataset.expAriaOriginal = btn.getAttribute('aria-label') || 'Añadir XP';
+        const ariaMax = document.documentElement.lang === 'en' ? 'Maximum level reached' : 'Nivel máximo alcanzado';
         if (enCreativo()) {
+            btn.setAttribute('aria-label',btn.dataset.expAriaOriginal);
             btn.disabled = false;
             btn.classList.remove('btn-exp-max');
             btn.title = btn.classList.contains('exp-disco-siguiente')
@@ -169,10 +172,12 @@
         if (nivelActual >= nivelMax) {
             btn.disabled = true;
             btn.classList.add('btn-exp-max');
+            btn.setAttribute('aria-label',ariaMax);
             btn.title = 'Nivel máximo alcanzado';
         } else {
             btn.disabled = false;
             btn.classList.remove('btn-exp-max');
+            btn.setAttribute('aria-label',btn.dataset.expAriaOriginal);
             // Si toca Disco Definitivo, el tooltip lo anuncia
             btn.title = btn.classList.contains('exp-disco-siguiente')
                 ? `Al subir a nivel ${nivelActual + 1} consigues un Disco Definitivo (+4 EXP por 4 de oro · ${teclaXpBonita()})`

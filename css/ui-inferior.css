@@ -1706,3 +1706,17 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquillo
     }
     html body.tft-layout.mob-baul-open #juegoContainer #objetosVerticalContainer #objetosVerticalGrid .objeto-slot-vertical img { width: 18px !important; height: 18px !important; }
 }
+
+/* Estado final XP · mismo círculo y ubicación en PC y móvil. */
+.exp-max-label,.exp-max-text{display:none}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-badge{
+ background:radial-gradient(circle at 43% 35%,#65517c,#4e3b67 60%,#302340)!important;
+ border-color:#ad94d2!important;box-shadow:0 3px 10px #04081480,inset 0 0 12px #24163888!important;
+}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max :is(.exp-fill-circulo,.exp-ball,.exp-disco-aviso,.exp-core,.key-hint,.exp-text){display:none!important}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-max-label{position:absolute;inset:10% 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;z-index:2;color:#fff;font-size:clamp(7px,.65vw,11px);font-weight:850;line-height:1.13;text-shadow:0 1px 3px #20152a}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-max-label>span{color:#e5c986;font-size:1.45em;line-height:1}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .nivel-exp-wrapper{border-color:#ad94d2!important;background:#302340!important}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .nivel-label{color:#fff!important;letter-spacing:0}
+html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-max-text{display:inline;color:#dfc5fa;font-size:.55rem;font-weight:800;line-height:1}
+@media(max-width:1100px){html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-max-label{font-size:clamp(6px,1.15vw,9px);gap:1px}html body #juegoContainer .action-bar #btnAdelantarNivel.btn-exp.btn-exp-max .exp-max-text{font-size:.43rem}}

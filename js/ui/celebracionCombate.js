@@ -54,7 +54,7 @@
     // (7,5 s sonando + 1,2 s de fade = 8,7 s).
     const DURACION_MUSICA_FALLBACK_MS = 8700;
     const MAX_PARTICULAS_GLOBAL = 96;
-    const PARTICULAS_POR_CARTA = 16;
+    const PARTICULAS_POR_CARTA = 11;
     const PASO_RETRASO_MS = 55;
     const RETRASO_MAX_MS = 220;
 
@@ -317,6 +317,13 @@
             g.foco.style.top = y + 'px';
             g.foco.style.width = w + 'px';
             g.foco.style.height = h + 'px';
+            // Pie real en vez de la antigua base de carta.
+            // La animación de saltos no debe desplazar el foco: guardar el anclaje.
+            if (g.img && !Number.isFinite(g.pieRatio)) {
+                const ir = medirRect(g.img);
+                g.pieRatio = Math.max(.45, Math.min(.95, (ir.top + ir.height - rect.top) / Math.max(1,h)));
+            }
+            g.foco.style.setProperty('--celebration-pie', ((1 - (g.pieRatio || .91))*100).toFixed(2)+'%');
         }
         if (g.borde) {
             g.borde.style.left = x + 'px';
@@ -366,12 +373,12 @@
         const frag = document.createDocumentFragment();
         for (let i = 0; i < cantidad; i++) {
             const p = document.createElement('span');
-            p.className = 'celebracion-particula';
+            p.className = 'celebracion-particula' + (i % 5 === 0 ? ' celebracion-particula-estrella' : '');
             p.setAttribute('aria-hidden', 'true');
             p.style.setProperty('--particle-color', COLORES_CONFETI[Math.floor(Math.random() * COLORES_CONFETI.length)]);
-            p.style.setProperty('--particle-x', aleatorio(-15, 115).toFixed(2) + '%');
-            p.style.setProperty('--particle-width', aleatorio(2.5, 4.5).toFixed(2) + 'px');
-            p.style.setProperty('--particle-height', aleatorio(4, 7).toFixed(2) + 'px');
+            p.style.setProperty('--particle-x', (i % 2 ? aleatorio(65, 98) : aleatorio(1, 34)).toFixed(2) + '%');
+            p.style.setProperty('--particle-width', aleatorio(2, 4).toFixed(2) + 'px');
+            p.style.setProperty('--particle-height', aleatorio(3, 6).toFixed(2) + 'px');
             p.style.setProperty('--particle-drift', aleatorio(-16, 16).toFixed(1) + 'px');
             p.style.setProperty('--particle-fall', (alto * 1.7).toFixed(1) + 'px');
             p.style.setProperty('--particle-rotation', Math.round(aleatorio(0, 360)) + 'deg');
@@ -404,7 +411,7 @@
         // tiempo) y se repiten hasta el apagado de la luz. Con la duración
         // base (2 s) salen 3 saltos por carta, como antes; con la música
         // completa (~8,7 s) los Pokémon siguen saltando toda la celebración.
-        const cicloSalto = Math.max(120, Math.round(450 * compresion));
+        const cicloSalto = Math.max(120, Math.round((duracion >= 3000 ? 650 : 450) * compresion));
         // Anillo: pulso de 850 ms repetido durante toda la celebración.
         const cicloAnillo = Math.max(160, Math.round(850 * compresion));
         const porCarta = Math.max(1, Math.min(PARTICULAS_POR_CARTA, Math.floor(MAX_PARTICULAS_GLOBAL / celdas.length)));

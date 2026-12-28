@@ -41,3 +41,18 @@ test('cuatro sinergias dibujan en ambas orientaciones y limpian las capas',()=>{
  v.terminar();t=4000;cb(t);assert.equal(v.activo(),false);assert.ok(layers.every(c=>!c.isConnected));
  }
 });
+test('audio de ola y ventisca sincronizado, sin partículas y con limpieza de ronda',()=>{
+ let time=100,cb;const audios=[];
+ class Audio{constructor(src){this.src=src;this.currentTime=0;audios.push(this);}play(){this.played=true;return Promise.resolve();}pause(){this.paused=true;}}
+ const window={_volumenEfectosActual:.5,_volumenPokemonActual:.20};
+ const ctx=vm.createContext({window,Audio,document:{querySelector:()=>null},performance:{now:()=>time},requestAnimationFrame:f=>{cb=f;return 1;},cancelAnimationFrame:()=>{}});
+ vm.runInContext(src('vfxSinergias.js'),ctx);
+ const v=window.VFXSinergias;v.iniciar();v.agua('player',6,[],[]);v.hielo('player');
+ assert.equal(audios.length,1);assert.match(audios[0].src,/surf/);
+ time=1300;cb(time);assert.equal(audios.length,1);
+ time=1360;cb(time);assert.equal(audios.length,2);assert.match(audios[1].src,/ventisca/);assert.equal(audios[1].loop,true);
+ time=1460;cb(time);assert.equal(audios.length,3);assert.match(audios[2].src,/magikarp/);
+ v.hielo('enemy',true);time=1850;cb(time);assert.equal(audios.length,3);
+ window._volumenEfectosActual=0;time=1900;cb(time);assert.equal(audios[0].volume,0);assert.equal(audios[1].volume,0);assert.ok(audios[2].volume>0);
+ v.terminar();time=2400;cb(time);assert.ok(audios.every(a=>a.paused));assert.equal(v.activo(),false);
+});
