@@ -284,6 +284,17 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="25"] { --sprite-tablero-ajuste: .95; } /* Pikachu */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="708"],[data-sprite-id="280"]) { --sprite-tablero-ajuste: 1.10; } /* Phantump y Ralts */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="3"] { --sprite-tablero-ajuste: 1.15; } /* Venusaur: presencia de evolución final */
+/* Segunda revisión: evolución visual de las familias de coste 1. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="4"] { --sprite-tablero-ajuste: .95; } /* Charmander */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="6"] { --sprite-tablero-ajuste: 1.25; } /* Charizard */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="66"] { --sprite-tablero-ajuste: .90; } /* Machop */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="68"] { --sprite-tablero-ajuste: 1.15; } /* Machamp */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="709"] { --sprite-tablero-ajuste: 1.15; } /* Trevenant */
+/* En casillas estrechas limitar el exceso lateral a un 12% total.
+   La medida y el centro utilizan el mismo límite para evitar desplazamientos. */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="6"],[data-sprite-id="68"],[data-sprite-id="709"]) {
+    --sprite-tablero-lado: min(calc(var(--sprite-tablero-base) * var(--sprite-tablero-ajuste, 1)), 112cqw);
+}
 /* El sprite apaisado coronado mantiene su silueta completa. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[src*="10188"] {
     object-fit: contain !important;
