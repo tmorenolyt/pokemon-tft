@@ -495,3 +495,19 @@ html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBo
     border-color: var(--tablero-linea) !important;
     box-shadow: none !important;
 }
+
+
+/* Arrastre del tablero libre: el clon en la rejilla nunca tiene marco,
+   elevación ni marcadores de carta. El banco conserva su diseño propio. */
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.drag-ghost {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.drag-ghost::before,
+html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit.drag-ghost::after {
+    content: none !important;
+    display: none !important;
+}

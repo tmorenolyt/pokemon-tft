@@ -168,7 +168,7 @@
         if (typeof obtenerRangoAtaque === 'function') rango = obtenerRangoAtaque(unidad);
         const rangoCubreTodo = (rango >= RANGO_CUBRE_TODO);
 
-        document.querySelectorAll('#playerBoard .board-cell').forEach((cell, i) => {
+        document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
             if (i === indiceBase) return;
             let enRango = rangoCubreTodo;
             if (!rangoCubreTodo && typeof estaEnRango === 'function') {
@@ -189,7 +189,7 @@
             }
         });
 
-        document.querySelectorAll('#enemigoBoard .board-cell').forEach((cell, i) => {
+        document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
             let enRango = rangoCubreTodo;
             if (!rangoCubreTodo && typeof estaEnRangoEntreTableros === 'function') {
                 enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
@@ -224,7 +224,7 @@
 
             const rangoCubreTodo = (rango >= RANGO_CUBRE_TODO);
 
-            document.querySelectorAll('#playerBoard .board-cell').forEach((cell, i) => {
+            document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
                 if (i === indiceBase) return;
 
                 let enRango = rangoCubreTodo;
@@ -247,7 +247,7 @@
                 }
             });
 
-            document.querySelectorAll('#enemigoBoard .board-cell').forEach((cell, i) => {
+            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
                 let enRango = rangoCubreTodo;
                 if (!rangoCubreTodo && typeof estaEnRangoEntreTableros === 'function') {
                     enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
@@ -285,14 +285,14 @@
             if (indiceHover !== null) {
                 _pintarRangoDesde(indiceHover, unidad);
             } else {
-                document.querySelectorAll('#playerBoard .board-cell').forEach(cell => {
+                document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach(cell => {
                     cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
                     cell.style.setProperty('outline-offset', '-3px', 'important');
                     cell.style.setProperty('box-shadow',
                         '0 0 25px rgba(' + AZUL_RGB + ', 0.5), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.12)',
                         'important');
                 });
-                document.querySelectorAll('#enemigoBoard .board-cell').forEach(cell => {
+                document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach(cell => {
                     cell.style.removeProperty('outline');
                     cell.style.removeProperty('outline-offset');
                     cell.style.removeProperty('box-shadow');
@@ -303,7 +303,7 @@
                 cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
             });
-            document.querySelectorAll('#enemigoBoard .board-cell, #enemyBanquilloGrid .bank-cell').forEach(cell => {
+            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost), #enemyBanquilloGrid .bank-cell:not(.drag-ghost)').forEach(cell => {
                 cell.style.removeProperty('outline');
                 cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
@@ -311,7 +311,7 @@
         }
 
         if (tipoOrigen === 'enemigo') {
-            document.querySelectorAll('#enemigoBoard .board-cell').forEach((cell, i) => {
+            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
                 if (i === indiceBase) return;
                 cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
                 cell.style.setProperty('outline-offset', '-3px', 'important');
@@ -326,7 +326,7 @@
                     '0 0 20px rgba(' + ROJO_RGB + ', 0.3), inset 0 0 20px rgba(' + ROJO_RGB + ', 0.08)',
                     'important');
             });
-            document.querySelectorAll('#playerBoard .board-cell, #banquilloGrid .bank-cell').forEach(cell => {
+            document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost), #banquilloGrid .bank-cell:not(.drag-ghost)').forEach(cell => {
                 cell.style.removeProperty('outline');
                 cell.style.removeProperty('outline-offset');
                 cell.style.removeProperty('box-shadow');
@@ -335,7 +335,7 @@
         }
 
         if (tipoOrigen === 'enemigoBanquillo') {
-            document.querySelectorAll('#enemigoBoard .board-cell').forEach(cell => {
+            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach(cell => {
                 cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
                 cell.style.setProperty('outline-offset', '-3px', 'important');
                 cell.style.setProperty('box-shadow',
@@ -708,6 +708,8 @@
         ghost.classList.add('drag-ghost', 'drag-clon');
         ghost.removeAttribute('id');
         ghost.removeAttribute('data-drag-enganchado');
+        // El renderizador no debe reutilizar el IMG de un clon como unidad real.
+        ghost.removeAttribute('data-sprite-uid');
         ghost.dataset.dragClon = '1';
         ghost.setAttribute('aria-hidden', 'true');
         ghost.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
@@ -718,17 +720,8 @@
             el.style.removeProperty('--sprite-drag-scale');
         });
 
-        // El banco conserva la imagen ya cargada (también si usó el
-        // formato alternativo). El tablero mantiene su vista estática.
-        ghost.querySelectorAll('.unit-sprite').forEach(function (img) {
-            if (ghost.classList.contains('bank-cell')) return;
-            const src = img.getAttribute('src') || '';
-            if (!src) return;
-            const estatico = (typeof window.getSpriteUrlEstaticoDesdeUrl === 'function')
-                ? window.getSpriteUrlEstaticoDesdeUrl(src)
-                : src;
-            if (estatico && estatico !== src) img.setAttribute('src', estatico);
-        });
+        // Mantener el mismo archivo (GIF/WebP, normal o shiny) que la
+        // unidad real: cambiar de formato durante un drag altera su silueta.
 
         // !important para conservar el tamaño exacto también en móvil, donde
         // las casillas del tablero usan width/height 100% !important.
@@ -1136,9 +1129,16 @@
                 // las casillas y esta quedaría desconectada (rect = 0).
                 let rectDestino = null;
                 try { rectDestino = cellDestino.getBoundingClientRect(); } catch (e) { }
-                // 🧊 Congelar estilos del clon y sacarlo de la rejilla antes
-                // de que moverUnidad() repinte el tablero y lo destruya.
-                if (ghost) _desacoplarFantasma(ghost);
+                // El tablero ya coloca el sprite real inmediatamente. No
+                // dejar un clon de carta superpuesto al repintar: al salir
+                // de la rejilla pierde sus estilos y cambia de tamaño.
+                // Solo el banco conserva su encaje animado entre huecos.
+                const soloBanco = (tipoOrigen === 'banquillo' || tipoOrigen === 'enemigoBanquillo') &&
+                    (tipoDestino === 'banquillo' || tipoDestino === 'enemigoBanquillo');
+                if (ghost) {
+                    if (soloBanco) _desacoplarFantasma(ghost);
+                    else ghost.remove();
+                }
                 limpiarResaltados();
                 resetEstado();
 
@@ -1164,16 +1164,23 @@
                         '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]:not(.drag-ghost)'
                     );
                 } catch (e) { }
-                _encajarFantasma(celdaFinal || rectDestino, ghost, esIntercambio ? 180 : 120);
+                if (soloBanco) _encajarFantasma(celdaFinal || rectDestino, ghost, esIntercambio ? 180 : 120);
 
                 return;
             }
         }
 
         // ---------- Fuera de una casilla o destino inválido ----------
-        // La carta vuelve suavemente a su casilla de origen.
+        // Al cancelar un drag de tablero se restaura el sprite real en
+        // el mismo frame, sin desprender el clon de su contenedor CSS.
         const ghostVuelta = dragState.fantasma;
-        if (ghostVuelta) _devolverFantasmaAlOrigen(ghostVuelta);
+        if (ghostVuelta) {
+            if (tipoOrigen === 'banquillo' || tipoOrigen === 'enemigoBanquillo') {
+                _devolverFantasmaAlOrigen(ghostVuelta);
+            } else {
+                ghostVuelta.remove();
+            }
+        }
         if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
         limpiarResaltados();
         resetEstado();

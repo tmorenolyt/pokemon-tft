@@ -89,26 +89,10 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     expect(bordes.marcada).toBe(bordes.normal);
     expect(bordes.outline).toBe('3px');
 
-    // 🛬 Al soltar, la ficha ya queda colocada y el fantasma solo hace un
-    // encaje corto sobre la casilla (transición de 90 ms)
-    await page.evaluate(() => {
-        window.__vuelo = { visto: false, transicion: null };
-        const g = document.querySelector('.drag-ghost');
-        if (!g) return;
-        const obs = new MutationObserver(() => {
-            if (g.style.transition) {
-                window.__vuelo.visto = true;
-                window.__vuelo.transicion = g.style.transition;
-                obs.disconnect();
-            }
-        });
-        obs.observe(g, { attributes: true, attributeFilter: ['style'] });
-    });
+    // Al soltar en tablero el clon de banco debe desaparecer de inmediato:
+    // no puede superponerse como carta antigua al sprite libre.
     await page.mouse.up();
-    await expect.poll(async () => page.evaluate(() => window.__vuelo.visto), { timeout: 2000 }).toBe(true);
-    const transicionVuelo = await page.evaluate(() => window.__vuelo.transicion);
-    expect(String(transicionVuelo)).toContain('90ms');
-    await expect(page.locator('.drag-ghost')).toHaveCount(0, { timeout: 2000 });
+    await expect(page.locator('.drag-ghost')).toHaveCount(0, { timeout: 100 });
 
     // La unidad acabó en el tablero y ya no está en el banco
     await expect(page.locator('#playerBoard .board-cell.has-unit')).toHaveCount(1, { timeout: 5000 });
