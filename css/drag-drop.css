@@ -94,35 +94,46 @@ body.dragging-objeto-active * {
    ratón, así que se queda invisible hasta pasar el umbral de 3 px. */
 .drag-ghost.ghost-pendiente { visibility: hidden; }
 
-/* v23: el fantasma es un clon real de la carta. El diseño (fondo, borde,
-   sprite, nombre, barras, estrellas, sinergias y objetos) lo hereda de
-   las clases de la propia casilla; aquí solo se fija su posición. */
-.drag-ghost {
-    position: fixed;
+/* v26: capa flotante con un solo IMG, ajena a los estilos de cartas. */
+.drag-ghost.drag-sprite-libre {
+    position: fixed !important;
     left: 0;
     top: 0;
-    pointer-events: none;
-    z-index: 100000;
-    transform: translate3d(-9999px, -9999px, 0);
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    pointer-events: none !important;
+    z-index: 100001;
+    overflow: visible;
+    box-sizing: border-box;
     transform-origin: center center;
     will-change: transform;
-    box-sizing: border-box;
-}
-
-/* Mientras se arrastra, las casillas no animan transiciones: con
-   `transition: all 0.3s` el cambio de borde/sombra parecía mover la rejilla. */
-body.dragging-active #playerBoard .board-cell:not(.drag-ghost),
-body.dragging-active #enemigoBoard .board-cell:not(.drag-ghost),
-body.dragging-active .bank-cell:not(.drag-ghost) {
     transition: none !important;
 }
-
-/* Aligerar el repintado: las animaciones/glows internos se pausan al arrastrar. */
-body.dragging-active .board-cell *,
-body.dragging-active .bank-cell * {
-    animation-play-state: paused !important;
+.drag-ghost.drag-sprite-libre > img {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    image-rendering: pixelated;
+    transform: scaleX(var(--drag-sprite-flip, 1));
+    pointer-events: none;
+    transition: none;
+}
+.drag-ghost.drag-sprite-libre.ghost-pendiente {
+    visibility: hidden !important;
 }
 
+/* Las celdas y sprites que no se arrastran conservan su CSS normal:
+   ni transformaciones, ni cambios de escala ni animaciones pausadas. */
 
 /* ============================================================
    CELDA DESTINO VÁLIDA / INTERCAMBIO / INVÁLIDA
@@ -514,63 +525,6 @@ body.dragging-active * {
    Al soltar no se aplica ninguna animación a la casilla: se quitó el
    zoom (movía la etiqueta) y el destello amarillo del borde.
    ============================================================ */
-
-/* ============================================================
-   DURANTE EL ARRASTRE, LAS CASILLAS NO SE TRANSFORMAN
-   ------------------------------------------------------------
-   Cualquier transform sobre la celda (hover, animaciones u
-   otras hojas) arrastraba tambien el label de coordenada
-   (::before). Con esto el texto de la casilla queda fijo.
-   ============================================================ */
-body.dragging-active .board-cell:not(.drag-ghost),
-body.dragging-active .bank-cell:not(.drag-ghost),
-body.dragging-active .board-grid,
-body.dragging-active .board-container,
-body.dragging-active .board-wrapper,
-body.dragging-active .bank-container {
-    transform: none !important;
-}
-
-/* El label de la coordenada siempre por encima del sprite y sin animarse */
-body.dragging-active .board-cell::before {
-    animation: none !important;
-}
-
-/* ============================================================
-   SIN ZOOM DEL SPRITE MIENTRAS SE ARRASTRA
-   ------------------------------------------------------------
-   Al pasar por encima con una carta, el sprite de la casilla
-   crecia un 10% y tapaba en parte el texto de la coordenada
-   (parecia que el numero se movia). Durante el drag se mantiene
-   el tamano normal.
-   ============================================================ */
-body.dragging-active .board-cell .unit-sprite,
-body.dragging-active .board-cell:hover .unit-sprite {
-    /* `transition: none` corta en seco el zoom de hover (0.3 s) al empezar
-       a arrastrar: si no, el sprite se "deszoomaba" durante el primer
-       tercio de segundo y se veía como un tirón. */
-    transition: none !important;
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
-               scaleX(var(--sprite-flip, 1))
-               scale(var(--sprite-scale, 1)) !important;
-}
-
-/* 🔍 Sin zoom al pasar por encima durante el arrastre: el sprite no crece
-   (antes 8-10 %) y la casilla se queda quieta bajo la carta. */
-body.dragging-active .bank-cell .unit-sprite,
-body.dragging-active .bank-cell:hover .unit-sprite,
-body.dragging-active #enemigoBoard .board-cell .unit-sprite,
-body.dragging-active #enemigoBoard .board-cell:hover .unit-sprite,
-body.dragging-active #enemyBanquilloGrid .bank-cell .unit-sprite,
-body.dragging-active #enemyBanquilloGrid .bank-cell:hover .unit-sprite {
-    transition: none !important;
-    transform: translateX(calc(var(--sprite-offset-x, 0px) * var(--sprite-flip, 1)))
-               scaleX(var(--sprite-flip, 1))
-               scale(min(var(--sprite-escala, 1), 1.15)) !important;
-}
-/* v23: el clon hereda el diseño real de la carta. */
-
-/* v23: los estados de casilla y el clon se definen al final de cartas-tablero.css. */
 
 /* El gesto dentro de las casillas pertenece al juego, también cuando está
    visible la barra del navegador. Los menús y paneles siguen desplazables. */

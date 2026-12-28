@@ -56,14 +56,8 @@
         ultimoX: 0,
         ultimoT: 0,
         btnVenderRects: null,
-        grabX: null,
-        grabY: null,
-        origenW: 0,
-        origenH: 0,
-        origenRect: null,
         ghostX: 0,
         ghostY: 0,
-        ghostDesacoplado: false,
     };
 
     // Umbral corto: la carta "despega" casi al instante (antes 6 px, que con
@@ -73,31 +67,6 @@
     // ============================================================
     // HELPERS
     // ============================================================
-
-    function _spriteMiraDerechaSafe(spriteId) {
-        if (typeof window._spriteMiraDerecha === 'function') {
-            try {
-                return window._spriteMiraDerecha(spriteId);
-            } catch (e) {
-                return false;
-            }
-        }
-        return false;
-    }
-
-    function _getSpriteScaleSafe(spriteId) {
-        if (typeof getSpriteScale === 'function') {
-            try { return getSpriteScale(spriteId); } catch (e) {}
-        }
-        return 1;
-    }
-
-    function _getSpriteOffsetXSafe(spriteId) {
-        if (typeof getSpriteOffsetX === 'function') {
-            try { return getSpriteOffsetX(spriteId); } catch (e) {}
-        }
-        return '0px';
-    }
 
     function puedeArrastrar(tipo, indice) {
         if (typeof combatiendo !== 'undefined' && combatiendo) {
@@ -562,233 +531,59 @@
         g.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
     }
 
-    // Copia los estilos calculados de la carta a estilos inline. Así el clon
-    // conserva exactamente su aspecto aunque salga de la rejilla para animar
-    // el encaje o la vuelta al origen (moverUnidad repinta las casillas).
-    function _copiarEstilosComputados(root) {
-        // El banco usa reglas !important ligadas a #banquilloGrid. Conservar
-        // su aspecto al salir del contenedor sin recalcular por cada frame.
-        const banco = root.classList.contains('bank-cell');
-        const estilos = [];
-        const nodos = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
-        for (let ni = 0; ni < nodos.length; ni++) {
-            const nodo = nodos[ni];
-            if (!nodo || nodo.nodeType !== 1) continue;
-            const cs = getComputedStyle(nodo);
-            const partes = [];
-            for (let i = 0; i < cs.length; i++) {
-                const prop = cs[i];
-                if (prop.startsWith('--')) continue;
-                if (prop === 'transition' || prop.startsWith('transition-')) continue;
-                if (prop === 'animation' || prop.startsWith('animation-')) continue;
-                if (ni === 0 && prop === 'transform') continue;
-                const valor = cs.getPropertyValue(prop);
-                if (valor) {
-                    const fijar = banco && (ni > 0 || /^(background|border|padding|width|height|min-|max-|box-sizing)/.test(prop));
-                    partes.push(prop + ':' + valor + (fijar ? ' !important' : ''));
-                }
-            }
-            estilos[ni] = partes.join(';');
-        }
-        // Leer el árbol completo antes de modificarlo. Los hijos conservan
-        // los estilos heredados y no se fuerza un recálculo por cada nodo.
-        for (let ni = 0; ni < nodos.length; ni++) {
-            const nodo = nodos[ni];
-            if (estilos[ni] === undefined) continue;
-            nodo.style.cssText = estilos[ni];
-            if (ni > 0) nodo.style.setProperty('pointer-events', 'none', 'important');
-        }
-    }
-
-    // Saca el clon de la rejilla y lo cuelga de body con los estilos ya
-    // congelados. Así sobrevive al repintado de moverUnidad() y puede animar.
-    function _desacoplarFantasma(ghost) {
-        if (!ghost || ghost.dataset.dragDesacoplado === '1') return;
-        // Al soltar antes del primer frame no congelar un clon oculto.
-        ghost.classList.remove('ghost-pendiente');
-        const x = dragState.ghostX;
-        const y = dragState.ghostY;
-        _copiarEstilosComputados(ghost);
-        ghost.style.position = 'fixed';
-        ghost.style.left = '0';
-        ghost.style.top = '0';
-        ghost.style.margin = '0';
-        ghost.style.zIndex = '100001';
-        if (ghost.classList.contains('bank-cell') && dragState.origenRect) {
-            ghost.style.setProperty('box-sizing', 'border-box', 'important');
-            ghost.style.setProperty('width', dragState.origenRect.width + 'px', 'important');
-            ghost.style.setProperty('height', dragState.origenRect.height + 'px', 'important');
-        }
-        ghost.style.pointerEvents = 'none';
-        ghost.style.opacity = '1';
-        ghost.style.visibility = 'visible';
-        ghost.style.transition = 'none';
-        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
-        ghost.style.transformOrigin = 'center center';
-        ghost.style.willChange = 'transform';
-        ghost.style.setProperty('box-shadow', 'var(--drag-carta-sombra)', 'important');
-        ghost.style.setProperty('pointer-events', 'none', 'important');
-        ghost.dataset.dragDesacoplado = '1';
-        document.body.appendChild(ghost);
-        dragState.ghostDesacoplado = true;
-    }
-
-    // 🛬 Encaje sin escala ni rebotes. La ficha ya está colocada: el clon
-    // viaja hasta la casilla y se funde. 120 ms normal, 180 ms en intercambio.
-    function _encajarFantasma(celOrRect, ghost, duracion) {
-        if (!celOrRect || !ghost) return;
-        let r = null;
-        if (typeof celOrRect.getBoundingClientRect === 'function') {
-            r = celOrRect.getBoundingClientRect();
-        } else if (typeof celOrRect.left === 'number') {
-            r = celOrRect;
-        }
-        if (!r || !(r.width > 0) || !(r.height > 0)) {
-            try { ghost.remove(); } catch (e) { }
-            return;
-        }
-        _desacoplarFantasma(ghost);
-        const ancho = ghost.offsetWidth || r.width;
-        const alto = ghost.offsetHeight || r.height;
-        const x = r.left + (r.width - ancho) / 2;
-        const y = r.top + (r.height - alto) / 2;
-        const ms = Math.max(80, duracion || 120);
-        const fadeMs = Math.max(50, Math.round(ms * 0.55));
-        const fadeDelay = Math.max(0, ms - fadeMs);
-        void ghost.offsetWidth;
-        ghost.style.transition =
-            'transform ' + ms + 'ms cubic-bezier(0.22, 1, 0.36, 1), ' +
-            'opacity ' + fadeMs + 'ms ease-out ' + fadeDelay + 'ms';
-        ghost.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
-        ghost.style.opacity = '0';
-        setTimeout(function () {
-            try { ghost.remove(); } catch (e) { }
-        }, ms + 12);
-    }
-
-    // ↩️ Soltar fuera de una casilla o en destino inválido: vuelve suavemente
-    // a la casilla de origen y se funde con la carta real.
-    function _devolverFantasmaAlOrigen(ghost) {
-        if (!ghost) return;
-        const r = dragState.origenRect;
-        if (!r || !(r.width > 0) || !(r.height > 0)) {
-            try { ghost.remove(); } catch (e) { }
-            return;
-        }
-        _desacoplarFantasma(ghost);
-        const ms = 180;
-        void ghost.offsetWidth;
-        ghost.style.transition =
-            'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), ' +
-            'opacity 110ms ease-out 70ms';
-        ghost.style.transform = 'translate3d(' + r.left + 'px, ' + r.top + 'px, 0)';
-        ghost.style.opacity = '0';
-        setTimeout(function () {
-            try { ghost.remove(); } catch (e) { }
-        }, ms + 12);
-    }
-
+    // v26: la representación visual es independiente de las celdas y
+    // de sus escalas CSS. Nunca se clona una carta ni se añade al grid.
     function crearFantasma(unidad, e, soloConstruir) {
-        const celdaOrigen = dragState.celdaOrigen;
-        if (!celdaOrigen) return;
+        const origen = dragState.celdaOrigen;
+        const sprite = origen && origen.querySelector('.unit-sprite');
+        if (!sprite) return;
+        const rect = sprite.getBoundingClientRect();
+        if (!(rect.width > 0 && rect.height > 0)) return;
+        const cs = getComputedStyle(sprite);
+        const src = sprite.currentSrc || sprite.getAttribute('src');
+        if (!src) return;
 
-        const rect = celdaOrigen.getBoundingClientRect();
-        // Tamaño exacto de la casilla, incluso en móvil (donde puede ser < 40 px).
-        const anchoFantasma = rect.width > 0 ? rect.width : 40;
-        const altoFantasma = rect.height > 0 ? rect.height : 40;
-
-        // 🃏 Clon real de la casilla: hereda el diseño exacto de la carta
-        // (fondo, borde, sprite, nombre, barras, estrellas, sinergias y objetos).
-        const ghost = celdaOrigen.cloneNode(true);
-        ghost.classList.remove(
-            'drag-origen', 'selected', 'drag-over', 'drag-over-valida',
-            'drag-over-intercambio', 'drag-over-invalida',
-            'evolucionando', 'mejora', 'evolucion'
-        );
-        ghost.classList.add('drag-ghost', 'drag-clon');
-        ghost.removeAttribute('id');
-        ghost.removeAttribute('data-drag-enganchado');
-        // El renderizador no debe reutilizar el IMG de un clon como unidad real.
-        ghost.removeAttribute('data-sprite-uid');
-        ghost.dataset.dragClon = '1';
+        const ghost = document.createElement('div');
+        ghost.className = 'drag-ghost drag-sprite-libre';
         ghost.setAttribute('aria-hidden', 'true');
-        ghost.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
-        ghost.querySelectorAll('.sprite-drag-derecha').forEach(function (el) {
-            el.classList.remove('sprite-drag-derecha');
-            el.style.removeProperty('--sprite-drag-flip');
-            el.style.removeProperty('--sprite-drag-offset-x');
-            el.style.removeProperty('--sprite-drag-scale');
-        });
+        ghost.style.width = rect.width + 'px';
+        ghost.style.height = rect.height + 'px';
 
-        // Mantener el mismo archivo (GIF/WebP, normal o shiny) que la
-        // unidad real: cambiar de formato durante un drag altera su silueta.
+        // El rect ya incluye el escalado y desplazamiento visual por especie.
+        // Aplicar únicamente la orientación horizontal, nunca otra escala.
+        let flip = Number(cs.getPropertyValue('--sprite-flip')) === -1 ? -1 : 1;
+        const matriz = /^matrix(?:3d)?\(([^,]+)/.exec(cs.transform || '');
+        if (matriz && Number(matriz[1]) !== 0) flip = Number(matriz[1]) < 0 ? -1 : 1;
+        ghost.style.setProperty('--drag-sprite-flip', String(flip));
 
-        // !important para conservar el tamaño exacto también en móvil, donde
-        // las casillas del tablero usan width/height 100% !important.
-        ghost.style.setProperty('width', anchoFantasma + 'px', 'important');
-        ghost.style.setProperty('height', altoFantasma + 'px', 'important');
+        const img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.src = src;
+        img.style.objectFit = cs.objectFit || 'contain';
+        img.style.objectPosition = cs.objectPosition || 'center';
+        ghost.appendChild(img);
 
-        // El clon se cuelga del mismo grid para que sigan aplicándole los
-        // selectores del tablero y banco. Al activar el arrastre desde el
-        // banco, se usa body desde el primer frame visible.
-        const parent = celdaOrigen.parentNode || document.body;
-        parent.appendChild(ghost);
+        // Fullscreen de un elemento concreto: su capa superior es la única
+        // visible. En fullscreen de html y en modo normal, usar body.
+        const pantalla = document.fullscreenElement || document.webkitFullscreenElement;
+        const capa = pantalla && pantalla !== document.documentElement
+            ? pantalla : document.body;
 
-        // Conservar el punto exacto de agarre: el clon mide lo mismo que la
-        // casilla de origen, así que no hay salto al empezar a arrastrar.
-        if (dragState.grabX !== null && dragState.grabX !== undefined && dragState.origenW > 0) {
-            dragState.offsetX = dragState.grabX;
-            dragState.offsetY = dragState.grabY;
-        } else {
-            dragState.offsetX = anchoFantasma / 2;
-            dragState.offsetY = altoFantasma / 2;
-        }
+        dragState.offsetX = dragState.startX - rect.left;
+        dragState.offsetY = dragState.startY - rect.top;
         dragState.fantasma = ghost;
-        dragState.ghostDesacoplado = false;
         _moverFantasma(e.clientX - dragState.offsetX, e.clientY - dragState.offsetY);
-
-        // 🚀 Se construye en el pointerdown (invisible) para que al mover el
-        // ratón 3 px la carta aparezca al instante, sin hitch de por medio.
-        if (soloConstruir) {
-            ghost.classList.add('ghost-pendiente');
-            return;
-        }
-
-        activarFantasma(unidad);
+        if (soloConstruir) ghost.classList.add('ghost-pendiente');
+        capa.appendChild(ghost);
+        if (!soloConstruir) activarFantasma(unidad);
     }
 
-    // Muestra el fantasma ya construido y arranca todo lo del arrastre
-    // (botones de vender y celda de origen atenuada).
     function activarFantasma(unidad) {
         const ghost = dragState.fantasma;
-        if (ghost) {
-            ghost.classList.remove('ghost-pendiente');
-            ghost.classList.add('drag-clon-activo');
-            // El banco se centra con transform y usa backdrop-filter. Dentro
-            // de él, position:fixed toma el banco como referencia y suma su
-            // posición a clientX/clientY. El clon debe seguir al puntero en
-            // coordenadas de la ventana antes de ocultar el original.
-            if (ghost.classList.contains('bank-cell')) _desacoplarFantasma(ghost);
-        }
-
+        if (!ghost) return;
+        ghost.classList.remove('ghost-pendiente');
         document.body.classList.add('dragging-active');
-
-        if (dragState.celdaOrigen) {
-            const spriteOrigen = dragState.celdaOrigen.querySelector('.unit-sprite');
-            if (spriteOrigen) {
-                const spriteIdOrigen = unidad.spriteIdAlternativo || (unidad.pokemon && unidad.pokemon.spriteId) || 0;
-                const miraDerechaOrigen = _spriteMiraDerechaSafe(spriteIdOrigen);
-                const flipOrigen = miraDerechaOrigen ? 1 : -1;
-                const offsetXOrigen = _getSpriteOffsetXSafe(spriteIdOrigen);
-                const escalaOrigen = _getSpriteScaleSafe(spriteIdOrigen);
-
-                spriteOrigen.style.setProperty('--sprite-drag-flip', flipOrigen);
-                spriteOrigen.style.setProperty('--sprite-drag-offset-x', offsetXOrigen);
-                spriteOrigen.style.setProperty('--sprite-drag-scale', escalaOrigen);
-                spriteOrigen.classList.add('sprite-drag-derecha');
-            }
-        }
-
         mostrarBotonVenderDrag(dragState.tipoOrigen, unidad);
     }
 
@@ -889,30 +684,6 @@
         dragState.celdaOrigen = cell;
         dragState.startX = e.clientX;
         dragState.startY = e.clientY;
-        // Punto exacto donde se agarra la carta (evita el salto al centro)
-        try {
-            const r = cell && cell.getBoundingClientRect ? cell.getBoundingClientRect() : null;
-            if (r && r.width > 0) {
-                dragState.grabX = e.clientX - r.left;
-                dragState.grabY = e.clientY - r.top;
-                dragState.origenW = r.width;
-                dragState.origenH = r.height;
-                dragState.origenRect = {
-                    left: r.left,
-                    top: r.top,
-                    width: r.width,
-                    height: r.height
-                };
-            } else {
-                dragState.grabX = null;
-                dragState.grabY = null;
-                dragState.origenRect = null;
-            }
-        } catch (err) {
-            dragState.grabX = null;
-            dragState.grabY = null;
-            dragState.origenRect = null;
-        }
         dragState.umbralSuperado = false;
         dragState.pointerId = e.pointerId;
         dragState.coloresAplicados = false;
@@ -925,7 +696,6 @@
         dragState.btnVenderRects = null;
         dragState.ghostX = 0;
         dragState.ghostY = 0;
-        dragState.ghostDesacoplado = false;
         if (dragState.rafPendiente) {
             cancelAnimationFrame(dragState.rafPendiente);
             dragState.rafPendiente = null;
@@ -1016,7 +786,12 @@
             activarFantasma(dragState.unidad);
         }
 
-        if (dragState.celdaOrigen && !dragState.coloresAplicados) {
+        if (!dragState.fantasma) return;
+        if (dragState.celdaOrigen && !dragState.celdaOrigen.isConnected) {
+            const selector = '[data-tipo="' + dragState.tipoOrigen + '"][data-indice="' + dragState.indiceOrigen + '"]';
+            dragState.celdaOrigen = document.querySelector('.board-cell' + selector + ', .bank-cell' + selector);
+        }
+        if (dragState.celdaOrigen) {
             dragState.celdaOrigen.classList.add('drag-origen');
             dragState.coloresAplicados = true;
         }
@@ -1073,7 +848,7 @@
         };
 
         const quitarFantasma = function () {
-            if (dragState.fantasma) { try { dragState.fantasma.remove(); } catch (e) { } }
+            if (dragState.fantasma) { try { dragState.fantasma.remove(); } catch (e) { } dragState.fantasma = null; }
         };
 
         // Cancelar nunca debe ejecutar una venta ni un movimiento.
@@ -1123,28 +898,12 @@
                 esDestinoValido(tipoOrigen, tipoDestino) &&
                 !(tipoDestino === tipoOrigen && indiceDestino === indiceOrigen)) {
 
-                const ghost = dragState.fantasma;
-                const esIntercambio = !!obtenerUnidadDe(tipoDestino, indiceDestino);
-                // 📐 Medir la casilla ANTES de repintar: renderizar() recrea
-                // las casillas y esta quedaría desconectada (rect = 0).
-                let rectDestino = null;
-                try { rectDestino = cellDestino.getBoundingClientRect(); } catch (e) { }
-                // El tablero ya coloca el sprite real inmediatamente. No
-                // dejar un clon de carta superpuesto al repintar: al salir
-                // de la rejilla pierde sus estilos y cambia de tamaño.
-                // Solo el banco conserva su encaje animado entre huecos.
-                const soloBanco = (tipoOrigen === 'banquillo' || tipoOrigen === 'enemigoBanquillo') &&
-                    (tipoDestino === 'banquillo' || tipoDestino === 'enemigoBanquillo');
-                if (ghost) {
-                    if (soloBanco) _desacoplarFantasma(ghost);
-                    else ghost.remove();
-                }
+                // Retirar la representación visual antes del render real.
+                // No hay encaje tardío ni clon que pueda parecer una carta.
+                quitarFantasma();
                 limpiarResaltados();
                 resetEstado();
 
-                // 🚀 Se coloca AL INSTANTE (antes la carta volaba 158 ms y la
-                // ficha no aparecía hasta el final: eso era lo que se notaba
-                // lento). El fantasma solo hace un encaje corto encima.
                 try {
                     if (typeof moverUnidad === 'function') {
                         moverUnidad(tipoOrigen, indiceOrigen, tipoDestino, indiceDestino);
@@ -1155,38 +914,19 @@
                     console.error('❌ Error al soltar en drag:', err);
                 }
 
-                // 🎯 Buscar la casilla recién pintada para encajar sobre su
-                // posición real (si ya no existe, se usa la medida previa).
-                let celdaFinal = null;
-                try {
-                    celdaFinal = document.querySelector(
-                        '.board-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]:not(.drag-ghost), ' +
-                        '.bank-cell[data-tipo="' + tipoDestino + '"][data-indice="' + indiceDestino + '"]:not(.drag-ghost)'
-                    );
-                } catch (e) { }
-                if (soloBanco) _encajarFantasma(celdaFinal || rectDestino, ghost, esIntercambio ? 180 : 120);
-
                 return;
             }
         }
 
         // ---------- Fuera de una casilla o destino inválido ----------
-        // Al cancelar un drag de tablero se restaura el sprite real en
-        // el mismo frame, sin desprender el clon de su contenedor CSS.
-        const ghostVuelta = dragState.fantasma;
-        if (ghostVuelta) {
-            if (tipoOrigen === 'banquillo' || tipoOrigen === 'enemigoBanquillo') {
-                _devolverFantasmaAlOrigen(ghostVuelta);
-            } else {
-                ghostVuelta.remove();
-            }
-        }
+        quitarFantasma();
         if (dragState.celdaOrigen) dragState.celdaOrigen.classList.remove('drag-origen');
         limpiarResaltados();
         resetEstado();
     }
 
     function resetEstado() {
+        if (dragState.fantasma) dragState.fantasma.remove();
         if (dragState.celdaOrigen) {
             // También se restaura si moverUnidad rechaza el destino o si
             // el render de la partida se aplaza durante la celebración.
@@ -1206,10 +946,8 @@
         dragState.unidad = null;
         dragState.celdaOrigen = null;
         dragState.fantasma = null;
-        dragState.origenRect = null;
         dragState.ghostX = 0;
         dragState.ghostY = 0;
-        dragState.ghostDesacoplado = false;
         dragState.offsetX = 0;
         dragState.offsetY = 0;
         dragState.startX = 0;
@@ -1246,7 +984,7 @@
 
     function initDragDrop() {
         window.__dragPerfV = 25;
-        console.log('🎴 DragDrop inicializado (v25 - arrastre táctil sin pantalla completa)');
+        console.log('🎴 DragDrop inicializado (v26 - sprite independiente sin carta)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target.closest('.board-cell, .bank-cell, .drag-ghost');
@@ -1309,5 +1047,5 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    console.log('✅ dragDrop.js cargado (v25 - arrastre táctil sin pantalla completa)');
+    console.log('✅ dragDrop.js cargado (v26 - sprite independiente sin carta)');
 })();

@@ -1,0 +1,37 @@
+CORRECCION DE ARRASTRE V26
+========================
+
+Causa encontrada:
+- El arrastre seguia clonando una celda completa, incluido el marco antiguo.
+  En v26 se crea un elemento independiente con un unico IMG.
+- Las reglas body.dragging-active imponian una escala inferior a los
+  sprites de todo el banco y anulaban transforms de contenedores.
+  Esas reglas se han eliminado sin cambiar los tamanos normales por especie.
+- Al soltar, cancelar o vender, el sprite flotante desaparece antes
+  de repintar la unidad real. No hay encaje tardio de una carta.
+
+INSTALACION LOCAL (Windows):
+1. Cierra el servidor del juego si esta iniciado.
+2. Descomprime este ZIP dentro de la carpeta principal del repositorio,
+   donde estan package.json, js y css. Acepta sobrescribir los archivos
+   correspondientes. No borres las carpetas originales.
+3. Ejecuta RECOMPILAR.cmd desde esa carpeta. Usa el build del propio
+   proyecto. Genera bundle.js, bundle.css, sus versiones comprimidas y
+   el hash de index.html, sin sobrescribir otros cambios locales.
+4. Abre el juego como haces habitualmente y pulsa Ctrl+F5.
+5. En F12 > Consola debe aparecer:
+   dragDrop.js cargado (v26 - sprite independiente sin carta)
+   Si ves v25, estas usando archivos antiguos o un servidor distinto.
+
+No es necesario enviar el ZIP a otra IA ni cambiar GitHub antes de probar.
+Si quieres, puedes subir los cambios a GitHub una vez comprobados.
+El archivo CAMBIOS_DRAG_V26.patch es una alternativa a copiar los archivos;
+se basa en la correccion anterior. No apliques el patch ademas de copiar.
+
+Cambios de ejecucion: js/ui/dragDrop.js y css/drag-drop.css.
+Pruebas: tests/drag-tablero-libre.test.js y tests/e2e/drag-regresion.spec.js.
+El segundo test es una prueba de navegador para ejecutar en el PC local
+(con Playwright instalado y su configuracion del repositorio).
+Verificado: 13 pruebas de arrastre y tablero, compilacion, carga del
+bundle, integridad de archivos comprimidos y validacion de datos.
+No fue posible ejecutar la prueba visual en navegador en este entorno.
