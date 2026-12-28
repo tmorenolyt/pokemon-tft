@@ -3,7 +3,7 @@
 // v8.7 - DOBLE CLICK PARA ABRIR CARTA
 // ============================================================
 
-const SPRITES_MIRAN_DERECHA = new Set([282, 150]);
+const SPRITES_MIRAN_DERECHA = new Set([282]);
 function _spriteMiraDerecha(spriteId) { return SPRITES_MIRAN_DERECHA.has(Number(spriteId)); }
 window.SPRITES_MIRAN_DERECHA = SPRITES_MIRAN_DERECHA;
 window._spriteMiraDerecha = _spriteMiraDerecha;

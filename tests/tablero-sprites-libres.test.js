@@ -83,7 +83,7 @@ test('reutilizar GIF devuelve sprite desplazado a su anclaje y actualiza orienta
 
 test('proporciones de familias revisadas se ajustan después del límite de casilla, solo en tablero',()=>{
     const css=source('css/tablero-sprites-libres.css');
-    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.95,891:.85,892:1.05,250:1.40,131:1.10,248:1.10,1008:1.20,818:1.05,145:1.30,149:1.15,130:1.30,143:1.15};
+    const esperado={1:.80,183:.90,220:.90,133:.90,25:.95,708:1.10,280:.935,3:1.15,4:.95,6:1.25,66:.90,68:1.0925,709:1.15,281:.95,282:1.10,571:1.10,221:.90,473:1.25,24:1.15,613:.90,614:1.15,815:1.21,653:.95,655:1.10,722:.85,724:1.10,134:1.15,813:.95,814:.95,8:.95,9:1.2075,888:1.15,958:.95,959:1.25,10104:1.15,807:1.10,829:.95,10188:1.25,830:.9025,891:.8075,892:1.05,250:1.54,131:1.155,248:1.155,1008:1.38,818:1.05,145:1.43,149:1.2075,130:1.43,143:1.2075};
     const encontrados={};
     for (const match of css.matchAll(/^([^\n{}]+)\{\s*--sprite-tablero-ajuste:\s*([\d.]+);\s*\}/gm)) {
         const selector=match[1];
@@ -109,4 +109,31 @@ test('marco rectangular de especies grandes conserva proporciones y límite vert
     assert.match(css,/data-sprite-id="815"[^\n]*data-sprite-id="9"[^\n]*\.energy-bar \{ top: 17% !important/);
     assert.match(css,/object-fit: contain !important/);
     assert.match(css,/bottom: 9% !important/);
+});
+
+test('Mewtwo mira al lado correcto en los dos equipos, incluso shiny, estatico y J2',()=>{
+    const render=source('js/ui/render.js');
+    const c=mundo([],{
+        getSpriteUrlEstatico: (id,nombre,shiny)=>'static-'+id+'-'+shiny,
+        getSpriteUrlAnimado: (id,nombre,shiny)=>'animated-'+id+'-'+shiny,
+        getSpriteScale: ()=>1,
+        getSpriteOffsetX: ()=>0
+    });
+    vm.runInContext(render.slice(render.indexOf('const SPRITES_MIRAN_DERECHA'),render.indexOf('function obtenerRangoAtaque')),c);
+    vm.runInContext(render.slice(render.indexOf('function renderSpriteHtml'),render.indexOf('function _recogerSpritesPrevios')),c);
+    assert.equal(c._spriteMiraDerecha(150),false);
+    assert.equal(c._spriteMiraDerecha(282),true);
+    for(const esShiny of [false,true]) for(const estatico of [false,true]) for(const j2 of [false,true]){
+        c.SPRITES_ESTATICOS=estatico;
+        c.modoDosJugadores=j2;
+        c.turnoJugador=j2?2:1;
+        const unidad={pokemon:{spriteId:150,nombre:'Mewtwo'},esShiny};
+        for(const lado of ['player','enemy']){
+            const html=c.renderSpriteHtml(unidad,'',lado);
+            const esperado=(lado==='player'?-1:1)*(j2?-1:1);
+            assert.match(html,new RegExp('--sprite-flip: '+esperado+'"'));
+            assert.ok(html.includes('data-sprite-shiny="'+(esShiny?'1':'0')+'"'));
+            assert.ok(html.includes('src="'+(estatico?'static':'animated')+'-150-'+esShiny+'"'));
+        }
+    }
 });

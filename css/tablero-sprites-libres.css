@@ -354,18 +354,18 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
 }
 /* Revisión final de proporciones: evoluciones, coste alto y legendarios. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="10188"] { --sprite-tablero-ajuste: 1.25; } /* Zacian coronado */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="830"] { --sprite-tablero-ajuste: .95; } /* Eldegoss */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="891"] { --sprite-tablero-ajuste: .85; } /* Kubfu */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="830"] { --sprite-tablero-ajuste: .9025; } /* Eldegoss */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="891"] { --sprite-tablero-ajuste: .8075; } /* Kubfu */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="892"] { --sprite-tablero-ajuste: 1.05; } /* Urshifu */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="250"] { --sprite-tablero-ajuste: 1.40; } /* Ho-Oh */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="131"] { --sprite-tablero-ajuste: 1.10; } /* Lapras */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="248"] { --sprite-tablero-ajuste: 1.10; } /* Tyranitar */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="1008"] { --sprite-tablero-ajuste: 1.20; } /* Miraidon */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="250"] { --sprite-tablero-ajuste: 1.54; } /* Ho-Oh */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="131"] { --sprite-tablero-ajuste: 1.155; } /* Lapras */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="248"] { --sprite-tablero-ajuste: 1.155; } /* Tyranitar */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="1008"] { --sprite-tablero-ajuste: 1.38; } /* Miraidon */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="818"] { --sprite-tablero-ajuste: 1.05; } /* Inteleon */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="145"] { --sprite-tablero-ajuste: 1.30; } /* Zapdos */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="149"] { --sprite-tablero-ajuste: 1.15; } /* Dragonite */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="130"] { --sprite-tablero-ajuste: 1.30; } /* Gyarados */
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="143"] { --sprite-tablero-ajuste: 1.15; } /* Snorlax */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="145"] { --sprite-tablero-ajuste: 1.43; } /* Zapdos */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="149"] { --sprite-tablero-ajuste: 1.2075; } /* Dragonite */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="130"] { --sprite-tablero-ajuste: 1.43; } /* Gyarados */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="143"] { --sprite-tablero-ajuste: 1.2075; } /* Snorlax */
 /* Marco rectangular: la anchura y la altura segura pueden variar por separado.
    object-fit: contain conserva la proporción real del GIF/WebP. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"],[data-sprite-id="10188"],[data-sprite-id="892"],[data-sprite-id="250"],[data-sprite-id="131"],[data-sprite-id="248"],[data-sprite-id="1008"],[data-sprite-id="818"],[data-sprite-id="145"],[data-sprite-id="149"],[data-sprite-id="130"],[data-sprite-id="143"]) {
