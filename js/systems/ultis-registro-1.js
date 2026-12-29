@@ -1464,7 +1464,7 @@ if (escudo > 0) {
 
                     // Colocar a Ceruledge en el destino
                     if ((destino.fila !== posAtacante.fila || destino.col !== posAtacante.col) && typeof movSetPosicionGlobal === 'function') {
-                        movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                        movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoFinal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                     }
                 }
@@ -1942,7 +1942,7 @@ if (escudo > 0) {
 
                     if (destinoAtaqueOseo && typeof movSetPosicionGlobal === 'function') {
                         const origenSalto = window.vfxFamilias?.capturarPosicion?.(atacante);
-                        movSetPosicionGlobal(atacante, destinoAtaqueOseo.fila, destinoAtaqueOseo.col);
+                        movSetPosicionGlobal(atacante, destinoAtaqueOseo.fila, destinoAtaqueOseo.col, objetivoFinal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         if (origenSalto) window.vfxFamilias?.start('ataque-oseo-salto', atacante, objetivoFinal, [], {anchor:origenSalto});
                     }
@@ -2485,7 +2485,7 @@ if (escudo > 0) {
                 // Aplicar el salto (SIEMPRE sin swap)
                 if (destinoElegido && typeof movSetPosicionGlobal === 'function') {
                     const posAntes = movObtenerPosicionGlobal(atacante);
-                    movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col);
+                    movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col, enemigoCerca);
                     const posDespues = movObtenerPosicionGlobal(atacante);
 
                     console.log(`🔍 ANTES: fila=${posAntes.fila}, col=${posAntes.col}, indiceActual=${atacante._indiceActual}, indiceTablero=${atacante._indiceTablero}`);

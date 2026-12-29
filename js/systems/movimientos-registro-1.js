@@ -1467,7 +1467,7 @@ if (escudo > 0) {
                     const ocupadaAtk = contexto.enemigos.some(e2 => { if (e2 === objetivoPrincipal || !e2 || e2.hp <= 0 || e2.muerto) return false; const pe = movObtenerPosicionGlobal(e2); return pe && pe.fila === nuevaFilaAtk && pe.col === nuevaColAtk; });
                     const ocupadaAliadoAtk = (contexto.aliados || []).some(a2 => { if (a2 === atacante || !a2 || a2.hp <= 0 || a2.muerto) return false; const pa = movObtenerPosicionGlobal(a2); return pa && pa.fila === nuevaFilaAtk && pa.col === nuevaColAtk; });
                     if (!ocupadaAtk && !ocupadaAliadoAtk) {
-                        movSetPosicionGlobal(atacante, nuevaFilaAtk, nuevaColAtk);
+                        movSetPosicionGlobal(atacante, nuevaFilaAtk, nuevaColAtk, objetivoPrincipal);
                     }
                 }
             }

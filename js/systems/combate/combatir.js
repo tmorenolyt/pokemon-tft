@@ -1308,6 +1308,7 @@ async function combatir() {
                 if (targetInfo) target = targetInfo.unidad;
                 if (!target || objetivos.indexOf(target) === -1) target = vivos[Math.floor(Math.random() * vivos.length)];
                 if (!target) continue;
+                if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(at.unidad, target);
 
                 let pos = obtenerPosicionUnidadActual(target);
                 let velocidadAtaqueOriginal = at.unidad.velocidadAtaque;

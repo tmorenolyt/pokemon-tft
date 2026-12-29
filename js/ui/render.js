@@ -116,7 +116,7 @@ function estaEnRangoEntreTableros(indiceJugador, indiceEnemigo, rango) {
     });
 })();
 
-function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
+function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player', orientarEnCombate = false) {
     const spriteId = unidad.spriteIdAlternativo || unidad.pokemon.spriteId;
     const esShiny = unidad.esShiny === true;
     const nombre = unidad.pokemon.nombre;
@@ -145,7 +145,9 @@ function renderSpriteHtml(unidad, clasesExtra = '', ladoTablero = 'player') {
     const offsetX = getSpriteOffsetX(spriteId);
     const clases = `unit-sprite ${clasesExtra} ${esShiny ? 'shiny' : ''}`.trim();
     const miraDerecha = _spriteMiraDerecha(spriteId);
-    let flip = ladoTablero === 'player' ? (miraDerecha ? 1 : -1) : (miraDerecha ? -1 : 1);
+    const direccion = orientarEnCombate && enCombate && typeof direccionVisualCombate === 'function'
+        ? direccionVisualCombate(unidad) : (ladoTablero === 'player' ? 1 : -1);
+    let flip = direccion * (miraDerecha ? 1 : -1);
     // 👥 2P: con turno de J2 el tablero está espejado (J2 a la derecha),
     // así que invertimos la orientación del sprite para que mire al rival.
     if (window.modoDosJugadores && window.turnoJugador === 2) flip = -flip;
@@ -1348,7 +1350,7 @@ function renderizarTablero(lado, unidades) {
             else if (unidad.esZacian) objetosHtml = renderObjetosEquipados(unidad, tipoUnidadParaObjetos, i, false);
             const objetosContenedor = objetosHtml ? `<div class="objetos-equipados" style="display:flex;gap:4px;justify-content:center;align-items:center;position:relative;width:100%;padding:2px 4px;z-index:3;min-height:26px;margin-top:6px;">${objetosHtml}</div>` : '';
                         cell.innerHTML = `
-                ${renderSpriteHtml(unidad, '', unidad.equipo === 'player' ? 'player' : 'enemy')}
+                ${renderSpriteHtml(unidad, '', unidad.equipo === 'player' ? 'player' : 'enemy', true)}
                 ${(_auraFuegoDe(unidad.equipo) && unidad.pokemon.tipos && unidad.pokemon.tipos.includes('Fuego')) ? renderAuraFuegoHtml() : ''}
                 ${renderFrostStacks(unidad)}
                 <span class="unit-name ${unidad.esShiny ? 'shiny-name' : ''}">${unidad.pokemon.nombre}</span>

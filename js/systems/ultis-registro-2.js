@@ -760,7 +760,7 @@ Object.assign(ULTIS_REGISTRO, {
             let portal = false;
             if (destinoElegido && typeof movSetPosicionGlobal === 'function') {
                 const anchor = window.vfxFamilias?.capturarPosicion(atacante);
-                movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col);
+                movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col, objetivoLejano);
                 if (typeof renderizarCombate === 'function') renderizarCombate();
                 portal = anchor && window.vfxFamilias?.start('fantasma-teletransporte',atacante,objetivoLejano,[],{anchor});
             }

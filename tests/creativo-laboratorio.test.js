@@ -144,3 +144,27 @@ test('laboratorio: guardar y cargar composición restaura equipos, estrellas y o
     assert.equal(m.enemyBanquillo.find(Boolean).pokemon.nombre, 'Squirtle');
     assert.equal(m.enemyBanquillo.find(Boolean).equipo, 'enemy');
 });
+
+test('cabecera F1: acciones agrupadas a la izquierda y cierre X al final, sin Reset duplicado', () => {
+    const m = mundoCreativo();
+    const html = m.construirHtmlPanel();
+    const cabecera = html.match(/<header[\s\S]*?<\/header>/)[0];
+    const ids = [...cabecera.matchAll(/id="(creativeBtn\w+)"/g)].map(v=>v[1]);
+    assert.deepEqual(ids, ['creativeBtnConfigIzq','creativeBtnComposiciones','creativeBtnGuardar','creativeBtnCargar','creativeBtnAyuda','creativeBtnCerrar']);
+    assert.match(cabecera, /id="creativeBtnCerrar"[^>]*>✕<\/button>/);
+    assert.ok(!cabecera.includes('←'));
+    assert.ok(html.includes('id="creativeBtnResetQuick"'));
+    const css = require('node:fs').readFileSync(require('node:path').join(__dirname,'../css/creative.css'),'utf8');
+    assert.match(css, /\.cr2-close\s*\{[^}]*margin-left:\s*auto/);
+    assert.match(css, /\.cr2-close\s*\{\s*grid-column:\s*2;\s*grid-row:\s*1/);
+});
+
+test('la X cierra el laboratorio sin modificar el tablero ni perder composición', () => {
+    const panel = {style:{display:'flex'}};
+    const m = mundoCreativo();
+    m.tablero[0] = {unidad:'conservar'};
+    m.document.getElementById = id => id === 'creativePanel' ? panel : null;
+    m.cerrarPanelCreativo();
+    assert.equal(panel.style.display,'none');
+    assert.equal(m.tablero[0].unidad,'conservar');
+});

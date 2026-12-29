@@ -50,6 +50,7 @@ function bloquearEstadoCombate() {
     window._fasePreparacionActiva = false;
     // 🎞️ Fase de combate: los sprites del tablero pasan a GIF animado.
     window._spritesEnCombate = true;
+    if (typeof reiniciarOrientacionesCombate === 'function') reiniciarOrientacionesCombate();
     document.getElementById("btnCombatirFijo").disabled = true;
     document.body.classList.add('combatiendo');
     // ❄️ Reset de Articuno: sin esto, `_articunoYaUsoVentisca` se quedaba en
@@ -91,6 +92,7 @@ function liberarEstadoCombate() {
     //  iniciarPrepAuto()/lanzarCombateAuto().)
     // 🎞️ Fin del combate: vuelven los WebP estáticos pixel art.
     window._spritesEnCombate = false;
+    if (typeof reiniciarOrientacionesCombate === 'function') reiniciarOrientacionesCombate();
     const espectador = !!(window._modoOnline && window._modoSpectador);
     document.getElementById('btnCombatirFijo').disabled = espectador;
     document.body.classList.remove('combatiendo');
@@ -119,6 +121,7 @@ function restaurarPosicionesOriginales() {
     debugLogCombate("🔄 Restaurando posiciones originales de las unidades...");
     // El combate ya ha terminado: el tablero vuelve a los sprites estáticos.
     window._spritesEnCombate = false;
+    if (typeof reiniciarOrientacionesCombate === 'function') reiniciarOrientacionesCombate();
     for (let i = 0; i < tablero.length; i++) {
         if (tablero[i]) {
             if (tablero[i].esArticuno) continue;

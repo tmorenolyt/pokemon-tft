@@ -97,7 +97,7 @@ function movAsegurarPosicionGlobal(unidad) {
     }
 }
 
-function movSetPosicionGlobal(unidad, _filaGlobal, _colGlobal) {
+function movSetPosicionGlobal(unidad, _filaGlobal, _colGlobal, objetivoVisual = null) {
     if (!unidad) return false;
 
     if (_filaGlobal < 0 || _filaGlobal >= FILAS_ARENA) return false;
@@ -124,6 +124,8 @@ function movSetPosicionGlobal(unidad, _filaGlobal, _colGlobal) {
 
     unidad._indiceTablero = ladoOriginal;
 
+    // Al llegar al destino, recalcular con respecto a la víctima real.
+    if (objetivoVisual && typeof orientarUnidadCombate === 'function') orientarUnidadCombate(unidad, objetivoVisual);
     return true;
 }
 
@@ -268,12 +270,17 @@ function movEncontrarObjetivo(atacante, enemigos, prioridad, alcance) {
     let candidatos = vivos.filter(e => movDistanciaChebyshev(atacante, e) <= alcanceMax);
     if (candidatos.length === 0) return null;
 
+    const elegidoVisual = objetivo => {
+        if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(atacante, objetivo);
+        return objetivo;
+    };
+
     switch (prioridad) {
         case MOV_PRIORIDAD.MAS_CERCANO: {
             candidatos.sort((a, b) =>
                 movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)
             );
-            return candidatos[0];
+            return elegidoVisual(candidatos[0]);
         }
 
         case MOV_PRIORIDAD.MAS_CERCANO_EN_LINEA: {
@@ -287,7 +294,7 @@ function movEncontrarObjetivo(atacante, enemigos, prioridad, alcance) {
                 mismaFila.sort((a, b) =>
                     movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)
                 );
-                return mismaFila[0];
+                return elegidoVisual(mismaFila[0]);
             }
 
             const mismaColumna = candidatos.filter(e => {
@@ -298,37 +305,37 @@ function movEncontrarObjetivo(atacante, enemigos, prioridad, alcance) {
                 mismaColumna.sort((a, b) =>
                     movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)
                 );
-                return mismaColumna[0];
+                return elegidoVisual(mismaColumna[0]);
             }
 
             candidatos.sort((a, b) =>
                 movDistanciaChebyshev(atacante, a) - movDistanciaChebyshev(atacante, b)
             );
-            return candidatos[0];
+            return elegidoVisual(candidatos[0]);
         }
 
         case MOV_PRIORIDAD.MAS_LEJANO: {
             candidatos.sort((a, b) =>
                 movDistanciaChebyshev(atacante, b) - movDistanciaChebyshev(atacante, a)
             );
-            return candidatos[0];
+            return elegidoVisual(candidatos[0]);
         }
 
         case MOV_PRIORIDAD.MAS_DEBIL: {
             candidatos.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
-            return candidatos[0];
+            return elegidoVisual(candidatos[0]);
         }
 
         case MOV_PRIORIDAD.MAS_FUERTE: {
             candidatos.sort((a, b) =>
                 (b.ataque + b.ataqueEspecial) - (a.ataque + a.ataqueEspecial)
             );
-            return candidatos[0];
+            return elegidoVisual(candidatos[0]);
         }
 
         case MOV_PRIORIDAD.ALEATORIO:
         default: {
-            return candidatos[Math.floor(Math.random() * candidatos.length)];
+            return elegidoVisual(candidatos[Math.floor(Math.random() * candidatos.length)]);
         }
     }
 }
@@ -1313,6 +1320,7 @@ function ejecutarMovimiento(atacante, objetivoPrincipal, indiceMovimiento, enemi
     }
 
     try {
+        if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(atacante, objetivo);
         const resultado = movimiento.ejecutar(atacante, objetivo, contexto);
         return resultado !== false;
     } catch (e) {

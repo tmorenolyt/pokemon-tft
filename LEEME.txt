@@ -1,27 +1,21 @@
-ACTUALIZACIÓN V30 — ALCANCE CON PERÍMETRO SUAVE
-Base: actualización V29 de colocación y alcance.
+ACTUALIZACIÓN: ORIENTACIÓN DINÁMICA DE SPRITES EN COMBATE
 
-CAMBIOS
-- Un único perímetro continuo, sin bordes interiores entre casillas.
-- Relleno azul pizarra al 17 %, contorno fino oscuro y azul hielo.
-- Cuatro esquinas doradas en el destino.
-- Marcas cian discretas solo antes de entrar al tablero desde el banco.
-- Distancias del motor intactas; incluye alcance hacia el rival.
-- Se conserva el arrastre de sprite libre, sin cartas ni cambios de escala.
-- Se elimina la capa al soltar, cancelar o abandonar un destino válido.
+- Las unidades miran horizontalmente a su objetivo, incluso tras cruzar el tablero.
+- Se actualiza al seleccionar objetivo, atacar y desplazarse con movimientos o definitivas.
+- Se mantiene la orientación si el objetivo está en la misma columna.
+- Se respeta la orientación nativa del sprite, el equipo y la vista del jugador 2.
+- No se alteran imágenes, tamaños, hitboxes, estadísticas ni reglas de combate.
+- Banco y preparación conservan la orientación habitual.
 
-INSTALACIÓN EN LOCAL (Windows)
-1. Haz una copia de seguridad o un commit de tu versión actual.
-2. Extrae el ZIP en la carpeta principal del proyecto (donde está package.json).
-   Acepta reemplazar los archivos coincidentes en js, css y tests.
-3. Ejecuta RECOMPILAR.cmd (doble clic) para regenerar los bundles.
-   Alternativa: desde la carpeta principal, npm run build.
-4. Reinicia el servidor y recarga el navegador con Ctrl+F5.
-5. Prueba en creativo y partida rápida; después sube tus cambios a GitHub.
-El parche .patch es informativo: NO aplicarlo además de copiar los archivos.
-No se incluyen bundles precompilados ni recursos gráficos.
+INSTALACIÓN
+Extrae en la carpeta principal que contiene package.json y acepta reemplazar.
+Ejecuta RECOMPILAR.cmd, reinicia servidor y pulsa Ctrl+F5.
+Guarda antes los cambios locales si has modificado alguno de estos archivos.
+El parche es informativo: no se aplica además de copiar los archivos.
+No contiene bundles ni recursos gráficos. No modifica GitHub.
 
 VERIFICACIÓN
-23 pruebas automatizadas aprobadas, incluida la geometría de 200 combinaciones
-de origen y alcance, espejado, limpieza y arrastre sin carta.
-Build y smoke-test aprobados. Prueba visual real en navegador y móvil pendiente.
+323 pruebas dirigidas aprobadas. Compilación y smoke-test correctos.
+No se ha verificado visualmente en una partida real ni en móvil.
+La suite completa de online no pudo ejecutarse por falta de módulos de servidor
+en la copia de pruebas.

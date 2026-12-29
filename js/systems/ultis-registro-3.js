@@ -75,7 +75,7 @@ if (escudo > 0) {
 
             const anchor=window.vfxFamilias?.capturarPosicion(atacante);
             if (destino) {
-                movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoSaltar);
                 if (typeof renderizarCombate === 'function') renderizarCombate();
                 log(`   ✈️ Salta junto a ${objetivoSaltar.pokemon.nombre}`);
             }
@@ -252,7 +252,7 @@ if (escudo > 0) {
 
                 const anchor=window.vfxFamilias?.capturarPosicion(atacante);
                 if (destino) {
-                    movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                    movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoSaltar);
                     if (typeof renderizarCombate === 'function') renderizarCombate();
                     if(anchor)window.vfxFamilias?.start('gyarados-nado',atacante,null,[],{anchor});
                 }
@@ -1198,7 +1198,7 @@ if (escudo > 0) {
                     }
                     candidatasIG.sort((a, b) => (Math.abs(a.fila - posOrigIG.fila) + Math.abs(a.col - posOrigIG.col)) - (Math.abs(b.fila - posOrigIG.fila) + Math.abs(b.col - posOrigIG.col)));
                     if (candidatasIG.length > 0) {
-                        movSetPosicionGlobal(atacante, candidatasIG[0].fila, candidatasIG[0].col);
+                        movSetPosicionGlobal(atacante, candidatasIG[0].fila, candidatasIG[0].col, objetivoFinal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                     }
                 }
@@ -1541,7 +1541,7 @@ if (escudo > 0) {
                     }
                     candidatasPQ.sort((a, b) => (Math.abs(a.fila - posOrigPQ.fila) + Math.abs(a.col - posOrigPQ.col)) - (Math.abs(b.fila - posOrigPQ.fila) + Math.abs(b.col - posOrigPQ.col)));
                     if (candidatasPQ.length > 0) {
-                        movSetPosicionGlobal(atacante, candidatasPQ[0].fila, candidatasPQ[0].col);
+                        movSetPosicionGlobal(atacante, candidatasPQ[0].fila, candidatasPQ[0].col, objetivoFinal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         seMovioPQ = true;
                     }
@@ -1646,7 +1646,7 @@ if (escudo > 0) {
                         return pu && pu.fila === posOrigPQ.fila && pu.col === posOrigPQ.col;
                     });
                     if (!ocupadaVueltaPQ) {
-                        movSetPosicionGlobal(atacante, posOrigPQ.fila, posOrigPQ.col);
+                        movSetPosicionGlobal(atacante, posOrigPQ.fila, posOrigPQ.col, objetivoFinal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                     }
                 }, 1000);

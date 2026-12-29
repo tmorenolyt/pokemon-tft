@@ -88,6 +88,80 @@ function casillaOcupadaGlobal(fila, col, jugadores, rivales, excluirUnidad = nul
     return false;
 }
 
+// Orientación visual independiente de equipo, coordenadas y animación.
+// WeakMap: no añade referencias circulares a las unidades ni al estado online.
+let _orientacionesCombate = new WeakMap();
+
+function reiniciarOrientacionesCombate() {
+    _orientacionesCombate = new WeakMap();
+}
+
+function objetivoOrientable(unidad, objetivo) {
+    return !!(unidad && objetivo && objetivo !== unidad &&
+        !unidad.muerto && unidad.hp > 0 && !objetivo.muerto && objetivo.hp > 0 &&
+        (!unidad.equipo || !objetivo.equipo || unidad.equipo !== objetivo.equipo));
+}
+
+function objetivoCercanoOrientacion(unidad, candidatos) {
+    let elegido = null, distancia = Infinity;
+    for (const objetivo of candidatos || []) {
+        if (!objetivoOrientable(unidad, objetivo) || objetivo.inmuneObjetivo) continue;
+        const d = distanciaGlobal(unidad, objetivo);
+        if (d < distancia) { elegido = objetivo; distancia = d; }
+    }
+    return elegido;
+}
+
+function direccionVisualCombate(unidad) {
+    const inicial = unidad.equipo === 'enemy' ? -1 : 1;
+    let estado = _orientacionesCombate.get(unidad);
+    if (!estado) {
+        estado = { objetivo: null, direccion: inicial };
+        _orientacionesCombate.set(unidad, estado);
+    }
+    if (!objetivoOrientable(unidad, estado.objetivo)) {
+        const enemigos = unidad.equipo === 'enemy' ? window.jugadores : window.rivales;
+        estado.objetivo = objetivoCercanoOrientacion(unidad, enemigos);
+    }
+    if (objetivoOrientable(unidad, estado.objetivo)) {
+        if (typeof movAsegurarPosicionGlobal === 'function') {
+            movAsegurarPosicionGlobal(unidad);
+            movAsegurarPosicionGlobal(estado.objetivo);
+        }
+        const dc = estado.objetivo._colGlobal - unidad._colGlobal;
+        // En vertical, conservar la dirección anterior: no parpadear.
+        if (Number.isFinite(dc) && dc !== 0) estado.direccion = Math.sign(dc);
+    }
+    return estado.direccion;
+}
+
+function orientarUnidadCombate(unidad, objetivo) {
+    if (window._spritesEnCombate !== true || !objetivoOrientable(unidad, objetivo)) return;
+    let estado = _orientacionesCombate.get(unidad);
+    if (!estado) {
+        estado = { objetivo: null, direccion: unidad.equipo === 'enemy' ? -1 : 1 };
+        _orientacionesCombate.set(unidad, estado);
+    }
+    estado.objetivo = objetivo;
+    const direccion = direccionVisualCombate(unidad);
+    // Actualizar de inmediato un ataque sin repintar el tablero ni reiniciar GIF.
+    // Verificar la identidad: tras un salto aún puede haber otra unidad en la
+    // casilla de destino hasta que renderizarCombate() termine.
+    if (typeof _spriteMiraDerecha !== 'function' || typeof _claveSpriteUnidad !== 'function') return;
+    const fila = unidad._filaGlobal, col = unidad._colGlobal;
+    if (!Number.isInteger(fila) || !Number.isInteger(col)) return;
+    const grid = document.getElementById(col < 4 ? 'playerBoard' : 'enemigoBoard');
+    const celda = grid?.children[fila * COLUMNAS_ARENA + col % COLUMNAS_ARENA];
+    if (!celda || celda.dataset.spriteUid !== _claveSpriteUnidad(unidad)) return;
+    const sprite = celda.querySelector('.unit-sprite');
+    if (!sprite) return;
+    let flip = direccion * (_spriteMiraDerecha(unidad.spriteIdAlternativo || unidad.pokemon.spriteId) ? 1 : -1);
+    if (window.modoDosJugadores && window.turnoJugador === 2) flip *= -1;
+    if (sprite.style.getPropertyValue('--sprite-flip') !== String(flip)) {
+        sprite.style.setProperty('--sprite-flip', String(flip));
+    }
+}
+
 function moverMeleeHaciaEnemigo(unidad, enemigos, jugadores, rivales) {
     if (typeof movAsegurarPosicionGlobal === 'function') movAsegurarPosicionGlobal(unidad);
     for (let e of enemigos) {
@@ -97,7 +171,7 @@ function moverMeleeHaciaEnemigo(unidad, enemigos, jugadores, rivales) {
     const siguiente = bfsSiguientePasoMelee(unidad, enemigos, jugadores, rivales);
     if (!siguiente) return false;
     if (typeof movSetPosicionGlobal === 'function') {
-        movSetPosicionGlobal(unidad, siguiente.fila, siguiente.col);
+        movSetPosicionGlobal(unidad, siguiente.fila, siguiente.col, objetivoCercanoOrientacion(unidad, enemigos));
     } else {
         unidad._filaGlobal = siguiente.fila;
         unidad._colGlobal  = siguiente.col;
@@ -180,7 +254,7 @@ function moverRangedHaciaEnemigo(unidad, enemigos, jugadores, rivales) {
         if (nf < 0 || nf >= FILAS_ARENA || nc < 0 || nc >= COLUMNAS_GLOBALES) continue;
         if (casillaOcupadaGlobal(nf, nc, jugadores, rivales, unidad)) continue;
         if (typeof movSetPosicionGlobal === 'function') {
-            movSetPosicionGlobal(unidad, nf, nc);
+            movSetPosicionGlobal(unidad, nf, nc, nearest);
         } else {
             unidad._filaGlobal = nf;
             unidad._colGlobal  = nc;

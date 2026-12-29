@@ -608,7 +608,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     if (!ocupadaVC(c.fila, c.col)) { destinoVC = c; break; }
                 }
                 if (destinoVC) {
-                    movSetPosicionGlobal(atacante, destinoVC.fila, destinoVC.col);
+                    movSetPosicionGlobal(atacante, destinoVC.fila, destinoVC.col, objetivoPrincipal);
                     if (typeof renderizarCombate === 'function') renderizarCombate();
                     seMovioVC = true;
                 }
@@ -643,7 +643,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     });
                     if (!ocupadaVueltaVC) {
                         const anclaVueltaVC = window.vfxFamilias?.capturarPosicion?.(atacante);
-                        movSetPosicionGlobal(atacante, posAtkVC.fila, posAtkVC.col);
+                        movSetPosicionGlobal(atacante, posAtkVC.fila, posAtkVC.col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         if (anclaVueltaVC) window.vfxFamilias?.start('voltiocambio-vuelta', atacante, null, [], {anchor:anclaVueltaVC,moved:true});
                     }
@@ -687,6 +687,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 return 0;
             });
             const objetivoPrincipal = candidatos[0];
+            if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(atacante, objetivoPrincipal);
             const dañoFinal1 = Math.max(1, Math.floor((atacante.ataque || 0) * 2.00));
             const dañoFinal2 = Math.max(1, Math.floor((atacante.ataque || 0) * 2.20));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Tajo Umbrío', 0.4);
@@ -781,7 +782,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 });
                 if (ocupadaAhora) return;
                 const anclaTajo = window.vfxFamilias?.capturarPosicion?.(atacante);
-                movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoPrincipal);
                 if (typeof renderizarCombate === 'function') renderizarCombate();
                 const vfxTajo = anclaTajo && window.vfxFamilias?.start('tajo-umbrio-desplazamiento', atacante, objetivoPrincipal, [], {anchor:anclaTajo,moved:true});
                 if (!vfxTajo && typeof animarTambaleoKnockback === 'function') animarTambaleoKnockback(atacante);
@@ -1439,7 +1440,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     if (!ocupadaEn(c.fila, c.col)) { destino = c; break; }
                 }
                 if (destino) {
-                    movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                    movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoPrincipal);
                     if (typeof renderizarCombate === 'function') renderizarCombate();
                 }
             }
@@ -1702,7 +1703,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     }
                     candidatasPI.sort((a, b) => (Math.abs(a.fila - posOrigPI.fila) + Math.abs(a.col - posOrigPI.col)) - (Math.abs(b.fila - posOrigPI.fila) + Math.abs(b.col - posOrigPI.col)));
                     if (candidatasPI.length > 0) {
-                        movSetPosicionGlobal(atacante, candidatasPI[0].fila, candidatasPI[0].col);
+                        movSetPosicionGlobal(atacante, candidatasPI[0].fila, candidatasPI[0].col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         seMovioPI = true;
                     }
@@ -1733,7 +1734,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         });
                         if (!ocupadaVuelta) {
                             const origenVueltaPI = window.vfxFamilias?.capturarPosicion?.(atacante);
-                            movSetPosicionGlobal(atacante, posOrigPI.fila, posOrigPI.col);
+                            movSetPosicionGlobal(atacante, posOrigPI.fila, posOrigPI.col, objetivoPrincipal);
                             if (typeof renderizarCombate === 'function') renderizarCombate();
                             if (origenVueltaPI) window.vfxFamilias?.start('patada-ignea-vuelta', atacante, null, [], {anchor: origenVueltaPI});
                         }
@@ -2168,7 +2169,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     }
                     candidatasEI.sort((a, b) => (Math.abs(a.fila - posOrigEI.fila) + Math.abs(a.col - posOrigEI.col)) - (Math.abs(b.fila - posOrigEI.fila) + Math.abs(b.col - posOrigEI.col)));
                     if (candidatasEI.length > 0) {
-                        movSetPosicionGlobal(atacante, candidatasEI[0].fila, candidatasEI[0].col);
+                        movSetPosicionGlobal(atacante, candidatasEI[0].fila, candidatasEI[0].col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         seMovioEI = true;
                     }
@@ -2250,7 +2251,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         return pu && pu.fila === posOrigEI.fila && pu.col === posOrigEI.col;
                     });
                     if (!ocupadaVueltaEI) {
-                        movSetPosicionGlobal(atacante, posOrigEI.fila, posOrigEI.col);
+                        movSetPosicionGlobal(atacante, posOrigEI.fila, posOrigEI.col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                     }
                 }, 450);
@@ -2408,7 +2409,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     }
                     candidatasVC.sort((a, b) => (Math.abs(a.fila - posOrigVC.fila) + Math.abs(a.col - posOrigVC.col)) - (Math.abs(b.fila - posOrigVC.fila) + Math.abs(b.col - posOrigVC.col)));
                     if (candidatasVC.length > 0) {
-                        movSetPosicionGlobal(atacante, candidatasVC[0].fila, candidatasVC[0].col);
+                        movSetPosicionGlobal(atacante, candidatasVC[0].fila, candidatasVC[0].col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         seMovioVC = true;
                     }
@@ -2489,7 +2490,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         return pu && pu.fila === posOrigVC.fila && pu.col === posOrigVC.col;
                     });
                     if (!ocupadaVueltaVC) {
-                        movSetPosicionGlobal(atacante, posOrigVC.fila, posOrigVC.col);
+                        movSetPosicionGlobal(atacante, posOrigVC.fila, posOrigVC.col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                     }
                 }, 600);

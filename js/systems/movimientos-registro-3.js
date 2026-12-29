@@ -364,7 +364,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     for (let c of vecinosBote) { if (libreBote(c.fila, c.col)) { destinoBote = c; break; } }
                     if (destinoBote) {
                         const anchor = window.vfxFamilias?.capturarPosicion(atacante);
-                        movSetPosicionGlobal(atacante, destinoBote.fila, destinoBote.col);
+                        movSetPosicionGlobal(atacante, destinoBote.fila, destinoBote.col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         if(anchor) salto=window.vfxFamilias?.start('gyarados-salto',atacante,null,[],{anchor});
                         if(!salto && typeof animarTambaleoKnockback==='function')animarTambaleoKnockback(atacante);
@@ -941,7 +941,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     }
                 }
                 if (destinoElegido) {
-                    movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col);
+                    movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col, objetivoLejano);
                     log(`   ✨ Mewtwo se teletransporta a (fila ${destinoElegido.fila}, col ${destinoElegido.col})`);
                     if (typeof window.repintarCombateCompleto === 'function') {
                         window.repintarCombateCompleto();
@@ -1411,6 +1411,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (candidatos.length === 0) return false;
             candidatos.sort((a, b) => (a.hp || 0) - (b.hp || 0));
             const objetivoFijado = candidatos[0];
+            if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(atacante, objetivoFijado);
             // 50% reducción de daño recibido durante la postura
             atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) * 0.50;
             atacante.actualizarStats();
@@ -1427,6 +1428,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (!estabaVivo) return;
                 const tgt = objetivoFijado;
                 if (!tgt || tgt.hp <= 0 || tgt.muerto) return;
+                if (typeof orientarUnidadCombate === 'function') orientarUnidadCombate(atacante, tgt);
                 const mult = fueGolpeado ? 5.50 : 4.50;
                 const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * mult));
                 // "se desplaza hacia el objetivo fijado": salta a una casilla libre junto al objetivo
@@ -1473,7 +1475,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         }
                         if (destino) {
                             const anclaGolpe = window.vfxFamilias?.capturarPosicion?.(atacante);
-                            movSetPosicionGlobal(atacante, destino.fila, destino.col);
+                            movSetPosicionGlobal(atacante, destino.fila, destino.col, tgt);
                             desplazado = true;
                             if (typeof renderizarCombate === 'function') renderizarCombate();
                             const vfxDesplazado = anclaGolpe && window.vfxFamilias?.start('golpe-bajo-desplazamiento', atacante, tgt, [], {anchor:anclaGolpe,moved:true});
@@ -1671,7 +1673,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     for (let c of candidatas) { if (casillaLibreCS(c.fila, c.col)) { destinoCS = c; break; } }
                     if (destinoCS) {
                         const anchor = window.vfxFamilias?.capturarPosicion(atacante);
-                        movSetPosicionGlobal(atacante, destinoCS.fila, destinoCS.col);
+                        movSetPosicionGlobal(atacante, destinoCS.fila, destinoCS.col, objetivoPrincipal);
                         if (typeof renderizarCombate === 'function') renderizarCombate();
                         const portal = anchor && window.vfxFamilias?.start('fantasma-teletransporte',atacante,objetivoPrincipal,[],{anchor});
                         if (!portal && typeof animarTambaleoKnockback === 'function') animarTambaleoKnockback(atacante);

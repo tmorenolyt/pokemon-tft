@@ -40,8 +40,8 @@
 .cr2-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 14px;
     flex-shrink: 0;
     padding: 0 2px;
 }
@@ -49,15 +49,17 @@
 .cr2-header-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0;
     min-width: 0;
+    flex: 0 1 auto;
 }
 
-.cr2-back {
+.cr2-close {
     width: 40px;
     height: 40px;
     flex-shrink: 0;
-    border-radius: 50%;
+    margin-left: auto;
+    border-radius: 12px;
     border: 1px solid rgba(139, 92, 246, 0.6);
     background: linear-gradient(150deg, #2a3a8a, #1b2458);
     color: #e9e4ff;
@@ -69,10 +71,14 @@
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.cr2-back:hover {
-    transform: translateX(-2px);
-    border-color: #c084fc;
-    box-shadow: 0 0 16px rgba(168, 85, 247, 0.5);
+.cr2-close:hover {
+    background: rgba(149, 48, 77, 0.45);
+    border-color: #f0a2b3;
+    box-shadow: 0 0 12px rgba(239, 100, 133, 0.25);
+}
+.cr2-close:focus-visible {
+    outline: 2px solid #e8c8ff;
+    outline-offset: 3px;
 }
 
 .cr2-title-block { min-width: 0; }
@@ -99,6 +105,8 @@
     align-items: center;
     gap: 8px;
     flex-wrap: nowrap;
+    flex: 0 0 auto;
+    justify-content: flex-start;
 }
 
 .cr2-top-btn {
@@ -1291,7 +1299,7 @@
     .cr2-header { gap: 8px; }
     .cr2-titulo { font-size: 0.95rem; }
     .cr2-subtitulo { display: none; }
-    .cr2-back { width: 34px; height: 34px; }
+    .cr2-close { width: 34px; height: 34px; }
     .cr2-top-btn { padding: 6px 9px; font-size: 0.64rem; border-radius: 10px; }
     .cr2-help-btn { width: 32px; height: 32px; padding: 0; }
     .cr2-only-compact { display: inline-flex; align-items: center; justify-content: center; }
@@ -1370,7 +1378,25 @@
         z-index: 2;
     }
 
-    .cr2-header-actions { flex-wrap: wrap; justify-content: flex-end; }
+    /* La X queda siempre arriba a la derecha, incluso en modo vertical. */
+    .cr2-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 8px;
+    }
+    .cr2-header-left { grid-column: 1; grid-row: 1; }
+    .cr2-close { grid-column: 2; grid-row: 1; }
+    .cr2-header-actions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 5px;
+    }
+    .cr2-body { position: relative; }
+    .cr2-left, .cr2-right { top: 0; bottom: 0; }
+    .cr2-left { left: 0; }
+    .cr2-right { right: 0; }
     .cr2-top-btn { padding: 5px 7px; font-size: 0.58rem; }
 
     .creative-catalogo-header { flex-wrap: wrap; }

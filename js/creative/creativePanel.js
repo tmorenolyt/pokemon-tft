@@ -104,7 +104,6 @@ function construirHtmlPanel() {
         <div class="creative-modal cr2-modal">
             <header class="creative-header cr2-header">
                 <div class="cr2-header-left">
-                    <button type="button" class="creative-cerrar cr2-back" id="creativeBtnCerrar" title="Cerrar laboratorio (F1)">←</button>
                     <div class="cr2-title-block">
                         <div class="creative-titulo cr2-titulo">⚔️ Modo Creativo – Laboratorio</div>
                         <div class="cr2-subtitulo">Prueba, configura y equilibra tus partidas</div>
@@ -115,9 +114,9 @@ function construirHtmlPanel() {
                     <button type="button" class="creative-btn cr2-top-btn" id="creativeBtnComposiciones">📁 Composiciones</button>
                     <button type="button" class="creative-btn cr2-top-btn" id="creativeBtnGuardar">💾 Guardar</button>
                     <button type="button" class="creative-btn cr2-top-btn" id="creativeBtnCargar">📤 Cargar</button>
-                    <button type="button" class="creative-btn cr2-top-btn" id="creativeBtnReset">🔄 Reset</button>
-                    <button type="button" class="creative-btn cr2-top-btn cr2-help-btn" id="creativeBtnAyuda" title="Ayuda">?</button>
+                    <button type="button" class="creative-btn cr2-top-btn cr2-help-btn" id="creativeBtnAyuda" title="Ayuda" aria-label="Ayuda del laboratorio">?</button>
                 </div>
+                <button type="button" class="creative-cerrar cr2-close" id="creativeBtnCerrar" title="Cerrar laboratorio (F1)" aria-label="Cerrar laboratorio">✕</button>
             </header>
 
             <div class="cr2-body">
@@ -283,7 +282,7 @@ function construirHtmlPanel() {
                         <p><strong>4.</strong> Reúne 3 copias de la misma familia y nivel para evolucionar (como en partida normal). Las evoluciones no aparecen en el catálogo: se consiguen fusionando.</p>
                         <p><strong>5.</strong> En la columna izquierda eliges el <strong>terreno</strong>, el rival, la ronda PvE, los ajustes de prueba y la velocidad del combate sandbox.</p>
                         <p><strong>6.</strong> <em>Guardar</em> almacena tus equipos y el terreno elegido; <em>Composiciones</em> / <em>Cargar</em> permiten recuperarlos.</p>
-                        <p>Pulsa <strong>F1</strong> o la flecha ← para cerrar el laboratorio y volver al tablero.</p>
+                        <p>Pulsa <strong>F1</strong> o la X de la esquina superior derecha para cerrar el laboratorio y volver al tablero.</p>
                     </div>
                 </div>
             </div>
@@ -313,7 +312,6 @@ function conectarEventosPanel() {
     document.getElementById('creativeBtnNivelMax')?.addEventListener('click', accionNivelMaximo);
     document.getElementById('creativeBtnRonda')?.addEventListener('click', accionAvanzarRonda);
     document.getElementById('creativeBtnBancoEnemigo')?.addEventListener('click', window.creativeToggleBancoEnemigo);
-    document.getElementById('creativeBtnReset')?.addEventListener('click', () => accionResetCompleto(false));
     document.getElementById('creativeBtnCombatir')?.addEventListener('click', accionCombatir);
 
     document.querySelectorAll('.creative-tab').forEach(tab => {
