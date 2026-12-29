@@ -27,8 +27,7 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     await page.click('#miBtnJugar');
     await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
     await page.click('#jmRapida');
-    await expect(page.locator('#vistaSeleccion')).toHaveClass(/activa/, { timeout: 8000 });
-    await page.click('#btnJugar');
+    await page.locator('#prIniciar').click();
     await expect(page.locator('#juegoContainer')).toBeVisible({ timeout: 15000 });
 
     // Ronda 1: hay una unidad en el banco y el tablero está vacío
@@ -71,28 +70,17 @@ test('drag: banco → tablero mueve la unidad y el fantasma usa transform', asyn
     expect(String(ghost.computed)).not.toBe('none');
     expect(ghost.willChange).toContain('transform');
 
-    // 🧭 El resaltado del alcance usa outline, no border: la etiqueta de la
-    // casilla (::before) no se desplaza porque el borde sigue en 2px.
-    const bordes = await page.evaluate(() => {
-        const cells = [...document.querySelectorAll('#playerBoard .board-cell')];
-        const marcada = cells.find(x => x.style.outline);
-        const normal = cells.find(x => !x.style.outline);
-        if (!marcada || !normal) return null;
-        return {
-            marcada: getComputedStyle(marcada).borderTopWidth,
-            normal: getComputedStyle(normal).borderTopWidth,
-            outline: getComputedStyle(marcada).outlineWidth
-        };
-    });
-    expect(bordes).toBeTruthy();
-    // El borde no cambia de grosor al resaltar (la etiqueta no se mueve)
-    expect(bordes.marcada).toBe(bordes.normal);
-    expect(bordes.outline).toBe('3px');
+    // El alcance se pinta en una capa separada sin modificar la casilla.
+    await expect(page.locator('.alcance-perimetro-canvas')).toHaveCount(1);
+    await expect(page.locator('#playerBoard .colocacion-suelo')).toHaveCount(0);
+    expect(await page.locator('.alcance-perimetro-canvas').evaluate(el =>
+        getComputedStyle(el).pointerEvents)).toBe('none');
 
     // Al soltar en tablero el clon de banco debe desaparecer de inmediato:
     // no puede superponerse como carta antigua al sprite libre.
     await page.mouse.up();
     await expect(page.locator('.drag-ghost')).toHaveCount(0, { timeout: 100 });
+    await expect(page.locator('.indicador-suelo-drag,.alcance-perimetro-canvas')).toHaveCount(0);
 
     // La unidad acabó en el tablero y ya no está en el banco
     await expect(page.locator('#playerBoard .board-cell.has-unit')).toHaveCount(1, { timeout: 5000 });
@@ -163,7 +151,7 @@ test('vender: botón rojo con carrito al arrastrar y el XP sigue visible', async
     await page.click('#miBtnJugar');
     await expect(page.locator('#jmRapida')).toBeVisible({ timeout: 8000 });
     await page.click('#jmRapida');
-    await page.click('#btnJugar');
+    await page.locator('#prIniciar').click();
     await expect(page.locator('#juegoContainer')).toBeVisible({ timeout: 15000 });
 
     const origen = page.locator('#banquilloGrid .bank-cell.has-unit').first();

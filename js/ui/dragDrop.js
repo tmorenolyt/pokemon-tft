@@ -17,15 +17,6 @@
 (function () {
     'use strict';
 
-    const AZUL       = '#67bed9';
-    const AZUL_RGB   = '103, 190, 217';
-    const BEIGE      = '#e1d0ab';
-    const BEIGE_RGB  = '225, 208, 171';
-    const ROJO       = '#ef4444';
-    const ROJO_RGB   = '239, 68, 68';
-
-    const RANGO_CUBRE_TODO = 11;
-
     const dragState = {
         activo: false,
         tipoOrigen: null,
@@ -47,6 +38,7 @@
         celdaInvalida: null,
         // 🚀 Rendimiento del drag: hit-test una vez por celda, no por frame
         hoverClave: null,
+        hoverElemento: null,
         rafPendiente: null,
         punteroX: 0,
         punteroY: 0,
@@ -130,209 +122,233 @@
 
     window.bloquearClicksGlobales = bloquearClicksGlobales;
 
-    // Pinta el alcance de una unidad como si estuviera en `indiceBase` del
-    // tablero del jugador (beige = dentro del alcance, azul = fuera).
-    function _pintarRangoDesde(indiceBase, unidad) {
-        let rango = 1;
-        if (typeof obtenerRangoAtaque === 'function') rango = obtenerRangoAtaque(unidad);
-        const rangoCubreTodo = (rango >= RANGO_CUBRE_TODO);
+    // V30: una única superficie continua por debajo de ambos tableros.
+    // Los únicos nodos por casilla son las discretas marcas de colocación.
+    const marcasAlcance = new Map();
+    let zonaAlcanceActual = new Map();
+    let lienzoAlcance = null;
 
-        document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
-            if (i === indiceBase) return;
-            let enRango = rangoCubreTodo;
-            if (!rangoCubreTodo && typeof estaEnRango === 'function') {
-                enRango = estaEnRango(indiceBase, i, rango);
-            }
-            if (enRango) {
-                cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
-                    'important');
-            } else {
-                cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + AZUL_RGB + ', 0.4), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.10)',
-                    'important');
-            }
-        });
-
-        document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
-            let enRango = rangoCubreTodo;
-            if (!rangoCubreTodo && typeof estaEnRangoEntreTableros === 'function') {
-                enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
-            }
-            if (enRango) {
-                cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
-                    'important');
-            } else {
-                cell.style.removeProperty('outline');
-                cell.style.removeProperty('outline-offset');
-                cell.style.removeProperty('box-shadow');
-            }
-        });
-    }
-
-    function aplicarColoresDeSeleccion(tipoOrigen, indiceOrigen, unidad, indiceHover, esHover) {
-        if (indiceHover === undefined) indiceHover = null;
-        if (esHover === undefined) esHover = false;
-
-        limpiarColoresDeSeleccion();
-
-        const indiceBase = (indiceHover !== null) ? indiceHover : indiceOrigen;
-
-        if (tipoOrigen === 'tablero') {
-            let rango = 1;
-            if (typeof obtenerRangoAtaque === 'function') {
-                rango = obtenerRangoAtaque(unidad);
-            }
-
-            const rangoCubreTodo = (rango >= RANGO_CUBRE_TODO);
-
-            document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
-                if (i === indiceBase) return;
-
-                let enRango = rangoCubreTodo;
-                if (!rangoCubreTodo && typeof estaEnRango === 'function') {
-                    enRango = estaEnRango(indiceBase, i, rango);
-                }
-
-                if (enRango) {
-                    cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
-                    cell.style.setProperty('outline-offset', '-3px', 'important');
-                    cell.style.setProperty('box-shadow',
-                        '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
-                        'important');
-                } else {
-                    cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
-                    cell.style.setProperty('outline-offset', '-3px', 'important');
-                    cell.style.setProperty('box-shadow',
-                        '0 0 25px rgba(' + AZUL_RGB + ', 0.4), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.10)',
-                        'important');
-                }
-            });
-
-            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
-                let enRango = rangoCubreTodo;
-                if (!rangoCubreTodo && typeof estaEnRangoEntreTableros === 'function') {
-                    enRango = estaEnRangoEntreTableros(indiceBase, i, rango);
-                }
-
-                if (enRango) {
-                    cell.style.setProperty('outline', '3px solid ' + BEIGE, 'important');
-                    cell.style.setProperty('outline-offset', '-3px', 'important');
-                    cell.style.setProperty('box-shadow',
-                        '0 0 25px rgba(' + BEIGE_RGB + ', 0.5), inset 0 0 25px rgba(' + BEIGE_RGB + ', 0.12)',
-                        'important');
-                } else {
-                    cell.style.removeProperty('outline');
-                    cell.style.removeProperty('outline-offset');
-                    cell.style.removeProperty('box-shadow');
-                }
-            });
-
-            // 🖱️ Al pasar el ratón (hover) NO se marcan las casillas del banco;
-            // solo al ARRASTRAR se resalta el banco como posible destino.
-            // El banco NO se marca al mover una unidad del tablero:
-            // solo se resalta el tablero (y la casilla destino en amarillo).
-            document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('outline');
-                cell.style.removeProperty('outline-offset');
-                cell.style.removeProperty('box-shadow');
-                cell.style.removeProperty('background');
-            });
-        }
-
-        if (tipoOrigen === 'banquillo') {
-            // Solo se marca el TABLERO. Si el cursor esta sobre una casilla
-            // del tablero, se muestra el ALCANCE como si el Pokemon ya
-            // estuviera colocado ahi.
-            if (indiceHover !== null) {
-                _pintarRangoDesde(indiceHover, unidad);
-            } else {
-                document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost)').forEach(cell => {
-                    cell.style.setProperty('outline', '3px solid ' + AZUL, 'important');
-                    cell.style.setProperty('outline-offset', '-3px', 'important');
-                    cell.style.setProperty('box-shadow',
-                        '0 0 25px rgba(' + AZUL_RGB + ', 0.5), inset 0 0 25px rgba(' + AZUL_RGB + ', 0.12)',
-                        'important');
-                });
-                document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach(cell => {
-                    cell.style.removeProperty('outline');
-                    cell.style.removeProperty('outline-offset');
-                    cell.style.removeProperty('box-shadow');
-                });
-            }
-            document.querySelectorAll('#banquilloGrid .bank-cell').forEach(cell => {
-                cell.style.removeProperty('outline');
-                cell.style.removeProperty('outline-offset');
-                cell.style.removeProperty('box-shadow');
-            });
-            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost), #enemyBanquilloGrid .bank-cell:not(.drag-ghost)').forEach(cell => {
-                cell.style.removeProperty('outline');
-                cell.style.removeProperty('outline-offset');
-                cell.style.removeProperty('box-shadow');
-            });
-        }
-
-        if (tipoOrigen === 'enemigo') {
-            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach((cell, i) => {
-                if (i === indiceBase) return;
-                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + ROJO_RGB + ', 0.4), inset 0 0 25px rgba(' + ROJO_RGB + ', 0.10)',
-                    'important');
-            });
-            document.querySelectorAll('#enemyBanquilloGrid .bank-cell').forEach(cell => {
-                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 20px rgba(' + ROJO_RGB + ', 0.3), inset 0 0 20px rgba(' + ROJO_RGB + ', 0.08)',
-                    'important');
-            });
-            document.querySelectorAll('#playerBoard .board-cell:not(.drag-ghost), #banquilloGrid .bank-cell:not(.drag-ghost)').forEach(cell => {
-                cell.style.removeProperty('outline');
-                cell.style.removeProperty('outline-offset');
-                cell.style.removeProperty('box-shadow');
-                cell.style.removeProperty('background');
-            });
-        }
-
-        if (tipoOrigen === 'enemigoBanquillo') {
-            document.querySelectorAll('#enemigoBoard .board-cell:not(.drag-ghost)').forEach(cell => {
-                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 25px rgba(' + ROJO_RGB + ', 0.5), inset 0 0 25px rgba(' + ROJO_RGB + ', 0.12)',
-                    'important');
-            });
-            document.querySelectorAll('#enemyBanquilloGrid .bank-cell').forEach(cell => {
-                cell.style.setProperty('outline', '3px solid ' + ROJO, 'important');
-                cell.style.setProperty('outline-offset', '-3px', 'important');
-                cell.style.setProperty('box-shadow',
-                    '0 0 20px rgba(' + ROJO_RGB + ', 0.3), inset 0 0 20px rgba(' + ROJO_RGB + ', 0.08)',
-                    'important');
-            });
-        }
-
-        dragState.coloresAplicados = true;
+    function quitarLienzoAlcance() {
+        if (lienzoAlcance) lienzoAlcance.remove();
+        lienzoAlcance = null;
+        zonaAlcanceActual = new Map();
     }
 
     function limpiarColoresDeSeleccion() {
-        document.querySelectorAll(
-            '#playerBoard .board-cell, #enemigoBoard .board-cell, ' +
-            '#banquilloGrid .bank-cell, #enemyBanquilloGrid .bank-cell'
-        ).forEach(cell => {
-            cell.style.removeProperty('outline');
-            cell.style.removeProperty('outline-offset');
-            cell.style.removeProperty('box-shadow');
-        });
+        for (const marca of marcasAlcance.values()) marca.remove();
+        marcasAlcance.clear();
+        quitarLienzoAlcance();
         dragState.coloresAplicados = false;
+    }
+
+    // Trazar solo aristas exteriores, descartando todas las compartidas.
+    function contornosAlcance(zona, ancho, alto) {
+        const aristas = new Map();
+        const unir = (ax,ay,bx,by) => {
+            const k = ax+':'+ay, fin = bx+':'+by;
+            if (!aristas.has(k)) aristas.set(k, []);
+            aristas.get(k).push(fin);
+        };
+        for (const i of zona) {
+            const x = i % ancho, y = Math.floor(i / ancho);
+            if (y === 0 || !zona.has(i-ancho)) unir(x,y,x+1,y);
+            if (x === ancho-1 || !zona.has(i+1)) unir(x+1,y,x+1,y+1);
+            if (y === alto-1 || !zona.has(i+ancho)) unir(x+1,y+1,x,y+1);
+            if (x === 0 || !zona.has(i-1)) unir(x,y+1,x,y);
+        }
+        const contornos = [];
+        while (aristas.size) {
+            const inicial = aristas.keys().next().value, camino = [inicial];
+            let actual = inicial;
+            do {
+                const destinos = aristas.get(actual);
+                if (!destinos || !destinos.length) break;
+                actual = destinos.pop();
+                if (!destinos.length) aristas.delete(camino[camino.length-1]);
+                camino.push(actual);
+            } while (actual !== inicial);
+            if (camino[camino.length-1] === inicial) contornos.push(camino);
+        }
+        return contornos;
+    }
+
+    // Usar las posiciones físicas de las casillas: funciona incluso con
+    // la arena espejada de J2 o un tamaño de tablero diferente en móvil.
+    function agruparGeometriaAlcance(casillas, zona) {
+        const rects = [];
+        for (const celda of casillas) {
+            const indice = Number(celda.dataset.indice), tipo = celda.dataset.tipo;
+            if (!['tablero','enemigo'].includes(tipo) || !Number.isInteger(indice)) continue;
+            const r = celda.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) continue;
+            const pos = coordsDesdeIndice(indice, tipo === 'tablero' ? 'player' : 'enemy');
+            rects.push({celda, tipo, f:pos._filaGlobal, c:pos._colGlobal, r});
+        }
+        const visibles = new Set(Array.from(zona.values(), dato => dato.celda));
+        const agrupar = lista => {
+            const columnas = new Map(), filas = new Map();
+            for (const dato of lista) {
+                if (!columnas.has(dato.c)) columnas.set(dato.c, dato.r);
+                if (!filas.has(dato.f)) filas.set(dato.f, dato.r);
+            }
+            const cols = [...columnas].sort((a,b)=>(a[1].left+a[1].right)-(b[1].left+b[1].right));
+            const rows = [...filas].sort((a,b)=>(a[1].top+a[1].bottom)-(b[1].top+b[1].bottom));
+            if (!cols.length || !rows.length) return null;
+            const cIndex = new Map(cols.map(([c],i)=>[c,i]));
+            const fIndex = new Map(rows.map(([f],i)=>[f,i]));
+            const xs = [cols[0][1].left, ...cols.slice(1).map((v,i)=>(cols[i][1].right+v[1].left)/2),cols[cols.length-1][1].right];
+            const ys = [rows[0][1].top, ...rows.slice(1).map((v,i)=>(rows[i][1].bottom+v[1].top)/2),rows[rows.length-1][1].bottom];
+            const indices = new Set(lista.filter(d=>visibles.has(d.celda)).map(d=>fIndex.get(d.f)*cols.length+cIndex.get(d.c)));
+            return {xs,ys,ancho:cols.length,alto:rows.length,indices};
+        };
+        // En una presentación apilada (o con una mitad desplazada) no
+        // rellenar el hueco entre tableros: mostrar cada contorno separado.
+        const j = rects.filter(d=>d.tipo==='tablero'), e = rects.filter(d=>d.tipo==='enemigo');
+        if (j.length && e.length) {
+            const limites = lista => ({
+                left:Math.min(...lista.map(d=>d.r.left)),
+                right:Math.max(...lista.map(d=>d.r.right)),
+                top:Math.min(...lista.map(d=>d.r.top)),
+                bottom:Math.max(...lista.map(d=>d.r.bottom))
+            });
+            const a=limites(j),b=limites(e);
+            const cruzanX = Math.min(a.right,b.right)-Math.max(a.left,b.left)>2;
+            const desalineados = Math.abs(a.top-b.top)>3 || Math.abs(a.bottom-b.bottom)>3;
+            if (cruzanX || desalineados) return [agrupar(j),agrupar(e)].filter(Boolean);
+        }
+        return [agrupar(rects)].filter(Boolean);
+    }
+
+    function dibujarPerimetroAlcance(casillas, zona) {
+        const arena = document.querySelector('#juegoContainer .arena-row');
+        if (!arena || !zona.size) { quitarLienzoAlcance(); return; }
+        if (!lienzoAlcance || !lienzoAlcance.isConnected) {
+            lienzoAlcance = document.createElement('canvas');
+            lienzoAlcance.className = 'alcance-perimetro-canvas';
+            lienzoAlcance.setAttribute('aria-hidden','true');
+            arena.appendChild(lienzoAlcance);
+        }
+        const box = lienzoAlcance.getBoundingClientRect();
+        if (!(box.width > 0 && box.height > 0)) { quitarLienzoAlcance(); return; }
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w=Math.round(box.width*dpr), h=Math.round(box.height*dpr);
+        if (lienzoAlcance.width!==w || lienzoAlcance.height!==h) {
+            lienzoAlcance.width=w; lienzoAlcance.height=h;
+        }
+        const ctx=lienzoAlcance.getContext('2d');
+        if (!ctx) { quitarLienzoAlcance(); return; }
+        ctx.setTransform(w/box.width,0,0,h/box.height,0,0);
+        ctx.clearRect(0,0,box.width,box.height);
+        ctx.lineJoin='round';ctx.lineCap='round';
+        const centro = [...zona.values()].find(d=>d.centro);
+        const dest = centro && centro.celda.getBoundingClientRect();
+        const escala = Math.max(.65,Math.min(1.35,(dest?.width || 105)/105));
+        const grupos = agruparGeometriaAlcance(casillas,zona);
+        ctx.beginPath();
+        for (const grupo of grupos) {
+            for (const camino of contornosAlcance(grupo.indices,grupo.ancho,grupo.alto)) {
+                camino.forEach((v,i)=>{
+                    const [x,y]=v.split(':').map(Number);
+                    const px=grupo.xs[x]-box.left, py=grupo.ys[y]-box.top;
+                    if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+                });
+                ctx.closePath();
+            }
+        }
+        ctx.fillStyle='rgba(25,48,79,.17)';ctx.fill('evenodd');
+        ctx.strokeStyle='rgba(20,40,59,.86)';ctx.lineWidth=2.2*escala;ctx.stroke();
+        ctx.strokeStyle='rgba(195,230,246,.85)';ctx.lineWidth=.85*escala;ctx.stroke();
+        // Cuatro esquinas doradas, sin rectángulo ni relleno adicional.
+        if (dest && dest.width>0 && dest.height>0) {
+            const pad=5*escala,l=dest.left-box.left+pad,t=dest.top-box.top+pad;
+            const r=dest.right-box.left-pad,b=dest.bottom-box.top-pad;
+            const n=Math.max(0,Math.min((r-l)*.23,(b-t)*.23,16*escala));
+            ctx.beginPath();
+            ctx.moveTo(l,t+n);ctx.lineTo(l,t);ctx.lineTo(l+n,t);
+            ctx.moveTo(r-n,t);ctx.lineTo(r,t);ctx.lineTo(r,t+n);
+            ctx.moveTo(r,b-n);ctx.lineTo(r,b);ctx.lineTo(r-n,b);
+            ctx.moveTo(l+n,b);ctx.lineTo(l,b);ctx.lineTo(l,b-n);
+            ctx.strokeStyle='rgba(24,40,58,.92)';ctx.lineWidth=3.6*escala;ctx.stroke();
+            ctx.strokeStyle='#ffe0a0';ctx.lineWidth=1.65*escala;ctx.stroke();
+        }
+        zonaAlcanceActual=zona;
+    }
+
+    function rangoContiene(tipoBase, indiceBase, tipoCelda, indiceCelda, rango) {
+        if (tipoBase === tipoCelda) return estaEnRango(indiceBase, indiceCelda, rango);
+        return tipoBase === 'tablero'
+            ? estaEnRangoEntreTableros(indiceBase, indiceCelda, rango)
+            : estaEnRangoEntreTableros(indiceCelda, indiceBase, rango);
+    }
+
+    function origenEsBanco(tipo) {
+        return tipo === 'banquillo' || tipo === 'enemigoBanquillo';
+    }
+
+    // Mismo límite que moverUnidad: si el tablero está lleno todavía se
+    // puede intercambiar con una unidad que ya esté desplegada.
+    function tableroLlenoParaBanco(tipoOrigen) {
+        return tipoOrigen === 'banquillo' && !window.modoCreativo &&
+            typeof maxUnidadesTablero === 'function' &&
+            tablero.filter(u => u !== null).length >= maxUnidadesTablero();
+    }
+
+    function mostrarSoloColocacion() {
+        if (origenEsBanco(dragState.tipoOrigen)) {
+            aplicarColoresDeSeleccion(dragState.tipoOrigen, dragState.indiceOrigen, dragState.unidad);
+        } else limpiarColoresDeSeleccion();
+    }
+
+    function aplicarColoresDeSeleccion(tipoOrigen, indiceOrigen, unidad, indiceHover = null) {
+        if (!unidad || (typeof combatiendo !== 'undefined' && combatiendo)) {
+            limpiarColoresDeSeleccion(); return;
+        }
+        const tipoBase = tipoOrigen === 'banquillo' ? 'tablero'
+            : tipoOrigen === 'enemigoBanquillo' ? 'enemigo' : tipoOrigen;
+        const desdeBanco = origenEsBanco(tipoOrigen);
+        if (!['tablero','enemigo'].includes(tipoBase)) {
+            limpiarColoresDeSeleccion(); return;
+        }
+        const lleno = desdeBanco && tableroLlenoParaBanco(tipoOrigen);
+        const indiceBase = indiceHover === null ? (desdeBanco ? null : indiceOrigen) : indiceHover;
+        const muestraRango = Number.isInteger(indiceBase) && indiceBase >= 0 &&
+            (!lleno || !!obtenerUnidadDe(tipoBase, indiceBase));
+        const rango = muestraRango ? obtenerRangoAtaque(unidad) : 0;
+        const casillas = Array.from(document.querySelectorAll(
+            '#playerBoard > .board-cell[data-indice]:not(.drag-ghost), #enemigoBoard > .board-cell[data-indice]:not(.drag-ghost)'
+        ));
+        const zona = new Map(), colocacion = new Map();
+        const clave = (f,c) => f + ':' + c;
+        for (const celda of casillas) {
+            const tipo = celda.dataset.tipo;
+            const indice = Number(celda.dataset.indice);
+            if (!['tablero','enemigo'].includes(tipo) || !Number.isInteger(indice)) continue;
+            const centro = muestraRango && tipo === tipoBase && indice === indiceBase;
+            if (desdeBanco && !muestraRango && tipo === tipoBase && (!lleno || !!obtenerUnidadDe(tipo, indice))) {
+                colocacion.set(celda, true);
+            }
+            if (!muestraRango || (!centro && !rangoContiene(tipoBase, indiceBase, tipo, indice, rango))) continue;
+            const pos = coordsDesdeIndice(indice, tipo === 'tablero' ? 'player' : 'enemy');
+            zona.set(clave(pos._filaGlobal, pos._colGlobal), {celda, centro, f:pos._filaGlobal, c:pos._colGlobal});
+        }
+        // Solo mientras se arrastra desde el banco sin destino aparecen
+        // las pequeñas marcas cian. Al entrar: únicamente el perímetro.
+        for (const [celda,marca] of marcasAlcance) {
+            if (!colocacion.has(celda) || !marca.isConnected) {
+                marca.remove(); marcasAlcance.delete(celda);
+            }
+        }
+        for (const celda of colocacion.keys()) {
+            if (marcasAlcance.has(celda)) continue;
+            const marca = document.createElement('span');
+            marca.className = 'indicador-suelo-drag colocacion-suelo';
+            marca.setAttribute('aria-hidden','true');
+            celda.appendChild(marca);
+            marcasAlcance.set(celda,marca);
+        }
+        if (zona.size) dibujarPerimetroAlcance(casillas,zona);
+        else quitarLienzoAlcance();
+        dragState.coloresAplicados = marcasAlcance.size > 0 || zonaAlcanceActual.size > 0;
     }
 
     function posicionarBotonVenderDrag() {
@@ -625,22 +641,30 @@
         const clave = cell
             ? (String(cell.dataset.tipo) + ':' + String(cell.dataset.indice))
             : 'ninguna';
-        if (clave === dragState.hoverClave) return;
+        if (typeof combatiendo !== 'undefined' && combatiendo && dragState.coloresAplicados) limpiarColoresDeSeleccion();
+        if (clave === dragState.hoverClave && cell === dragState.hoverElemento &&
+            (!lienzoAlcance || lienzoAlcance.isConnected)) return;
         dragState.hoverClave = clave;
+        dragState.hoverElemento = cell;
 
         _limpiarMarcasDestino();
-
-        if (!cell) return;
+        if (!cell) { mostrarSoloColocacion(); return; }
 
         const tipoDestino = cell.dataset.tipo;
         const indiceDestino = parseInt(cell.dataset.indice, 10);
-        if (isNaN(indiceDestino)) return;
-
-        if (tipoDestino === dragState.tipoOrigen && indiceDestino === dragState.indiceOrigen) {
-            return;
+        if (isNaN(indiceDestino)) { mostrarSoloColocacion(); return; }
+        const destinoEsTablero = tipoDestino === 'tablero' || tipoDestino === 'enemigo';
+        const destinoLleno = tipoDestino === 'tablero' && tableroLlenoParaBanco(dragState.tipoOrigen) && !obtenerUnidadDe(tipoDestino, indiceDestino);
+        const destinoValido = esDestinoValido(dragState.tipoOrigen, tipoDestino) && !destinoLleno;
+        if (destinoEsTablero && destinoValido) {
+            aplicarColoresDeSeleccion(dragState.tipoOrigen, dragState.indiceOrigen, dragState.unidad, indiceDestino);
+        } else {
+            mostrarSoloColocacion();
         }
 
-        if (esDestinoValido(dragState.tipoOrigen, tipoDestino)) {
+        if (tipoDestino === dragState.tipoOrigen && indiceDestino === dragState.indiceOrigen) return;
+
+        if (destinoValido) {
             const ocupada = !!obtenerUnidadDe(tipoDestino, indiceDestino);
             _marcarCasillaDestino(cell, ocupada ? 'intercambio' : 'valida');
         } else {
@@ -697,6 +721,7 @@
         dragState.coloresAplicados = false;
         dragState.indiceHover = null;
         dragState.hoverClave = null;
+        dragState.hoverElemento = null;
         dragState.escalaFantasma = 1;
         dragState.rot = 0;
         dragState.ultimoX = 0;
@@ -801,7 +826,6 @@
         }
         if (dragState.celdaOrigen) {
             dragState.celdaOrigen.classList.add('drag-origen');
-            dragState.coloresAplicados = true;
         }
 
         // Sin rotación ni escala: la carta sigue al cursor tal cual.
@@ -812,7 +836,9 @@
         if (btnVenderSobre) {
             btnVenderSobre.classList.add('drag-hover');
             _limpiarMarcasDestino();
+            limpiarColoresDeSeleccion();
             dragState.hoverClave = null;
+            dragState.hoverElemento = null;
         } else {
             ['btnVenderDrag', 'btnVenderDragIzq'].forEach(id => {
                 const el = document.getElementById(id);
@@ -831,6 +857,7 @@
             dragState.rafPendiente = null;
         }
         dragState.hoverClave = null;
+        dragState.hoverElemento = null;
         dragState.escalaFantasma = 1;
 
         try {
@@ -935,6 +962,7 @@
 
     function resetEstado() {
         if (dragState.fantasma) dragState.fantasma.remove();
+        limpiarColoresDeSeleccion();
         document.querySelectorAll('.drag-ghost, .drag-clon').forEach(el => el.remove());
         if (dragState.celdaOrigen) {
             // También se restaura si moverUnidad rechaza el destino o si
@@ -967,6 +995,7 @@
         dragState.celdaInvalida = null;
         dragState.indiceHover = null;
         dragState.hoverClave = null;
+        dragState.hoverElemento = null;
         dragState.escalaFantasma = 1;
         dragState.rot = 0;
         dragState.ultimoX = 0;
@@ -998,7 +1027,7 @@
     function initDragDrop() {
         if (dragInicializado) return;
         dragInicializado = true;
-        console.log('🎴 DragDrop inicializado (v27 - bloqueo nativo activo)');
+        console.log('🎴 DragDrop inicializado (v30 - perimetro suave)');
 
         document.addEventListener('dragstart', function (e) {
             const dentroDeCelda = e.target?.closest?.('.board-cell, .bank-cell, .drag-ghost');
@@ -1045,6 +1074,10 @@
 
         window.addEventListener('resize', function () {
             posicionarBotonVenderDrag();
+            if (dragState.activo && dragState.umbralSuperado) {
+                dragState.hoverClave = null;
+                _procesarMovimiento();
+            }
         });
 
         window.addEventListener('scroll', function () {
@@ -1062,7 +1095,7 @@
     window.limpiarColoresDeSeleccion = limpiarColoresDeSeleccion;
     window.estaArrastrando = function () { return dragState.activo; };
 
-    window.__dragPerfV = 27;
+    window.__dragPerfV = 30;
     window.diagnosticoArrastre = function () {
         const celdas = Array.from(document.querySelectorAll('#playerBoard > .board-cell.has-unit, #enemigoBoard > .board-cell.has-unit'));
         return {
@@ -1084,5 +1117,5 @@
             css: document.querySelector('link[href*="css/bundle.css"]')?.getAttribute('href')
         };
     };
-    console.log('✅ dragDrop.js cargado (v27 - bloqueo nativo activo)');
+    console.log('✅ dragDrop.js cargado (v30 - perimetro suave)');
 })();

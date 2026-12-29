@@ -1,39 +1,27 @@
-CORRECCION DE ARRASTRE V27
-========================
+ACTUALIZACIÓN V30 — ALCANCE CON PERÍMETRO SUAVE
+Base: actualización V29 de colocación y alcance.
 
-Incluye toda la correccion V26 y estos cambios adicionales:
-- initDragDrop() estaba definido, pero el codigo disponible no lo
-  llamaba. Ahora se inicializa al registrar la primera unidad, una
-  sola vez aunque se repinten las celdas.
-- Se cancela el gesto nativo del navegador desde pointerdown, no
-  solo al empezar a mover el puntero. Los objetos equipados conservan
-  su mecanismo independiente.
-- Se eliminan restos de clones antiguos y el CSS impide que se vean.
-- El diagnostico muestra version (27), inicializacion, estado,
-  arrastres nativos bloqueados, fondo y medidas de las unidades.
+CAMBIOS
+- Un único perímetro continuo, sin bordes interiores entre casillas.
+- Relleno azul pizarra al 17 %, contorno fino oscuro y azul hielo.
+- Cuatro esquinas doradas en el destino.
+- Marcas cian discretas solo antes de entrar al tablero desde el banco.
+- Distancias del motor intactas; incluye alcance hacia el rival.
+- Se conserva el arrastre de sprite libre, sin cartas ni cambios de escala.
+- Se elimina la capa al soltar, cancelar o abandonar un destino válido.
 
-INSTALACION LOCAL:
-1. Deten el servidor del juego.
-2. Extrae este ZIP dentro de la carpeta principal del juego, junto a
-   package.json, js y css. Acepta sobrescribir los archivos.
-3. Haz doble clic en RECOMPILAR.cmd. Debe decir:
-   Correcto: arrastre V27 incluido en los bundles.
-4. Reinicia el servidor, abre el juego y pulsa Ctrl+F5.
-5. Arrastra una unidad del tablero a otra casilla, luego reorganiza
-   dos unidades del banco. Comprueba tambien el doble clic de ficha.
+INSTALACIÓN EN LOCAL (Windows)
+1. Haz una copia de seguridad o un commit de tu versión actual.
+2. Extrae el ZIP en la carpeta principal del proyecto (donde está package.json).
+   Acepta reemplazar los archivos coincidentes en js, css y tests.
+3. Ejecuta RECOMPILAR.cmd (doble clic) para regenerar los bundles.
+   Alternativa: desde la carpeta principal, npm run build.
+4. Reinicia el servidor y recarga el navegador con Ctrl+F5.
+5. Prueba en creativo y partida rápida; después sube tus cambios a GitHub.
+El parche .patch es informativo: NO aplicarlo además de copiar los archivos.
+No se incluyen bundles precompilados ni recursos gráficos.
 
-SI EL FALLO CONTINUA:
-Sal de pantalla completa, pulsa F12, selecciona Consola y escribe
-diagnosticoArrastre()
-Pulsa Enter y haz una captura del resultado tras arrastrar y soltar.
-La version debe ser 27 y 'inicializado' debe ser true. No pegues datos
-personales: solo necesitamos el resultado de esta funcion.
-
-Solo se cambian 2 archivos de ejecucion: js/ui/dragDrop.js y
-css/drag-drop.css. Se adjuntan las pruebas y el patch como alternativa
-a copiar los archivos (no hagas las dos cosas). El patch parte de V26.
-No se incluyen bundles de otra version: recompila los de tu proyecto.
-
-Verificado: 15 pruebas de arrastre y tablero, compilacion, smoke y
-verificacion de recursos. El navegador no estaba disponible en este
-entorno, asi que queda pendiente comprobar el efecto visual real.
+VERIFICACIÓN
+23 pruebas automatizadas aprobadas, incluida la geometría de 200 combinaciones
+de origen y alcance, espejado, limpieza y arrastre sin carta.
+Build y smoke-test aprobados. Prueba visual real en navegador y móvil pendiente.
