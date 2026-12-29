@@ -1178,6 +1178,9 @@ function renderizarUnidadesVirtuales() {
 }
 
 function renderizar() {
+    if (window.CreativeMovLab?.sesionActiva() && combatiendo && window.jugadores && window.rivales) {
+        renderizarCombate(); return;
+    }
     // 🎉 Celebración de fin de combate en curso: NO se repinta el tablero ahora
     //    (destruiría las cartas que celebran y sus capas de luz/confeti). El
     //    repintado se APLAZA y se ejecuta una sola vez al terminar.
@@ -1251,6 +1254,7 @@ function renderizar() {
             _precargarLista(typeof enemyBanquillo !== 'undefined' ? enemyBanquillo : null);
         } catch (e) { }
     }
+    window.CreativeMovLab?.refrescar();
 }
 
 function enCombatePrecargaGifs() {

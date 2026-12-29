@@ -88,6 +88,7 @@ function renderizarCombate() {
     if (typeof renderizarTablero === 'function') {
         renderizarTablero('player', enPlayer);
         renderizarTablero('enemy', enEnemy);
+        window.CreativeMovLab?.refrescar();
     }
 }
 

@@ -22,6 +22,7 @@ let panelDatosLado = 'jugador';
 // ============================================================
 
 function abrirPanelDatosCombate() {
+    window.CreativeMovLab?.ocultar(false);
     const panel = document.getElementById('panelDatosCombate');
     if (!panel) {
         console.error('❌ #panelDatosCombate no existe en el DOM');

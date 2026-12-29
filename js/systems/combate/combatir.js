@@ -117,7 +117,7 @@ function _golpeRemolinoVolador(objetivo, ladoAtacante) {
     objetivo.bonusAttackSpeed *= 0.60;
     window.EstadosNombreCombate?.registrar(objetivo,'ralentizado',3000);
     objetivo.actualizarStats();
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (!objetivo) return;
         objetivo.bonusAttackSpeed /= 0.60;
         objetivo.actualizarStats();
@@ -273,7 +273,12 @@ async function _combatirCelebrarGanadores(datos, duracionMaxima) {
     }
 }
 
-async function combatir() {
+async function combatir(opciones = {}) {
+    const lab = window.CreativeMovLab;
+    const sesionLab = opciones?.laboratorio;
+    const _esLab = !!lab?.valida(sesionLab);
+    if (sesionLab && !_esLab) return;
+    let timerLab = null;
     // Comprobar el bloqueo ANTES de cancelar efectos o comprar unidades.
     // Una pulsación de C durante el resultado no debe cortar la celebración.
     const _esReplayEspectador = window._modoSpectadorCombate === true;
@@ -305,14 +310,14 @@ async function combatir() {
 
     // 🛒 Primera tienda de Pokémon (ronda 2): si el jugador no ha comprado
     // ninguno de los 3 ofrecidos, se compra uno al azar antes de combatir.
-    if (!_esReplayEspectador && typeof _autoComprarPokemonRonda2SiToca === 'function') {
+    if (!_esLab && !_esReplayEspectador && typeof _autoComprarPokemonRonda2SiToca === 'function') {
         try { await _autoComprarPokemonRonda2SiToca(); } catch (e) { }
     }
-    if ((window._generacionTransicionPartida || 0) !== generacionAlSolicitar || !puedeCombatir()) return;
+    if ((window._generacionTransicionPartida || 0) !== generacionAlSolicitar || (!_esLab && !puedeCombatir())) return;
 
     // 🏠 El primer combate de la partida se juega en casa (tu fondo). A
     //    partir de ahí cada combate usa el fondo del rival al que te enfrentas.
-    window._yaJugueEnCasa = true;
+    if (!_esLab) window._yaJugueEnCasa = true;
     // 🕒 Ronda automática: al empezar el combate se detiene la cuenta atrás
     //    de preparación (29 s).
     //    Si el combate se lanza antes de que acabe la preparación (botón
@@ -361,7 +366,7 @@ async function combatir() {
 
         // 📖 Pokédex: registrar los Pokémon del jugador como comprados y los
         // del rival como vistos (sin datos). Se agrupa por familia base.
-        if (typeof Pokedex !== 'undefined') {
+        if (!_esLab && typeof Pokedex !== 'undefined') {
             try {
                 Pokedex.sincronizarEquipoJugador();
                 Pokedex.registrarEquipoVisto([...(enemyBoard || []), ...(enemyBanquillo || [])]);
@@ -391,13 +396,14 @@ async function combatir() {
         //    era PvE, el combate arrancaba con enemyHealth = 0 y lanzaba
         //    "¡VICTORIA TOTAL!" con rivales todavía vivos (y el resumen
         //    guardaba un 1º que no tocaba).
-        if (enemyHealth <= 0) {
+        if (!_esLab && enemyHealth <= 0) {
             const _quedanRivales = Array.isArray(window.torneoRivales)
                 && window.torneoRivales.some(r => r && !r.eliminado);
             if (!_quedanRivales) { mostrarVictoriaJuego(); liberarEstadoCombate(); return; }
         }
-        if (vidaJugador <= 0) { gameOver(); liberarEstadoCombate(); return; }
+        if (!_esLab && vidaJugador <= 0) { gameOver(); liberarEstadoCombate(); return; }
 
+        if (!_esLab) {
         iniciarAudio();
         addConsoleMessage("⚔️ ¡COMBATE INICIADO!", 'battle');
                 if (typeof pausarMusicaPreparacion === 'function') {
@@ -412,6 +418,7 @@ async function combatir() {
             playUISound('combate.mp3', 0.15);
         }
 
+        }
                 aplicarSinergias();
         aplicarSinergiasEnemigo();
 
@@ -645,6 +652,7 @@ async function combatir() {
         window.jugadores = jugadores; window.rivales = rivales;
         window.jugadoresIndices = jugadoresIndices; window.rivalesIndices = rivalesIndices;
 
+        if (_esLab) { lab.conectar(sesionLab, jugadores, rivales, jugadoresIndices, rivalesIndices); renderizarCombate(); }
         for (let j of jugadores) {
             // 🧠 Nivel 5 Psíquico: los Psíquicos empiezan con el movimiento listo.
             if ((j.movimientoInicial || j.psiquicoMovimientoInicial) && j.energy < j.energyGauge) {
@@ -664,10 +672,10 @@ async function combatir() {
                 r.psiquicoMovimientoInicial = false;
             }
         }
-        jugadores.forEach(j => { if (j.tieneDiscoUlti) _dispararUltisDeInicio(j, jugadores, rivales); });
-        rivales.forEach(r => { if (r.tieneDiscoUlti) _dispararUltisDeInicio(r, rivales, jugadores); });
+        if (!_esLab) jugadores.forEach(j => { if (j.tieneDiscoUlti) _dispararUltisDeInicio(j, jugadores, rivales); });
+        if (!_esLab) rivales.forEach(r => { if (r.tieneDiscoUlti) _dispararUltisDeInicio(r, rivales, jugadores); });
 
-        if (typeof iniciarTimerArticuno === 'function') iniciarTimerArticuno();
+        if (!_esLab && typeof iniciarTimerArticuno === 'function') iniciarTimerArticuno();
 
         actualizarStatsEnVivo(jugadores, rivales);
 
@@ -779,9 +787,9 @@ async function combatir() {
             : 1;
         // ⏸️ Espera que respeta la pausa (ataques, movimiento, ticks y transiciones)
         const _esperarCombate = async function (ms) {
-            let restante = Math.max(0, ms) / _velocidadSandbox;
-            while (restante > 0 && !_cancelarReplay() && _partidaVigente()) {
-                while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente()) {
+            let restante = Math.max(0, ms) / (_esLab ? lab.velocidad : _velocidadSandbox);
+            while (restante > 0 && !_cancelarReplay() && _partidaVigente() && (!_esLab || !sesionLab.stop)) {
+                while (window._pausaJuego && window._pausaJuego.activa && !_cancelarReplay() && _partidaVigente() && (!_esLab || !sesionLab.stop)) {
                     await new Promise(r => setTimeout(r, 100));
                 }
                 if (_cancelarReplay() || !_partidaVigente()) return;
@@ -831,12 +839,13 @@ async function combatir() {
             } catch (e) { }
         }, 250);
 
-        while (_partidaVigente() && !_cancelarReplay() && jugadores.length > 0 && rivales.length > 0 && tickCounter < MAX_TICKS) {
+        if (_esLab) timerLab = _combatTimerInterval;
+        while (_partidaVigente() && !_cancelarReplay() && jugadores.length > 0 && rivales.length > 0 && (_esLab ? !sesionLab.stop : tickCounter < MAX_TICKS)) {
             // ⏸️ Si Ajustes está abierto con la pausa activada, esperar sin avanzar ticks
-            while (window._pausaJuego && window._pausaJuego.activa) {
+            while (window._pausaJuego && window._pausaJuego.activa && _partidaVigente() && (!_esLab || !sesionLab.stop)) {
                 await new Promise(r => setTimeout(r, 100));
             }
-            if (!_partidaVigente() || _cancelarReplay()) break;
+            if (!_partidaVigente() || _cancelarReplay() || (_esLab && sesionLab.stop)) break;
             const tiempoTranscurrido = _tiempoCombateTranscurrido();
             // 🕒 Al agotarse los 44 s se cierra el combate: gana quien tenga
             //    más unidades vivas (misma rama que el límite de ticks).
@@ -844,7 +853,7 @@ async function combatir() {
             if (!_esSandbox && !_esTutorial && tiempoTranscurrido >= LIMITE_COMBATE_SEG) { tickCounter = MAX_TICKS; break; }
             const _restBucle = Math.max(0, Math.ceil(LIMITE_COMBATE_SEG - tiempoTranscurrido));
             if (contadorHeaderValor) contadorHeaderValor.textContent = _restBucle + 's';
-            const enOvertime = (tiempoTranscurrido >= TIEMPO_OVERTIME);
+            const enOvertime = !_esLab && (tiempoTranscurrido >= TIEMPO_OVERTIME);
             if (contadorHeader) { if (enOvertime) contadorHeader.classList.add('overtime'); else contadorHeader.classList.remove('overtime'); }
             try {
                 if (!_sinLimiteTiempo && window.HudPartida && typeof window.HudPartida.pintarCuentaAtras === 'function') {
@@ -918,7 +927,7 @@ async function combatir() {
                         j.escudoTimer = 0;
                         let escudo = Math.floor(j.maxHp * j.escudoPorcentaje);
                         j.escudoActual += escudo; j.escudoActivo = true;
-                        setTimeout(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; }, j.escudoDuracion * 1000);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; }, j.escudoDuracion * 1000);
                     }
                 }
                 procesarRegeneracion(j, TICK_INTERVAL);
@@ -936,7 +945,7 @@ async function combatir() {
                         r.escudoTimer = 0;
                         let escudo = Math.floor(r.maxHp * r.escudoPorcentaje);
                         r.escudoActual += escudo; r.escudoActivo = true;
-                        setTimeout(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; }, r.escudoDuracion * 1000);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; }, r.escudoDuracion * 1000);
                     }
                 }
                 procesarRegeneracion(r, TICK_INTERVAL);
@@ -1013,7 +1022,7 @@ async function combatir() {
                                 j.windBarrierActive = true;
                                 j.bonusDamageReduction *= (1 - bonus.windBarrierReduction);
                                 j.actualizarStats();
-                                setTimeout(() => { j.windBarrierActive = false; j.bonusDamageReduction /= (1 - bonus.windBarrierReduction); j.actualizarStats(); }, bonus.windBarrierDuration * 1000);
+                                (window.CreativeMovLab?.timeout || setTimeout)(() => { j.windBarrierActive = false; j.bonusDamageReduction /= (1 - bonus.windBarrierReduction); j.actualizarStats(); }, bonus.windBarrierDuration * 1000);
                                 windTimers[key].barrier = 0;
                             }
                         }
@@ -1023,7 +1032,7 @@ async function combatir() {
                                 j.windGustActive = true;
                                 j.bonusAttackSpeed *= (1 + bonus.windGustSpeed);
                                 j.actualizarStats();
-                                setTimeout(() => { j.windGustActive = false; j.bonusAttackSpeed /= (1 + bonus.windGustSpeed); j.actualizarStats(); }, bonus.windGustDuration * 1000);
+                                (window.CreativeMovLab?.timeout || setTimeout)(() => { j.windGustActive = false; j.bonusAttackSpeed /= (1 + bonus.windGustSpeed); j.actualizarStats(); }, bonus.windGustDuration * 1000);
                                 windTimers[key].gust = 0;
                             }
                         }
@@ -1043,7 +1052,7 @@ async function combatir() {
                                 r.windBarrierActive = true;
                                 r.bonusDamageReduction *= (1 - bonus.windBarrierReduction);
                                 r.actualizarStats();
-                                setTimeout(() => { r.windBarrierActive = false; r.bonusDamageReduction /= (1 - bonus.windBarrierReduction); r.actualizarStats(); }, bonus.windBarrierDuration * 1000);
+                                (window.CreativeMovLab?.timeout || setTimeout)(() => { r.windBarrierActive = false; r.bonusDamageReduction /= (1 - bonus.windBarrierReduction); r.actualizarStats(); }, bonus.windBarrierDuration * 1000);
                                 windTimers[key].barrier = 0;
                             }
                         }
@@ -1053,7 +1062,7 @@ async function combatir() {
                                 r.windGustActive = true;
                                 r.bonusAttackSpeed *= (1 + bonus.windGustSpeed);
                                 r.actualizarStats();
-                                setTimeout(() => { r.windGustActive = false; r.bonusAttackSpeed /= (1 + bonus.windGustSpeed); r.actualizarStats(); }, bonus.windGustDuration * 1000);
+                                (window.CreativeMovLab?.timeout || setTimeout)(() => { r.windGustActive = false; r.bonusAttackSpeed /= (1 + bonus.windGustSpeed); r.actualizarStats(); }, bonus.windGustDuration * 1000);
                                 windTimers[key].gust = 0;
                             }
                         }
@@ -1193,7 +1202,7 @@ async function combatir() {
                     if (typeof mostrarArticunoEnCasilla === 'function') mostrarArticunoEnCasilla('enemy');
                     if (typeof mostrarVentiscaHieloPersistente === 'function') mostrarVentiscaHieloPersistente('enemy');
                     const invocacionRival=window.articunoEnemigoUnidad, combateId=window._combateSeq;
-                    setTimeout(() => {
+                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!combatiendo || window._combateSeq !== combateId || window.articunoEnemigoUnidad !== invocacionRival || window.jugadores !== jugadores) return;
                     addConsoleMessage(`❄️ ¡ARTICUNO ENEMIGO usa VENTISCA!`, 'battle');
                     if (typeof mostrarVentiscaHielo === 'function') mostrarVentiscaHielo({ intensidad: 'ataque', lado: 'enemy' });
@@ -1218,7 +1227,10 @@ async function combatir() {
             }
 
             // --- Movimiento ---
+            const ordenLab = _esLab ? lab.tomarOrden(sesionLab) : null;
+            const manualLab = _esLab && (lab.manual || ordenLab);
             let huboMovimiento = false;
+            if (!manualLab) {
             for (let j of jugadores) {
                 if (j.hp <= 0 || j.muerto) continue;
                 if (j.frozen) continue;
@@ -1244,6 +1256,7 @@ async function combatir() {
                 await _esperarCombate(MOVEMENT_DELAY_ACTUAL);
             }
 
+            }
             // --- Ataques ---
             let todos = [];
             for (let j of jugadores) {
@@ -1268,21 +1281,27 @@ async function combatir() {
                     todos.push({ unidad: r, lado: 'enemy', vel: r.velocidadAtaque });
                 }
             }
+            if (manualLab) {
+                todos = [];
+                if (ordenLab?.tipo === 0) todos.push({unidad:ordenLab.a,lado:ordenLab.lado,vel:ordenLab.a.velocidadAtaque,objetivoManual:ordenLab.b});
+                else if (ordenLab) lab.ejecutar(ordenLab,jugadores,rivales);
+            }
             todos.sort((a, b) => (b.vel * 0.6) - (a.vel * 0.6));
 
             for (let at of todos) {
                 // ⏸️ Si Ajustes pausa la partida, no procesar más ataques hasta reanudar
-                while (window._pausaJuego && window._pausaJuego.activa) {
+                while (window._pausaJuego && window._pausaJuego.activa && _partidaVigente() && (!_esLab || !sesionLab.stop)) {
                     await new Promise(r => setTimeout(r, 100));
                 }
+                if (_esLab && sesionLab.stop) break;
                 if (at.unidad.hp <= 0 || at.unidad.muerto) continue;
                 const ahora = performance.now();
                 if (typeof at.unidad._ultimoAtaque === 'undefined') at.unidad._ultimoAtaque = 0;
                 const velEfectiva = Math.min((at.unidad.velocidadAtaque || 0.7) * multiplicadorOvertime, 5.0);
                 const cooldownMs = 1000 / Math.max(0.1, velEfectiva);
                 const tiempoDesdeUltimoAtaque = ahora - at.unidad._ultimoAtaque;
-                if (tiempoDesdeUltimoAtaque < cooldownMs) continue;
-                at.unidad._ultiCargadaAntesDelAtaque = at.unidad.ultiLista || false;
+                if (!at.objetivoManual && tiempoDesdeUltimoAtaque < cooldownMs) continue;
+                at.unidad._ultiCargadaAntesDelAtaque = !at.objetivoManual && (at.unidad.ultiLista || false);
 
                 let objetivos = at.lado === 'player' ? rivales : jugadores;
                 let vivos = objetivos.filter(o => o.hp > 0 && !o.muerto);
@@ -1299,6 +1318,7 @@ async function combatir() {
                         enRangoDeAtaque = enRangoDeAtaque.includes(taunter) ? [taunter] : [];
                     }
                 }
+                if (at.objetivoManual) enRangoDeAtaque = vivos.includes(at.objetivoManual) ? [at.objetivoManual] : [];
                 if (enRangoDeAtaque.length === 0) continue;
                 objetivos = enRangoDeAtaque;
                 vivos = enRangoDeAtaque;
@@ -1360,7 +1380,7 @@ async function combatir() {
                         at.unidad.bonusDamage *= (1 + at.unidad.cargaDaño);
                         at.unidad.actualizarStats();
                         at.unidad.golpesAcumulados = 0;
-                        setTimeout(() => { at.unidad.cargaActiva = false; at.unidad.bonusDamage /= (1 + at.unidad.cargaDaño); at.unidad.actualizarStats(); }, 3000);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { at.unidad.cargaActiva = false; at.unidad.bonusDamage /= (1 + at.unidad.cargaDaño); at.unidad.actualizarStats(); }, 3000);
                     }
                 }
                 if (at.unidad.comboAtaques > 0) {
@@ -1370,7 +1390,7 @@ async function combatir() {
                         at.unidad.bonusAttackSpeed *= (1 + at.unidad.comboVelocidad);
                         at.unidad.actualizarStats();
                         at.unidad.comboContador = 0;
-                        setTimeout(() => { at.unidad.comboActivo = false; at.unidad.bonusAttackSpeed /= (1 + at.unidad.comboVelocidad); at.unidad.actualizarStats(); }, at.unidad.comboDuracion * 1000);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { at.unidad.comboActivo = false; at.unidad.bonusAttackSpeed /= (1 + at.unidad.comboVelocidad); at.unidad.actualizarStats(); }, at.unidad.comboDuracion * 1000);
                     }
                 }
                 // 🆕 FIX: "Seguro Debilidad" es un objeto DEFENSIVO (reduce el daño
@@ -1490,7 +1510,7 @@ async function combatir() {
                     if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(target, at.unidad.duracionReduccion, 'fisica');
                     if (typeof renderizarCombate === 'function') renderizarCombate();
                     if (target._debuffDefFisicaTimerId) clearTimeout(target._debuffDefFisicaTimerId);
-                    target._debuffDefFisicaTimerId = setTimeout(() => {
+                    target._debuffDefFisicaTimerId = (window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (!target || target.hp <= 0 || target.muerto) return;
                         target.defensa = target._debuffDefFisicaOriginal;
                         target._debuffDefFisica = false;
@@ -1521,7 +1541,7 @@ async function combatir() {
                     if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(target, at.unidad.duracionReduccion, 'especial');
                     if (typeof renderizarCombate === 'function') renderizarCombate();
                     if (target._debuffDefEspTimerId) clearTimeout(target._debuffDefEspTimerId);
-                    target._debuffDefEspTimerId = setTimeout(() => {
+                    target._debuffDefEspTimerId = (window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (!target || target.hp <= 0 || target.muerto) return;
                         target.defensaEspecial = target._debuffDefEspOriginal;
                         target._debuffDefEsp = false;
@@ -1699,7 +1719,7 @@ async function combatir() {
                         // 🌑 Refrescar el panel de sinergias: el contador del
                         //    Aura de Miedo (fila de Siniestro) cambia de tramo.
                         if (typeof window.actualizarPanelSinergias === 'function') {
-                            setTimeout(function () { window.actualizarPanelSinergias(); }, 60);
+                            (window.CreativeMovLab?.timeout || setTimeout)(function () { window.actualizarPanelSinergias(); }, 60);
                         }
 
                         if (window.DEBUG_COMBATE) {
@@ -1727,7 +1747,7 @@ async function combatir() {
                     at.unidad.invulnerableUsado = true;
                     at.unidad.bonusDamageReduction *= 0.01;
                     at.unidad.actualizarStats();
-                    setTimeout(() => { at.unidad.invulnerableActivo = false; at.unidad.bonusDamageReduction /= 0.01; at.unidad.actualizarStats(); }, at.unidad.invulnerableDuracion * 1000);
+                    (window.CreativeMovLab?.timeout || setTimeout)(() => { at.unidad.invulnerableActivo = false; at.unidad.bonusDamageReduction /= 0.01; at.unidad.actualizarStats(); }, at.unidad.invulnerableDuracion * 1000);
                 }
 
                 // --- Energía / ultis / movimientos ---
@@ -1832,7 +1852,7 @@ async function combatir() {
                 }
 
                 const silenciado = at.unidad._silenciadoHasta && performance.now() < at.unidad._silenciadoHasta;
-                if (nuevaEnergia >= at.unidad.energyGauge && !ultiDisparada && !silenciado) {
+                if (!at.objetivoManual && nuevaEnergia >= at.unidad.energyGauge && !ultiDisparada && !silenciado) {
                     let movimientoEjecutado = false;
                     if (typeof ejecutarMovimiento === 'function') {
                         try {
@@ -1945,12 +1965,12 @@ async function combatir() {
                             energyFill.style.width = '100%';
                             energyFill.style.boxShadow = '0 0 20px rgba(255,255,255,0.85), 0 0 40px rgba(255,255,255,0.55)';
                             void energyFill.offsetWidth;
-                            setTimeout(() => { energyFill.style.transition = 'width 0.35s ease, box-shadow 0.35s ease'; energyFill.style.width = '0%'; energyFill.style.boxShadow = ''; }, 200);
+                            (window.CreativeMovLab?.timeout || setTimeout)(() => { energyFill.style.transition = 'width 0.35s ease, box-shadow 0.35s ease'; energyFill.style.width = '0%'; energyFill.style.boxShadow = ''; }, 200);
                         }
                     }
                     if (at.unidad.esZacian) actualizarBarrasZacian();
                 } else {
-                    at.unidad.energy = nuevaEnergia;
+                    at.unidad.energy = at.objetivoManual ? Math.min(at.unidad.energyGauge,nuevaEnergia) : nuevaEnergia;
                     if (origenPos.elemento) actualizarBarraEnergia(origenPos.elemento, at.unidad.energy, at.unidad.energyGauge);
                     if (at.unidad.esZacian) actualizarBarrasZacian();
                 }
@@ -2070,18 +2090,19 @@ async function combatir() {
             for (let j of jugadores) {
                 if (j.hp <= 0 && !j._deathLogged) {
                     j._deathLogged = true;
-                    if (j.equipo === 'player' && typeof sumarSemillasPorCaido === 'function') sumarSemillasPorCaido(j, 'player');
+                    if (!_esLab && j.equipo === 'player' && typeof sumarSemillasPorCaido === 'function') sumarSemillasPorCaido(j, 'player');
                     j.ultiCarga = 0; j.ultiLista = false; j._ultiAvisada = false;
                 }
             }
             for (let r of rivales) {
                 if (r.hp <= 0 && !r._deathLogged) {
                     r._deathLogged = true;
-                    if (window.modoDosJugadores && r.equipo === 'enemy' && typeof sumarSemillasPorCaido === 'function') sumarSemillasPorCaido(r, 'enemy');
+                    if (!_esLab && window.modoDosJugadores && r.equipo === 'enemy' && typeof sumarSemillasPorCaido === 'function') sumarSemillasPorCaido(r, 'enemy');
                     r.ultiCarga = 0; r.ultiLista = false; r._ultiAvisada = false;
                 }
             }
 
+            if (_esLab) { if (ordenLab?.tipo === 0) lab.estado("Ataque básico ejecutado."); lab.refrescar(); }
             let jugadoresVivos = jugadores.filter(j => j.hp > 0 && !j.muerto);
             let rivalesVivos = rivales.filter(r => r.hp > 0 && !r.muerto);
             if (jugadoresVivos.length === 0 || rivalesVivos.length === 0) {
@@ -2098,6 +2119,8 @@ async function combatir() {
         if (!_partidaVigente() || _cancelarReplay()) return;
         actualizarStatsEnVivo(jugadores, rivales);
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
+
+        if (_esLab) return;
 
         // ============================================================
         // 🆕 FIX PvE: detectar si es ronda PvE
@@ -2310,7 +2333,7 @@ async function combatir() {
             _resultadoCerrado = new Promise(resolve => {
                 mostrarResultadoCombate(victoria, gananciaReal, daño, racha, function(normal) {
                     if (normal !== false && _partidaVigente() && !_esSandbox && gananciaReal > 0 && typeof animarMonedaTienda === 'function') {
-                        setTimeout(function () { if (_partidaVigente()) animarMonedaTienda(gananciaReal, _oroAntesGanancia); }, 300);
+                        (window.CreativeMovLab?.timeout || setTimeout)(function () { if (_partidaVigente()) animarMonedaTienda(gananciaReal, _oroAntesGanancia); }, 300);
                     }
                     resolve();
                 }, _esSandbox, { duracionMs, despedida: _despedida });
@@ -2483,7 +2506,7 @@ async function combatir() {
             if (_pveSinFanfarria) {
                 mostrarReaccionEnemigo(victoria);
             } else {
-                setTimeout(function () {
+                (window.CreativeMovLab?.timeout || setTimeout)(function () {
                     try { if (_partidaVigente()) mostrarReaccionEnemigo(victoria, _rivalResultado); } catch (e) { }
                 }, _reducidoReaccion ? 400 : 2150);
             }
@@ -2656,6 +2679,12 @@ ronda = fase;
         try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('error en combate'); } catch (e) { }
         liberarEstadoCombate();
         } finally {
+        if (_esLab) {
+            if (timerLab !== null) clearInterval(timerLab);
+            lab.finalizar(sesionLab);
+            if (!_partidaVigente()) return;
+            liberarEstadoCombate();
+        }
         // Un combate antiguo no puede limpiar la música/tablero de una partida nueva.
         if (!_partidaVigente()) return;
         // 🎉 La celebración termina siempre con el combate (nunca deja capas,

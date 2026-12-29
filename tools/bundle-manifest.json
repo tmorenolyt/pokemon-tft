@@ -72,6 +72,7 @@
     "js/ui/dragDrop.js",
     "js/ui/dragObjetos.js",
     "js/ui/ajustes.js",
+    "js/creative/creativeMovLab.js",
     "js/creative/creativePanel.js",
     "js/ui/previewSubirNivel.js",
     "js/ui/wakeLock.js",

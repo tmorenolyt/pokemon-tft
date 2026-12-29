@@ -1422,3 +1422,55 @@ html body.tft-layout.modo-creativo.creativo-sin-banco-enemigo #juegoContainer .s
 html body.tft-layout.modo-creativo.creativo-sin-banco-enemigo #juegoContainer #enemyBanquilloGrid {
     display: none !important;
 }
+
+/* Laboratorio de movimientos · solamente creativo */
+#btnDockLaboratorio[hidden], #labMovPanel[hidden], body:not(.modo-creativo) #btnDockLaboratorio { display:none !important; }
+#juegoContainer #btnDockLaboratorio { color:#f0d18a; border-color:#c5a15e; }
+#juegoContainer #btnDockLaboratorio.activo { background:linear-gradient(145deg,#665333,#292a35); }
+#labMovPanel {
+    position:fixed; right:56px; top:50%; transform:translateY(-50%);
+    width:clamp(196px, 13.7vw, 268px); max-height:calc(100dvh - 110px);
+    overflow:auto; z-index:9996; padding:13px; box-sizing:border-box;
+    background:linear-gradient(145deg,rgba(18,33,49,.97),rgba(12,21,34,.97));
+    border:1px solid #9a8255; border-radius:12px; color:#e7edf5;
+    box-shadow:0 6px 20px #0005; font-size:12px;
+}
+#labMovPanel header {display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+#labMovPanel header strong {display:block;color:#f2d89e;font-size:16px;}
+#labMovPanel header small {color:#a7bacb;font-size:11px;}
+#labMovPanel label {display:block;color:#c0cfde;margin:9px 0 4px;font-weight:600;}
+#labMovPanel select, #labMovPanel button {color:inherit;background:#20364a;border:1px solid #405b70;border-radius:6px;min-height:30px;font:inherit;}
+#labMovPanel select {width:100%;padding:4px;}
+#labMovPanel select option {background:#16283b;}
+#labMovPanel button {cursor:pointer;}
+#labMovPanel button:hover:not(:disabled) {border-color:#e4c47d;background:#30475a;}
+#labMovPanel button:disabled {opacity:.4;cursor:not-allowed;}
+#labMovPanel #labMovCerrar {min-width:28px;font-size:19px;background:transparent;border-color:transparent;}
+.lab-mov-acciones {display:grid;gap:6px;margin:12px 0;}
+.lab-mov-acciones button {display:flex;align-items:center;text-align:left;gap:8px;padding:7px;min-width:0;}
+.lab-mov-acciones button kbd {background:#102334;color:#f0d18a;border:1px solid #526477;border-radius:4px;padding:3px 6px;}
+.lab-mov-acciones button span {min-width:0;font-weight:700;line-height:1.15;}
+.lab-mov-acciones button small {display:block;font-size:10px;font-weight:400;color:#b1c6d6;overflow-wrap:anywhere;margin-top:3px;}
+.lab-mov-acciones #labMovAccion3 {border-color:#987e4b;}
+#labMovPanel .lab-mov-check {display:flex;align-items:center;gap:6px;cursor:pointer;}
+#labMovPanel input {accent-color:#e2bf75;}
+#labMovReset {width:100%;margin-top:11px;padding:7px;}
+#labMovEstado {font-size:10px;color:#aabed0;margin:8px 0 0;min-height:2em;}
+/* Marcas de suelo: sin fondo, borde de carta ni cambio de tamaño del sprite */
+body.modo-creativo.lab-mov-abierto .board-cell.lab-mov-atacante,
+body.modo-creativo.lab-mov-abierto .board-cell.lab-mov-objetivo { --lab-anillo:#f4d184; }
+body.modo-creativo.lab-mov-abierto .board-cell.lab-mov-objetivo {--lab-anillo:#77e4f0;}
+body.modo-creativo.lab-mov-abierto .board-cell > .lab-mov-anillo {
+    display:block; position:absolute; pointer-events:none; left:20%;right:20%;bottom:10%;
+    height:13%;border:2px solid var(--lab-anillo);border-radius:50%;background:transparent;
+    box-shadow:0 0 0 1px #132334a0; z-index:0; opacity:.9;
+}
+@media (min-width:1181px) and (min-height:721px) {
+    #creativePanel .creative-grid:not(.creative-grid-objetos) {grid-template-columns:repeat(auto-fill,minmax(88px,1fr)) !important;}
+    #creativePanel .creative-card {min-height:98px;}
+    #creativePanel .creative-card-sprite {width:52px;height:52px;}
+    #creativePanel .creative-card-nombre {font-size:.68rem;}
+}
+@media (max-width:1100px) {
+    #labMovPanel {right:40px;width:200px;max-height:calc(100dvh - 40px);padding:9px;}
+}

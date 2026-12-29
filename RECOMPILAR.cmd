@@ -1,15 +1,15 @@
 @echo off
 cd /d "%~dp0"
-if not exist package.json goto error
+if not exist package.json (
+  echo Extrae el ZIP en la carpeta principal del juego.
+  pause
+  exit /b 1
+)
 call npm run build
-if errorlevel 1 goto error
-node -e "const a=require('fs').readFileSync('js/bundle.js','utf8');if(!a.includes('direccionVisualCombate') || !a.includes('orientarUnidadCombate'))process.exit(1)"
-if errorlevel 1 goto error
-echo Correcto: orientacion de combate actualizada.
-echo Reinicia el servidor y pulsa Ctrl+F5.
+if errorlevel 1 (
+  echo Error al compilar. Comprueba Node.js y las dependencias.
+  pause
+  exit /b 1
+)
+echo Actualizacion compilada. Recarga con Ctrl+F5.
 pause
-exit /b 0
-:error
-echo ERROR: comprueba la carpeta principal y los mensajes de compilacion.
-pause
-exit /b 1

@@ -244,6 +244,7 @@ function construirHtmlPanel() {
             <!-- ===== PIE: COMBATE ===== -->
             <footer class="creative-footer cr2-footer">
                 <button type="button" class="creative-btn-combatir cr2-combatir" id="creativeBtnCombatir">⚔️ Combatir</button>
+                <button type="button" class="creative-btn cr2-footer-btn" id="creativeBtnMovLab">⚗ Probar movimientos</button>
                 <button type="button" class="creative-btn cr2-footer-btn" id="creativeBtnRepetir">🔄 Repetir combate</button>
                 <button type="button" class="creative-btn cr2-footer-btn" id="creativeBtnStats">📊 Ver estadísticas</button>
             </footer>
@@ -306,6 +307,7 @@ function htmlOpcionesRondasPve() {
 
 function conectarEventosPanel() {
     document.getElementById('creativeBtnCerrar')?.addEventListener('click', cerrarPanelCreativo);
+    document.getElementById('creativeBtnMovLab')?.addEventListener('click', () => { cerrarPanelCreativo(); window.CreativeMovLab?.abrir(); });
     document.getElementById('creativeBtn3Estrellas')?.addEventListener('click', accionPoner3Estrellas);
     document.getElementById('creativeBtnLimpiar')?.addEventListener('click', accionLimpiarTodo);
     document.getElementById('creativeBtnOro')?.addEventListener('click', accionDarOro);
@@ -2027,6 +2029,7 @@ function initModoCreativo() {
     console.log('🧪 Inicializando modo creativo...');
     window.modoCreativo = true;
     document.body.classList.add('modo-creativo');
+    window.CreativeMovLab?.iniciar();
     window._terrenoForzadoCreativo = null;
     window._velocidadCombateCreativo = 1;
     window._creativoPveActivo = false;

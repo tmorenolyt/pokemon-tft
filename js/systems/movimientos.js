@@ -512,7 +512,7 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
             if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(objetivo, atacante.duracionReduccion, 'fisica');
             if (typeof renderizarCombate === 'function') renderizarCombate();
             if (objetivo._debuffDefFisicaTimerId) clearTimeout(objetivo._debuffDefFisicaTimerId);
-            objetivo._debuffDefFisicaTimerId = setTimeout(() => {
+            objetivo._debuffDefFisicaTimerId = (window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
                 objetivo.defensa = objetivo._debuffDefFisicaOriginal;
                 objetivo._debuffDefFisica = false;
@@ -540,7 +540,7 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
             if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(objetivo, atacante.duracionReduccion, 'especial');
             if (typeof renderizarCombate === 'function') renderizarCombate();
             if (objetivo._debuffDefEspTimerId) clearTimeout(objetivo._debuffDefEspTimerId);
-            objetivo._debuffDefEspTimerId = setTimeout(() => {
+            objetivo._debuffDefEspTimerId = (window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
                 objetivo.defensaEspecial = objetivo._debuffDefEspOriginal;
                 objetivo._debuffDefEsp = false;
@@ -578,7 +578,7 @@ function movAplicarSlow(objetivo, porcentaje, duracionSeg, etiqueta = '') {
         );
     }
 
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (objetivo.hp <= 0 || objetivo.muerto) {
             objetivo._slowsActivos = 0;
             delete objetivo._slowBase;
@@ -607,7 +607,7 @@ function movAnimarEnAire(objetivo, duracionSeg) {
                 void sprite.offsetWidth;
                 sprite.style.animation = `knockupAirborne ${duracionSeg}s ease`;
                 sprite.classList.add('airborne');
-                setTimeout(() => {
+                (window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (sprite && sprite.style) {
                         sprite.style.animation = '';
                         sprite.classList.remove('airborne');
@@ -691,7 +691,7 @@ function movAplicarReduccionDefensa(objetivo, cantidad, duracionSeg) {
     const original = objetivo.bonusDefense || 0;
     objetivo.bonusDefense = original - cantidad;
     objetivo.actualizarStats();
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (objetivo.hp <= 0 || objetivo.muerto) return;
         objetivo.bonusDefense = original;
         objetivo.actualizarStats();
@@ -745,7 +745,7 @@ function movAplicarQuemadura(objetivo, dañoPorTick, duracionSeg, atacante = nul
         );
     }
 
-    const timer = setInterval(() => {
+    const timer = (window.CreativeMovLab?.interval || setInterval)(() => {
         if (objetivo.hp <= 0 || objetivo.muerto) {
             movFinQuemadura(objetivo);
             movQuitarTimerQuemadura(timer);
@@ -894,7 +894,7 @@ function movAplicarReduccionDefensas(objetivo, porcentaje, duracionSeg) {
         );
     }
 
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (objetivo.hp <= 0 || objetivo.muerto) return;
         if (!objetivo._debuffDefensasOriginal) return;
 
@@ -1001,7 +1001,7 @@ function movMostrarEfectoVisual(objetivo, opciones = {}) {
 
     let reAddInterval = null;
     if (iconEl) {
-        reAddInterval = setInterval(() => {
+        reAddInterval = (window.CreativeMovLab?.interval || setInterval)(() => {
             if (!iconEl) {
                 clearInterval(reAddInterval);
                 reAddInterval = null;
@@ -1041,7 +1041,7 @@ function movMostrarEfectoVisual(objetivo, opciones = {}) {
     // Se eliminará solo cuando la unidad muera o cuando se limpie
     // manualmente (por ejemplo, al terminar el debuff).
     if (!persistente) {
-        setTimeout(() => {
+        (window.CreativeMovLab?.timeout || setTimeout)(() => {
             if (reAddInterval) {
                 clearInterval(reAddInterval);
                 reAddInterval = null;
@@ -1062,7 +1062,7 @@ function movMostrarEfectoVisual(objetivo, opciones = {}) {
     } else {
         // 🆕 Si es persistente, programar la eliminación al terminar
         // la duración, pero con la clase "persistente" puesta.
-        setTimeout(() => {
+        (window.CreativeMovLab?.timeout || setTimeout)(() => {
             if (reAddInterval) {
                 clearInterval(reAddInterval);
                 reAddInterval = null;
@@ -1128,7 +1128,7 @@ function movMarcarCasillaConTipo(fila, col, tipo, duracionMs = 900) {
     // 🆕 Si ya tiene la clase, solo refrescar el timer (no reiniciar la animación)
     if (el.classList.contains(clase) && el.classList.contains("mov-zone-marcada")) {
         if (el._movZoneTimer) clearTimeout(el._movZoneTimer);
-        el._movZoneTimer = setTimeout(() => {
+        el._movZoneTimer = (window.CreativeMovLab?.timeout || setTimeout)(() => {
             el.classList.remove("mov-zone-marcada", clase);
             el._movZoneTimer = null;
         }, duracionMs);
@@ -1158,7 +1158,7 @@ function movMarcarCasillaConTipo(fila, col, tipo, duracionMs = 900) {
     }
 
     if (el._movZoneTimer) clearTimeout(el._movZoneTimer);
-    el._movZoneTimer = setTimeout(() => {
+    el._movZoneTimer = (window.CreativeMovLab?.timeout || setTimeout)(() => {
         el.classList.remove("mov-zone-marcada", clase, "mov-zone-parpadeo");
         // 🆕 Limpiar del registro global
         if (typeof window._zonasActivas !== 'undefined') {
@@ -1199,7 +1199,7 @@ function movMarcarCasillaGlobal(fila, col, opciones = {}) {
     el.classList.add('casilla-nieve');
 
     if (el._nieveTimer) clearTimeout(el._nieveTimer);
-    el._nieveTimer = setTimeout(() => {
+    el._nieveTimer = (window.CreativeMovLab?.timeout || setTimeout)(() => {
         el.classList.remove('casilla-nieve');
         el._nieveTimer = null;
     }, duracionMs);
@@ -1241,7 +1241,7 @@ function movMostrarLineaProyectil(origenUnidad, destinoUnidad, color = 'rgba(74,
     `;
     document.body.appendChild(linea);
 
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (linea.parentNode) linea.remove();
     }, duracionMs + 100);
 }
@@ -1255,7 +1255,7 @@ function movMostrarTextoFlotante(x, y, texto, color = '#ffffff') {
     el.style.color = color;
     document.body.appendChild(el);
 
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (el.parentNode) el.remove();
     }, 1000);
 }
@@ -1442,7 +1442,7 @@ function aplicarEscudoConFade(unidad, cantidad, duracionCompletaMs = 1000, durac
     unidad.escudoActual = (unidad.escudoActual || 0) + cantidad;
     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(unidad);
 
-    setTimeout(() => {
+    (window.CreativeMovLab?.timeout || setTimeout)(() => {
         if (!unidad || unidad.hp <= 0 || unidad.muerto) return;
 
         const escudoAlIniciarFade = unidad.escudoActual;
@@ -1452,7 +1452,7 @@ function aplicarEscudoConFade(unidad, cantidad, duracionCompletaMs = 1000, durac
         const intervaloMs = duracionFadeMs / pasos;
         let paso = 0;
 
-        const fadeInterval = setInterval(() => {
+        const fadeInterval = (window.CreativeMovLab?.interval || setInterval)(() => {
             if (!unidad || unidad.hp <= 0 || unidad.muerto) {
                 clearInterval(fadeInterval);
                 if (unidad) unidad._fadeEscudoId = null;

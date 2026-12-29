@@ -227,6 +227,7 @@
 
     // Mantiene el panel abierto mientras se juega en escritorio.
     function mantenerPanel() {
+        if (window.CreativeMovLab?.visible) return;
         // En la pantalla de resultados finales (victoria/derrota total) el
         // panel no debe aparecer.
         if (window._pantallaFinalAbierta) {
@@ -1123,6 +1124,7 @@
     }
 
     function abrir(nombre, esClase, lado) {
+        window.CreativeMovLab?.ocultar(false);
         // ??? En modo espia, el panel muestra las sinergias del rival espiado.
         if (!lado && document.body.classList.contains('modo-espia')) lado = 'enemy';
         lado = (lado === 'enemy') ? 'enemy' : 'player';
@@ -1333,6 +1335,7 @@
     }
 
     function abrirBaul(mostrar) {
+        if (mostrar) window.CreativeMovLab?.ocultar(false);
         // Exclusividad: sinergias, tienda, datos de combate y ranking se cierran.
         // Si el baúl se abre con la tienda abierta, la tienda se cierra.
         if (mostrar) {
@@ -1491,7 +1494,7 @@
                 if (!actualizarClaseLayout()) return;
                 // 📱 En móvil el panel de sinergias NO se abre solo: se abre
                 // con el botón ⚔️ del dock (como el baúl con 📦).
-                if (!autoPanel()) return;
+                if (window.CreativeMovLab?.visible || !autoPanel()) return;
                 // Pantalla de fin de partida: no reabrir el panel.
                 if (window._pantallaFinalAbierta) return;
                 // En el menú (juego oculto) no se toca ningún panel.

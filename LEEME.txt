@@ -1,21 +1,30 @@
-ACTUALIZACIÓN: ORIENTACIÓN DINÁMICA DE SPRITES EN COMBATE
+LABORATORIO DE MOVIMIENTOS — ACTUALIZACIÓN INCREMENTAL
+Base: última actualización de orientación dinámica de sprites (29/12/2026).
 
-- Las unidades miran horizontalmente a su objetivo, incluso tras cruzar el tablero.
-- Se actualiza al seleccionar objetivo, atacar y desplazarse con movimientos o definitivas.
-- Se mantiene la orientación si el objetivo está en la misma columna.
-- Se respeta la orientación nativa del sprite, el equipo y la vista del jugador 2.
-- No se alteran imágenes, tamaños, hitboxes, estadísticas ni reglas de combate.
-- Banco y preparación conservan la orientación habitual.
+INSTALACIÓN EN LOCAL
+1. Guarda una copia de tu proyecto o crea un commit de seguridad.
+2. Extrae este ZIP en la carpeta principal del juego (la que contiene package.json).
+   Acepta reemplazar los archivos correspondientes. No borres el resto del proyecto.
+3. Ejecuta RECOMPILAR.cmd (o npm run build desde la carpeta principal).
+4. Recarga el juego con Ctrl+F5 y entra en Modo Creativo.
+5. Con F1 añade una unidad a cada equipo. Pulsa Probar movimientos o el icono
+   dorado de laboratorio del lateral. Elige atacante y objetivo y pulsa 1–4 o los botones.
 
-INSTALACIÓN
-Extrae en la carpeta principal que contiene package.json y acepta reemplazar.
-Ejecuta RECOMPILAR.cmd, reinicia servidor y pulsa Ctrl+F5.
-Guarda antes los cambios locales si has modificado alguno de estos archivos.
-El parche es informativo: no se aplica además de copiar los archivos.
-No contiene bundles ni recursos gráficos. No modifica GitHub.
+CAMBIOS
+- Panel lateral exclusivo de creativo. Conserva los tres iconos originales.
+  Cierra con X para volver a sinergias; puedes volver al laboratorio sin perder ajustes.
+- Ataque básico, movimiento principal, secundario y definitiva usan los registros
+  y el motor de combate del juego. En manual se fuerza la víctima elegida incluso
+  fuera de alcance para inspeccionar el efecto. Algunos movimientos de área respetan
+  sus propias reglas de objetivos. Disponibilidad según el registro de la unidad.
+- Control manual, objetivo rival protegido de morir, velocidades 0,5x/1x/2x del
+  bucle de combate (los GIF, sonidos y algunos efectos conservan su duración nativa).
+- Restablecer finaliza la sesión sin calcular resultado de ronda y vuelve al tablero
+  anterior. Durante la sesión manual, arrastra unidades a una casilla libre.
+- F1: cartas de catálogo aproximadamente un 20% mayores en escritorio.
+  No cambia el tamaño de cartas del banco, tienda o sprites del tablero.
 
-VERIFICACIÓN
-323 pruebas dirigidas aprobadas. Compilación y smoke-test correctos.
-No se ha verificado visualmente en una partida real ni en móvil.
-La suite completa de online no pudo ejecutarse por falta de módulos de servidor
-en la copia de pruebas.
+Incluye archivos fuente, prueba automatizada y patch alternativo.
+Usa el ZIP O el patch, no ambos. No contiene archivos bundle ni recursos de arte/audio.
+Se verificaron 344 pruebas dirigidas y el empaquetado/smoke test. Pendiente comprobar
+el flujo completo en navegador real y ajustar visualmente el panel si fuera necesario.

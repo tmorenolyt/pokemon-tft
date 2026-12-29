@@ -596,6 +596,7 @@ function reiniciarJuego(opts) {
     const _resFin = document.getElementById('pantallaResultadosFinales');
     if (_resFin) _resFin.style.display = 'none';
     if (typeof resetHitosYaAnimados === 'function') resetHitosYaAnimados();
+    window.CreativeMovLab?.salir();
     window.modoCreativo = false;
     modoCreativo = false;
     document.body.classList.remove('modo-creativo', 'creativo-sin-banco-enemigo');
@@ -851,6 +852,7 @@ function init() {
 
     // 🧪 El modo creativo se activa después de init(); una partida normal
     // nunca debe heredar el sandbox de una sesión creativa anterior.
+    window.CreativeMovLab?.salir();
     window.modoCreativo = false;
     modoCreativo = false;
     document.body.classList.remove('modo-creativo', 'creativo-sin-banco-enemigo');
