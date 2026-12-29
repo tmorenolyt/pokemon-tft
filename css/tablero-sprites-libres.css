@@ -149,7 +149,37 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
     height: 13% !important;
     display: flex;
     align-items: center;
+    gap: clamp(1px, 1.5cqw, 3px);
     z-index: 4;
+}
+/* Escudo roto (Defensa reducida): justo a la derecha de las estrellas.
+   Mismo tamano que la estrella visible, asi queda en la misma posicion
+   con 2★ y 3★ (la caja de estrellas mide igual en ambos casos). */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right .icon-def-down-render {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Mismo tamaño siempre (el que antes se usaba con los 3 huecos de
+       objetos ocupados), con o sin objetos equipados y con 1★, 2★ y 3★. */
+    width: clamp(8px, min(15cqw, 13cqh), 17px);
+    height: clamp(8px, min(15cqw, 13cqh), 17px);
+    /* Un pelín más pegado a las estrellas: compensa el hueco del flex. */
+    margin-left: calc(-1 * clamp(1px, 2cqw, 3px));
+    line-height: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right .icon-def-down-render img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right img.estrellas-img {
     width: clamp(10px, min(29cqw, 20cqh), 30px) !important;
@@ -158,6 +188,11 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
     max-width: none !important;
     object-fit: contain !important;
     filter: drop-shadow(0 1px 2px #07111cbd);
+}
+/* 3★: el icono llena casi todo el cuadro y queda más bajo que 1★/2★;
+   se sube un pelín sin mover el escudo (que es un hermano flex aparte). */
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .unit-stars-right img.estrellas-img[src*="rank3"] {
+    transform: translateY(clamp(-2.5px, -2cqh, -1px));
 }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit .objetos-equipados {
     position: absolute !important;
@@ -230,17 +265,31 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
     max-height: none !important;
     margin: 0 !important;
 }
+/* Energía y definitiva: alto mínimo útil en pantallas pequeñas (móvil).
+   Antes el 3.8 %/3.3 % del alto de la casilla daba 2 px y el borde de 1 px
+   arriba y abajo dejaba el relleno en 0 px (no se veía cargar). El borde
+   se dibuja con box-shadow interior para que el relleno ocupe todo el alto. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .energy-bar {
-    top: 21% !important;
-    height: 3.8% !important;
-    min-height: 2px !important;
-    max-height: none !important;
+    top: calc(20% + 1px) !important;
+    height: clamp(4px, 3.8%, 6px) !important;
+    min-height: 4px !important;
+    max-height: 6px !important;
+    border: none !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
 }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .ulti-bar {
-    top: 25.6% !important;
-    height: 3.3% !important;
-    min-height: 2px !important;
-    max-height: none !important;
+    top: calc(20% + 6.2px) !important;
+    height: clamp(4px, 3.3%, 6px) !important;
+    min-height: 4px !important;
+    max-height: 6px !important;
+    border: none !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
+}
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .energy-bar > .energy-fill,
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit > .ulti-bar > .ulti-fill {
+    display: block !important;
+    height: 100% !important;
+    min-height: 100% !important;
 }
 
 /* Sprite con la escala propia de cada criatura × 1.17. El límite de su
@@ -382,7 +431,7 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
    Ganar un 4% de altura útil elevando en bloque su HUD, no sus pies. */
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > :is(.hp-shock-wrap,.unit-hp-container) { top: 9.5% !important; }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > .energy-bar { top: 17% !important; }
-html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > .ulti-bar { top: 21.6% !important; }
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) > .ulti-bar { top: calc(17% + 5.2px) !important; }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit:has(img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"])) :is(.unit-stars-right,.objetos-equipados) { top: -4% !important; }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite:is([data-sprite-id="815"],[data-sprite-id="9"]) {
     --sprite-tablero-altura-segura: 66cqh;

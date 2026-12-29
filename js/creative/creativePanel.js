@@ -2075,6 +2075,16 @@ function initModoCreativo() {
             e.stopPropagation();
             togglePanelCreativo();
         };
+        // 📱 En móvil el botón LAB pasa al dock lateral derecho, justo debajo
+        // del botón ⚗ (Laboratorio · Pruebas de combate), con aspecto de
+        // botón redondo del dock. Así la barra inferior solo lleva COMBATIR
+        // y el banco queda centrado abajo como en una partida normal.
+        const dockLateral = document.getElementById('dockLateral');
+        const btnDockLab = document.getElementById('btnDockLaboratorio');
+        if (dockLateral && btnPanelCreative.parentElement !== dockLateral) {
+            btnPanelCreative.classList.add('dock-btn');
+            dockLateral.insertBefore(btnPanelCreative, btnDockLab ? btnDockLab.nextSibling : null);
+        }
     }
 
     // 🧪 En creativo se muestra el HUD normal (ranking a la izquierda,

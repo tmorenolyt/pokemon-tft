@@ -215,9 +215,13 @@ function _reutilizarSpriteEnCelda(cell, spritesPrevios, spriteKey) {
     imgNuevo.replaceWith(imgPrevio);
 }
 
-function renderEstrellasHtml(nivel) {
-    if (!nivel || nivel < 1) return '';
-    return `<span class="unit-stars-right"><img class="estrellas-img" src="${getEstrellasUrl(nivel)}" alt="${nivel}★" draggable="false"></span>`;
+function renderEstrellasHtml(nivel, extraHtml = '') {
+    const hayEstrellas = nivel && nivel >= 1;
+    if (!hayEstrellas && !extraHtml) return '';
+    const img = hayEstrellas
+        ? `<img class="estrellas-img" src="${getEstrellasUrl(nivel)}" alt="${nivel}★" draggable="false">`
+        : '';
+    return `<span class="unit-stars-right">${img}${extraHtml || ''}</span>`;
 }
 
 // 🆕 En pantallas táctiles el evento "dblclick" no siempre llega (con
@@ -771,10 +775,9 @@ function renderizarTableroJugador() {
                 ${renderEnergyBar(u)}
                 ${renderUltiBar(u)}
                 ${objetosContenedor}
-                ${renderEstrellasHtml(u.nivel)}
+                ${renderEstrellasHtml(u.nivel, renderEscudoRoto(u))}
                 ${renderBadgeFrontBack(u)}
                 ${renderFrostStacks(u)}
-                ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
             _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
@@ -903,10 +906,9 @@ function renderizarTableroEnemigo() {
                 ${renderEnergyBar(u)}
                 ${renderUltiBar(u)}
                 ${objetosContenedor}
-                ${renderEstrellasHtml(u.nivel)}
+                ${renderEstrellasHtml(u.nivel, renderEscudoRoto(u))}
                 ${renderBadgeFrontBack(u)}
                 ${renderFrostStacks(u)}
-                ${renderEscudoRoto(u)}
                 ${renderIconoLlamarada(u)}
             `;
             _reutilizarSpriteEnCelda(cell, spritesPrevios, _claveSpriteUnidad(u));
@@ -1366,9 +1368,8 @@ function renderizarTablero(lado, unidades) {
                 ${renderEnergyBar(unidad)}
                 ${renderUltiBar(unidad)}
                 ${objetosContenedor}
-                ${renderEstrellasHtml(unidad.nivel || 1)}
+                ${renderEstrellasHtml(unidad.nivel || 1, renderEscudoRoto(unidad))}
                 ${renderBadgeFrontBack(unidad)}
-                ${renderEscudoRoto(unidad)}
                 ${renderIconoLlamarada(unidad)}
             `;
 
@@ -2339,24 +2340,19 @@ function renderEscudoRoto(unidad) {
     if (fisico && especial) color = '#a855f7';
     else if (especial) color = '#a855f7';
 
-        return `
-        <div class="icon-def-down-render" style="
-            position: absolute;
-            top: 24px;
-            right: 4px;
-            width: 24px;
-            height: 24px;
+    // Se coloca dentro de .unit-stars-right (a la derecha de las estrellas);
+    // su tamano y alineacion vienen del CSS de la casilla (tablero-sprites-libres.css).
+    return `
+        <span class="icon-def-down-render" style="
             pointer-events: none;
-            z-index: 5;
             filter: drop-shadow(0 0 5px ${color});
             animation: pulseEscudoRoto 1.2s ease-in-out infinite;
         ">
             <img src="assets/icons/efectos/escudo-roto.webp"
                  alt="defensa reducida"
                  draggable="false"
-                 style="width:100%;height:100%;object-fit:contain;display:block;"
-                 onerror="this.style.display='none';this.parentElement.textContent='🛡️';this.parentElement.style.fontSize='18px';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';this.parentElement.style.color='${color}';">
-        </div>
+                 onerror="this.style.display='none';this.parentElement.textContent='🛡️';this.parentElement.style.fontSize='1em';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';this.parentElement.style.color='${color}';">
+        </span>
     `;
 }
 

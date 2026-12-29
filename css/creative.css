@@ -1427,6 +1427,44 @@ html body.tft-layout.modo-creativo.creativo-sin-banco-enemigo #juegoContainer #e
 #btnDockLaboratorio[hidden], #labMovPanel[hidden], body:not(.modo-creativo) #btnDockLaboratorio { display:none !important; }
 #juegoContainer #btnDockLaboratorio { color:#f0d18a; border-color:#c5a15e; }
 #juegoContainer #btnDockLaboratorio.activo { background:linear-gradient(145deg,#665333,#292a35); }
+
+/* 🗑️ RESET del sandbox: fuera del HUD (el laboratorio ya tiene su propio reset). */
+body.modo-creativo #btnResetSandbox { display: none !important; }
+
+/* 🧪 Botón LAB como botón redondo del dock lateral derecho (debajo de ⚗). */
+#juegoContainer .dock-lateral #btnPanelCreative.dock-btn > span:not(.icon) { display: none !important; }
+#juegoContainer .dock-lateral #btnPanelCreative.dock-btn .icon {
+    width: auto; height: auto; min-width: 0; min-height: 0;
+    margin: 0; font-size: inherit; line-height: 1;
+}
+
+/* 📱 Modo creativo en móvil: COMBATIR abajo a la derecha (sin marco alrededor)
+   para que el banco quede centrado abajo igual que en una partida normal. */
+@media (max-height: 700px) and (max-width: 1100px) {
+    html body.modo-creativo #juegoContainer .action-bar {
+        left: auto !important;
+        right: 6px !important;
+        transform: none !important;
+        justify-content: flex-end !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+    }
+}
+/* En móviles estrechos no cabe el texto entre la tienda y el borde:
+   COMBATIR se queda solo con el icono. */
+@media (max-height: 700px) and (max-width: 800px) {
+    html body.modo-creativo #juegoContainer .action-bar #btnCombatirFijo.btn-combatir {
+        min-width: 0 !important;
+        width: 42px !important;
+        padding: 0 !important;
+    }
+    html body.modo-creativo #juegoContainer .action-bar #btnCombatirFijo.btn-combatir > span:not(.icon) {
+        display: none !important;
+    }
+}
 #labMovPanel {
     position:fixed; right:56px; top:50%; transform:translateY(-50%);
     width:clamp(196px, 13.7vw, 268px); max-height:calc(100dvh - 110px);

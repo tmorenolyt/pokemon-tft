@@ -3789,8 +3789,10 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         z-index: 100005 !important;
     }
 
+    /* El banco del jugador queda abajo del todo y centrado, igual en partida
+       normal y en modo creativo (en creativo COMBATIR vive abajo a la derecha). */
     body.tft-layout.bancos-horizontal-movil #juegoContainer .side-column-player .bank-container-player {
-        bottom: 52px !important;
+        bottom: 4px !important;
         top: auto !important;
     }
 
@@ -4464,6 +4466,25 @@ body.tft-layout #panelSinergiasOverlay .spl-row-dots { gap: 2px !important; }
         background-position: center center !important;
         background-size: cover !important;
         background-repeat: no-repeat;
+    }
+}
+
+/* 📱 Terreno ajustado a la ventana en móvil apaisado.
+   Los escenarios son 16:9 y un móvil en horizontal es más ancho (~20:9):
+   con `cover` se recortaban la parte de arriba y la de abajo. En pantallas
+   más anchas que 16:9 el fondo se ajusta al ancho y alto de la ventana
+   para que se vea el escenario completo; en pantallas igual o más altas
+   que 16:9 (tablets 4:3, escritorio) se mantiene `cover`. */
+@media (max-height: 700px) and (max-width: 1100px) and (min-aspect-ratio: 16/9),
+       (hover: none) and (pointer: coarse) and (min-aspect-ratio: 16/9) {
+    html body {
+        background-size: 100% 100% !important;
+        background-position: center center !important;
+        background-repeat: no-repeat !important;
+    }
+    #juegoContainer::before {
+        background-size: 100% 100% !important;
+        background-position: center center !important;
     }
 }
 

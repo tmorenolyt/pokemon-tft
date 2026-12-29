@@ -12,7 +12,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
         sonido: "Látigo Cepa",
         volumenSonido: 0.4,
         efecto: { color: MOV_COLOR.GREEN, shape: null, icono: 'mov:Látigo Cepa', intensidad: 'strong', sizeIcono: 'large' },
-        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: '🐌', intensidad: 'soft', sizeIcono: 'small' },
+        efectoSecundario: { color: MOV_COLOR.YELLOW, icono: 'mov:Látigo Cepa', intensidad: 'soft', sizeIcono: 'small' },
         ejecutar: function(atacante, objetivo, contexto) {
             const log = (msg) => {
                 if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle');
@@ -162,24 +162,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 for (const u of enemigosEnLinea) aplicarGolpe(u);
             }
 
-            // 🐌 Icono de reducción de velocidad en todos los afectados
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                if (typeof movMostrarEfectoVisual === 'function') {
-                    for (const u of enemigosEnLinea) {
-                        if (!u || u.hp <= 0 || u.muerto) continue;
-                        movMostrarEfectoVisual(u, {
-                            color: MOV_COLOR.YELLOW,
-                            icono: '🐌',
-                            intensidad: 'soft',
-                            sizeIcono: 'small',
-                            duracionMs: 3000,
-                            persistente: true,
-                            pulso: true,
-                            claseExtra: 'icon-slow'
-                        });
-                    }
-                }
-            }, 400);
+            // (Sin icono de caracol: la reducción de velocidad se sigue
+            // aplicando igual, pero no se muestra el 🐌 sobre los afectados.)
 
             return true;
         }

@@ -739,7 +739,8 @@ async function combatir(opciones = {}) {
         const TICK_INTERVAL_BASE = COMBAT_CONFIG.TICK_INTERVAL;
         let duracion = 0;
         let windTimers = {};
-        let waterTimers = { player: 0, enemy: 0 };
+        // 🌊 Ola Gigante: marcas de tiempo (segundos reales de combate).
+        let waterTimers = { player: null, enemy: null };
         // 🌪️ Remolino de Volador 4: 5 saltos entre rivales aleatorios,
         // empezando al inicio del combate (el primero en el primer tick).
         let remolinoJ = null, remolinoE = null;
@@ -1118,29 +1119,35 @@ async function combatir(opciones = {}) {
             } catch (e) { }
 
             // --- 🌊 Agua: Ola Gigante (nivel 5+) ---
+            // El temporizador usa tiempo REAL de combate (no la suma de
+            // TICK_INTERVAL): cada vuelta del bucle puede incluir esperas de
+            // movimiento (1.5 s) y de ataques, así que contar ticks hacía que
+            // la ola tardara ~24 s en salir en vez de 10 s (y a menudo el
+            // combate terminaba antes de que apareciera).
             try {
+                const ahoraAgua = _tiempoCombateTranscurrido();
                 const aguaJ = getSinergiasActivas().types["Agua"];
                 const hayAguaJ = jugadores.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Agua"));
                 if (aguaJ && aguaJ.bonus && aguaJ.bonus.giantWave && hayAguaJ) {
-                    waterTimers.player += TICK_INTERVAL;
-                    if (waterTimers.player >= 10) {
-                        waterTimers.player = 0;
+                    if (waterTimers.player === null) waterTimers.player = ahoraAgua;
+                    if (ahoraAgua - waterTimers.player >= 10) {
+                        waterTimers.player = ahoraAgua;
                         _lanzarOlaGigante('player', aguaJ.nivel, jugadores, rivales);
                     }
                 } else {
-                    waterTimers.player = 0;
+                    waterTimers.player = null;
                 }
 
                 const aguaR = getSinergiasActivasEnemigo().types["Agua"];
                 const hayAguaR = rivales.some(u => u && u.hp > 0 && !u.muerto && u.pokemon.tipos && u.pokemon.tipos.includes("Agua"));
                 if (aguaR && aguaR.bonus && aguaR.bonus.giantWave && hayAguaR) {
-                    waterTimers.enemy += TICK_INTERVAL;
-                    if (waterTimers.enemy >= 10) {
-                        waterTimers.enemy = 0;
+                    if (waterTimers.enemy === null) waterTimers.enemy = ahoraAgua;
+                    if (ahoraAgua - waterTimers.enemy >= 10) {
+                        waterTimers.enemy = ahoraAgua;
                         _lanzarOlaGigante('enemy', aguaR.nivel, rivales, jugadores);
                     }
                 } else {
-                    waterTimers.enemy = 0;
+                    waterTimers.enemy = null;
                 }
             } catch (e) { }
 

@@ -125,9 +125,21 @@
     }
 
     // Modo online: no pasa por JUGAR, se activa con el primer toque dentro.
-    document.addEventListener('pointerdown', function () {
+    document.addEventListener('pointerdown', function (e) {
         const juego = document.getElementById('juegoContainer');
         if (!juego || juego.offsetParent === null) return;
-        if (!document.fullscreenElement && esTactil()) pedir();
+        if (document.fullscreenElement || !esTactil()) return;
+        // 🃏 No pedir pantalla completa al empezar a tocar el tablero, los
+        // bancos o los objetos arrastrables: la transición a pantalla
+        // completa cambia el tamaño de la ventana (desaparecen las barras
+        // del navegador) y el navegador cancela el gesto (pointercancel /
+        // blur) o desplaza las casillas → el Pokémon no se podía arrastrar
+        // si no estabas ya en pantalla completa. Se sigue pidiendo al tocar
+        // cualquier otra zona del juego (cabecera, marcador, etc.).
+        const destino = e.target;
+        if (destino && typeof destino.closest === 'function' &&
+            destino.closest('.board-cell, .bank-cell, .objeto-slot-vertical, .objetos-vertical-grid, ' +
+                '#playerBoard, #enemigoBoard, #banquilloGrid, #enemyBanquilloGrid')) return;
+        pedir();
     }, { passive: true });
 })();
