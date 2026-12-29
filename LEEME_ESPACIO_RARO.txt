@@ -1,0 +1,33 @@
+ESPACIO RARO - MOSAICO PIXEL ART
+Actualización incremental, basada en la copia de trabajo posterior a
+Correccion_Mewtwo_Teletransporte_V2.
+
+CONTENIDO
+- Sustituye el VFX antiguo por una sola capa en el suelo de la arena.
+- 40 casillas en orden serpenteante por filas y colores de la previa aprobada.
+- Acabado pixel art semitransparente, sin brillo de cristal.
+- Al usar la definitiva se inicia el mosaico; se restaura el terreno a los 5 s.
+- Los sprites, nombres, objetos y barras permanecen sobre el suelo.
+- Se adapta a las coordenadas reales de ambos tableros, también si se invierten.
+- Se limpia al finalizar el combate o cambiar de pantalla completa/pestaña.
+- Respeta la opción de partículas; dos lanzamientos no superponen dos capas.
+- No cambia el daño, las estadísticas, los estados, el sonido existente,
+  la duración ni Teletransporte/Megaevolución. El +50 de energía máxima se
+  conserva con sus tiempos y el nombre de estado original.
+
+INSTALACIÓN EN LOCAL
+1. Guarda una copia/commit de tu proyecto.
+2. Extrae el ZIP en la carpeta principal del juego (la de package.json).
+3. Ejecuta ACTUALIZAR_ESPACIO_RARO.cmd.
+   Comprueba que el parche coincide antes de aplicarlo y ejecuta npm run build.
+   Si el parche no encaja, no sobrescribe los archivos: no lo fuerces.
+   Si falla el build después de aplicar, soluciona el error antes de reintentar.
+4. Recarga con Ctrl+F5. En creativo, prueba la definitiva de Mewtwo.
+5. Una vez comprobado, sube tus cambios a GitHub como de costumbre.
+
+PRUEBAS
+node --test tests/espacio-raro-suelo.test.js tests/vfx-legendarios.test.js tests/vfx-familias.test.js tests/mewtwo-teletransporte.test.js tests/laboratorio-movimientos.test.js
+89 pruebas correctas sobre la copia local. Sintaxis de todo el JS concatenado
+verificada. No se ha realizado una prueba real de navegador/online ni
+compilación completa con assets, que no están disponibles en esta copia.
+El ZIP no contiene sprites, música, fondos, archivos bundle ni cambia GitHub.

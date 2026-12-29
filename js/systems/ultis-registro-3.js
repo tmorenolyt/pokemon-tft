@@ -890,7 +890,9 @@ if (escudo > 0) {
                 playSonidoMovimiento('Espacio Raro', 0.5);
             }
 
-            if (!(window.vfxFamilias) && typeof movMostrarEfectoVisual === 'function') {
+            // Un solo mosaico para todo el campo, al lanzar la definitiva.
+            const fx = window.vfxFamilias?.start('mew-espacio', atacante);
+            if (!fx && typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, {
                     color: MOV_COLOR.PURPLE,
                     icono: 'mov:Espacio Raro',
@@ -905,7 +907,6 @@ if (escudo > 0) {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
                     enemigo.energyGauge = (enemigo.energyGauge || 70) + 50;
                     const duracion = Math.max(1,5000-idx*80);
-                    const fx = window.vfxFamilias?.start('mew-espacio', atacante, enemigo, [], {origen:enemigo,duration:duracion});
                     window.EstadosNombreCombate?.registrar(enemigo,'energia-maxima',duracion);
                     try {
                         const posER = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(enemigo) : null;

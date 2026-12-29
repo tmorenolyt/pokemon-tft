@@ -1,0 +1,25 @@
+diff --git a/js/ui/vfxFamilias.js b/js/ui/vfxFamilias.js
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -2285,7 +2285,8 @@
+  case 'hoopa-replica':projectile(j,b,t,k,p.portal);break;
+  case 'hoopa-portal':{ring(b,t,k,p.portal);const q=clamp(t/520),pal=j.phase===0?p.heal:j.phase===1?p.energy:j.phase===2?p.rage:p.portal,x=b.cx,y=b.y+b.h*.75-q*b.h*.45;oval(x,y,5*k,5*k,pal[1],1,1-q*.65,true);star(x,y,3*k,pal[2],1-q);break;}
+  case 'hoopa-potenciado':aura(b,t,k,p.rage,1);break;
+- case 'snorlax-descanso':ring(a,t,k,p.sleep);break;
++ // Descanso comparte las Z de Bostezo, solo sobre el propio Snorlax.
++ case 'snorlax-descanso':sleep(a,t,k);break;
+  case 'snorlax-bostezo':areaFX(area,t,k,p.sleep);break;
+  case 'snorlax-dormido':sleep(b,t,k);break;
+  case 'snorlax-regenera':aura(a,t,k,p.heal,1);break;
+diff --git a/tests/vfx-seis.test.js b/tests/vfx-seis.test.js
+--- a/tests/vfx-seis.test.js
++++ b/tests/vfx-seis.test.js
+@@ -63,7 +63,7 @@
+  assert.equal(h.icons.length,0);
+ });
+ test('Snorlax Descanso: cura y defensa, sin inventar sueño',()=>{
+- const h=harness('Snorlax');assert(h.run('descanso'));h.advance(500);assert.equal(h.a.hp,8190);assert.equal(h.a.bonusDefense,2200);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Defensa ↑');h.advance(4100);assert.equal(h.a.bonusDefense,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
++ const h=harness('Snorlax');assert(h.run('descanso'));h.advance(500);assert.equal(h.a.hp,8190);assert.equal(h.a.bonusDefense,2200);assert.equal(h.a.bonusSpDefense,2200);assert.equal(h.effects('snorlax-descanso').length,1);assert.equal(h.effects('snorlax-descanso')[0][1],h.a);assert.equal(h.effects('snorlax-bostezo').length,0);assert.equal(h.effects('snorlax-dormido').length,0);assert.equal(h.b._slowsActivos,undefined);assert.equal(h.c._slowsActivos,undefined);assert.equal(h.damage.length,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Defensa ↑');h.advance(4100);assert.equal(h.a.bonusDefense,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
+ });
+ test('Snorlax Bostezo: sueño solo en rivales sin inmunidad',()=>{
+  const h=harness('Snorlax');const inmune=h.unit('inmune',1,3);inmune.inmuneImpedimentos=true;assert(h.run('bostezo',false,[h.b,inmune]));h.advance(400);assert.equal(h.effects('snorlax-dormido').length,1);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Dormido');assert.equal(h.ctx.EstadosNombreCombate.resolver(inmune),null);assert.equal(h.icons.length,0);

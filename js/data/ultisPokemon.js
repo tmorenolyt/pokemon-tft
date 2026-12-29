@@ -453,8 +453,8 @@ const ULTIS_FAMILIAS = {
         nombre: "Cólera Titánica",
         id: "colera-titanica",
         carga: 3,
-        alcance: 1,
-        descripcion: "Tras 3 ataques básicos, entra en estado de berserk. Sus ataques básicos se convierten en daño en área, se reducen a 1 casilla de alcance, son impactos críticos garantizados y su velocidad de ataque aumenta un 80%/80%/250%. No puede ser inmovilizado mientras está enfurecido. A 3★, su alcance aumenta."
+        alcance: "1–2",
+        descripcion: "Tras 3 ataques básicos, entra en estado de berserk durante 6 segundos. Sus ataques básicos infligen daño en área, son impactos críticos garantizados y su velocidad de ataque aumenta un 80%/80%/250%. No puede ser inmovilizado mientras está enfurecido. El alcance de sus ataques básicos es de 1 casilla a 1★ y 2★, y aumenta a 2 casillas a 3★ mientras dura el efecto."
     },
 
     // ============================================================

@@ -1,0 +1,11 @@
+DESCANSO DE SNORLAX V3
+Aplicar despues de Descanso de Snorlax V2.
+Las Z de Descanso usan el mismo renderizador que las de Bostezo:
+mismo tamano, color, grosor, separacion horizontal y ritmo.
+Conserva la posicion elevada y limita el recorrido vertical para no tapar el HUD.
+Bostezo y las mecanicas de combate no cambian.
+Extrae los tres archivos en la raiz del proyecto junto a package.json.
+Ejecuta ACTUALIZAR_DESCANSO_SNORLAX_V3.cmd, recarga con Ctrl+F5 y prueba.
+Si el parche falla, no lo fuerces.
+77 pruebas automatizadas aprobadas, incluida comparacion de las Z.
+Pendiente de verificar visualmente en tu partida local.

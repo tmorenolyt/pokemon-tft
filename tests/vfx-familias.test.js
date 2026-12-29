@@ -55,7 +55,8 @@ for(const [name,ids] of Object.entries(cases))test('Familia '+name+': animacione
  const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})}, {get(o,k){return o[k]??(k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:(...args)=>{if(args.some(x=>typeof x==='number'&&!Number.isFinite(x)))throw Error('non-finite '+k);if(k==='ellipse'&&(args[2]<0||args[3]<0))throw Error('negative radius');draws++;});}});
  const cell=(x,y)=>{const vars=new Map();const sp={style:{translate:'',setProperty:(k,v)=>vars.set(k,v),removeProperty:k=>vars.delete(k)},vars};return {sp,offsetWidth:72,offsetHeight:90,querySelector:()=>sp,getBoundingClientRect:()=>({left:x,top:y,width:72,height:90})}};
  const tiles=Array.from({length:20},(_,i)=>cell(100+i%4*72,40+Math.floor(i/4)*90));
- const document={hidden:false,body:{appendChild(el){el.isConnected=true;}},getElementById:()=>({children:tiles}),createElement:()=>({style:{},setAttribute(){},getContext:()=>ctx,remove(){this.isConnected=false;}}),addEventListener(){}};
+ const arena={appendChild(el){el.isConnected=true;}};
+ const document={hidden:false,body:{appendChild(el){el.isConnected=true;}},querySelector:()=>arena,getElementById:id=>({children:id==='enemigoBoard'?tiles.map((_,i)=>cell(388+i%4*72,40+Math.floor(i/4)*90)):tiles}),createElement:()=>({style:{},setAttribute(){},getBoundingClientRect:()=>({left:0,top:0,width:1000,height:720}),getContext:()=>ctx,remove(){this.isConnected=false;}}),addEventListener(){}};
  const env=mundo(['js/ui/vfxFamilias.js'],{document,innerWidth:1000,innerHeight:720,combatiendo:true,performance:{now:()=>time},console:{warn:(...v)=>warnings.push(v)},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),obtenerPosicionUnidadActual:u=>({elemento:u.cell}),movObtenerPosicionGlobal:u=>u.pos,movCasillasEnArea:()=>[{fila:1,col:1},{fila:1,col:2}]});
  const a={pokemon:{nombre:name},hp:100,cell:cell(160,260),pos:{fila:1,col:1}},b={pokemon:{nombre:'Target'},hp:100,cell:cell(310,260),pos:{fila:1,col:2}};
  a.escudoActual=100;a._golpeBajo={activo:true,golpeado:true};b._slowsActivos=1;
@@ -77,4 +78,34 @@ for(const [name,ids] of Object.entries(cases))test('Familia '+name+': animacione
  }
  assert.deepEqual(warnings,[]);
  assert.equal(env.vfxFamilias.start('fuerza-lunar',{...a,pokemon:{nombre:'Otro'}},b),false);
+});
+
+test('Descanso de Snorlax dibuja Z claras hacia la cabeza y evita las barras',()=>{
+ let time=0,frames=new Map(),seq=0,points=[],strokes=[],warnings=[];
+ const ctx=new Proxy({beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},stroke(){if(this.strokeStyle==='#ffefd2'&&points.length===4)strokes.push(points.slice());}}, {get(o,k){return o[k]??(()=>{});}});
+ const cell={querySelector:()=>({getBoundingClientRect:()=>({left:206,top:145,width:72,height:90})}),getBoundingClientRect:()=>({left:190,top:100,width:104,height:150})};
+ const document={hidden:false,body:{appendChild(el){el.isConnected=true;}},createElement:()=>({style:{},setAttribute(){},getContext:()=>ctx,remove(){this.isConnected=false;}}),addEventListener(){}};
+ const env=mundo(['js/ui/vfxFamilias.js'],{document,innerWidth:1000,innerHeight:720,combatiendo:true,performance:{now:()=>time},console:{warn:(...v)=>warnings.push(v)},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),obtenerPosicionUnidadActual:u=>({elemento:u.cell})});
+ const a={pokemon:{nombre:'Snorlax'},hp:100,cell};
+ assert(env.vfxFamilias.start('snorlax-descanso',a,null));
+ function frame(t){time=t;const pending=[...frames.values()];frames.clear();for(const f of pending)f(t);}
+ frame(500);assert.equal(strokes.length,3);
+ const descanso=strokes.slice();
+ assert(Math.abs(descanso[1][0][0]-descanso[0][0][0]-7*104/78)<.00001);
+ for(const pts of descanso)assert(Math.abs(pts[1][0]-pts[0][0]-7*104/78)<.00001);
+ for(const pts of strokes)for(const [x,y] of pts){assert(x>242,'a la derecha del centro');assert(y>=146.5&&y<180,'cerca de la cabeza, debajo de las barras');}
+ // El mismo efecto de dormir por Bostezo tiene idéntico tamaño y espaciado horizontal.
+ env.vfxFamilias.clear();strokes=[];
+ const rival={pokemon:{nombre:'Rival'},hp:100,cell,_slowsActivos:1};
+ assert(env.vfxFamilias.start('snorlax-dormido',a,rival,[],{origen:rival}));
+ frame(1000);assert.equal(strokes.length,3);
+ for(let i=0;i<3;i++){
+  assert(Math.abs((strokes[i][1][0]-strokes[i][0][0])-(descanso[i][1][0]-descanso[i][0][0]))<.00001);
+  if(i)assert(Math.abs((strokes[i][0][0]-strokes[i-1][0][0])-(descanso[i][0][0]-descanso[i-1][0][0]))<.00001);
+ }
+ env.vfxFamilias.clear();strokes=[];
+ assert(env.vfxFamilias.start('snorlax-descanso',a,null));
+ frame(4990);assert(strokes.length>0);
+ strokes=[];frame(5100);assert.equal(strokes.length,0);assert.equal(frames.size,0);
+ assert.deepEqual(warnings,[]);
 });

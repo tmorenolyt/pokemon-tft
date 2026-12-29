@@ -581,7 +581,7 @@ const movimientosInfo = {
 
     // ===== MEWTWO =====
     "Teletransporte": {
-        descripcion: "Se teletransporta hacia el oponente más lejano y luego megaevoluciona a Mega-Mewtwo X. El Ataque aumenta un 30%/30%/300%, la Velocidad de Ataque aumenta un 100%/100%/200%, y la Defensa y Def. Esp. aumentan en 400/400/4000 hasta el final de la ronda; además, los ataques son impactos críticos garantizados durante 5 segundos.",
+        descripcion: "Se teletransporta a una casilla libre lo más cerca posible del oponente vivo más lejano y, al llegar, megaevoluciona a Mega-Mewtwo X. Hasta el final de la ronda, aumenta el Ataque un 30%/30%/300%, la Velocidad de Ataque un 100%/100%/200% y la Defensa y Def. Esp. en 400/400/4000 cada una. A partir de la megaevolución, sus ataques básicos son críticos garantizados durante 5 segundos.",
         alcance: "8 casillas",
         tipo: "Psíquico"
     },

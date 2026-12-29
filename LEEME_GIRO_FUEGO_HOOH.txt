@@ -1,0 +1,18 @@
+CORRECCION DE GIRO FUEGO DE HO-OH
+
+1. Extraer el ZIP en la carpeta principal del juego (junto a package.json).
+2. Ejecutar ACTUALIZAR_GIRO_FUEGO_HOOH.cmd.
+3. Recargar con Ctrl+F5 y comprobar la ficha de Ho-Oh en creativo.
+4. Subir los cambios a GitHub manualmente cuando funcionen.
+
+El nombre perdia el guion de Ho-Oh. La correccion mantiene el guion y
+asigna la clave exacta a ambas tablas de movimientos. No modifica la
+descripcion existente, el dano, el alcance, la animacion ni el efecto.
+El icono se copia solo si no existe assets/icons/movimientos/giro-fuego2.webp.
+Se ha incluido el archivo WebP proporcionado por el usuario.
+
+30 pruebas superadas, incluido el detalle y la ventana de movimientos;
+tambien se comprueba que Giro Fuego de Fennekin conserva sus datos.
+El parche se comprobo en una copia de los archivos fuente. El build y
+la comprobacion visual quedan para el proyecto local.
+Si git apply --check falla, no fuerces el parche: comparte el mensaje.

@@ -145,7 +145,7 @@ const MOVIMIENTOS_SECUNDARIOS = {
     // ============================================================
     // ===== COSTE 5 =====
     // ============================================================
-    "Ho-Oh": { nombre: "Giro Fuego Ho-Oh", tipo: "Fuego" },
+    "Ho-Oh": { nombre: "Giro Fuego Ho-Oh", iconoKey: "Giro Fuego Ho-Oh", tipo: "Fuego" },
     
     "Mewtwo": { nombre: "Psicoonda", tipo: "Psíquico" },
     

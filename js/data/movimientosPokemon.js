@@ -318,7 +318,7 @@ const MOVIMIENTOS_POKEMON = {
     // ===== COSTE 5 =====
     "Ho-Oh": [
         { nombre: "Llama Reavivadora", tipo: "Fuego" },
-        { nombre: "Giro Fuego Ho-Oh", tipo: "Fuego" }
+        { nombre: "Giro Fuego Ho-Oh", iconoKey: "Giro Fuego Ho-Oh", tipo: "Fuego" }
     ],
     "Mewtwo": [
         { nombre: "Teletransporte", tipo: "Psíquico" },

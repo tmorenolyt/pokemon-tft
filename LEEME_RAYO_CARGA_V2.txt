@@ -1,0 +1,11 @@
+RAYO CARGA MIRAIDON V2
+Parche incremental para aplicar sobre Rayo Carga V1.
+Desplaza el origen 14% del ancho visible del sprite hacia el objetivo:
+a la derecha si dispara a la derecha y a la izquierda si dispara al otro lado.
+Conserva la altura, alcance, dano, sonido, ritmo e impactos.
+No modifica Descanso de Snorlax ni otras animaciones.
+Extrae los tres archivos en la raiz del proyecto junto a package.json.
+Ejecuta ACTUALIZAR_RAYO_CARGA_V2.cmd, recarga con Ctrl+F5 y prueba.
+Si el parche falla, no lo fuerces.
+76 pruebas automatizadas aprobadas, incluidas las dos orientaciones.
+Pendiente de verificar visualmente en tu partida local.

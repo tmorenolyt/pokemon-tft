@@ -1,0 +1,16 @@
+CORRECCION DE DESTINO EN EL LABORATORIO CREATIVO
+
+Extraer en la carpeta principal del juego, junto a package.json.
+Ejecutar ACTUALIZAR_CREATIVO_DESTINO.cmd y recargar con Ctrl+F5.
+Probar F1 > Rival > seleccionar Pokemon > Tablero > Anadir.
+Aunque el nivel sea 1, se pueden colocar unidades hasta llenar las
+20 casillas disponibles. Lo mismo se aplica al tablero del jugador.
+El selector Banquillo sigue funcionando. Si el destino seleccionado
+esta lleno, se informa en consola y no se cambia al otro destino.
+En partida normal no se cambian los limites por nivel.
+Se mantienen las fusiones automaticas y las sinergias.
+
+26 pruebas superadas (laboratorio, fusiones y rango de arrastre).
+El parche se comprobo en una copia de los archivos fuente.
+La compilacion y comprobacion visual quedan para el proyecto local.
+Si git apply --check falla, no fuerces el parche.

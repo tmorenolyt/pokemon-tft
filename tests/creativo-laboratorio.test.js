@@ -168,3 +168,51 @@ test('la X cierra el laboratorio sin modificar el tablero ni perder composición
     assert.equal(panel.style.display,'none');
     assert.equal(m.tablero[0].unidad,'conservar');
 });
+
+test('creativo: destino tablero del rival respeta la selección aunque el nivel sea 1', () => {
+    const m = mundoCreativo({
+        enemyLevel: 1,
+        maxEnemyUnits: () => 1,
+        enemyBoard: Array(20).fill(null)
+    });
+    for (const nombre of ['Squirtle', 'Charmander', 'Pikachu']) {
+        m.creativeAñadirPokemon(nombre, 'enemigo', { ubicacion: 'tablero' });
+    }
+    assert.equal(m.enemyBoard.filter(Boolean).length, 3);
+    assert.ok(m.enemyBoard.filter(Boolean).every(u => u.equipo === 'enemy'));
+    assert.equal(m.enemyBanquillo.filter(Boolean).length, 0);
+});
+
+test('creativo: jugador puede probar composiciones por encima de su nivel', () => {
+    const m = mundoCreativo({ nivelJugador: 1, maxUnidadesTablero: () => 1 });
+    m.creativeAñadirPokemon('Charmander', 'jugador', { ubicacion: 'tablero' });
+    m.creativeAñadirPokemon('Squirtle', 'jugador', { ubicacion: 'tablero' });
+    assert.equal(m.tablero.filter(Boolean).length, 2);
+    assert.equal(m.banquillo.filter(Boolean).length, 0);
+});
+
+test('creativo: si se llena un destino explícito no añade en el otro por sorpresa', () => {
+    const mensajes = [];
+    const m = mundoCreativo({
+        enemyBoard: [{ ocupada: true }],
+        enemyBanquillo: [null],
+        addConsoleMessage: (...args) => mensajes.push(args)
+    });
+    m.creativeAñadirPokemon('Squirtle', 'enemigo', { ubicacion: 'tablero' });
+    assert.equal(m.enemyBanquillo[0], null);
+    assert.match(mensajes.at(-1)[0], /tablero del rival/);
+    m.creativeAñadirPokemon('Squirtle', 'enemigo', { ubicacion: 'banquillo' });
+    assert.equal(m.enemyBanquillo[0].pokemon.nombre, 'Squirtle');
+    m.enemyBoard[0] = null;
+    m.creativeAñadirPokemon('Pikachu', 'enemigo', { ubicacion: 'banquillo' });
+    assert.equal(m.enemyBoard[0], null);
+    assert.match(mensajes.at(-1)[0], /banquillo del rival/);
+});
+
+test('fuera de creativo se mantiene el límite de nivel y el fallback a banco', () => {
+    const m = mundoCreativo({ modoCreativo: false, enemyLevel: 1, maxEnemyUnits: () => 1 });
+    m.creativeAñadirPokemon('Charmander', 'enemigo', { ubicacion: 'tablero' });
+    m.creativeAñadirPokemon('Squirtle', 'enemigo', { ubicacion: 'tablero' });
+    assert.equal(m.enemyBoard.filter(Boolean).length, 1);
+    assert.equal(m.enemyBanquillo.filter(Boolean).length, 1);
+});

@@ -264,7 +264,7 @@ test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimiento
     await page.waitForFunction(() => !document.getElementById('pantallaCarga'), null, { timeout: 15000 });
 
     const datos = await page.evaluate(() => {
-        const p = POKEMONS.find(x => getMovimientosPokemon(x.nombre).length > 1) || POKEMONS[0];
+        const p = POKEMONS.find(x => getMovimientosPokemon(x.nombre).length > 1 && getRecomendacionesFicha(x).length === 4) || POKEMONS[0];
         const u = new Unidad(p, 2, p.id, p.coste);
         u.objetos = []; u.actualizarStats(); u.hp = u.maxHp;
         aplicarObjeto(u, 'Disco Definitivo');
@@ -286,7 +286,7 @@ test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimiento
     expect(datos.huecos).toBe(2);
     expect(datos.boton).toBe(true);
 
-    await page.click('#cartaPanel .carta-equipo-btn');
+    await page.click('#cartaPanel .carta-hab-movimiento');
 
     const ventana = await page.evaluate(() => {
         const v = document.querySelector('#cartaPanel .carta-movs-ventana');
@@ -309,6 +309,18 @@ test('móvil · carta de un Pokémon: ficha sin scroll y ventanita de movimiento
     expect(ventana.dentroX).toBe(true);
     expect(ventana.dentroY).toBe(true);
     expect(ventana.tarjetasDentro).toBe(true);
+    await page.click('#cartaPanel .carta-movs-ventana .detalle-cerrar');
+    await page.click('#cartaPanel .carta-equipo-btn');
+    const recomendaciones = page.locator('#cartaPanel .carta-recomendaciones');
+    await expect(recomendaciones).toBeVisible();
+    await expect(recomendaciones.locator('.cor-item')).toHaveCount(4);
+    const r = await recomendaciones.boundingBox();
+    const vp = page.viewportSize();
+    expect(r.x).toBeGreaterThanOrEqual(-1);
+    expect(r.x + r.width).toBeLessThanOrEqual(vp.width + 1);
+    expect(r.y + r.height).toBeLessThanOrEqual(vp.height + 1);
+    await recomendaciones.locator('.cor-item').nth(2).click();
+    await expect(recomendaciones.locator('.cor-item').nth(2)).toHaveAttribute('aria-pressed','true');
 });
 
 // 🛒 Mismos botones que en PC: XP a la izquierda del banco, TIENDA a la

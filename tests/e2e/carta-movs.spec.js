@@ -3,7 +3,7 @@
 //  · 2 huecos de objeto debajo de las stats (el disco tiene su
 //    propio hueco debajo de la definitiva)
 //  · los dos movimientos en pequeño debajo del botón de movimiento
-//  · el botón junto a los objetos abre/cierra la ventanita de movimientos
+//  · el botón junto a los objetos abre/cierra las recomendaciones
 // ============================================================
 const { test, expect } = require('@playwright/test');
 
@@ -25,7 +25,7 @@ async function abrirJuego(page) {
 // Pokémon con dos movimientos, 2★, con Disco Definitivo y dos objetos
 async function abrirCartaDePrueba(page) {
     return page.evaluate(() => {
-        const p = POKEMONS.find(x => getMovimientosPokemon(x.nombre).length > 1) || POKEMONS[0];
+        const p = POKEMONS.find(x => getMovimientosPokemon(x.nombre).length > 1 && getRecomendacionesFicha(x).length === 4) || POKEMONS[0];
         const u = new Unidad(p, 2, p.id, p.coste);
         // Directo al array: aplicarObjeto('Disco Definitivo') exige nivel de
         // equipo 5+ (o modo creativo) y aquí solo nos interesa el pintado.
@@ -63,7 +63,7 @@ test('carta: 2 huecos de objeto arriba y el disco con su propio hueco abajo', as
     expect(info.boton).toBe(true);
 });
 
-test('carta: el botón de los objetos abre y vuelve a cerrar la ventanita', async ({ page }) => {
+test('carta: el botón de objetos abre y cierra las recomendaciones', async ({ page }) => {
     await abrirJuego(page);
     await abrirCartaDePrueba(page);
 
@@ -72,9 +72,10 @@ test('carta: el botón de los objetos abre y vuelve a cerrar la ventanita', asyn
 
     await page.click('#cartaPanel .carta-equipo-btn');
     await expect(ventana).toBeVisible();
-    await expect(page.locator('#cartaPanel .cmv-card')).toHaveCount(2);
-    await expect(page.locator('#cartaPanel .cmv-card.activa')).toHaveCount(1);
-    await expect(page.locator('#cartaPanel .cmv-card.activa .cmv-tag')).toHaveText('EN USO');
+    await expect(ventana.locator('.cor-item')).toHaveCount(4);
+    await expect(ventana.locator('.cor-item.activa')).toHaveCount(1);
+    await ventana.locator('.cor-item').nth(1).click();
+    await expect(ventana.locator('.cor-item').nth(1)).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('#cartaPanel .carta-detalle')).toBeHidden();
 
     // Segunda pulsación del mismo botón: se cierra la ventanita
@@ -99,7 +100,7 @@ test('carta: objetos debajo de las stats y hueco de la definitiva debajo de su b
             equipo: r('.carta-equipo'),
             objetos: r('.carta-objetos'),
             boton: r('.carta-equipo-btn'),
-            mov: r('.carta-hab-estatica'),
+            mov: r('.carta-hab-movimiento'),
             ulti: r('.carta-hab-ulti'),
             minis: r('.carta-movs-mini'),
             defSlot: r('.carta-def-slot'),
@@ -121,14 +122,29 @@ test('carta: objetos debajo de las stats y hueco de la definitiva debajo de su b
     expect(geo.defSlot.x).toBeGreaterThanOrEqual(geo.ulti.x - 1);
 });
 
-test('carta: el movimiento grande no abre nada y la definitiva cierra la ventanita', async ({ page }) => {
+test('carta: alternar los movimientos, recomendaciones y definitiva', async ({ page }) => {
     await abrirJuego(page);
     await abrirCartaDePrueba(page);
 
-    // Pulsar el movimiento grande (informativo) no abre el panel extra
-    await page.click('#cartaPanel .carta-hab-estatica', { force: true });
+    const boton = page.locator('#cartaPanel .carta-hab-movimiento');
+    const ventana = page.locator('#cartaPanel .carta-movs-ventana');
+    await boton.click();
+    await expect(ventana).toBeVisible();
+    await expect(ventana.locator('.cmv-card')).toHaveCount(2);
     await expect(page.locator('#cartaPanel .carta-detalle')).toBeHidden();
-    await expect(page.locator('#cartaPanel .carta-movs-ventana')).toBeHidden();
+    await expect(boton).toHaveAttribute('aria-expanded', 'true');
+    const html = await ventana.innerHTML();
+    await ventana.locator('.detalle-cerrar').click();
+    await expect(ventana).toBeHidden();
+    await expect(boton).toHaveAttribute('aria-expanded', 'false');
+    await page.click('#cartaPanel .carta-equipo-btn');
+    await expect(ventana).toBeVisible();
+    await expect(ventana.locator('.cor-item')).toHaveCount(4);
+    await expect(ventana.locator('.cmv-card')).toHaveCount(0);
+    await boton.click();
+    expect(await ventana.innerHTML()).toBe(html);
+    await boton.click();
+    await expect(ventana).toBeHidden();
 
     // La ventanita se cierra al abrir la información de la definitiva
     await page.click('#cartaPanel .carta-equipo-btn');

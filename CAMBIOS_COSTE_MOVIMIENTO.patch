@@ -1,0 +1,35 @@
+diff --git a/js/ui/estadosNombreCombate.js b/js/ui/estadosNombreCombate.js
+--- a/js/ui/estadosNombreCombate.js
++++ b/js/ui/estadosNombreCombate.js
+@@ -2,7 +2,7 @@
+ (function(){
+ 'use strict';
+ let activos=new WeakMap(),enCombate=false;
+-const nombres={'proteccion-hooh':'Protegiendo','critico-mew':'Crítico garant.','dano-reducido':'Daño ↓','proteccion-mew':'Protegido','energia-maxima':'Energía máx. ↑','viento-lento':'Vel. ataque ↓','enfurecido':'Enfurecido','descanso-defensa':'Defensa ↑','curacion-bloqueada':'Sin curación','drenaje-arena':'Drenaje','escudo-agua':'Escudo','armadura-lapras':'Defensa ↑','critico-sobble':'Crítico listo','defensa-zapdos':'Def. Esp. ↓',aire:'Por los aires',paralizado:'Paralizado',congelado:'Congelado',dormido:'Dormido',aturdido:'Aturdido',inmovilizado:'Inmovilizado',silenciado:'Silenciado',empujado:'Empujado',ralentizado:'Ralentizado',provocado:'Provocado',envenenado:'Envenenado',quemado:'Quemado',debilitado:'Debilitado',defensas:'Defensas ↓',miedo:'Atemorizado',escarcha:'Escarcha',electrizado:'Electrizado',guardia:'En guardia','proteccion-absol':'Protegido',acelerado:'Acelerado',giro:'En giro','defensa-giro':'Defensa ↑','energia-bloqueada':'Energía bloqueada',potenciado:'Potenciado','escudo-umbreon':'Escudo','escudo-clefable':'Escudo','escudo-algodon':'Escudo','vulnerable-glaceon':'Vulnerable','regenerando-clefable':'Regenerando','escudo-robado':'Escudo robado','velo-aurora':'Velo Aurora'};
++const nombres={'proteccion-hooh':'Protegiendo','critico-mew':'Crítico garant.','dano-reducido':'Daño ↓','proteccion-mew':'Protegido','energia-maxima':'Coste mov. +50','viento-lento':'Vel. ataque ↓','enfurecido':'Enfurecido','descanso-defensa':'Defensa ↑','curacion-bloqueada':'Sin curación','drenaje-arena':'Drenaje','escudo-agua':'Escudo','armadura-lapras':'Defensa ↑','critico-sobble':'Crítico listo','defensa-zapdos':'Def. Esp. ↓',aire:'Por los aires',paralizado:'Paralizado',congelado:'Congelado',dormido:'Dormido',aturdido:'Aturdido',inmovilizado:'Inmovilizado',silenciado:'Silenciado',empujado:'Empujado',ralentizado:'Ralentizado',provocado:'Provocado',envenenado:'Envenenado',quemado:'Quemado',debilitado:'Debilitado',defensas:'Defensas ↓',miedo:'Atemorizado',escarcha:'Escarcha',electrizado:'Electrizado',guardia:'En guardia','proteccion-absol':'Protegido',acelerado:'Acelerado',giro:'En giro','defensa-giro':'Defensa ↑','energia-bloqueada':'Energía bloqueada',potenciado:'Potenciado','escudo-umbreon':'Escudo','escudo-clefable':'Escudo','escudo-algodon':'Escudo','vulnerable-glaceon':'Vulnerable','regenerando-clefable':'Regenerando','escudo-robado':'Escudo robado','velo-aurora':'Velo Aurora'};
+ const orden=['aire','paralizado','congelado','dormido','aturdido','inmovilizado','silenciado','empujado','energia','provocado','energia-bloqueada','energia-maxima','ralentizado','viento-lento','dano-reducido','envenenado','quemado','debilitado','curacion-bloqueada','defensas','defensa-zapdos','vulnerable-glaceon','miedo','escarcha','electrizado','enfurecido','guardia','proteccion-absol','proteccion-hooh','critico-mew','proteccion-mew','acelerado','escudo-robado','giro','defensa-giro','potenciado','escudo-umbreon','escudo-clefable','escudo-algodon','escudo-agua','armadura-lapras','descanso-defensa','drenaje-arena','critico-sobble','regenerando-clefable','velo-aurora'];
+ const now=()=>performance.now();
+ function registrar(u,tipo,ms,valor=0,dependeSlow=false){
+diff --git a/css/cartas-tablero.css b/css/cartas-tablero.css
+--- a/css/cartas-tablero.css
++++ b/css/cartas-tablero.css
+@@ -776,6 +776,7 @@
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="escarcha"]{color:#b5edff!important}
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="envenenado"],
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="dormido"],
++html body #juegoContainer .board-cell .unit-name[data-estado-nombre="energia-maxima"],
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="silenciado"]{color:#dec2ff!important}
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="quemado"]{color:#ffb472!important}
+ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="energia"],
+diff --git a/tests/vfx-legendarios.test.js b/tests/vfx-legendarios.test.js
+--- a/tests/vfx-legendarios.test.js
++++ b/tests/vfx-legendarios.test.js
+@@ -50,7 +50,7 @@
+  const h=harness('Mewtwo');assert(h.run('psicoonda'));h.advance(500);assert.equal(h.b.bonusDamage,.8);assert.equal(h.a.bonusDamageReduction,.3);assert.equal(h.damage[0][2],250);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Daño ↓');assert.equal(h.icons.length,0);
+ });
+ test('Mewtwo Espacio Raro: no simula drenaje, restaura máximo',()=>{
+- const h=harness('Mewtwo');h.b.energyGauge=70;h.c.energyGauge=100;assert(h.run('espacio-raro',true));h.advance(100);assert.equal(h.b.energyGauge,120);assert.equal(h.c.energyGauge,150);assert.equal(h.effects('mew-espacio').length,1);assert.equal(h.effects('mew-espacio')[0][1],h.a);assert.equal(h.effects('mew-espacio')[0][2],undefined);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Energía máx. ↑');h.advance(5100);assert.equal(h.b.energyGauge,70);assert.equal(h.c.energyGauge,100);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b),null);assert.equal(h.icons.length,0);
++ const h=harness('Mewtwo');h.b.energyGauge=70;h.c.energyGauge=100;assert(h.run('espacio-raro',true));h.advance(100);assert.equal(h.b.energyGauge,120);assert.equal(h.c.energyGauge,150);assert.equal(h.effects('mew-espacio').length,1);assert.equal(h.effects('mew-espacio')[0][1],h.a);assert.equal(h.effects('mew-espacio')[0][2],undefined);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Coste mov. +50');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.c).texto,'Coste mov. +50');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.f),null);h.advance(5100);assert.equal(h.b.energyGauge,70);assert.equal(h.c.energyGauge,100);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b),null);assert.equal(h.icons.length,0);
+ });
+ test('Miraidon Cometa Draco: cinco meteoros y área real',()=>{
+  const h=harness('Miraidon');const vecino=h.unit('vecino',1,3);assert(h.run('cometa-draco',false,[h.b,vecino]));h.advance(1100);assert.equal(h.effects('mira-cometa').length,5);assert.equal(h.effects('mira-cometa-area').length,5);assert.equal(h.damage.length,10);assert.equal(h.icons.length,0);

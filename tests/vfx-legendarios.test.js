@@ -44,19 +44,28 @@ test('Ho-Oh Viento Afín: mejora y ralentización reales',()=>{
  const h=harness('Ho-Oh');assert(h.run('viento-afin',true));h.advance(5100);assert.equal(h.f.bonusAttackSpeed,1.3);assert.equal(h.b.bonusAttackSpeed,.7);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.f).texto,'Acelerado');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Vel. ataque ↓');assert.equal(h.effects('hooh-afin').length,4);assert.equal(h.icons.length,0);
 });
 test('Mewtwo conserva transformación y crítico de 5s',()=>{
- const h=harness('Mewtwo');assert(h.run('teletransporte'));h.advance(1000);assert.equal(h.a.spriteIdAlternativo,'mega-mewtwo-x');assert.equal(h.a.critGuaranteed,true);assert(h.effects('mew-portal').length);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Crítico garant.');h.advance(5100);assert.equal(h.a.critGuaranteed,false);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
+ const h=harness('Mewtwo');assert(h.run('teletransporte'));h.advance(1000);assert.equal(h.a.spriteIdAlternativo,'mega-mewtwo-x');assert.equal(h.a.critGuaranteed,true);assert(h.effects('mew-portal').length);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Crítico garant.');h.advance(5350);assert.equal(h.a.critGuaranteed,false);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
 });
 test('Mewtwo Psicoonda: daño y reducción persistente',()=>{
  const h=harness('Mewtwo');assert(h.run('psicoonda'));h.advance(500);assert.equal(h.b.bonusDamage,.8);assert.equal(h.a.bonusDamageReduction,.3);assert.equal(h.damage[0][2],250);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Daño ↓');assert.equal(h.icons.length,0);
 });
 test('Mewtwo Espacio Raro: no simula drenaje, restaura máximo',()=>{
- const h=harness('Mewtwo');h.b.energyGauge=70;h.c.energyGauge=100;assert(h.run('espacio-raro',true));h.advance(100);assert.equal(h.b.energyGauge,120);assert.equal(h.c.energyGauge,150);assert.equal(h.effects('mew-espacio')[1][4].duration,4920);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Energía máx. ↑');h.advance(5100);assert.equal(h.b.energyGauge,70);assert.equal(h.c.energyGauge,100);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b),null);assert.equal(h.icons.length,0);
+ const h=harness('Mewtwo');h.b.energyGauge=70;h.c.energyGauge=100;assert(h.run('espacio-raro',true));h.advance(100);assert.equal(h.b.energyGauge,120);assert.equal(h.c.energyGauge,150);assert.equal(h.effects('mew-espacio').length,1);assert.equal(h.effects('mew-espacio')[0][1],h.a);assert.equal(h.effects('mew-espacio')[0][2],undefined);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Coste mov. +50');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.c).texto,'Coste mov. +50');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.f),null);h.advance(5100);assert.equal(h.b.energyGauge,70);assert.equal(h.c.energyGauge,100);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b),null);assert.equal(h.icons.length,0);
 });
 test('Miraidon Cometa Draco: cinco meteoros y área real',()=>{
  const h=harness('Miraidon');const vecino=h.unit('vecino',1,3);assert(h.run('cometa-draco',false,[h.b,vecino]));h.advance(1100);assert.equal(h.effects('mira-cometa').length,5);assert.equal(h.effects('mira-cometa-area').length,5);assert.equal(h.damage.length,10);assert.equal(h.icons.length,0);
 });
 test('Miraidon Rayo Carga: pulsos hasta eliminar al objetivo',()=>{
- const h=harness('Miraidon');h.b.hp=60;assert(h.run('rayo-carga-miraidon'));h.advance(1000);assert.equal(h.damage.length,4);assert.equal(h.effects('mira-rayo').length,4);assert.equal(h.icons.length,0);
+ const h=harness('Miraidon');h.b.hp=60;const fuera=h.unit('fuera',1,3);
+ assert(h.run('rayo-carga-miraidon',false,[h.b,h.c,fuera]));h.advance(1000);
+ assert.deepEqual(h.damage,[[0,'rival',35],[0,'lejano',35],[400,'rival',35],[400,'lejano',35]]);
+ const pulsos=h.effects('mira-rayo');assert.equal(pulsos.length,2);
+ for(const pulso of pulsos){assert.equal(pulso[2],h.c);assert.equal(pulso[3].length,2);assert(pulso[3].includes(h.b));assert(pulso[3].includes(h.c));}
+ assert.equal(h.icons.length,0);assert.equal(h.lines.length,0);assert.equal(fuera.hp,10000);
+});
+test('Miraidon Rayo Carga: un enemigo y respaldo visual',()=>{
+ const h=harness('Miraidon',false);h.b.hp=20;assert(h.run('rayo-carga-miraidon',false,[h.b]));h.advance(1000);
+ assert.deepEqual(h.damage,[[0,'rival',35]]);assert.equal(h.effects('mira-rayo').length,1);assert.equal(h.lines.length,1);assert.equal(h.icons.length,1);
 });
 test('Miraidon Motor Hadrónico: duración y respeto de inmunidad',()=>{
  const h=harness('Miraidon');h.c.inmuneImpedimentos=true;assert(h.run('motor-hadronico',true));h.advance(100);assert.equal(h.a.bonusMoveDamage,1.15);assert.equal(h.effects('mira-aturdido').length,1);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Aturdido');assert.equal(h.ctx.EstadosNombreCombate.resolver(h.c),null);h.advance(5100);assert.equal(h.a.bonusMoveDamage,1);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
@@ -66,4 +75,10 @@ test('Zacian Garra Metal: extra solo si el escudo sigue activo',()=>{
 });
 for(const [id,ulti] of [['tajo-supremo',false],['tajo-supremo-zacian',true]])test('Zacian '+id+': todos los objetivos y extra de escudo',()=>{
  const h=harness('Zacian');h.c.escudoActual=1000;assert(h.run(id,ulti));h.advance(500);assert.equal(h.damage.length,3);assert.equal(h.damage[0][2],550);assert.equal(h.effects('zac-tajo').length,2);assert.equal(h.effects('zac-escudo').length,1);assert.equal(h.icons.length,0);
+});
+test('Miraidon Rayo Carga: también dispara desde la mitad rival',()=>{
+ const h=harness('Miraidon');h.a.equipo='enemy';h.a.pos={fila:2,col:6};h.b.pos={fila:2,col:5};h.c.pos={fila:2,col:2};h.b.hp=20;
+ assert(h.run('rayo-carga-miraidon'));h.advance(1000);
+ assert.deepEqual(h.damage,[[0,'rival',35],[0,'lejano',35]]);
+ assert.equal(h.effects('mira-rayo').length,1);assert.equal(h.effects('mira-rayo')[0][2],h.c);
 });

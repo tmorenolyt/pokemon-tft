@@ -1,0 +1,29 @@
+TELETRANSPORTE DE MEWTWO — corrección puntual
+
+El objetivo ya se elegía por distancia Chebyshev, pero el destino estaba
+limitado a la mitad propia de la arena. Ahora se buscan las casillas libres
+de las 8 columnas y 5 filas y se aterriza junto al enemigo vivo más lejano.
+Desempate de objetivos: distancia Manhattan. Si no hay casillas adyacentes
+libres, se busca la más cercana al objetivo en toda la arena.
+Se conservan megaevolución, críticos de 5 s, estadísticas y efectos.
+
+INSTALACIÓN (recomendada si hubo cambios de otra IA):
+1. Extrae el ZIP en una carpeta temporal, NO sobrescribas directamente.
+2. En la terminal de tu proyecto, ejecuta:
+   git apply --check "RUTA_AL_ZIP_EXTRAIDO/CAMBIOS_MEWTWO.patch"
+   git apply "RUTA_AL_ZIP_EXTRAIDO/CAMBIOS_MEWTWO.patch"
+   npm run build
+   Si el primer comando falla, no sobrescribas archivos: integra manualmente
+   solo la sección teletransporte del registro.
+3. Si no hubo modificaciones del archivo desde el laboratorio anterior,
+   puedes copiar js/systems/movimientos-registro-3.js encima del de tu juego.
+   En ese caso NO apliques el patch también.
+4. Recarga con Ctrl+F5. Puedes copiar el test a tests/ y ejecutarlo:
+   node --test tests/mewtwo-teletransporte.test.js
+
+Base: copia local utilizada en Actualizacion_Laboratorio_Movimientos.zip.
+Pruebas dirigidas: 28 correctas, incluidas 6 nuevas de teletransporte.
+No se incluyen bundles, recursos ni cambios en GitHub. La recopilación
+de JS debe hacerse en el proyecto completo (la copia de trabajo no tiene
+la carpeta de fondos necesaria para el build). No se ha probado visualmente
+en el juego real ni en una sala online.

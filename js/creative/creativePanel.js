@@ -680,7 +680,10 @@ function creativeAñadirPokemon(nombrePokemon, destino, opciones) {
     let hueco = -1;
     let ubicacionFinal = null;
     const intentarTablero = function () {
-        if (listaTablero.filter(u => u).length >= maxUnidades) return false;
+        // En creativo, el tablero admite todas sus casillas físicas, igual
+        // que al arrastrar una unidad desde el banco. El nivel no limita
+        // las composiciones de prueba (ni del jugador ni del rival).
+        if (window.modoCreativo !== true && listaTablero.filter(u => u).length >= maxUnidades) return false;
         hueco = listaTablero.findIndex(x => x === null);
         if (hueco === -1) return false;
         ubicacionFinal = 'tablero';
@@ -693,13 +696,18 @@ function creativeAñadirPokemon(nombrePokemon, destino, opciones) {
         return true;
     };
     const quiereBanquillo = (opciones.ubicacion === 'banquillo');
+    const destinoExplicito = window.modoCreativo === true &&
+        (opciones.ubicacion === 'tablero' || quiereBanquillo);
     if (quiereBanquillo) {
-        if (!intentarBanquillo()) intentarTablero();
+        if (!intentarBanquillo() && !destinoExplicito) intentarTablero();
     } else {
-        if (!intentarTablero()) intentarBanquillo();
+        if (!intentarTablero() && !destinoExplicito) intentarBanquillo();
     }
     if (!ubicacionFinal) {
-        addConsoleMessage(`❌ No hay espacio en tablero ni banquillo`, 'error');
+        const zona = quiereBanquillo ? 'el banquillo' : 'el tablero';
+        addConsoleMessage(destinoExplicito
+            ? `❌ No hay casillas libres en ${zona} ${destino === 'jugador' ? 'del jugador' : 'del rival'}`
+            : '❌ No hay espacio en tablero ni banquillo', 'error');
         return;
     }
 

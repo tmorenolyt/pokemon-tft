@@ -832,6 +832,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (typeof addConsoleMessage === 'function') addConsoleMessage(msg, 'battle');
                 else console.log(msg);
             };
+            if (atacante._mewTeleportPending) return false;
             log(`🌌 ${atacante.pokemon.nombre} usa TELETRANSPORTE!`);
             const enemigosVivos = (contexto.enemigos || []).filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) {
@@ -840,37 +841,17 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             }
             movAsegurarPosicionGlobal(atacante);
             enemigosVivos.forEach(movAsegurarPosicionGlobal);
-            enemigosVivos.sort((a, b) => movDistanciaChebyshev(atacante, b) - movDistanciaChebyshev(atacante, a));
+            // Misma distancia que usa el combate; desempatar por distancia Manhattan.
+            enemigosVivos.sort((a, b) =>
+                movDistanciaChebyshev(atacante, b) - movDistanciaChebyshev(atacante, a) ||
+                movDistanciaManhattan(atacante, b) - movDistanciaManhattan(atacante, a));
             const objetivoLejano = enemigosVivos[0];
             const anchor = window.vfxFamilias?.capturarPosicion(atacante);
             let fxPortal = false;
+            let destinoRealizado = false;
             log(`   🎯 Enemigo más lejano: ${objetivoLejano.pokemon.nombre} (fila ${objetivoLejano._filaGlobal}, col ${objetivoLejano._colGlobal})`);
             if (!anchor && typeof movMostrarEfectoVisual === 'function') {
                 movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Teletransporte', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600, persistente: false });
-            }
-            // Mega-Mewtwo X (hasta el final de la ronda):
-            // +30% / +300% Ataque, +100% / +200% Vel. Ataque, +400 / +4000 Def y Def. Esp.
-            const nivelMew = atacante.nivel || 1;
-            const atkMega = nivelMew >= 3 ? 4.00 : 1.30;   // 100% + 30% / 100% + 300%
-            const velMega = nivelMew >= 3 ? 3.00 : 2.00;   // 100% + 100% / 100% + 200%
-            const defMega = nivelMew >= 3 ? 4000 : 400;
-            atacante._teletransporteAtkBonus = atkMega;
-            atacante._teletransporteSpAtkBonus = 1;        // el original solo aumenta el Ataque
-            atacante._teletransporteVelBonus = velMega;
-            atacante._teletransporteDefBonus = defMega;
-            atacante._teletransporteSpDefBonus = defMega;
-            atacante.spriteIdAlternativo = "mega-mewtwo-x";
-            atacante.actualizarStats();
-            log(`   🌟 ¡MEGA-EVOLUCIÓN a Mega-Mewtwo X!`);
-            log(`      💪 x${atkMega} Ataque`);
-            log(`      💨 x${velMega} Vel. Ataque`);
-            log(`      🛡️ +${defMega} Def y Def.Esp`);
-
-            // 🆕 Forzar repintado inmediato del sprite mega-evolucionado
-            if (typeof window.repintarCombateCompleto === 'function') {
-                window.repintarCombateCompleto();
-            } else if (typeof renderizarCombate === 'function') {
-                renderizarCombate();
             }
             const posObjetivo = movObtenerPosicionGlobal(objetivoLejano);
             if (!posObjetivo) {
@@ -878,102 +859,106 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             } else {
                 const filasMaxMew = (typeof FILAS_ARENA === 'number') ? FILAS_ARENA : 5;
                 const colsMaxMew = (typeof COLUMNAS_GLOBALES === 'number') ? COLUMNAS_GLOBALES : 8;
-                const esJugadorMew = atacante.equipo === 'player';
-                const colMinMew = esJugadorMew ? 0 : 4;
-                const colMaxMew = esJugadorMew ? 3 : colsMaxMew - 1;
-                const candidatas = [
-                    { fila: posObjetivo.fila - 1, col: posObjetivo.col - 1 },
-                    { fila: posObjetivo.fila - 1, col: posObjetivo.col     },
-                    { fila: posObjetivo.fila - 1, col: posObjetivo.col + 1 },
-                    { fila: posObjetivo.fila,     col: posObjetivo.col - 1 },
-                    { fila: posObjetivo.fila,     col: posObjetivo.col + 1 },
-                    { fila: posObjetivo.fila + 1, col: posObjetivo.col - 1 },
-                    { fila: posObjetivo.fila + 1, col: posObjetivo.col     },
-                    { fila: posObjetivo.fila + 1, col: posObjetivo.col + 1 }
-                ].filter(c => c.fila >= 0 && c.fila < filasMaxMew && c.col >= colMinMew && c.col <= colMaxMew);
-                const aliados = contexto.aliados || [];
-                const enemigos = contexto.enemigos || [];
-                aliados.forEach(movAsegurarPosicionGlobal);
-                enemigos.forEach(movAsegurarPosicionGlobal);
-                                function casillaLibre(fila, col) {
-                    // 🆕 Excluir la casilla donde YA está Mewtwo (fuerza movimiento)
-                    const posActual = movObtenerPosicionGlobal(atacante);
-                    if (posActual && posActual.fila === fila && posActual.col === col) return false;
-
-                    for (let u of aliados) {
-                        if (u === atacante || !u || u.hp <= 0 || u.muerto) continue;
-                        if (u._filaGlobal === fila && u._colGlobal === col) return false;
-                    }
-                    for (let u of enemigos) {
-                        if (!u || u.hp <= 0 || u.muerto) continue;
-                        if (u._filaGlobal === fila && u._colGlobal === col) return false;
-                    }
-                    return true;
+                // Durante el combate se puede invadir: buscar en las 8 columnas,
+                // no solo en el tablero de origen del entrenador.
+                const ocupadas = new Set();
+                for (const u of [...(contexto.aliados || []), ...enemigosVivos, atacante]) {
+                    if (!u || u.hp <= 0 || u.muerto) continue;
+                    const pos = movObtenerPosicionGlobal(u);
+                    if (pos) ocupadas.add(pos.fila + ',' + pos.col);
                 }
-                                candidatas.sort((a, b) => {
-                    // 🆕 Priorizar casillas cercanas al OBJETIVO (más lejano),
-                    // no a la posición actual de Mewtwo
-                    const dA = Math.abs(a.fila - posObjetivo.fila) + Math.abs(a.col - posObjetivo.col);
-                    const dB = Math.abs(b.fila - posObjetivo.fila) + Math.abs(b.col - posObjetivo.col);
-                    return dA - dB;
-                });
-                let destinoElegido = null;
-                for (let c of candidatas) {
-                    if (casillaLibre(c.fila, c.col)) {
-                        destinoElegido = c;
-                        break;
+                const candidatas = [];
+                for (let fila = 0; fila < filasMaxMew; fila++) {
+                    for (let col = 0; col < colsMaxMew; col++) {
+                        if (ocupadas.has(fila + ',' + col)) continue;
+                        const df = Math.abs(fila - posObjetivo.fila);
+                        const dc = Math.abs(col - posObjetivo.col);
+                        candidatas.push({ fila, col, distancia: Math.max(df, dc), manhattan: df + dc });
                     }
                 }
-                if (!destinoElegido) {
-                    log(`   ⚠️ Todas las adyacentes ocupadas, buscando más lejos`);
-                    for (let r = 2; r <= 3 && !destinoElegido; r++) {
-                        for (let df = -r; df <= r && !destinoElegido; df++) {
-                            for (let dc = -r; dc <= r && !destinoElegido; dc++) {
-                                if (Math.max(Math.abs(df), Math.abs(dc)) !== r) continue;
-                                const f = posObjetivo.fila + df;
-                                const c = posObjetivo.col + dc;
-                                if (f < 0 || f >= filasMaxMew || c < colMinMew || c > colMaxMew) continue;
-                                if (casillaLibre(f, c)) {
-                                    destinoElegido = { fila: f, col: c };
-                                }
-                            }
-                        }
-                    }
-                }
-                if (destinoElegido) {
-                    movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col, objetivoLejano);
+                // Primero adyacentes, luego el anillo libre más cercano.
+                // A igualdad de distancia, preferir una casilla ortogonal
+                // en el mismo carril para que el sprite mire hacia el objetivo.
+                candidatas.sort((a, b) =>
+                    a.distancia - b.distancia || a.manhattan - b.manhattan ||
+                    Math.abs(a.fila - posObjetivo.fila) - Math.abs(b.fila - posObjetivo.fila) ||
+                    a.fila - b.fila || a.col - b.col);
+                const destinoElegido = candidatas[0] || null;
+                if (destinoElegido && movSetPosicionGlobal(atacante, destinoElegido.fila, destinoElegido.col, objetivoLejano) !== false) {
+                    destinoRealizado = true;
                     log(`   ✨ Mewtwo se teletransporta a (fila ${destinoElegido.fila}, col ${destinoElegido.col})`);
                     if (typeof window.repintarCombateCompleto === 'function') {
                         window.repintarCombateCompleto();
+                    } else if (typeof renderizarCombate === 'function') {
+                        renderizarCombate();
                     }
                     fxPortal = window.vfxFamilias?.start('mew-portal', atacante, null, [], {anchor});
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                        if (!fxPortal && typeof movMostrarEfectoVisual === 'function') {
-                            movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Teletransporte', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900, persistente: false });
-                        }
-                    }, 250);
+                    if (!fxPortal && typeof movMostrarEfectoVisual === 'function') {
+                        movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Teletransporte', intensidad: 'strong', sizeIcono: 'large', duracionMs: 650, persistente: false });
+                    }
                 } else {
                     log(`   ❌ No hay ninguna casilla libre cerca de ${objetivoLejano.pokemon.nombre}`);
                 }
             }
-            if (!fxPortal) window.vfxFamilias?.start('mew-portal', atacante, null, [], {anchor});
-            const critGuaranteedOriginal = atacante.critGuaranteed || false;
-            atacante.critGuaranteed = true;
-            const fxCrit = window.vfxFamilias?.start('mew-critico', atacante, null, [], {});
-            window.EstadosNombreCombate?.registrar(atacante,'critico-mew',5000);
-            log(`   ⚡ Ataques CRÍTICOS GARANTIZADOS durante 5s`);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            if (!fxPortal && (!posObjetivo || !destinoRealizado)) window.vfxFamilias?.start('mew-portal', atacante, null, [], {anchor});
+            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Teletransporte', 0.4);
+
+            // Primero teletransporte y repintado con el sprite normal.
+            // La megaevolución ocurre después de la llegada, dentro del portal.
+            const combateId = window._combateSeq;
+            const generacion = window._generacionTransicionPartida;
+            const vigente = () => window._combateSeq === combateId &&
+                window._generacionTransicionPartida === generacion &&
+                (typeof combatiendo === 'undefined' || combatiendo);
+            const esperar = window.CreativeMovLab?.timeout || setTimeout;
+            atacante._mewTeleportPending = true;
+            esperar(() => {
+                atacante._mewTeleportPending = false;
+                if (!vigente() || atacante.hp <= 0 || atacante.muerto) return;
+                // Mega-Mewtwo X (hasta el final de la ronda):
+                // +30% / +300% Ataque, +100% / +200% Vel. Ataque, +400 / +4000 Def y Def. Esp.
+                const nivelMew = atacante.nivel || 1;
+                const atkMega = nivelMew >= 3 ? 4.00 : 1.30;   // 100% + 30% / 100% + 300%
+                const velMega = nivelMew >= 3 ? 3.00 : 2.00;   // 100% + 100% / 100% + 200%
+                const defMega = nivelMew >= 3 ? 4000 : 400;
+                atacante._teletransporteAtkBonus = atkMega;
+                atacante._teletransporteSpAtkBonus = 1;        // el original solo aumenta el Ataque
+                atacante._teletransporteVelBonus = velMega;
+                atacante._teletransporteDefBonus = defMega;
+                atacante._teletransporteSpDefBonus = defMega;
+                atacante.spriteIdAlternativo = "mega-mewtwo-x";
+                atacante.actualizarStats();
+                log(`   🌟 ¡MEGA-EVOLUCIÓN a Mega-Mewtwo X!`);
+                log(`      💪 x${atkMega} Ataque`);
+                log(`      💨 x${velMega} Vel. Ataque`);
+                log(`      🛡️ +${defMega} Def y Def.Esp`);
+
+                if (typeof window.repintarCombateCompleto === 'function') {
+                    window.repintarCombateCompleto();
+                } else if (typeof renderizarCombate === 'function') {
+                    renderizarCombate();
+                }
+                // Refrescar los 5 s al repetir el movimiento sin perder un crítico
+                // garantizado previo (p. ej. por otra sinergia).
+                if (!atacante._mewCritToken) atacante._mewCritOriginal = !!atacante.critGuaranteed;
+                const token = {};
+                atacante._mewCritToken = token;
+                atacante.critGuaranteed = true;
+                const fxCrit = window.vfxFamilias?.start('mew-critico', atacante, null, [], {});
+                window.EstadosNombreCombate?.registrar(atacante,'critico-mew',5000);
+                window.EstadosNombreCombate?.actualizar?.();
+                log('   ⚡ Ataques CRÍTICOS GARANTIZADOS durante 5s');
                 if (!fxCrit && typeof movMostrarEfectoVisual === 'function') {
                     movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PURPLE, icono: 'mov:Teletransporte', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-mega' });
                 }
-            }, 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                if (atacante.hp <= 0 || atacante.muerto) return;
-                atacante.critGuaranteed = critGuaranteedOriginal;
-            }, 5000);
-            if (typeof playSonidoMovimiento === 'function') {
-                playSonidoMovimiento('Teletransporte', 0.4);
-            }
+                esperar(() => {
+                    if (atacante._mewCritToken !== token) return;
+                    atacante.critGuaranteed = atacante._mewCritOriginal;
+                    atacante._mewCritToken = null;
+                    atacante._mewCritOriginal = false;
+                    if (vigente()) window.EstadosNombreCombate?.actualizar?.();
+                }, 5000);
+            }, 350);
             return true;
         }
     },
@@ -2388,10 +2373,12 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 enemigosEnLinea.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
                 const objetivoActual = enemigosEnLinea[0];
                 if (!objetivoActual || objetivoActual.hp <= 0 || objetivoActual.muerto) return;
+                // Un único haz por pulso, con impactos en todos los objetivos reales.
+                const objetivoFinal = enemigosEnLinea[enemigosEnLinea.length - 1];
+                const fx = window.vfxFamilias?.start('mira-rayo', atacante, objetivoFinal, enemigosEnLinea, {});
                 for (const enemigo of enemigosEnLinea) {
                     if (enemigo.hp <= 0 || enemigo.muerto) continue;
-                    const fx = window.vfxFamilias?.start('mira-rayo', atacante, enemigo, [], {});
-                    if (!fx && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, enemigo, 'rgba(250, 204, 21, 0.95)', 300);
+                    if (!fx && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, enemigo, 'rgba(96, 166, 239, 0.95)', 300);
                     if (!fx && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.YELLOW, icono: 'mov:Rayo Carga', intensidad: 'soft', sizeIcono: 'small', duracionMs: 400 });
                     movAplicarDaño(atacante, enemigo, dañoGolpe, false);
                 }

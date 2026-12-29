@@ -18,7 +18,7 @@ function getDescripcionMovimiento(nombreMovimiento, iconoKey) {
 
 function limpiarNombreMovimiento(nombre) {
     if (!nombre) return '';
-    return nombre.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ]/g, '').trim();
+    return nombre.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ-]/g, '').trim();
 }
 
 function seleccionarMovimientoCarta(index) {
@@ -37,8 +37,15 @@ function actualizarDescripcionMovimiento() {
 // Se abre al pulsar el botón de MOVIMIENTO o DEFINITIVA.
 // ============================================================
 function verHabilidadCarta(cual) {
+    if (!cartaUnidadActual) return;
+    if (cual === 'movimiento' && cartaHabilidadVista === cual) {
+        cerrarDetalleHabilidadCarta();
+        return;
+    }
+    cerrarMoverObjeto();
     cartaHabilidadVista = cual;
     ventanaMovsAbierta = false; // la ventanita de movimientos se cierra
+    recomendacionesCartaAbiertas = false;
     if (cual === 'movimiento' && cartaUnidadActual) {
         // Al abrir, se muestra el movimiento que tiene activo
         movimientoSeleccionadoIndex = (cartaUnidadActual.movimientoActivo === 'secundario' && getMovimientosPokemon(cartaUnidadActual.pokemon.nombre)[1]) ? 1 : 0;
@@ -73,6 +80,7 @@ function elegirMovimientoMini(tipo) {
     }
     const detalleAbierto = cartaHabilidadVista;
     const ventanaAbierta = ventanaMovsAbierta;
+    const recomendacionesAbiertas = recomendacionesCartaAbiertas;
     const enCombate = typeof combatiendo !== 'undefined' && combatiendo;
     if (typeof cambiarMovimientoActivo === 'function' && cambiarMovimientoActivo(unidad, tipo)) {
         abrirCarta(cartaTipoUbicacion, cartaIndiceUbicacion);
@@ -81,6 +89,8 @@ function elegirMovimientoMini(tipo) {
             verHabilidadCarta('movimiento');
         } else if (ventanaAbierta) {
             verMovimientosCarta();
+        } else if (recomendacionesAbiertas) {
+            verRecomendacionesCarta();
         }
         // En combate no se repinta el tablero completo: destruiría la vista del
         // combate en curso (el cambio ya está aplicado a la unidad y su clon).
@@ -103,11 +113,14 @@ function renderDetalleHabilidadCarta() {
 
     // En móvil el detalle sustituye a la ficha (clase en el contenedor)
     const caja = cont.closest('.carta-contenido');
-    if (caja) caja.classList.toggle('abierto-detalle', !!cartaHabilidadVista || ventanaMovsAbierta);
+    if (caja) caja.classList.toggle('abierto-detalle', !!cartaHabilidadVista || ventanaMovsAbierta || recomendacionesCartaAbiertas);
 
     // Marcar el botón activo (si hay detalle abierto)
     document.querySelectorAll('#cartaPanel .carta-hab').forEach(function (t) {
-        t.classList.toggle('activa', !!cartaHabilidadVista && t.dataset.hab === cartaHabilidadVista);
+        const abierto = (t.dataset.hab === 'movimiento' && !!ventanaMovsAbierta) ||
+            (!!cartaHabilidadVista && t.dataset.hab === cartaHabilidadVista);
+        t.classList.toggle('activa', abierto);
+        if (t.dataset.hab === 'movimiento') t.setAttribute('aria-expanded', String(abierto));
     });
 
     if (!cartaHabilidadVista || !cartaUnidadActual) {
@@ -196,7 +209,7 @@ window.renderDetalleHabilidadCarta = renderDetalleHabilidadCarta;
 
 // ============================================================
 // 🆕 VENTANITA CON LOS DOS MOVIMIENTOS
-// Se despliega al pulsar el botón que hay junto a los objetos y
+// Se despliega al pulsar el movimiento grande y
 // muestra los dos movimientos (el activo marcado en amarillo).
 // ============================================================
 function verMovimientosCarta() {
@@ -206,7 +219,9 @@ function verMovimientosCarta() {
         cerrarVentanaMovimientos();
         return;
     }
+    cerrarMoverObjeto();
     ventanaMovsAbierta = true;
+    recomendacionesCartaAbiertas = false;
     cartaHabilidadVista = null; // el detalle de una sola habilidad se cierra
     renderDetalleHabilidadCarta();
     renderVentanaMovimientos();
@@ -216,6 +231,7 @@ window.verMovimientosCarta = verMovimientosCarta;
 
 function cerrarVentanaMovimientos() {
     ventanaMovsAbierta = false;
+    recomendacionesCartaAbiertas = false;
     renderDetalleHabilidadCarta();
     renderVentanaMovimientos();
     playButtonSound();
@@ -226,9 +242,18 @@ function renderVentanaMovimientos() {
     const cont = document.getElementById('cartaMovsVentana');
     if (!cont) return;
 
-    // El botón de al lado de los objetos se marca mientras está abierta
+    // El botón de objetos ahora indica si están abiertas las recomendaciones.
     const btn = document.querySelector('#cartaPanel .carta-equipo-btn');
-    if (btn) btn.classList.toggle('activa', !!ventanaMovsAbierta);
+    if (btn) {
+        btn.classList.toggle('activa', recomendacionesCartaAbiertas);
+        btn.setAttribute('aria-expanded', String(recomendacionesCartaAbiertas));
+    }
+
+    if (cont.classList) cont.classList.toggle('carta-recomendaciones', recomendacionesCartaAbiertas);
+    if (recomendacionesCartaAbiertas && cartaUnidadActual) {
+        renderRecomendacionesCarta(cont);
+        return;
+    }
 
     if (!ventanaMovsAbierta || !cartaUnidadActual) {
         cont.style.display = 'none';
@@ -277,6 +302,77 @@ function renderVentanaMovimientos() {
 }
 window.renderVentanaMovimientos = renderVentanaMovimientos;
 
+// Objetos recomendados: consulta de la misma lista de prioridades que usa la CPU.
+// No equipa, compra ni reserva objetos. Comparte el espacio lateral de movimientos.
+let recomendacionesCartaAbiertas = false;
+let objetoRecomendadoIndex = 0;
+
+function getRecomendacionesFicha(pokemon) {
+    if (!pokemon || typeof getObjetosRecomendados !== 'function' || typeof OBJETOS === 'undefined') return [];
+    const nombres = getObjetosRecomendados(pokemon) || [];
+    // Compatibilidad visual con un alias de la lista antigua. No cambia la IA.
+    const claves = nombres.map(n => n === 'Gafas de Elección' ? 'Gafas Elección' : n);
+    return [...new Set(claves)].filter(n => Object.prototype.hasOwnProperty.call(OBJETOS, n)).slice(0, 4);
+}
+
+function verRecomendacionesCarta() {
+    if (!cartaUnidadActual) return;
+    if (recomendacionesCartaAbiertas) {
+        cerrarVentanaMovimientos();
+        return;
+    }
+    cerrarMoverObjeto();
+    ventanaMovsAbierta = false;
+    cartaHabilidadVista = null;
+    recomendacionesCartaAbiertas = true;
+    objetoRecomendadoIndex = 0;
+    renderDetalleHabilidadCarta();
+    renderVentanaMovimientos();
+    playButtonSound();
+}
+window.verRecomendacionesCarta = verRecomendacionesCarta;
+
+function seleccionarObjetoRecomendadoCarta(indice) {
+    if (!recomendacionesCartaAbiertas || !cartaUnidadActual) return;
+    const nombres = getRecomendacionesFicha(cartaUnidadActual.pokemon);
+    if (!Number.isInteger(indice) || indice < 0 || indice >= nombres.length) return;
+    objetoRecomendadoIndex = indice;
+    renderVentanaMovimientos();
+}
+window.seleccionarObjetoRecomendadoCarta = seleccionarObjetoRecomendadoCarta;
+
+function renderRecomendacionesCarta(cont) {
+    const unidad = cartaUnidadActual;
+    const nombres = getRecomendacionesFicha(unidad.pokemon);
+    const seleccionado = nombres[objetoRecomendadoIndex] || nombres[0];
+    const lista = nombres.map((nombre, i) => {
+        const dato = OBJETOS[nombre];
+        const equipada = (unidad.objetos || []).includes(nombre);
+        const activo = nombre === seleccionado;
+        const icono = dato.emoji && dato.emoji.includes('.webp')
+            ? `<img src="${dato.emoji}" alt="" draggable="false">`
+            : `<span>${dato.emoji || '📦'}</span>`;
+        return `<button type="button" class="cor-item${activo ? ' activa' : ''}" aria-pressed="${activo}"
+            onclick="seleccionarObjetoRecomendadoCarta(${i})" title="${nombre}">
+            <span class="cor-icono">${icono}${equipada ? '<span class="cor-equipado" aria-label="Equipado">✓</span>' : ''}</span>
+            <span class="cor-nombre">${nombre}</span>
+        </button>`;
+    }).join('');
+    cont.style.display = 'flex';
+    cont.innerHTML = `
+        <div class="cmv-cab-panel">
+            <span class="cmv-titulo">OBJETOS RECOMENDADOS</span>
+            <button type="button" class="detalle-cerrar" onclick="cerrarVentanaMovimientos()" title="Cerrar">✕</button>
+        </div>
+        ${lista ? `<div class="cor-lista">${lista}</div>
+            <div class="cor-detalle" aria-live="polite">
+                <strong>${seleccionado}</strong>
+                <span>${OBJETOS[seleccionado].descripcion}</span>
+            </div>` : '<div class="cor-detalle">No hay objetos recomendados para este Pokémon.</div>'}
+    `;
+}
+
+
 // 📦 Objeto equipado seleccionado en la ficha para moverlo a otro Pokémon.
 // null = no hay ninguno elegido (la ventana de "mover a…" está cerrada).
 let objetoMovibleIndex = null;
@@ -310,6 +406,7 @@ function abrirCarta(tipo, indice) {
     movimientoSeleccionadoIndex = 0;
     cartaHabilidadVista = null; // el detalle siempre empieza cerrado
     ventanaMovsAbierta = false;  // la ventanita de movimientos también
+    recomendacionesCartaAbiertas = false;
 
     const panel = document.getElementById('cartaPanel');
     if (!panel) return;
@@ -458,11 +555,11 @@ function abrirCarta(tipo, indice) {
     }
 
     // 4a. Objetos equipados justo debajo de las estadísticas, con el botón
-    //     que despliega la ventanita de los dos movimientos a su derecha.
+    //     que despliega los objetos recomendados a su derecha.
     html += `
         <div class="carta-equipo">
             <div class="carta-objetos">${objetosHtml}</div>
-            <button type="button" class="carta-equipo-btn" onclick="verMovimientosCarta()" title="Ver los dos movimientos">☰</button>
+            <button type="button" class="carta-equipo-btn" aria-controls="cartaMovsVentana" aria-expanded="false" onclick="verRecomendacionesCarta()" title="Objetos recomendados" aria-label="Objetos recomendados">☰</button>
         </div>
     `;
 
@@ -471,13 +568,12 @@ function abrirCarta(tipo, indice) {
     html += `
         <div class="carta-acciones">
             <div class="carta-accion-col">
-                <!-- El movimiento activo se muestra, pero no abre nada: la info
-                     de los movimientos vive en la ventanita del botón ☰. -->
-                <div class="carta-hab carta-hab-estatica" title="${movActivoNombre}">
+                <!-- Consultar ambos movimientos desde el icono grande. -->
+                <button type="button" class="carta-hab carta-hab-movimiento" data-hab="movimiento" aria-controls="cartaMovsVentana" aria-expanded="false" onclick="verMovimientosCarta()" title="Ver los movimientos">
                     <span class="carta-hab-circulo">${movActivoIcono}</span>
                     <span class="carta-hab-nombre">${movActivoNombre}</span>
                     <span class="carta-hab-pie">MOVIMIENTO</span>
-                </div>
+                </button>
                 <div class="carta-movs-mini" id="cartaMovsMini">
                     ${miniMovHtml(movimientos[0], 'principal')}${miniMovHtml(movimientos[1], 'secundario')}
                 </div>
@@ -566,6 +662,7 @@ function cerrarCarta() {
     cartaIndiceUbicacion = null;
     cartaHabilidadVista = null;
     ventanaMovsAbierta = false;
+    recomendacionesCartaAbiertas = false;
     panel.style.display = 'none';
     panel.classList.remove('visible');
     panel.onclick = null;
@@ -662,6 +759,11 @@ function abrirMoverObjeto(indexObjeto) {
         cerrarMoverObjeto();
         return;
     }
+    ventanaMovsAbierta = false;
+    recomendacionesCartaAbiertas = false;
+    cartaHabilidadVista = null;
+    renderDetalleHabilidadCarta();
+    renderVentanaMovimientos();
     objetoMovibleIndex = indexObjeto;
     renderMoverObjeto();
     if (typeof playButtonSound === 'function') playButtonSound();

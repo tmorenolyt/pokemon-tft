@@ -1,0 +1,11 @@
+COLERA TITANICA DE TYRANITAR
+Extraer en la carpeta principal del juego, junto a package.json.
+Ejecutar ACTUALIZAR_TYRANITAR_ALCANCE.cmd y recargar Ctrl+F5.
+Se aclara la descripcion: 6 segundos de furia; a 1 y 2 estrellas,
+1 casilla de alcance; a 3 estrellas, 2 casillas. La ficha de coleccion
+indica 1–2 de alcance en vez de 1.
+No se cambia el motor de combate ni las animaciones: el aumento ya
+estaba implementado. Se comprueba el alcance real y su restauracion
+al terminar la definitiva, con 31 pruebas de codigo superadas.
+La compilacion y comprobacion visual quedan para el proyecto local.
+Si git apply --check falla, no fuerces el parche.

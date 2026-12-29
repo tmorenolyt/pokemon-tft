@@ -776,6 +776,7 @@ html body #juegoContainer .board-cell .unit-name[data-estado-nombre="congelado"]
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="escarcha"]{color:#b5edff!important}
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="envenenado"],
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="dormido"],
+html body #juegoContainer .board-cell .unit-name[data-estado-nombre="energia-maxima"],
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="silenciado"]{color:#dec2ff!important}
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="quemado"]{color:#ffb472!important}
 html body #juegoContainer .board-cell .unit-name[data-estado-nombre="energia"],

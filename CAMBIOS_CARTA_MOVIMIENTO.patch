@@ -1,0 +1,189 @@
+diff --git a/js/main/carta.js b/js/main/carta.js
+--- a/js/main/carta.js
++++ b/js/main/carta.js
+@@ -37,6 +37,12 @@
+ // Se abre al pulsar el botón de MOVIMIENTO o DEFINITIVA.
+ // ============================================================
+ function verHabilidadCarta(cual) {
++    if (!cartaUnidadActual) return;
++    if (cual === 'movimiento' && cartaHabilidadVista === cual) {
++        cerrarDetalleHabilidadCarta();
++        return;
++    }
++    cerrarMoverObjeto();
+     cartaHabilidadVista = cual;
+     ventanaMovsAbierta = false; // la ventanita de movimientos se cierra
+     if (cual === 'movimiento' && cartaUnidadActual) {
+@@ -107,7 +113,9 @@
+ 
+     // Marcar el botón activo (si hay detalle abierto)
+     document.querySelectorAll('#cartaPanel .carta-hab').forEach(function (t) {
+-        t.classList.toggle('activa', !!cartaHabilidadVista && t.dataset.hab === cartaHabilidadVista);
++        const abierto = !!cartaHabilidadVista && t.dataset.hab === cartaHabilidadVista;
++        t.classList.toggle('activa', abierto);
++        if (t.dataset.hab === 'movimiento') t.setAttribute('aria-expanded', String(abierto));
+     });
+ 
+     if (!cartaHabilidadVista || !cartaUnidadActual) {
+@@ -471,13 +479,12 @@
+     html += `
+         <div class="carta-acciones">
+             <div class="carta-accion-col">
+-                <!-- El movimiento activo se muestra, pero no abre nada: la info
+-                     de los movimientos vive en la ventanita del botón ☰. -->
+-                <div class="carta-hab carta-hab-estatica" title="${movActivoNombre}">
++                <!-- Consultar el movimiento activo sin cambiarlo. -->
++                <button type="button" class="carta-hab carta-hab-movimiento" data-hab="movimiento" aria-controls="cartaDetalleHabilidad" aria-expanded="false" onclick="verHabilidadCarta('movimiento')" title="Ver descripción: ${movActivoNombre}">
+                     <span class="carta-hab-circulo">${movActivoIcono}</span>
+                     <span class="carta-hab-nombre">${movActivoNombre}</span>
+                     <span class="carta-hab-pie">MOVIMIENTO</span>
+-                </div>
++                </button>
+                 <div class="carta-movs-mini" id="cartaMovsMini">
+                     ${miniMovHtml(movimientos[0], 'principal')}${miniMovHtml(movimientos[1], 'secundario')}
+                 </div>
+diff --git a/css/carta.css b/css/carta.css
+--- a/css/carta.css
++++ b/css/carta.css
+@@ -583,15 +583,10 @@
+     transform: translateY(-1px);
+ }
+ 
+-/* El botón del movimiento activo es solo informativo: no abre nada */
+-#cartaPanel .carta-hab-estatica {
+-    cursor: default;
+-}
+-
+-#cartaPanel .carta-hab-estatica:hover {
+-    background: rgba(255, 255, 255, 0.03);
+-    border-color: rgba(255, 255, 255, 0.07);
+-    transform: none;
++/* El movimiento grande abre su descripción, como la definitiva. */
++#cartaPanel .carta-hab-movimiento:focus-visible {
++    outline: 2px solid #60a5fa;
++    outline-offset: 2px;
+ }
+ 
+ #cartaPanel .carta-hab.activa {
+diff --git a/tests/e2e/carta-movs.spec.js b/tests/e2e/carta-movs.spec.js
+--- a/tests/e2e/carta-movs.spec.js
++++ b/tests/e2e/carta-movs.spec.js
+@@ -99,7 +99,7 @@
+             equipo: r('.carta-equipo'),
+             objetos: r('.carta-objetos'),
+             boton: r('.carta-equipo-btn'),
+-            mov: r('.carta-hab-estatica'),
++            mov: r('.carta-hab-movimiento'),
+             ulti: r('.carta-hab-ulti'),
+             minis: r('.carta-movs-mini'),
+             defSlot: r('.carta-def-slot'),
+@@ -121,14 +121,22 @@
+     expect(geo.defSlot.x).toBeGreaterThanOrEqual(geo.ulti.x - 1);
+ });
+ 
+-test('carta: el movimiento grande no abre nada y la definitiva cierra la ventanita', async ({ page }) => {
+-    await abrirJuego(page);
+-    await abrirCartaDePrueba(page);
+-
+-    // Pulsar el movimiento grande (informativo) no abre el panel extra
+-    await page.click('#cartaPanel .carta-hab-estatica', { force: true });
++test('carta: el movimiento grande abre su descripción y la definitiva cierra la ventanita', async ({ page }) => {
++    await abrirJuego(page);
++    await abrirCartaDePrueba(page);
++
++    // El movimiento grande abre únicamente su descripción y no cambia el movimiento.
++    const boton = page.locator('#cartaPanel .carta-hab-movimiento');
++    const nombre = await boton.locator('.carta-hab-nombre').innerText();
++    await boton.click();
++    await expect(page.locator('#cartaPanel .carta-detalle')).toBeVisible();
++    await expect(page.locator('#cartaPanel .detalle-nombre')).toHaveText(nombre);
++    await expect(page.locator('#cartaPanel .detalle-desc')).not.toHaveText('Sin descripción disponible.');
++    await expect(page.locator('#cartaPanel .carta-movs-ventana')).toBeHidden();
++    await expect(boton).toHaveAttribute('aria-expanded', 'true');
++    await page.click('#cartaPanel .carta-detalle .detalle-cerrar');
+     await expect(page.locator('#cartaPanel .carta-detalle')).toBeHidden();
+-    await expect(page.locator('#cartaPanel .carta-movs-ventana')).toBeHidden();
++    await expect(boton).toHaveAttribute('aria-expanded', 'false');
+ 
+     // La ventanita se cierra al abrir la información de la definitiva
+     await page.click('#cartaPanel .carta-equipo-btn');
+diff --git a/tests/carta-movimiento-detalle.test.js b/tests/carta-movimiento-detalle.test.js
+new file mode 100644
+--- /dev/null
++++ b/tests/carta-movimiento-detalle.test.js
+@@ -0,0 +1,75 @@
++const {test} = require('node:test');
++const assert = require('node:assert/strict');
++const {mundo} = require('./helpers');
++
++function entorno() {
++    const clases = () => {
++        const s = new Set();
++        return {add:k=>s.add(k), remove:k=>s.delete(k), contains:k=>s.has(k),
++            toggle:(k,v)=>v?s.add(k):s.delete(k)};
++    };
++    const caja = {classList:clases()};
++    const panel = {style:{}, classList:clases(), innerHTML:'', querySelector:()=>null};
++    const detalle = {style:{}, innerHTML:'', closest:()=>caja};
++    const ventana = {style:{}, innerHTML:''};
++    const objeto = {style:{}, innerHTML:''};
++    const boton = {dataset:{hab:'movimiento'}, classList:clases(), attrs:{},
++        setAttribute(k,v){this.attrs[k]=v}};
++    const unidad = {pokemon:{nombre:'Charmander',tipos:['Fuego'],coste:1,clase:'Ofensivo'},
++        nivel:2,movimientoActivo:'principal',movSecundarioDesbloqueado:true,tieneDiscoUlti:true};
++    const c = mundo([
++        'js/data/movimientosPokemon.js','js/data/movimientosInfo.js',
++        'js/data/ultisPokemon.js','js/data/movimientoIcons.js','js/main/carta.js'
++    ],{
++        CONFIG:{ICON_BASE_URL:'assets/icons/'}, tablero:[unidad],
++        getEstrellasUrl:()=>'', getIconoTipo:()=>'',getIconoClase:()=>'',getColorTipo:()=>'#fff',
++        playButtonSound:()=>{},
++        document:{
++            getElementById:id=>({cartaPanel:panel,cartaDetalleHabilidad:detalle,cartaMovsVentana:ventana,cartaMoverObjeto:objeto})[id],
++            querySelector:()=>null, querySelectorAll:()=>[boton]
++        }
++    });
++    c.abrirCarta('tablero',0);
++    return {c,unidad,panel,detalle,ventana,objeto,boton,caja};
++}
++
++test('El movimiento grande abre y cierra su descripción sin modificar la unidad',()=>{
++    const {c,unidad,panel,detalle,boton,caja}=entorno();
++    assert.match(panel.innerHTML,/<button[^>]+data-hab="movimiento"[^>]+onclick="verHabilidadCarta\('movimiento'\)"/);
++    const mov=c.getMovimientosPokemon('Charmander')[0];
++    const nombre=c.limpiarNombreMovimiento(mov.nombre);
++    c.verHabilidadCarta('movimiento');
++    assert.equal(detalle.style.display,'flex');
++    assert.ok(detalle.innerHTML.includes(nombre));
++    assert.ok(detalle.innerHTML.includes(c.getDescripcionMovimiento(nombre,mov.iconoKey).descripcion));
++    assert.equal(boton.attrs['aria-expanded'],'true');
++    assert.ok(caja.classList.contains('abierto-detalle'));
++    c.verHabilidadCarta('movimiento');
++    assert.equal(detalle.style.display,'none');
++    assert.equal(boton.attrs['aria-expanded'],'false');
++    assert.equal(panel.style.display,'flex');
++    assert.equal(unidad.movimientoActivo,'principal');
++});
++
++test('El movimiento secundario activo se consulta sin abrir ambos paneles',()=>{
++    const {c,unidad,detalle,ventana,objeto,caja}=entorno();
++    unidad.movimientoActivo='secundario';
++    c.abrirCarta('tablero',0);
++    c.verMovimientosCarta();
++    assert.equal(ventana.style.display,'flex');
++    c.verHabilidadCarta('movimiento');
++    const mov=c.getMovimientosPokemon('Charmander')[1];
++    const nombre=c.limpiarNombreMovimiento(mov.nombre);
++    assert.ok(detalle.innerHTML.includes(c.getDescripcionMovimiento(nombre,mov.iconoKey).descripcion));
++    assert.equal(ventana.style.display,'none');
++    assert.equal(unidad.movimientoActivo,'secundario');
++    assert.equal(objeto.style.display,'none');
++    c.verMovimientosCarta();
++    assert.equal(detalle.style.display,'none');
++    assert.equal(ventana.style.display,'flex');
++    c.verHabilidadCarta('ulti');
++    assert.equal(ventana.style.display,'none');
++    assert.equal(detalle.style.display,'flex');
++    c.cerrarDetalleHabilidadCarta();
++    assert.ok(!caja.classList.contains('abierto-detalle'));
++});

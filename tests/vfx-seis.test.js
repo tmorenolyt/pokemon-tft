@@ -63,7 +63,7 @@ for(const tipo of [0,1,2])test('Hoopa Portal: efecto '+tipo+' sigue selección r
  assert.equal(h.icons.length,0);
 });
 test('Snorlax Descanso: cura y defensa, sin inventar sueño',()=>{
- const h=harness('Snorlax');assert(h.run('descanso'));h.advance(500);assert.equal(h.a.hp,8190);assert.equal(h.a.bonusDefense,2200);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Defensa ↑');h.advance(4100);assert.equal(h.a.bonusDefense,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
+ const h=harness('Snorlax');assert(h.run('descanso'));h.advance(500);assert.equal(h.a.hp,8190);assert.equal(h.a.bonusDefense,2200);assert.equal(h.a.bonusSpDefense,2200);assert.equal(h.effects('snorlax-descanso').length,1);assert.equal(h.effects('snorlax-descanso')[0][1],h.a);assert.equal(h.effects('snorlax-bostezo').length,0);assert.equal(h.effects('snorlax-dormido').length,0);assert.equal(h.b._slowsActivos,undefined);assert.equal(h.c._slowsActivos,undefined);assert.equal(h.damage.length,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a).texto,'Defensa ↑');h.advance(4100);assert.equal(h.a.bonusDefense,0);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.a),null);assert.equal(h.icons.length,0);
 });
 test('Snorlax Bostezo: sueño solo en rivales sin inmunidad',()=>{
  const h=harness('Snorlax');const inmune=h.unit('inmune',1,3);inmune.inmuneImpedimentos=true;assert(h.run('bostezo',false,[h.b,inmune]));h.advance(400);assert.equal(h.effects('snorlax-dormido').length,1);assert.equal(h.ctx.EstadosNombreCombate.resolver(h.b).texto,'Dormido');assert.equal(h.ctx.EstadosNombreCombate.resolver(inmune),null);assert.equal(h.icons.length,0);

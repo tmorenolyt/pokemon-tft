@@ -1,0 +1,81 @@
+diff --git a/js/ui/vfxFamilias.js b/js/ui/vfxFamilias.js
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -2258,25 +2258,24 @@
+ function ring(b,t,k,p,vertical=false){const f=clamp(t/100)*.8,x=b.cx,y=vertical?b.cy:b.y+b.h*.76;oval(x,y,b.w*.30,b.h*(vertical?.32:.12),p[0],4*k,f*.66);oval(x,y,b.w*.30,b.h*(vertical?.32:.12),p[2],2*k,f);oval(x,y,b.w*.25,b.h*(vertical?.27:.09),p[1],1.2*k,f*.64);}
+ function jump(j,a,t,k,p,water=false){const duration=j.duration,q=clamp(t/duration),f=1-ease(q),x=(j.a.cx-a.cx)*f,y=(j.a.cy-a.cy)*f-Math.sin(q*PI)*a.h*(water?.09:.52);if(q<1)motion(j,x,y);const xx=mix(j.a.cx,a.cx,ease(q)),yy=mix(j.a.cy,a.cy,ease(q))+a.h*.26;oval(xx,yy,a.w*.22,a.h*.07,p[0],1,.23,true);for(let i=0;i<6;i++){const u=Math.max(0,ease(q)-i*.09);star(mix(j.a.cx,a.cx,u),mix(j.a.cy,a.cy,u)+a.h*.17,4*k,p[2],f*.8);}if(water)oval(xx,yy,a.w*.30,a.h*.10,p[1],2.6*k,f);}
+ function projectile(j,b,t,k,p,flame=false){const q=clamp(t/270),f=1-clamp((t-250)/190),o=j.a,end=j.bs[0]||b,x=mix(o.cx,end.cx,ease(q)),y=mix(o.cy,end.cy,ease(q));for(let i=0;i<6;i++){const u=Math.max(0,ease(q)-i*.055),xx=mix(o.cx,end.cx,u),yy=mix(o.cy,end.cy,u)+Math.sin(i*1.6)*3*k;oval(xx,yy,(6-i*.65)*k,(5-i*.55)*k,p[1],1,f*(1-i*.11),true);}oval(x,y,(flame?7:10)*k,(flame?6:9)*k,p[0],1,f*.9,true);oval(x,y,5*k,4*k,p[2],1,f,true);if(t>260)pulse(b,t-260,k,p,.6);}
+-function sleep(b,t,k){const p=colors.sleep,x=b.cx,y=b.cy;ring(b,t,k,p);for(let i=0;i<3;i++){const q=(t/900+i*.33)%1,xx=x+(i-1)*7*k,yy=y-q*22*k,r=3.5*k;stroke([[xx-r,yy-r],[xx+r,yy-r],[xx-r,yy+r],[xx+r,yy+r]],p[2],1.6*k,1-q);}}
+-// Descanso: las Z ascienden junto a la cabeza, sobre el hombro derecho,
+- // por debajo del HUD. El borde oscuro mantiene el contraste en arena clara.
++// Las dos habilidades comparten exactamente el mismo pincel de Z.
++function sleepZ(x,y,t,k,rise=22*k){
++ for(let i=0;i<3;i++){
++  const q=(t/900+i*.33)%1,xx=x+(i-1)*7*k,yy=y-q*rise,r=3.5*k;
++  stroke([[xx-r,yy-r],[xx+r,yy-r],[xx-r,yy+r],[xx+r,yy+r]],colors.sleep[2],1.6*k,1-q);
++ }
++}
++function sleep(b,t,k){ring(b,t,k,colors.sleep);sleepZ(b.cx,b.cy,t,k);}
++// Descanso conserva el anclaje elevado a la derecha de la cabeza.
++// Limita solo el recorrido vertical si la barra queda demasiado cerca.
+ function sleepSnorlax(b,t,k){
+  ring(b,t,k,colors.sleep);
+  const sp=b.el?.querySelector('.unit-sprite'),r=sp?.getBoundingClientRect?.();
+  const w=b.w,h=b.h;
+  const x=clamp(r?.width>0?r.left+r.width*.76:b.cx+w*.27,b.cx+w*.23,b.cx+w*.33);
+- const y=clamp(r?.height>0?r.top+r.height*.22:b.y+h*.42,b.y+h*.40,b.y+h*.46);
+- const rise=Math.min(19*k,h*.13);
+- for(let i=0;i<3;i++){
+-  const q=(t/1100+i/3)%1;
+-  const size=(4.5+q*1.5)*k;
+-  const xx=x+q*w*.095,yy=Math.max(b.y+h*.31+size,y-q*rise);
+-  const f=smooth(q/.12)*(1-smooth((q-.65)/.35));
+-  const pts=[[xx-size,yy-size],[xx+size,yy-size],[xx-size,yy+size],[xx+size,yy+size]];
+-  stroke(pts,'#4c4665',3.5*k,f*.85);
+-  stroke(pts,'#fff0d6',1.8*k,f);
+- }
++ const y=clamp(r?.height>0?r.top+r.height*.30:b.y+h*.46,b.y+h*.44,b.y+h*.49);
++ const rise=Math.max(0,Math.min(22*k,y-b.y-h*.31-3.5*k-.8*k));
++ sleepZ(x,y,t,k,rise);
+ }
+ function recovery(b,t,k,p){const q=clamp(t/620),f=1-q;oval(b.cx,b.y+b.h*.78,b.w*.34*ease(q),b.h*.12*ease(q),p[1],1.9*k,f*.85);for(let i=0;i<6;i++){const x=b.cx+Math.cos(i*TAU/6)*b.w*.24,y=b.cy+8*k-q*25*k;star(x,y,4*k,p[2],f);}}
+ renderers.seis=(j,t,a,b,bs,area)=>{
+diff --git a/tests/vfx-familias.test.js b/tests/vfx-familias.test.js
+--- a/tests/vfx-familias.test.js
++++ b/tests/vfx-familias.test.js
+@@ -82,16 +82,30 @@
+ 
+ test('Descanso de Snorlax dibuja Z claras hacia la cabeza y evita las barras',()=>{
+  let time=0,frames=new Map(),seq=0,points=[],strokes=[],warnings=[];
+- const ctx=new Proxy({beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},stroke(){if(this.strokeStyle==='#fff0d6'&&points.length===4)strokes.push(points.slice());}}, {get(o,k){return o[k]??(()=>{});}});
++ const ctx=new Proxy({beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},stroke(){if(this.strokeStyle==='#ffefd2'&&points.length===4)strokes.push(points.slice());}}, {get(o,k){return o[k]??(()=>{});}});
+  const cell={querySelector:()=>({getBoundingClientRect:()=>({left:206,top:145,width:72,height:90})}),getBoundingClientRect:()=>({left:190,top:100,width:104,height:150})};
+  const document={hidden:false,body:{appendChild(el){el.isConnected=true;}},createElement:()=>({style:{},setAttribute(){},getContext:()=>ctx,remove(){this.isConnected=false;}}),addEventListener(){}};
+  const env=mundo(['js/ui/vfxFamilias.js'],{document,innerWidth:1000,innerHeight:720,combatiendo:true,performance:{now:()=>time},console:{warn:(...v)=>warnings.push(v)},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),obtenerPosicionUnidadActual:u=>({elemento:u.cell})});
+  const a={pokemon:{nombre:'Snorlax'},hp:100,cell};
+  assert(env.vfxFamilias.start('snorlax-descanso',a,null));
+  function frame(t){time=t;const pending=[...frames.values()];frames.clear();for(const f of pending)f(t);}
+- frame(500);assert(strokes.length>=2);
+- for(const pts of strokes)for(const [x,y] of pts){assert(x>242,'a la derecha del centro');assert(y>=146.5&&y<178,'cerca de la cabeza, debajo de las barras');}
+- strokes=[];frame(3990);assert(strokes.length>0);
+- strokes=[];frame(4100);assert.equal(strokes.length,0);assert.equal(frames.size,0);
++ frame(500);assert.equal(strokes.length,3);
++ const descanso=strokes.slice();
++ assert(Math.abs(descanso[1][0][0]-descanso[0][0][0]-7*104/78)<.00001);
++ for(const pts of descanso)assert(Math.abs(pts[1][0]-pts[0][0]-7*104/78)<.00001);
++ for(const pts of strokes)for(const [x,y] of pts){assert(x>242,'a la derecha del centro');assert(y>=146.5&&y<180,'cerca de la cabeza, debajo de las barras');}
++ // El mismo efecto de dormir por Bostezo tiene idéntico tamaño y espaciado horizontal.
++ env.vfxFamilias.clear();strokes=[];
++ const rival={pokemon:{nombre:'Rival'},hp:100,cell,_slowsActivos:1};
++ assert(env.vfxFamilias.start('snorlax-dormido',a,rival,[],{origen:rival}));
++ frame(1000);assert.equal(strokes.length,3);
++ for(let i=0;i<3;i++){
++  assert(Math.abs((strokes[i][1][0]-strokes[i][0][0])-(descanso[i][1][0]-descanso[i][0][0]))<.00001);
++  if(i)assert(Math.abs((strokes[i][0][0]-strokes[i-1][0][0])-(descanso[i][0][0]-descanso[i-1][0][0]))<.00001);
++ }
++ env.vfxFamilias.clear();strokes=[];
++ assert(env.vfxFamilias.start('snorlax-descanso',a,null));
++ frame(4990);assert(strokes.length>0);
++ strokes=[];frame(5100);assert.equal(strokes.length,0);assert.equal(frames.size,0);
+  assert.deepEqual(warnings,[]);
+ });
