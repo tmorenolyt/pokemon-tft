@@ -38,6 +38,7 @@ class Nodo {
     set textContent(value){this.text=String(value);this.children=[];}
     get textContent(){return this.text||'';}
     appendChild(n){this.children.push(n);n.parentNode=this;return n;}
+    removeChild(n){this.children=this.children.filter(x=>x!==n);n.parentNode=null;return n;}
     insertBefore(n,b){this.children.splice(this.children.indexOf(b),0,n);n.parentNode=this;return n;}
     querySelector(s){if(!this.nodos.has(s))this.nodos.set(s,new Nodo());return this.nodos.get(s);}
     setAttribute(k,v){this.attrs[k]=String(v);}
@@ -172,4 +173,63 @@ test('reiniciar la partida cancela la continuación pendiente',async()=>{
     c.TitulosFase.ocultar();
     await Promise.resolve();await Promise.resolve();
     assert.equal(llamadas,0);
+});
+
+// Tablero visual de 8 columnas y 5 filas, sin alterar los datos reales.
+function equipoDePrueba(reducido=false) {
+    const m=mundo(reducido);
+    const {c,body}=m;
+    const jugador=new Nodo(),rival=new Nodo();
+    let escala=1;
+    const celdas=lado=>Array.from({length:20},(_,i)=>({
+        getBoundingClientRect(){
+            const col=(i%4)+lado*4,fila=Math.floor(i/4);
+            const left=(400+col*128)*escala,top=(175+fila*158)*escala;
+            return {left,top,right:left+120*escala,bottom:top+150*escala,width:120*escala,height:150*escala};
+        }
+    }));
+    jugador.querySelectorAll=()=>celdas(0);
+    rival.querySelectorAll=()=>celdas(1);
+    jugador.getBoundingClientRect=()=>({left:400*escala,right:912*escala,top:175*escala,bottom:957*escala,width:512*escala,height:782*escala});
+    rival.getBoundingClientRect=()=>({left:912*escala,right:1424*escala,top:175*escala,bottom:957*escala,width:512*escala,height:782*escala});
+    const get=c.document.getElementById;
+    c.document.getElementById=id=>id==='playerBoard'?jugador:id==='enemigoBoard'?rival:get(id);
+    c.tablero=Array.from({length:20},(_,i)=>i<6?{pokemon:{nombre:'Unidad '+i,spriteId:i+1},hp:i===1?0:100,muerto:i===1}:null);
+    c.banquillo=[{pokemon:{nombre:'Reserva'}}];
+    c.renderSpriteHtml=(u)=>'<img src="local-'+u.pokemon.spriteId+'">';
+    const capa=()=>body.children.find(n=>n.className==='tournament-team-lineup');
+    return {...m,capa,redimensionar:()=>{escala=.8;c.TitulosFase.reposicionar();}};
+}
+test('equipo final completo en seis casillas centrales de la última fila, celebra los puestos 1–4',async()=>{
+    const {c,body,capa,sello,redimensionar}=equipoDePrueba();
+    const antes=JSON.stringify(c.tablero);
+    for(let puesto=1;puesto<=8;puesto++){
+        const fin=c.mostrarTituloFase('tournamentSeal',{puesto});
+        const equipo=capa();
+        assert.equal(equipo.children.length,6);
+        assert.equal(equipo.children[1].children[1].textContent,'Unidad 1'); // derrotado incluido
+        assert.equal(equipo.dataset.celebra,puesto<=4?'1':'0');
+        assert.equal(body.classList.contains('equipo-fin-torneo-visible'),true);
+        if(puesto===1){
+            assert.equal(equipo.children[0].style.left,'588px');
+            assert.equal(equipo.children[0].style.top,'807px');
+            assert.equal(equipo.children[5].style.left,'1228px');
+            redimensionar();
+            assert.ok(Math.abs(parseFloat(equipo.children[0].style.left)-470.4)<.001);
+        }
+        assert.equal(JSON.stringify(c.tablero),antes);
+        sello().querySelector('.seal-continue').click();
+        await fin;
+        assert.equal(capa(),undefined);
+        assert.equal(body.classList.contains('equipo-fin-torneo-visible'),false);
+    }
+});
+test('equipo sin saltos con movimiento reducido y limpieza al cancelar',async()=>{
+    const {c,body,capa}=equipoDePrueba(true);
+    const fin=c.mostrarTituloFase('tournamentSeal',{puesto:1});
+    assert.equal(capa().dataset.celebra,'0');
+    c.TitulosFase.ocultar();
+    assert.equal((await fin).cancelado,true);
+    assert.equal(capa(),undefined);
+    assert.equal(body.classList.contains('equipo-fin-torneo-visible'),false);
 });

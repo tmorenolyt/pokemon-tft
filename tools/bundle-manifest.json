@@ -104,6 +104,7 @@
     "js/ui/salaEspera.js",
     "js/data/descripcionesPokemon.js",
     "js/ui/coleccion.js",
+    "js/ui/creadorEntrenador.js",
     "js/ui/bienvenida.js",
     "js/ui/infoTienda.js",
     "js/ui/infoRacha.js",

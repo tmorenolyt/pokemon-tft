@@ -46,33 +46,26 @@ test('44 entrenadores: los 8 previos y 36 nuevos con imágenes y animaciones rea
         }
     }
     assert.equal(c.rutaSpriteEntrenador('no-existe'),'');
-    assert.match(c.rutaSpriteEntrenador('AVENTURERO','victoria'),/aventurero-victoria/);
+    assert.equal(c.rutaSpriteEntrenador('AVENTURERO','victoria'),c.rutaSpriteEntrenador('aventurero'));
 });
-test('filtrar, seleccionar y cancelar no modifica el avatar guardado; aplicar guarda el elegido', () => {
-    const {c,store,p}=iniciar(); p.iniciar('rojo');
-    const cards = s=>Array.from(s.matchAll(/data-perfil-avatar="/g)).length;
-    assert.equal(cards(p.listado()),44);
-    p.click('[data-perfil-filtro-avatar]','mujer');
-    assert.equal(cards(p.listado()),c.AVATARES_JUGADOR.filter(a=>a.sexo==='mujer').length);
-    assert.equal(p.state().avatar,'rojo'); assert.equal(p.state().sexo,'hombre');
-    p.click('[data-perfil-avatar]','cientifica');
-    assert.equal(p.state().avatar,'cientifica'); assert.equal(p.state().sexo,'mujer');
-    assert.match(p.preview(),/entrenador-cientifica\.webp/);
-    assert.match(p.listado(),/data-perfil-avatar="cientifica" aria-pressed="true"/);
-    p.click('[data-perfil-cancelar-avatar]');
-    assert.equal(p.state().avatar,'rojo'); assert.equal(p.state().sexo,'hombre');
-    p.click('[data-perfil-avatar]','cientifica'); p.guardar();
-    assert.equal(JSON.parse(store.get('pktft_perfil_v1')).avatar,'cientifica');
-    assert.match(p.preview(),/En uso/);
+test('solo dos seleccionables: el resto permanece en el catálogo', () => {
+    const {c,store,p}=iniciar(); p.iniciar('aventurero');
+    const cards=s=>Array.from(s.matchAll(/data-perfil-avatar="/g)).length;
+    assert.equal(cards(p.listado()),2);assert.equal(c.AVATARES_JUGADOR.length,44);
+    p.click('[data-perfil-filtro-avatar]','mujer');assert.equal(cards(p.listado()),1);
+    p.click('[data-perfil-avatar]','cientifica');assert.equal(p.state().avatar,'aventurero');
+    p.click('[data-perfil-avatar]','aventurera');assert.equal(p.state().sexo,'mujer');assert.match(p.preview(),/aventurera-frontal/);
+    p.click('[data-perfil-cancelar-avatar]');assert.equal(p.state().avatar,'aventurero');
+    p.click('[data-perfil-avatar]','aventurera');p.guardar();assert.equal(JSON.parse(store.get('pktft_perfil_v1')).avatar,'aventurera');
 });
-test('la vista previa no ofrece animaciones que el personaje no tiene', () => {
-    const {p}=iniciar();
-    p.iniciar('aventurero'); p.anim('victoria'); assert.match(p.preview(),/entrenador-aventurero-victoria\.webp/);
-    assert.match(p.preview(),/Derrota \(no disponible\)/);
-    p.iniciar('aventurera'); p.anim('derrota'); assert.match(p.preview(),/entrenador-aventurera-derrota\.webp/);
-    p.click('[data-perfil-avatar]','ninja'); p.anim('derrota');
-    assert.match(p.preview(),/entrenador-ninja\.webp/);
-    assert.match(p.preview(),/Victoria \(no disponible\)/);
+test('rotación con flechas y sin animaciones para los avatares base',()=>{
+    const {c,p}=iniciar();p.iniciar('aventurero');
+    assert.match(p.preview(),/aventurero-frontal/);
+    for(const v of ['izquierda','posterior','derecha','frontal']){p.click('[data-perfil-girar-avatar]','1');assert.ok(p.preview().includes('aventurero-'+v+'.webp'));}
+    p.click('[data-perfil-girar-avatar]','-1');assert.match(p.preview(),/aventurero-derecha/);
+    assert.doesNotMatch(p.preview(),/perfilTrainerAnimacion|Sprite de partida|Victoria|Derrota/);
+    p.iniciar('aventurera');p.click('[data-perfil-girar-avatar]','1');assert.match(p.preview(),/aventurera-izquierda/);
+    for(const id of ['aventurero','aventurera'])for(const anim of ['victoria','derrota'])assert.equal(c.rutaSpriteEntrenador(id,anim),c.rutaSpriteEntrenador(id));
 });
 test('el entrenador nuevo se resuelve en tablero propio, rival humano y espectador', () => {
     const {c}=iniciar();

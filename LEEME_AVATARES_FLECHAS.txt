@@ -1,0 +1,22 @@
+AVATARES BASE — NUEVOS SPRITES Y FLECHAS
+
+Instalación incremental: es necesario haber instalado antes
+Actualizacion_Avatares_Default_Aventureros.zip.
+1. Extrae este ZIP en la raíz de pokemon-tft.
+2. Ejecuta INSTALAR_AVATARES_FLECHAS.cmd.
+3. Abre el juego y pulsa Ctrl+F5.
+
+Los dos sprites de partida usan exactamente la misma ilustración frontal que
+la vista del creador y Mi avatar, sin modificar sus proporciones ni diseño.
+Se utilizan también en el menú de islas, salas y representaciones de jugadores.
+Se desactivan victoria y derrota para ambos avatares, conservando los archivos.
+Los sprites antiguos se guardan en assets/avatars/reserva-defaults/sprites.
+En Mi avatar se elimina el selector de animación y se usan dos flechas con
+la misma secuencia del tutorial: frontal, izquierda, posterior, derecha.
+Los 42 avatares archivados siguen intactos y no aparecen en la selección.
+El instalador reutiliza los recursos locales de la actualización anterior;
+no hace falta añadir imágenes manualmente.
+
+Una vez instalado, puedes subir los archivos modificados a GitHub, incluyendo
+assets/avatars, js/ui/menu.js, js/ui/perfilPanel.js, css/perfil.css,
+css/entrenador-sprite.css, pruebas, index.html y los bundles regenerados.

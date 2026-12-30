@@ -63,6 +63,79 @@
         }
     }
 
+    // Estadísticas reales de las rondas terminadas, separadas por partida.
+    const CAMPOS = ['damageDealt', 'damageTaken', 'healingDone', 'damageBlocked'];
+    let claveCombates = null;
+    let combates = new Map();
+
+    function claveActual(modo) {
+        return String(window._generacionTransicionPartida || 0) + ':' + modo;
+    }
+
+    function reiniciarCombates() {
+        claveCombates = null;
+        combates = new Map();
+    }
+
+    function sumarUnidades(unidades) {
+        const mapa = new Map();
+        for (const u of unidades || []) {
+            if (!u || !u.nombre) continue;
+            const key = JSON.stringify([u.spriteId, u.nombre, u.esShiny === true]);
+            let fila = mapa.get(key);
+            if (!fila) {
+                fila = { nombre: String(u.nombre), spriteId: u.spriteId,
+                    nivel: 1, esShiny: u.esShiny === true };
+                CAMPOS.forEach(c => fila[c] = 0);
+                mapa.set(key, fila);
+            }
+            fila.nivel = Math.max(fila.nivel, Math.min(3, Number(u.nivel) || 1));
+            CAMPOS.forEach(c => {
+                const v = Number(u[c]);
+                if (Number.isFinite(v) && v > 0) fila[c] += v;
+            });
+        }
+        return [...mapa.values()];
+    }
+
+    function registrarCombate(ronda, data, segundosPartida) {
+        if (window.modoCreativo || window.modoTutorial || window.modoDosJugadores ||
+            window._modoSpectadorCombate || window._modoSpectador || window._modoEspectadorActivo ||
+            !data || !Array.isArray(data.statsJugadores)) return false;
+        ronda = Number(ronda);
+        if (!Number.isInteger(ronda) || ronda < 1) return false;
+        const clave = claveActual(window._modoOnline ? 'online' : '1 jugador');
+        if (clave !== claveCombates) {
+            reiniciarCombates();
+            claveCombates = clave;
+        }
+        // Una sola medición por ronda, incluso si se duplica un evento online.
+        if (combates.has(ronda)) return false;
+        combates.set(ronda, { ronda, victoria: data.victoria === true,
+            segundosPartida: Number.isFinite(segundosPartida) && segundosPartida >= 0 ? Math.floor(segundosPartida) : null,
+            equipo: sumarUnidades(data.statsJugadores) });
+        return true;
+    }
+
+    function snapshotCombates(modo) {
+        if (claveCombates !== claveActual(modo)) return null;
+        const rondas = [...combates.values()].sort((a,b) => a.ronda - b.ronda);
+        return rondas.length ? { version: 1, rondas } : null;
+    }
+
+    function rendimiento(entrada, ronda) {
+        const rondas = entrada && entrada.estadisticas && entrada.estadisticas.rondas;
+        if (!Array.isArray(rondas) || !rondas.length) return null;
+        const seleccion = ronda ? rondas.filter(r => r.ronda === Number(ronda)) : rondas;
+        if (!seleccion.length) return null;
+        const equipo = sumarUnidades(seleccion.flatMap(r => r.equipo || []));
+        const totales = {};
+        CAMPOS.forEach(c => totales[c] = equipo.reduce((a,u) => a + u[c], 0));
+        return { equipo, totales, rondas: rondas.map(r => r.ronda),
+            ganadas: rondas.filter(r => r.victoria).length,
+            segundos: rondas[rondas.length - 1].segundosPartida ?? null };
+    }
+
     function registrar(datos) {
         if (!datos) return false;
 
@@ -114,7 +187,8 @@
             nivel: Number(datos.nivel) || 0,
             equipo: equipo,
             sinergias: sinergias,
-            jugadores: jugadores
+            jugadores: jugadores,
+            estadisticas: snapshotCombates(datos.modo || '1 jugador')
         };
 
         const lista = _leer();
@@ -162,6 +236,7 @@
 
     window.HistorialPartidas = {
         registrar: registrar,
+        registrarCombate, reiniciarCombates, rendimiento,
         listar: _leer,
         stats: stats,
         limpiar: limpiar,

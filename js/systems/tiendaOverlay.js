@@ -30,7 +30,7 @@ let tiendaActualizada = false;
 let modoTiendaObjetos = false;
 let baulPanelAbierto = false;
 let tiendaRonda2Comprada = false;
-let rerollObjetosRonda3Usado = false;
+let rondaUltimoCambioObjetos = null;
 
 // 🔊 SHINY: recordar las ofertas concretas, incluso al cambiar de ronda
 // con la tienda bloqueada o al repintar la tienda. Las nuevas copias son
@@ -284,12 +284,7 @@ async function abrirTienda(mostrarObjetos = false) {
         // acciones (visible solo en modo objetos). Aquí solo actualizamos su
         // estado (activo / ya usado). El contador va en su propia cápsula.
         // ============================================================
-        const btnRerollObj = document.getElementById('btnRerollObjetos');
-        if (btnRerollObj) {
-            const usados = rerollObjetosRonda3Usado === true;
-            btnRerollObj.disabled = usados;
-            btnRerollObj.innerHTML = `<span>CAMBIAR</span><span class="reroll-remaining">${usados ? '0/1' : '1/1'}</span>`;
-        }
+        actualizarBotonCambioObjetos();
 
         objetosEnTienda.forEach((nombre) => {
             const obj = OBJETOS[nombre];
@@ -1144,39 +1139,70 @@ function actualizarBotonCandado() {
 // ===== CAMBIAR OBJETOS (antes "reroll de objetos") =====
 // ============================================================
 
+// Las recompensas de monstruos se presentan en la ronda posterior al PvE.
+function esTiendaRecompensaPvE(r) {
+    const esPvE = typeof esRondaPvE === 'function'
+        ? esRondaPvE
+        : (typeof esRondaPvEConfig === 'function' ? esRondaPvEConfig : () => false);
+    return esPvE(r) || (r > 1 && esPvE(r - 1));
+}
+
+function motivoBloqueoCambioObjetos() {
+    if (esTiendaRecompensaPvE(ronda)) return 'pve';
+    if (typeof debeAparecerTiendaObjetos !== 'function' || !debeAparecerTiendaObjetos(ronda)) return 'sinTienda';
+    if (objetoCompradoEstaRonda) return 'comprado';
+    if (rondaUltimoCambioObjetos === ronda) return 'usado';
+    return null;
+}
+
+function actualizarBotonCambioObjetos() {
+    const btn = document.getElementById('btnRerollObjetos');
+    if (!btn) return;
+    const motivo = motivoBloqueoCambioObjetos();
+    const en = window.idiomaJuego === 'en';
+    const etiqueta = en ? 'REROLL' : 'CAMBIAR';
+    btn.disabled = motivo !== null;
+    // PvE: no mostrar una oportunidad inexistente. En PvP, 1/1 o 0/1.
+    btn.innerHTML = `<span>${etiqueta}</span><span class="reroll-remaining">${motivo === 'pve' ? '0/0' : motivo ? '0/1' : '1/1'}</span>`;
+    btn.title = motivo === 'pve'
+        ? (en ? 'PvE rewards cannot be rerolled' : 'Las recompensas PvE no se pueden cambiar')
+        : motivo === 'comprado'
+        ? (en ? 'Item already chosen' : 'Ya has elegido un objeto')
+        : motivo === 'usado'
+        ? (en ? 'Reroll used this round' : 'Cambio utilizado en esta ronda')
+        : motivo === 'sinTienda'
+        ? (en ? 'No item shop this round' : 'No hay tienda de objetos en esta ronda')
+        : (en ? 'One free reroll per normal item shop round' : 'Un cambio gratuito por ronda normal de objetos');
+    btn.setAttribute('aria-label', btn.title);
+}
+
 function rerollObjetosGratis() {
     if (window._modoOnline && window._modoSpectador) return;
-    // 🆕 Cambiar objetos: SOLO en rondas PvP con tienda de objetos.
-    //    En rondas PvE nunca hay cambio gratis.
-    const esRondaPvEActual = (typeof esRondaPvE === 'function' && esRondaPvE(ronda));
-    if (esRondaPvEActual) {
-        addConsoleMessage(`❌ Cambiar objetos no está disponible en rondas PvE`, 'error');
+    const motivo = motivoBloqueoCambioObjetos();
+    if (motivo) {
+        const mensajes = {
+            pve: 'Cambiar objetos no está disponible en recompensas PvE',
+            sinTienda: 'Cambiar objetos solo está disponible en rondas con tienda de objetos',
+            comprado: 'Ya elegiste un objeto en esta ronda',
+            usado: 'Ya cambiaste los objetos: solo hay un cambio por ronda'
+        };
+        addConsoleMessage(`❌ ${mensajes[motivo]}`, 'error');
+        actualizarBotonCambioObjetos();
         return;
     }
-
-    const esRondaObjetos = (typeof debeAparecerTiendaObjetos === 'function' && debeAparecerTiendaObjetos(ronda));
-    if (!esRondaObjetos) {
-        addConsoleMessage(`❌ Cambiar objetos solo está disponible en rondas con tienda de objetos`, 'error');
-        return;
-    }
-
-    if (rerollObjetosRonda3Usado) {
-        addConsoleMessage(`❌ Ya cambiaste los objetos: solo hay un cambio por partida`, 'error');
-        return;
-    }
-
-    if (!modoTiendaObjetos) {
-        addConsoleMessage(`❌ No estás en la tienda de objetos`, 'error');
+    if (!tiendaAbierta || !modoTiendaObjetos) {
+        addConsoleMessage('❌ No estás en la tienda de objetos', 'error');
         return;
     }
 
     objetosEnTienda = generarObjetosTienda();
     window._rondaObjetosGenerada = ronda;
-    rerollObjetosRonda3Usado = true;
+    rondaUltimoCambioObjetos = ronda;
+    // Desactivar inmediatamente para impedir doble clic.
+    actualizarBotonCambioObjetos();
 
     playButtonSound();
-    addConsoleMessage(`🔄 ¡Objetos cambiados!`, 'shop-objetos');
-
+    addConsoleMessage('🔄 ¡Objetos cambiados!', 'shop-objetos');
     abrirTienda(true);
 }
 
@@ -1219,6 +1245,7 @@ function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
     const index = objetosEnTienda.indexOf(nombreObjeto);
     if (index !== -1) objetosEnTienda.splice(index, 1);
     objetoCompradoEstaRonda = true;
+    actualizarBotonCambioObjetos();
 
     addConsoleMessage(`📦 ${nombreObjeto} comprado! (GRATIS) → OBJETOS`, 'buy');
     playBuySound();

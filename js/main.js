@@ -651,7 +651,7 @@ function reiniciarJuego(opts) {
     enemyBaulObjetos = []; enemyObjetosEnTienda = []; enemyObjetoCompradoEstaRonda = false; sonidoObjetosReproducido = false;
     window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
 
-    if (typeof rerollObjetosRonda3Usado !== 'undefined') rerollObjetosRonda3Usado = false;
+    if (typeof rondaUltimoCambioObjetos !== 'undefined') rondaUltimoCambioObjetos = null;
     if (typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = false;
 
     zacianUnidad = null; zacianNivel = 0; articunoUnidad = null; articunoTimer = 0; articunoActivado = false; articunoVisible = false;
@@ -919,7 +919,7 @@ function init() {
     sonidoObjetosReproducido = false; fearAuraStacks = 0; metronomoGlobalStacks = 0;
     window.fearAuraStacks = 0;
 
-    if (typeof rerollObjetosRonda3Usado !== 'undefined') rerollObjetosRonda3Usado = false;
+    if (typeof rondaUltimoCambioObjetos !== 'undefined') rondaUltimoCambioObjetos = null;
     if (typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = false;
 
     estadisticasGlobales = { totalDaño: 0, totalRecibido: 0, totalCuracion: 0, victorias: 0, rondas: 0, mvp: null, topDaño: 0, topRecibido: 0, mejoresPokemon: [] };

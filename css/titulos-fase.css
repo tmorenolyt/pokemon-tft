@@ -483,3 +483,96 @@
     #phase-banner .tournament-seal *::after { animation: none !important; transition: none !important; }
     #phase-banner .seal-sparks { display:none; }
 }
+
+/* Alineación final del equipo. No mover ni modificar las casillas reales.
+   La capa está por encima del velo y por debajo del sello (6000). */
+body.equipo-fin-torneo-visible #playerBoard,
+body.equipo-fin-torneo-visible #enemigoBoard {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+.tournament-team-lineup {
+    position: fixed;
+    inset: 0;
+    z-index: 5999;
+    pointer-events: none;
+    overflow: hidden;
+}
+.tournament-team-lineup[hidden] { display: none !important; }
+.tournament-team-unit {
+    position: absolute;
+    transform: translateX(-50%);
+    container-type: size;
+    text-align: center;
+    animation: tournamentTeamAppear .38s ease-out both;
+    animation-delay: var(--team-delay, 0s);
+}
+.tournament-team-unit::before {
+    content: "";
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    height: 7%;
+    bottom: 10%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0,0,0,.42), transparent 70%);
+}
+.tournament-team-sprite {
+    position: absolute;
+    inset: 2% 0 11%;
+    pointer-events: none;
+}
+.tournament-team-lineup img.tournament-team-img {
+    /* Variedad de tamaños y orientación del sistema de sprites existente. */
+    --team-size: min(calc(83cqh * var(--sprite-escala, 1)), 94cqw, 75cqh);
+    display: block;
+    position: absolute;
+    width: var(--team-size) !important;
+    height: var(--team-size) !important;
+    max-width: none !important;
+    max-height: none !important;
+    left: 50% !important;
+    bottom: 0 !important;
+    top: auto !important;
+    margin: 0 !important;
+    object-fit: contain;
+    object-position: center bottom;
+    image-rendering: pixelated;
+    transform: translateX(-50%) scaleX(var(--sprite-flip, 1)) !important;
+    transform-origin: center bottom;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.36));
+    background: none !important;
+}
+.tournament-team-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: inherit;
+    font-size: clamp(7px, min(10cqh, 10cqw), 14px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: #fff;
+    text-shadow: 0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000;
+}
+body.sin-nombres-tablero .tournament-team-name { visibility: hidden; }
+.tournament-team-lineup[data-celebra="1"] .tournament-team-sprite {
+    animation: tournamentTeamHop 1.45s ease-in-out infinite;
+    animation-delay: calc(.5s + var(--team-delay, 0s));
+}
+@keyframes tournamentTeamAppear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes tournamentTeamHop {
+    0%, 40%, 68%, 100% { transform: translateY(0); }
+    54% { transform: translateY(-13cqh); }
+    81% { transform: translateY(-6cqh); }
+    91% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tournament-team-unit, .tournament-team-sprite { animation: none !important; }
+}

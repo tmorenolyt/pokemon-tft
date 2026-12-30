@@ -2062,6 +2062,7 @@
         } catch (e) {
             return { ok: false, error: 'No se puede conectar al servidor de salas' };
         } finally { iniciando = false; }
+        window.HistorialPartidas?.reiniciarCombates?.();
         window._modoOnline = true;
         window._cancelarEspectadorCombate = false;
         window._onlineCombateVisible = false;

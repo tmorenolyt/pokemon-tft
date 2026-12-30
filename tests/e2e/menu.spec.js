@@ -3,49 +3,49 @@
 // ============================================================
 const { test, expect } = require('@playwright/test');
 
-test('primer arranque: carga, bienvenida de Oak y menú', async ({ page }) => {
-    await page.goto('/');
-
-    // Pantalla de carga
-    await expect(page.locator('#pantallaCarga')).toBeVisible();
-
-    // Tras la carga mínima (~3 s) aparece la bienvenida de Oak
-    const overlay = page.locator('.bienvenida-overlay');
+async function completarBienvenida(page) {
+    const overlay = page.locator('#creadorEntrenador');
     await expect(overlay).toBeVisible({ timeout: 10000 });
+    await overlay.locator('#start').click();
+    await overlay.locator('#trainerName').fill('Entrenador de prueba');
+    await overlay.locator('.avatar').first().click();
+    await overlay.locator('#next').click();
+    await overlay.locator('#viewFace').click();
+    await expect(overlay.locator('#appearanceFace')).toBeVisible();
+    await overlay.locator('#viewBody').click();
+    await overlay.locator('#nextAppearance').click();
+    await overlay.locator('.companion[data-id="4"]').click();
+    await overlay.locator('#nextCompanion').click();
+    await overlay.locator('#menu').click();
+    await expect(overlay).toBeHidden();
+}
 
-    // Avanzar/completar las frases: clic en el fondo del overlay
-    for (let i = 0; i < 40 && await overlay.isVisible(); i++) {
-        await page.mouse.click(6, 6);
-        await page.waitForTimeout(120);
-    }
-    await expect(overlay).toBeHidden({ timeout: 6000 });
-
-    // Menú visible y aviso de perfil nuevo
+test('primer arranque: crea ficha de entrenador y guarda acompañante', async ({page}) => {
+    await page.goto('/');
+    await completarBienvenida(page);
     await expect(page.locator('#miNav')).toBeVisible();
-    await expect(page.locator('#miBtnMiAvatar')).toHaveClass(/perfil-nuevo/);
+    await expect(page.locator('#miIslasMascota')).toHaveValue('4');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pktft_perfil_v1')).avatar)).toBe('aventurero');
+    await page.reload();
+    await expect(page.locator('#miNav')).toBeVisible();
+    await expect(page.locator('#creadorEntrenador')).toHaveCount(0);
+    await expect(page.locator('#miIslasMascota')).toHaveValue('4');
 });
 
 test('panel de usuario: APLICAR gris → cambio → guardado', async ({ page }) => {
     await page.goto('/');
 
-    // Saltar bienvenida si aparece
-    const overlay = page.locator('.bienvenida-overlay');
-    await overlay.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { });
-    for (let i = 0; i < 40 && await overlay.isVisible(); i++) {
-        await page.mouse.click(6, 6);
-        await page.waitForTimeout(120);
-    }
-    await expect(overlay).toBeHidden({ timeout: 6000 });
+    await completarBienvenida(page);
 
     // Abrir Panel de Usuario (Perfil)
     await page.click('#miBtnMiAvatar');
     const panel = page.locator('#vistaPerfil .perfil-overlay');
     await expect(panel).toBeVisible({ timeout: 8000 });
 
-    // Perfil nuevo (sin guardar): APLICAR está activo para poder crearlo
+    // El asistente ya guardó el perfil: APLICAR está desactivado sin cambios.
     const aplicar = page.locator('.perfil-aplicar-card');
     await expect(aplicar).toBeVisible();
-    await expect(aplicar).toBeEnabled();
+    await expect(aplicar).toBeDisabled();
 
     // Cambiar el nombre y guardar
     const nombre = page.locator('#perfilNombre');
@@ -71,14 +71,7 @@ test('panel de usuario: APLICAR gris → cambio → guardado', async ({ page }) 
 test('colección: rejilla, pestañas y ficha del Pokémon', async ({ page }) => {
     await page.goto('/');
 
-    // Saltar bienvenida si aparece
-    const overlay = page.locator('.bienvenida-overlay');
-    await overlay.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { });
-    for (let i = 0; i < 40 && await overlay.isVisible(); i++) {
-        await page.mouse.click(6, 6);
-        await page.waitForTimeout(120);
-    }
-    await expect(overlay).toBeHidden({ timeout: 6000 });
+    await completarBienvenida(page);
 
     // Abrir Colección
     await page.click('#miBtnColeccion');
@@ -122,13 +115,7 @@ test('colección: rejilla, pestañas y ficha del Pokémon', async ({ page }) => 
 test('colección: pestaña Sinergias con tipos y clases', async ({ page }) => {
     await page.goto('/');
 
-    const overlay = page.locator('.bienvenida-overlay');
-    await overlay.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { });
-    for (let i = 0; i < 40 && await overlay.isVisible(); i++) {
-        await page.mouse.click(6, 6);
-        await page.waitForTimeout(120);
-    }
-    await expect(overlay).toBeHidden({ timeout: 6000 });
+    await completarBienvenida(page);
 
     await page.click('#miBtnColeccion');
     await expect(page.locator('#vistaColeccion')).toHaveClass(/activa/);

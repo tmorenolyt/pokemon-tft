@@ -1,0 +1,18 @@
+CAMBIO GRATUITO DE OBJETOS POR RONDA
+Base: GitHub b823d80.
+1. Extrae todo en pokemon-tft junto a index.html.
+2. Acepta sustituir los tres archivos JS.
+3. Ejecuta ACTUALIZAR_CAMBIO_OBJETOS.cmd (recompila los bundles).
+4. Abre el juego y pulsa Ctrl+F5.
+
+CAMBIAR 1/1 al comenzar cada ronda normal de objetos (3, 9, 15, 21...).
+CAMBIAR 0/1 al utilizarlo. No se recupera cerrando/reabriendo la tienda.
+Recompensas PvE: 0/0 desactivado; incluye las tiendas posteriores a
+combates PvE reales, por ejemplo 7, 13 y 19. No se modifica la ronda en
+que aparece la tienda ni la cantidad de objetos que puedes elegir.
+
+Archivos de codigo: js/systems/tiendaOverlay.js, js/main.js y
+js/online/amistoso.js.
+Incluye test de regresion (node --test tests/tienda-cambio-por-ronda.test.js).
+Sube a GitHub los archivos modificados, el index.html y bundles
+generados por npm run build. No hace falta cambiar otros archivos.

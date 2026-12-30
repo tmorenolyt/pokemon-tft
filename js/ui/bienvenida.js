@@ -128,6 +128,7 @@
     }
 
     function terminar(abrirPerfil) {
+        if (window.CreadorEntrenador) window.CreadorEntrenador.cerrar();
         document.removeEventListener('keydown', onKey);
         if (typing) { clearInterval(typing); typing = null; }
         if (overlay && overlay.parentNode) overlay.remove();
@@ -154,6 +155,19 @@
     }
 
     function mostrar() {
+        // CREADOR_ENTRENADOR_V1
+        if (window.CreadorEntrenador) {
+            if (mostrando || !debeMostrar()) return;
+            mostrando = true;
+            window.CreadorEntrenador.abrir(function (tutorial) {
+                terminar(false);
+                if (tutorial) {
+                    const btn = document.getElementById('jmVerTutorial');
+                    if (btn) btn.click();
+                }
+            });
+            return;
+        }
         if (overlay || mostrando) return;
         mostrando = true;
         linea = 0;
@@ -205,6 +219,13 @@
         if (!hayIntro) {
             // Por si la marca se puso antes, no dejar el menú oculto
             try { document.documentElement.classList.remove('intro-pendiente'); } catch (e) { }
+        }
+        // Pantalla de carga opcional: sin esperas si está desactivada.
+        const pantalla = document.getElementById('pantallaCarga');
+        if (!pantalla || pantalla.hidden) {
+            if (pantalla && pantalla.parentNode) pantalla.remove();
+            if (hayIntro) mostrar();
+            return;
         }
         // Se espera a que termine la carga real (o 5 s como máximo),
         // se quita la pantalla de carga y, si toca, habla Oak.

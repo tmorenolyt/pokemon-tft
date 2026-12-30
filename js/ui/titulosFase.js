@@ -82,6 +82,7 @@
     let sello = null;
     let veloSello = null;
     let botonSello = null;
+    let equipoSello = null;
     const ACENTOS_SELLO = ['#e8ca85', '#c5d9ec', '#dca27d', '#80cfdb', '#9db0ca', '#9db0ca', '#9db0ca', '#9db0ca'];
 
 
@@ -124,7 +125,7 @@
     }
 
     // Sello geométrico del torneo: solo se crea cuando se necesita.
-    // El tablero real permanece detrás; no clonamos ni ocultamos cartas.
+    // La alineación final es una capa visual; el tablero lógico no cambia.
     function _crearSello() {
         if (sello && sello.parentNode === banner) return;
         sello = document.createElement('div');
@@ -162,7 +163,95 @@
         banner.parentNode.insertBefore(veloSello, banner);
     }
 
+    // La última fila puede ocupar las dos mitades de la arena. La capa
+    // se coloca usando sus coordenadas reales, no una resolución fija.
+    function _casillasFinales() {
+        const rects = [];
+        for (const id of ['playerBoard', 'enemigoBoard']) {
+            const grid = document.getElementById(id);
+            if (!grid || !grid.querySelectorAll) continue;
+            const celdas = Array.from(grid.querySelectorAll(':scope > .board-cell[data-indice]'));
+            const filas = celdas.map(c => c.getBoundingClientRect())
+                .filter(r => r.width > 1 && r.height > 1);
+            if (!filas.length) continue;
+            const fondo = Math.max(...filas.map(r => r.bottom));
+            rects.push(...filas.filter(r => Math.abs(r.bottom - fondo) < r.height * .25));
+        }
+        return rects.sort((a, b) => a.left - b.left);
+    }
+
+    function _limpiarEquipoSello() {
+        if (equipoSello && equipoSello.parentNode) equipoSello.parentNode.removeChild(equipoSello);
+        equipoSello = null;
+        if (document.body && document.body.classList) document.body.classList.remove('equipo-fin-torneo-visible');
+    }
+
+    function _colocarEquipoSello() {
+        if (!equipoSello) return;
+        const slots = _casillasFinales();
+        const unidades = Array.from(equipoSello.children);
+        if (!slots.length || !unidades.length) {
+            equipoSello.hidden = true;
+            document.body.classList.remove('equipo-fin-torneo-visible');
+            return;
+        }
+        const inicio = Math.max(0, Math.floor((slots.length - unidades.length) / 2));
+        const izquierda = slots[0].left;
+        const derecha = slots[slots.length - 1].right;
+        const anchoAlternativo = (derecha - izquierda) / unidades.length;
+        const fondo = Math.min(...slots.map(r => r.bottom));
+        const altoFila = Math.min(...slots.map(r => r.height));
+        // En una pantalla pequeña no dejar que la alineación tape Continuar.
+        const panel = rectActual();
+        const techo = panel && panel.bottom < fondo ? panel.bottom + 5 : fondo - altoFila;
+        const altoDisponible = Math.max(24, Math.min(altoFila, fondo - techo));
+        unidades.forEach((n, i) => {
+            const slot = unidades.length <= slots.length ? slots[inicio + i] : null;
+            const ancho = slot ? slot.width : anchoAlternativo;
+            const x = slot ? (slot.left + slot.right) / 2 : izquierda + ancho * (i + .5);
+            n.style.left = x + 'px';
+            n.style.top = (fondo - altoDisponible) + 'px';
+            n.style.width = ancho + 'px';
+            n.style.height = altoDisponible + 'px';
+        });
+        equipoSello.hidden = false;
+        document.body.classList.add('equipo-fin-torneo-visible');
+    }
+
+    function _mostrarEquipoSello(puesto) {
+        _limpiarEquipoSello();
+        if (typeof tablero === 'undefined' || !Array.isArray(tablero) ||
+            typeof renderSpriteHtml !== 'function' || !_casillasFinales().length) return;
+        // La misma formación del resumen: solo el equipo desplegado,
+        // incluyendo los derrotados. No se toca el array ni sus unidades.
+        const unidades = tablero.filter(u => u && u.pokemon);
+        if (!unidades.length) return;
+        const capa = document.createElement('div');
+        capa.className = 'tournament-team-lineup';
+        capa.dataset.celebra = puesto <= 4 && !_movimientoReducido() ? '1' : '0';
+        capa.setAttribute('aria-hidden', 'true');
+        capa.hidden = true;
+        unidades.forEach((u, i) => {
+            const n = document.createElement('div');
+            n.className = 'tournament-team-unit';
+            n.style.setProperty('--team-delay', (i % 6 * .11) + 's');
+            const sprite = document.createElement('div');
+            sprite.className = 'tournament-team-sprite';
+            sprite.innerHTML = renderSpriteHtml(u, 'tournament-team-img', 'player', false);
+            const nombre = document.createElement('span');
+            nombre.className = 'tournament-team-name';
+            nombre.textContent = u.pokemon.nombre || '';
+            n.appendChild(sprite);
+            n.appendChild(nombre);
+            capa.appendChild(n);
+        });
+        document.body.appendChild(capa);
+        equipoSello = capa;
+        _colocarEquipoSello();
+    }
+
     function _limpiarSello() {
+        _limpiarEquipoSello();
         if (veloSello) veloSello.hidden = true;
         if (sello) sello.hidden = true;
         if (banner && banner.dataset && banner.dataset.tipo === 'tournamentSeal') {
@@ -364,6 +453,8 @@
         void banner.offsetWidth;
         banner.classList.add('active');
         if (tiempo.manual) {
+            // Presentación aislada: si falla nunca impide continuar el torneo.
+            try { _mostrarEquipoSello(Number(opciones.puesto)); } catch (e) { _limpiarEquipoSello(); }
             // El foco del botón permite continuar con Enter/Espacio.
             try { botonSello.focus({ preventScroll: true }); } catch (e) { }
         } else {
@@ -469,7 +560,7 @@
     }
 
     function reposicionar() {
-        if (activo) _colocar();
+        if (activo) { _colocar(); _colocarEquipoSello(); }
     }
 
     let _rafRepos = 0;
@@ -480,7 +571,7 @@
             : function (fn) { return setTimeout(fn, 50); };
         _rafRepos = raf(function () {
             _rafRepos = 0;
-            if (activo) _colocar();
+            reposicionar();
         });
     }
 

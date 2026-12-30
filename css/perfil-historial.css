@@ -334,3 +334,49 @@
     .perfil-hist-stat-val { font-size: 0.95rem; text-align: center; }
 }
 
+
+/* Historial · estadísticas reales de combate */
+.rd-hist-match-metrics{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+.rd-hist-match-metrics .rd-hist-stat{background:none;border:0;padding:4px 8px;flex-direction:column-reverse;align-items:center;text-align:center;gap:3px}
+.rd-hist-match-metrics .rd-hist-stat b{font-size:1.15rem;white-space:nowrap}
+.rd-hist-match-metrics .rd-hist-stat:nth-child(2) b{color:#92ddb1}
+.rd-historial .rd-hist-entry.activo{border-color:#e4c078;box-shadow:none;background:#273e4f}
+.rd-historial .rd-hist-tabs button.activo{color:#f4d28a;border-bottom-color:#e4c078}
+.rd-hist-mini{display:flex;gap:3px}
+.rd-hist-mini .rd-hist-unit{width:clamp(22px,2.4vw,40px);min-height:34px;padding:2px;justify-content:center}
+.rd-hist-mini .rd-hist-unit img{width:100%;height:28px}
+.rd-hist-mini .rd-hist-unit span,.rd-hist-mini .rd-hist-unit b,.rd-hist-mini .rd-hist-items,.rd-hist-mini .rd-muted{display:none}
+.rd-perf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rd-perf-head h3{font-size:1rem;color:#e8f4ff}
+.rd-perf-head select{font:inherit;font-size:.8rem;color:#edf5ff;background:#1a3046;border:1px solid #668da877;border-radius:7px;padding:8px 12px;min-width:145px}
+.rd-perf-damage{--rd-perf-color:#f1c47b}
+.rd-perf-received{--rd-perf-color:#8bbde3}
+.rd-perf-heal{--rd-perf-color:#79d9a8}
+.rd-perf-shield{--rd-perf-color:#bc9fe8}
+.rd-perf-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rd-perf-total{position:relative;display:flex;flex-direction:column;justify-content:center;gap:5px;background:#1c344b;border:1px solid #668da877;border-radius:9px;padding:13px 10px 13px 20px;min-width:0}
+.rd-perf-total:before{content:"";position:absolute;left:8px;top:15px;bottom:15px;width:4px;border-radius:3px;background:var(--rd-perf-color)}
+.rd-perf-total small{font-size:.77rem;font-weight:650;color:#b5c9db}
+.rd-perf-total b{font-size:clamp(.95rem,1.5vw,1.4rem);font-variant-numeric:tabular-nums;color:#f1f7ff;overflow-wrap:anywhere}
+.rd-perf-scroll{overflow:auto;max-height:49vh;min-width:0;border:1px solid #668da866;border-radius:10px;padding:7px;background:#13283b}
+.rd-perf-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:separate;border-spacing:0 4px;font-size:.78rem}
+.rd-perf-table th,.rd-perf-table td{text-align:left;padding:7px 8px;vertical-align:middle}
+.rd-perf-table thead th{position:sticky;top:0;background:#13283b;z-index:1;border-bottom:1px solid #466478;color:#b2c8d9;font-weight:700}
+.rd-perf-table th:first-child{width:22%}
+.rd-perf-table thead button{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;padding:0;text-align:left;background:none;border:0;font:inherit;color:var(--rd-perf-color);cursor:pointer}
+.rd-perf-table thead button:focus-visible{outline:2px solid #f4d28a;outline-offset:3px}
+.rd-perf-table tbody tr:nth-child(odd){background:#1b3247}
+.rd-perf-table tbody tr:nth-child(even){background:#142c40}
+.rd-perf-table tbody th:first-child{border-radius:7px 0 0 7px}
+.rd-perf-table tbody td:last-child{border-radius:0 7px 7px 0}
+.rd-perf-unit{display:flex;align-items:center;gap:8px;min-height:40px}
+.rd-perf-unit img{width:42px;height:40px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+.rd-perf-unit b{font-weight:750;color:#e8f3ff;overflow-wrap:anywhere}
+.rd-perf-stars{display:block;color:#d9aa81;letter-spacing:1px;margin-top:3px}
+.rd-perf-stars-2{color:#a5d6ef}.rd-perf-stars-3{color:#f4cc75}
+.rd-perf-value{text-align:right;font-size:.83rem;font-weight:750;color:#f0f5ff;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.rd-perf-track{height:5px;border-radius:4px;background:#3a5062;overflow:hidden}
+.rd-perf-track i{height:100%;display:block;background:var(--rd-perf-color);border-radius:4px}
+.rd-perf-note{font-size:.7rem;line-height:1.4;margin:0;color:#a7bfd1}
+@media(max-width:1250px){.rd-hist-mini{display:none}.rd-hist-match-metrics{gap:4px}}
+@media(max-width:760px){.rd-perf-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.rd-perf-scroll{max-height:none}.rd-historial .rd-hist-match-head{flex-wrap:wrap}.rd-hist-match-metrics{margin-left:0}}

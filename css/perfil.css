@@ -4288,3 +4288,18 @@
     .perfil-trainer-card { min-height: 98px; max-height: 135px; height: 17vh; }
     .perfil-trainer-head h2 { font-size: 1.15rem; }
 }
+
+/* DEFAULTS_AVATARES_V1 */
+.perfil-trainer-grid.perfil-trainer-grid-base{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;margin-inline:auto;gap:clamp(10px,2vw,24px)}
+.perfil-trainer-grid-base .perfil-trainer-card{height:clamp(170px,35vh,360px)}
+.perfil-trainer-grid-base .perfil-trainer-card img,.perfil-trainer-ilustracion img{image-rendering:auto}
+@media (max-height:650px){.perfil-trainer-grid-base .perfil-trainer-card{height:clamp(85px,31vh,200px)}}
+@media (orientation:portrait) and (max-width:600px){.perfil-trainer-grid-base .perfil-trainer-card{height:clamp(130px,28vh,245px);max-height:none}}
+
+/* AVATARES_FLECHAS_V2 — flechas de rotación discretas, sin desplegable de animaciones. */
+.perfil-trainer-giro{display:flex;align-items:center;justify-content:center;flex:0 0 auto;gap:12px;width:100%;padding:5px 0;color:#d4e5f7;font-size:clamp(.7rem,1vw,.94rem);font-weight:700}
+.perfil-trainer-giro span{min-width:0;flex:0 1 124px;text-align:center}
+.perfil-trainer-giro button{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:8px;border:1px solid #6c8daa;background:#152c43;color:#ffdf91;font-size:24px;line-height:1;cursor:pointer}
+.perfil-trainer-giro button:hover{background:#34516a;border-color:#e6c77e}.perfil-trainer-giro button:focus-visible{outline:2px solid #ffdf91;outline-offset:2px}
+@media(max-height:650px){.perfil-trainer-giro{gap:7px;padding:2px 0}.perfil-trainer-giro button{width:28px;height:28px;font-size:20px}}
+@media(orientation:portrait) and (max-width:600px){.perfil-trainer-giro{gap:4px;font-size:.68rem}.perfil-trainer-giro button{width:26px;height:26px;font-size:18px}}

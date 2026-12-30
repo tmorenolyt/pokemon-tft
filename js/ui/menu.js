@@ -8,9 +8,9 @@ let vistaAntesPokedex = 'vistaMenu';
 let pokedexDetalleAbierto = false;
 let pokedexModoShiny = false;   // ✨ detalle: ver forma shiny o normal
 let nombreJugador = "Entrenador";
-let avatarJugador = "rojo";
+let avatarJugador = "aventurero";
 let nombreJugador2 = "Jugador 2";
-let avatarJugador2 = "azul";
+let avatarJugador2 = "aventurera";
 let colorBordeJ1 = "#4dd4f7";   // 🎨 color borde J1 (default cian)
 let colorBordeJ2 = "#ff4d8d";   // 🎨 color borde J2 (default rosa)
 let modoMenuSeleccionado = '1j';
@@ -31,8 +31,8 @@ const COLORES_BORDE = [
 
 // ===== LISTA DE AVATARES DISPONIBLES =====
 const AVATARES_JUGADOR = [
-    {"id": "aventurero", "nombre": "Aventurero", "sexo": "hombre", "emoji": "👤", "archivo": "aventurero.webp", "sprite": "aventurero", "nuevo": true, "animaciones": ["victoria"], "reposoAnimado": false},
-    {"id": "aventurera", "nombre": "Aventurera", "sexo": "mujer", "emoji": "👤", "archivo": "aventurera.webp", "sprite": "aventurera", "nuevo": true, "animaciones": ["derrota"], "reposoAnimado": false},
+    {"id": "aventurero", "nombre": "Aventurero", "sexo": "hombre", "emoji": "👤", "archivo": "aventurero.webp", "sprite": "aventurero", "nuevo": true, "animaciones": [], "reposoAnimado": false},
+    {"id": "aventurera", "nombre": "Aventurera", "sexo": "mujer", "emoji": "👤", "archivo": "aventurera.webp", "sprite": "aventurera", "nuevo": true, "animaciones": [], "reposoAnimado": false},
     {"id": "cientifico", "nombre": "Científico", "sexo": "hombre", "emoji": "👤", "archivo": "cientifico.webp", "sprite": "cientifico", "nuevo": true},
     {"id": "cientifica", "nombre": "Científica", "sexo": "mujer", "emoji": "👤", "archivo": "cientifica.webp", "sprite": "cientifica", "nuevo": true},
     {"id": "exploradora", "nombre": "Exploradora", "sexo": "mujer", "emoji": "👤", "archivo": "exploradora.webp", "sprite": "exploradora", "nuevo": true},
@@ -77,6 +77,19 @@ const AVATARES_JUGADOR = [
     {"id": "rubi", "nombre": "Rubí", "sexo": "hombre", "emoji": "🔴", "archivo": "rubi.webp", "sprite": "rubi", "nuevo": false}
 ];
 
+// DEFAULTS_AVATARES_V1: el catálogo íntegro se conserva para rivales e historial.
+const AVATARES_SOLO_BASE = true;
+function avataresSeleccionables() {
+    return AVATARES_SOLO_BASE ? AVATARES_JUGADOR.filter(a => a.id === 'aventurero' || a.id === 'aventurera') : AVATARES_JUGADOR;
+}
+function normalizarAvatarSeleccionable(id, sexo) {
+    if (avataresSeleccionables().some(a => a.id === id)) return id;
+    const anterior = AVATARES_JUGADOR.find(a => a.id === id);
+    return (anterior?.sexo || sexo) === 'mujer' ? 'aventurera' : 'aventurero';
+}
+window.avataresSeleccionables = avataresSeleccionables;
+window.normalizarAvatarSeleccionable = normalizarAvatarSeleccionable;
+
 // Un único catálogo para el perfil, la sala, el tablero y los resultados.
 function claveSpriteEntrenador(id) {
     const clave = String(id || '').toLowerCase();
@@ -88,6 +101,8 @@ window.rutaSpriteEntrenador = function (id, animacion) {
     const clave = claveSpriteEntrenador(id);
     if (!clave) return '';
     const avatar = AVATARES_JUGADOR.find(a => a.id === String(id || "").toLowerCase());
+    // AVATARES_FLECHAS_V2: los dos nuevos avatares usan su ilustración frontal, sin victoria/derrota por ahora.
+    if (clave === 'aventurero' || clave === 'aventurera') return 'assets/avatars/entrenador-' + clave + '.webp?v=default-2';
     const sufijo = avatar && (avatar.animaciones || []).includes(animacion) ? '-' + animacion : '';
     return 'assets/avatars/entrenador-' + clave + sufijo + '.webp' + (avatar && avatar.nuevo ? '?v=1' : '?v=2');
 };
@@ -95,7 +110,7 @@ window.rutaSpriteEntrenador = function (id, animacion) {
 // ===== CÁPSULAS DE PERFIL (menú principal y selección 1J / 2J) =====
 // Todas las cápsulas muestran el mismo nombre, avatar, nivel y XP.
 function actualizarCapsulasPerfil() {
-    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR.find(a => a.id === 'rojo');
+    const av = AVATARES_JUGADOR.find(a => a.id === avatarJugador) || AVATARES_JUGADOR.find(a => a.id === 'aventurero');
     document.querySelectorAll('#menuPrincipal .profile-capsule').forEach(function (cap) {
         const nombreEl = cap.querySelector('.profile-name');
         if (nombreEl) nombreEl.textContent = nombreJugador;
@@ -530,7 +545,7 @@ function construirAvatarGridEn(containerId, avatarSeleccionado, onSelect) {
     if (!grid) return;
     grid.innerHTML = '';
 
-    for (let avatar of AVATARES_JUGADOR) {
+    for (let avatar of avataresSeleccionables()) {
         const option = document.createElement('div');
         option.className = 'menu-avatar-option';
         option.dataset.avatarId = avatar.id;
@@ -941,9 +956,18 @@ function initMenu() {
     // Avatares
     try {
         const avatarGuardado = localStorage.getItem('avatarJugador');
-        if (avatarGuardado && AVATARES_JUGADOR.some(a => a.id === avatarGuardado)) avatarJugador = avatarGuardado;
+        const perfilGuardado = window.PerfilUsuario?.datos?.();
+        if (avatarGuardado || localStorage.getItem('pktft_perfil_v1')) {
+            avatarJugador = normalizarAvatarSeleccionable((localStorage.getItem('pktft_perfil_v1') && perfilGuardado?.avatar) || avatarGuardado, perfilGuardado?.sexo);
+            if (avatarGuardado && avatarGuardado !== avatarJugador && !localStorage.getItem('pktft_avatar_j1_reserva_v1')) localStorage.setItem('pktft_avatar_j1_reserva_v1', avatarGuardado);
+            localStorage.setItem('avatarJugador', avatarJugador);
+        }
         const avatarGuardado2 = localStorage.getItem('avatarJugador2');
-        if (avatarGuardado2 && AVATARES_JUGADOR.some(a => a.id === avatarGuardado2)) avatarJugador2 = avatarGuardado2;
+        if (avatarGuardado2) {
+            avatarJugador2 = normalizarAvatarSeleccionable(avatarGuardado2, 'mujer');
+            if (avatarGuardado2 !== avatarJugador2 && !localStorage.getItem('pktft_avatar_j2_reserva_v1')) localStorage.setItem('pktft_avatar_j2_reserva_v1', avatarGuardado2);
+            localStorage.setItem('avatarJugador2', avatarJugador2);
+        }
     } catch (e) {}
 
     window.avatarJugador = avatarJugador;
@@ -1667,7 +1691,7 @@ window.aplicarPerfilJugador = function (opts) {
     }
 
     if (opts.avatar) {
-        const av = AVATARES_JUGADOR.find(a => a.id === opts.avatar);
+        const av = avataresSeleccionables().find(a => a.id === opts.avatar);
         if (av) {
             avatarJugador = av.id;
             window.avatarJugador = av.id;

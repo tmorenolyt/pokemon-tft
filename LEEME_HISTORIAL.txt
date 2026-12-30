@@ -1,0 +1,31 @@
+ESTADÍSTICAS DEL HISTORIAL — actualización
+Base: GitHub main b823d80.
+
+1. Extrae dentro de la raíz de pokemon-tft, conservando las carpetas.
+2. Permite sustituir los archivos. Si has editado alguno después de la
+   revisión indicada, conserva copia y combina los cambios primero.
+3. Ejecuta ACTUALIZAR_HISTORIAL.cmd o npm run build.
+4. Abre el juego y pulsa Ctrl+F5. Juega una partida nueva.
+5. Historial > Estadísticas: elige toda la partida o una ronda.
+   Puedes ordenar al pulsar una de las cuatro cabeceras.
+6. Al subir a GitHub, incluye tanto fuentes como index.html, bundles
+   y sus versiones comprimidas generados por npm run build.
+
+El historial anterior se conserva. No se pueden recuperar datos de
+combates que no fueron registrados antes de esta actualización.
+
+Métricas: daño infligido, recibido, curación y daño absorbido por escudos
+(no escudo creado). Se reutiliza el cálculo existente del motor.
+Las unidades de la misma especie y variante shiny se agrupan y la estrella
+mostrada es la máxima alcanzada en la selección. Las evoluciones se
+muestran como especies distintas. Se incluyen unidades que participaron,
+aunque ya no estén en el equipo final. Se excluyen creativo, tutorial,
+modo local de 2 jugadores y repeticiones de espectador.
+En online solo se guardan las rondas propias registradas por este cliente
+durante la sesión; si se recarga o se reconecta, pueden faltar rondas.
+El tiempo mostrado es el del último combate propio registrado, si el
+cronómetro está activo, no un tiempo de torneo inferido.
+
+Pruebas: compilación completa, sintaxis del bundle, 10 pruebas automáticas
+de historial (incluidas las 5 nuevas). Falta la comprobación visual
+dentro de un navegador y una partida online completa.

@@ -1,0 +1,34 @@
+NUEVA BIENVENIDA Y CREACIÓN DE ENTRENADOR
+Base GitHub comprobada: b823d80 (main).
+
+INSTALAR
+1. Extrae todo el ZIP en la raíz de tu carpeta pokemon-tft.
+2. Ejecuta INSTALAR_NUEVA_BIENVENIDA.cmd (necesita Node.js, igual que las actualizaciones anteriores).
+3. Abre index.html y pulsa Ctrl+F5.
+
+El instalador modifica solo las secciones necesarias de los archivos existentes,
+incorpora el asistente al bundle y regenera los archivos comprimidos.
+No sobrescribe index.html con una versión anterior ni elimina la pantalla de carga
+original: permanece desactivada y recuperable con el instalador anterior.
+
+NUEVA CUENTA
+- Bienvenida de Oak, ficha con nombre/avatar, color de marco y frase.
+- Vista del aventurero y aventurera en cuatro direcciones, con fondo transparente.
+- Aspecto con vista de cuerpo y rostro; categorías preparadas para futuros recursos.
+- Cinco acompañantes iniciales: Bulbasaur, Charmander, Squirtle, Pikachu y Eevee.
+- Confirmación que guarda el perfil real y el acompañante de la portada.
+- Puedes iniciar el tutorial de partida existente o ir al menú principal.
+Los perfiles existentes no se modifican. Para probar el primer inicio sin perder
+el perfil actual, usa otro perfil de Chrome (o un navegador distinto).
+Los sprites de juego siguen siendo los de aventurero y aventurera ya existentes.
+Las nuevas hojas ilustradas se emplean en el asistente de creación.
+
+GITHUB
+Una vez instalado y probado, sube los archivos modificados, incluyendo assets,
+js/ui/creadorEntrenador.js, js/ui/bienvenida.js, js/ui/perfilPanel.js,
+js/ui/menuIslas.js, index.html, tools/bundle-manifest.json y los bundles regenerados.
+
+PRUEBAS
+node --test tests/creador-entrenador.test.js
+La prueba E2E existente del menú se adapta al nuevo flujo. Se comprobaron las
+cinco fases, los dos destinos de confirmación y la conservación de perfiles.

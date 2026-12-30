@@ -21,7 +21,7 @@
 
     const DEFECTOS = {
         nombre: 'Entrenador',
-        avatar: 'rojo',
+        avatar: 'aventurero',
         sexo: 'hombre',
         titulo: 'Entrenador',
         frase: '¡Vamos a jugar!',
@@ -93,6 +93,20 @@
                 if (data[k] !== undefined && data[k] !== null) base[k] = data[k];
             }
             if (!Array.isArray(base.insignias)) base.insignias = [];
+            // DEFAULTS_AVATARES_V1: migrar solo el avatar; conservar el ID previo.
+            if (typeof window.normalizarAvatarSeleccionable === 'function') {
+                const nuevo = window.normalizarAvatarSeleccionable(base.avatar, base.sexo);
+                if (nuevo !== base.avatar) {
+                    const previo = base.avatar;
+                    base.avatar = nuevo; base.sexo = nuevo === 'aventurera' ? 'mujer' : 'hombre';
+                    if (!localStorage.getItem('pktft_avatar_perfil_reserva_v1')) localStorage.setItem('pktft_avatar_perfil_reserva_v1', previo);
+                    // No perder propiedades de otras actualizaciones ni el progreso.
+                    localStorage.setItem(CLAVE, JSON.stringify(Object.assign({}, data, {avatar:base.avatar,sexo:base.sexo})));
+                    const seleccionado = localStorage.getItem('avatarJugador');
+                    if (seleccionado && seleccionado !== nuevo && !localStorage.getItem('pktft_avatar_j1_reserva_v1')) localStorage.setItem('pktft_avatar_j1_reserva_v1', seleccionado);
+                    localStorage.setItem('avatarJugador', nuevo);
+                }
+            }
             return base;
         } catch (e) { return base; }
     }
@@ -136,7 +150,7 @@
     }
 
     function avatares() {
-        try { return Array.isArray(window.AVATARES_JUGADOR) ? window.AVATARES_JUGADOR : []; }
+        try { return typeof window.avataresSeleccionables === 'function' ? window.avataresSeleccionables() : (Array.isArray(window.AVATARES_JUGADOR) ? window.AVATARES_JUGADOR : []); }
         catch (e) { return []; }
     }
 
@@ -167,7 +181,7 @@
     }
 
     function nombreActual() { return (draft && draft.nombre) || DEFECTOS.nombre; }
-    function avatarActual() { return (draft && draft.avatar) || 'rojo'; }
+    function avatarActual() { return (draft && draft.avatar) || DEFECTOS.avatar; }
     function tituloActual() { return (draft && draft.titulo) || 'Entrenador'; }
     function fraseActual() { return (draft && draft.frase) || DEFECTOS.frase; }
     function colorActual() { return (draft && draft.colorBorde) || '#4dd4f7'; }
@@ -210,7 +224,7 @@
         datos = cargar();
 
         const nombre = String(window.nombreJugador || datos.nombre || DEFECTOS.nombre).trim().slice(0, LIMITES.nombre) || DEFECTOS.nombre;
-        const avatar = avatarValido(datos.avatar) ? datos.avatar : (avatarValido(window.avatarJugador) ? window.avatarJugador : 'rojo');
+        const avatar = avatarValido(datos.avatar) ? datos.avatar : (avatarValido(window.avatarJugador) ? window.avatarJugador : DEFECTOS.avatar);
         const color = colorValido(datos.colorBorde) ? datos.colorBorde
             : (colorValido(window.colorBordeJ1) ? window.colorBordeJ1 : DEFECTOS.colorBorde);
         let mapa = (window.Logros && typeof Logros.mapaSeleccionado === 'function') ? Logros.mapaSeleccionado() : datos.mapa;
@@ -398,6 +412,18 @@
             }
             return;
         }
+        // AVATARES_FLECHAS_V2: rotación de la vista como en el creador de entrenador.
+        const giro = e.target.closest('[data-perfil-girar-avatar]');
+        if (giro) {
+            const delta = Number(giro.getAttribute('data-perfil-girar-avatar'));
+            if (delta !== 1 && delta !== -1) return;
+            const vistas = ['reposo','izquierda','posterior','derecha'];
+            animacionAvatar = vistas[(Math.max(0, vistas.indexOf(animacionAvatar)) + delta + 4) % 4];
+            refrescarPreview();
+            const nuevoBoton = $('perfilPreview')?.querySelector('[data-perfil-girar-avatar="' + delta + '"]');
+            if (nuevoBoton) nuevoBoton.focus({preventScroll:true});
+            return;
+        }
         if (e.target.closest('[data-perfil-repetir-avatar]')) {
             const img = $('perfilTrainerSprite');
             if (img) { const src = img.getAttribute('src'); img.removeAttribute('src'); requestAnimationFrame(() => { if (img.isConnected) img.setAttribute('src', src); }); }
@@ -405,9 +431,19 @@
         }
 
         const rdEntry = e.target.closest('[data-rd-hist-idx]');
-        if (rdEntry) { rdHistIdx = Number(rdEntry.dataset.rdHistIdx); rdRefrescarHistorial(); return; }
+        if (rdEntry) { rdHistIdx = Number(rdEntry.dataset.rdHistIdx); rdHistRonda = ''; rdRefrescarHistorial(); return; }
         const rdTab = e.target.closest('[data-rd-hist-tab]');
         if (rdTab) { rdHistTab = rdTab.dataset.rdHistTab; rdRefrescarHistorial(); return; }
+        const rdOrden = e.target.closest('[data-rd-hist-orden]');
+        if (rdOrden) {
+            const campo = rdOrden.dataset.rdHistOrden;
+            if (RD_HIST_CAMPOS.some(c => c[0] === campo)) {
+                rdHistDesc = rdHistOrden === campo ? !rdHistDesc : true;
+                rdHistOrden = campo;
+                rdRefrescarHistorial();
+            }
+            return;
+        }
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
             // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
@@ -571,8 +607,9 @@
     function onChange(e) {
         if (e.target && e.target.id === 'perfilTrainerAnimacion') {
             const av = avatares().find(a => a.id === avatarActual());
+            if (av && ['aventurero','aventurera'].includes(av.id)) return;
             const valor = e.target.value;
-            animacionAvatar = valor === 'reposo' || (av && (av.animaciones || []).includes(valor)) ? valor : 'reposo';
+            animacionAvatar = ['reposo','pixel','izquierda','derecha','posterior'].includes(valor) || (av && (av.animaciones || []).includes(valor)) ? valor : 'reposo';
             refrescarPreview();
             return;
         }
@@ -650,8 +687,7 @@
             const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid') ? main.scrollTop : 0;
             main.innerHTML = renderMain();
             if (tabActiva === 'historial') {
-                const select = main.querySelector('#rdHistModo');
-                if (select) select.addEventListener('change',()=>{ rdHistModo=select.value; rdHistTab='resumen'; rdRefrescarHistorial(); });
+                rdConectarHistorial(main);
             }
             if (tabActiva === 'avatares') main.scrollTop = scroll;
         }
@@ -776,29 +812,58 @@
         const filtros = [['todos','Todos'], ['hombre','Hombre'], ['mujer','Mujer']].map(([id,n]) =>
             `<button type="button" data-perfil-filtro-avatar="${id}" aria-pressed="${filtroAvatares === id}" class="${filtroAvatares === id ? 'activo' : ''}">${n}</button>`).join('');
         return `<div class="perfil-trainer-head"><h2>Entrenadores</h2><div class="perfil-trainer-filtros" role="group" aria-label="Filtrar entrenadores">${filtros}</div></div>
-            <div class="perfil-trainer-grid">${cards || '<p>No hay entrenadores disponibles.</p>'}</div>`;
+            <div class="perfil-trainer-grid ${avatares().length <= 2 ? 'perfil-trainer-grid-base' : ''}">${cards || '<p>No hay entrenadores disponibles.</p>'}</div>`;
     }
 
     function renderTrainerPreview() {
         const av = avatares().find(a => a.id === avatarActual());
         if (!av) return '';
+        if (!['aventurero','aventurera'].includes(av.id)) return renderTrainerPreviewAnterior();
+        const vistas = [['reposo','frontal','Vista frontal'],['izquierda','izquierda','Perfil izquierdo'],['posterior','posterior','Vista posterior'],['derecha','derecha','Perfil derecho']];
+        const vista = vistas.find(v => v[0] === animacionAvatar) || vistas[0];
+        const url = 'assets/avatars/defaults-nuevos/' + av.id + '-' + vista[1] + '.webp';
+        const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
+        return `<div class="perfil-trainer-preview perfil-trainer-rotacion">
+            <div class="perfil-trainer-stage perfil-trainer-ilustracion">
+                <span class="perfil-trainer-platform" aria-hidden="true"></span>
+                <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)} · ${vista[2]}" draggable="false">
+            </div>
+            <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
+            <h3>${esc(av.nombre)}</h3>
+            <div class="perfil-trainer-giro" role="group" aria-label="Girar entrenador">
+                <button type="button" data-perfil-girar-avatar="-1" aria-label="Girar a la izquierda">‹</button>
+                <span aria-live="polite">${vista[2]}</span>
+                <button type="button" data-perfil-girar-avatar="1" aria-label="Girar a la derecha">›</button>
+            </div>
+        </div>`;
+    }
+
+    function renderTrainerPreviewAnterior() {
+        const av = avatares().find(a => a.id === avatarActual());
+        if (!av) return '';
         const animaciones = av.animaciones || [];
-        if (animacionAvatar !== 'reposo' && !animaciones.includes(animacionAvatar)) animacionAvatar = 'reposo';
-        const url = (typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(av.id, animacionAvatar))
-            || 'assets/avatars/personajes/' + av.id + 'full.webp';
-        const opciones = [['reposo', 'Reposo'], ['victoria', 'Victoria'], ['derrota', 'Derrota']].map(([id,n]) =>
-            `<option value="${id}" ${animacionAvatar === id ? 'selected' : ''} ${id !== 'reposo' && !animaciones.includes(id) ? 'disabled' : ''}>${n}${id !== 'reposo' && !animaciones.includes(id) ? ' (no disponible)' : ''}</option>`).join('');
+        const esBase = ['aventurero','aventurera'].includes(av.id);
+        const vistas = esBase ? [['reposo','Vista frontal'],['izquierda','Perfil izquierdo'],['derecha','Perfil derecho'],['posterior','Vista posterior'],['pixel','Sprite de partida']] : [['reposo','Reposo']];
+        const esVista = vistas.some(([id]) => id === animacionAvatar);
+        if (!esVista && !animaciones.includes(animacionAvatar)) animacionAvatar = 'reposo';
+        const ilustracion = esBase && ['reposo','izquierda','derecha','posterior'].includes(animacionAvatar);
+        const url = ilustracion ? 'assets/avatars/defaults-nuevos/' + av.id + '-' + (animacionAvatar === 'reposo' ? 'frontal' : animacionAvatar) + '.webp'
+            : (typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(av.id, animacionAvatar === 'pixel' ? 'reposo' : animacionAvatar)) || 'assets/avatars/personajes/' + av.id + 'full.webp';
+        const opciones = [...vistas, ['victoria','Victoria'], ['derrota','Derrota']].map(([id,n]) => {
+            const noDisponible = ['victoria','derrota'].includes(id) && !animaciones.includes(id);
+            return `<option value="${id}" ${animacionAvatar === id ? 'selected' : ''} ${noDisponible ? 'disabled' : ''}>${n}${noDisponible ? ' (no disponible)' : ''}</option>`;
+        }).join('');
         const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
         return `<div class="perfil-trainer-preview">
-            <div class="perfil-trainer-stage">
+            <div class="perfil-trainer-stage ${ilustracion ? 'perfil-trainer-ilustracion' : ''}">
                 <span class="perfil-trainer-platform" aria-hidden="true"></span>
                 <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)}" draggable="false">
             </div>
             <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
             <h3>${esc(av.nombre)}</h3>
             <div class="perfil-trainer-animation">
-                <button type="button" data-perfil-repetir-avatar aria-label="Repetir animación" title="Repetir animación" ${animacionAvatar === "reposo" && av.reposoAnimado === false ? "disabled" : ""}>▶</button>
-                <label for="perfilTrainerAnimacion" class="perfil-trainer-anim-label">Animación</label>
+                <button type="button" data-perfil-repetir-avatar aria-label="Repetir animación" title="Repetir animación" ${ilustracion || (["reposo","pixel"].includes(animacionAvatar) && av.reposoAnimado === false) ? "disabled" : ""}>▶</button>
+                <label for="perfilTrainerAnimacion" class="perfil-trainer-anim-label">Vista</label>
                 <select id="perfilTrainerAnimacion">${opciones}</select>
             </div>
         </div>`;
@@ -848,6 +913,40 @@
     // ---------------- Historial de partidas ----------------
     // Historial: selección y pestañas independientes del editor de perfil.
     let rdHistIdx = 0, rdHistTab = 'resumen', rdHistModo = 'todos';
+    let rdHistRonda = '', rdHistOrden = 'damageDealt', rdHistDesc = true;
+    const RD_HIST_CAMPOS = [
+        ['damageDealt','Daño infligido','damage'],
+        ['damageTaken','Daño recibido','received'],
+        ['healingDone','Curación','heal'],
+        ['damageBlocked','Escudos','shield']
+    ];
+    const rdNumero = v => Math.round(v || 0).toLocaleString('es-ES');
+    function rdConectarHistorial(main) {
+        const select = main.querySelector('#rdHistModo');
+        if (select) select.addEventListener('change',()=>{ rdHistModo=select.value; rdHistTab='resumen'; rdHistRonda=''; rdRefrescarHistorial(); });
+        const ronda = main.querySelector('#rdHistRonda');
+        if (ronda) ronda.addEventListener('change',()=>{ rdHistRonda=ronda.value; rdRefrescarHistorial(); });
+    }
+
+    function rdRenderRendimiento(e) {
+        const todos = window.HistorialPartidas?.rendimiento(e);
+        if (!todos) return '';
+        if (rdHistRonda && !todos.rondas.includes(Number(rdHistRonda))) rdHistRonda = '';
+        const r = window.HistorialPartidas.rendimiento(e, rdHistRonda) || todos;
+        const max = Object.fromEntries(RD_HIST_CAMPOS.map(([c])=>[c,Math.max(1,...r.equipo.map(u=>u[c]))]));
+        const equipo = r.equipo.slice().sort((a,b)=>(rdHistDesc?b[rdHistOrden]-a[rdHistOrden]:a[rdHistOrden]-b[rdHistOrden]) || a.nombre.localeCompare(b.nombre));
+        const totales = RD_HIST_CAMPOS.map(([c,n,cl])=>`<div class="rd-perf-total rd-perf-${cl}"><small>${n}</small><b>${rdNumero(r.totales[c])}</b></div>`).join('');
+        const columnas = RD_HIST_CAMPOS.map(([c,n,cl])=>`<th scope="col" aria-sort="${rdHistOrden===c?(rdHistDesc?'descending':'ascending'):'none'}" class="rd-perf-${cl}"><button type="button" data-rd-hist-orden="${c}" title="Ordenar por ${n.toLowerCase()}">${n}<span aria-hidden="true">${rdHistOrden===c?(rdHistDesc?'↓':'↑'):'↕'}</span></button></th>`).join('');
+        const filas = equipo.map(u=>{
+            const url = typeof getSpriteUrlWebp==='function'?getSpriteUrlWebp(u.spriteId,u.nombre,u.esShiny):typeof getSpriteUrl==='function'?getSpriteUrl(u.spriteId,u.nombre,u.esShiny):'';
+            const fallback = typeof getSpriteUrl==='function'?getSpriteUrl(u.spriteId,u.nombre,u.esShiny):'';
+            return `<tr><th scope="row"><div class="rd-perf-unit">${url?`<img src="${esc(url)}" data-fb="${esc(fallback)}" onerror="this.onerror=null;if(this.dataset.fb)this.src=this.dataset.fb;else this.hidden=true" alt="">`:''}<div><b>${esc(u.nombre)}${u.esShiny?' ✨':''}</b><small class="rd-perf-stars rd-perf-stars-${u.nivel}">${'★'.repeat(u.nivel)}</small></div></div></th>${RD_HIST_CAMPOS.map(([c,n,cl])=>`<td class="rd-perf-${cl}"><div class="rd-perf-value">${rdNumero(u[c])}</div><div class="rd-perf-track"><i style="width:${Math.min(100,u[c]/max[c]*100)}%"></i></div></td>`).join('')}</tr>`;
+        }).join('');
+        return `<div class="rd-perf-head"><h3>Rendimiento del equipo</h3><select id="rdHistRonda" aria-label="Ronda de combate"><option value="">Toda la partida</option>${todos.rondas.map(n=>`<option value="${n}" ${String(n)===rdHistRonda?'selected':''}>Ronda ${n}</option>`).join('')}</select></div>
+        <div class="rd-perf-totals">${totales}</div>
+        <div class="rd-perf-scroll"><table class="rd-perf-table"><thead><tr><th scope="col">Pokémon</th>${columnas}</tr></thead><tbody>${filas||'<tr><td colspan="5">Sin unidades registradas.</td></tr>'}</tbody></table></div>
+        <p class="rd-perf-note">${todos.rondas.length} rondas registradas · Escudos: daño absorbido. Las unidades repetidas de una misma especie y variante se suman; estrellas: máximo registrado.</p>`;
+    }
     function rdHistEquipo(equipo) {
         return (equipo || []).map(u => {
             const shiny = u.esShiny === true;
@@ -887,8 +986,8 @@
                 ['Sinergias activas',sinergias.length,null],
                 ['Vida al finalizar',propio?.vida==null?'—':propio.vida, propio?.vida==null?null:Math.max(0,Math.min(100,propio.vida*2))]
             ];
-            contenido = '<div class="rd-metricas">'+metricas.map(([n,v,pct])=>`<div class="rd-metrica"><span>${n}</span><b>${v}</b>${pct===null?'':`<div class="rd-progress"><i style="width:${pct}%"></i></div>`}</div>`).join('')+
-                '</div><p class="rd-muted">El historial actual no registra daño, curación ni duración por partida.</p>';
+            contenido = rdRenderRendimiento(e) || ('<div class="rd-metricas">'+metricas.map(([n,v,pct])=>`<div class="rd-metrica"><span>${n}</span><b>${v}</b>${pct===null?'':`<div class="rd-progress"><i style="width:${pct}%"></i></div>`}</div>`).join('')+
+                '</div><p class="rd-muted">Esta partida no tiene estadísticas de combate registradas. Estarán disponibles en las próximas partidas.</p>');
         } else if (e) {
             // El snapshot se almacena en orden de clasificación (local y online).
             contenido = participantes.length ? '<div class="rd-ranking">'+participantes.map((j,i)=>`<div class="rd-rank-row ${j.esJugador?'rd-rank-yo':''}">
@@ -898,15 +997,16 @@
             if(participantes.length && !ordenVerificado) contenido += '<p class="rd-muted">No se puede confirmar el orden completo de esta partida antigua.</p>';
             if(participantes.length) contenido += `<button class="perfil-btn rd-resultados" type="button" data-hist-detalle="${rdHistIdx}">Ver resultados completos</button>`;
         }
+        const rendimiento = e && window.HistorialPartidas?.rendimiento(e);
         let detalle = e ? `<div class="rd-hist-match-head"><div class="rd-hist-place ${e.puesto===1?'rd-win':''}">${esc(e.puesto)}º</div>
-            <div><h2>${e.puesto===1?'Victoria':e.puesto<=4?'Top 4':'Partida finalizada'}</h2><p>${modo(e)} · ${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')}</p></div></div>
+            <div><h2>${e.puesto===1?'Victoria':e.puesto<=4?'Top 4':'Partida finalizada'}</h2><p>${modo(e)} · ${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')} · Nivel ${esc(e.nivel||'—')}${rendimiento?.segundos!=null?' · '+Math.floor(rendimiento.segundos/60)+' min '+rendimiento.segundos%60+' s':''}</p></div><div class="rd-hist-match-metrics">${stat('Posición',esc(e.puesto)+' / '+esc(e.total||8))}${stat('Vida final',propio?.vida==null?'—':esc(propio.vida))}${stat('Rondas ganadas',rendimiento?rendimiento.ganadas:'—')}</div></div>
             <nav class="rd-hist-tabs">${[['resumen','Resumen'],['estadisticas','Estadísticas'],['clasificacion','Clasificación']].map(([id,t])=>`<button type="button" data-rd-hist-tab="${id}" class="${rdHistTab===id?'activo':''}">${t}</button>`).join('')}</nav>
             <div class="rd-hist-content">${contenido}</div>` : '<div class="rd-hist-empty">No hay partidas en esta selección.</div>';
         const modos = [...new Set(lista.map(e=>e.modo).filter(Boolean))];
         return `<section class="rd-historial"><header class="rd-hist-header"><div><h2>Historial de partidas</h2><p>Tus últimas partidas guardadas</p></div>
-            <div class="rd-hist-stats">${stat('Partidas',st.total||0)}${stat('Victorias',(st.pctVictorias||0)+'%')}${stat('Top 4',(st.pctTop4||0)+'%')}${stat('Puesto medio',lista.length?(lista.reduce((a,x)=>a+Number(x.puesto||0),0)/lista.length).toFixed(1):'—')}</div></header>
+            <div class="rd-hist-stats">${stat('Partidas',st.total||0)}${stat('Victorias',st.victorias||0)}${stat('Top 4',(st.pctTop4||0)+'%')}${stat('Puesto medio',lista.length?(lista.reduce((a,x)=>a+Number(x.puesto||0),0)/lista.length).toFixed(1):'—')}</div></header>
             <div class="rd-hist-layout"><aside class="rd-hist-list"><div class="rd-list-top"><h3>Partidas recientes</h3><select id="rdHistModo" aria-label="Modo de partida"><option value="todos">Todos</option>${modos.map(m=>`<option value="${esc(m)}" ${rdHistModo===m?'selected':''}>${modo({modo:m})}</option>`).join('')}</select></div>
-            ${filtradas.map(({e,i})=>`<button type="button" class="rd-hist-entry ${i===rdHistIdx?'activo':''}" data-rd-hist-idx="${i}"><strong class="${e.puesto===1?'rd-win':''}">${esc(e.puesto)}º</strong><span><b>${modo(e)}</b><small>${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')}</small></span><i>›</i></button>`).join('') || '<p class="rd-muted">Todavía no hay partidas guardadas.</p>'}
+            ${filtradas.map(({e,i})=>`<button type="button" class="rd-hist-entry ${i===rdHistIdx?'activo':''}" data-rd-hist-idx="${i}"><strong class="${e.puesto===1?'rd-win':''}">${esc(e.puesto)}º</strong><span><b>${modo(e)}</b><small>${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')}</small></span><div class="rd-hist-mini">${rdHistEquipo((e.equipo||[]).slice(0,4).map(u=>({...u,objetos:[]})))}</div><i>›</i></button>`).join('') || '<p class="rd-muted">Todavía no hay partidas guardadas.</p>'}
             </aside><article class="rd-hist-detail">${detalle}</article></div></section>`;
     }
 
@@ -917,8 +1017,7 @@
             main.innerHTML=renderHistorial();
             const list=main.querySelector('.rd-hist-list');
             if(list) list.scrollTop=pos;
-            const select=main.querySelector('#rdHistModo');
-            if(select) select.addEventListener('change',()=>{ rdHistModo=select.value; rdHistTab='resumen'; rdRefrescarHistorial(); });
+            rdConectarHistorial(main);
         }
     }
 
@@ -1193,7 +1292,36 @@
         });
     }
 
+    // CREADOR_ENTRENADOR_V1
+    function crearInicial(opciones, companero) {
+        if (localStorage.getItem(CLAVE)) return false;
+        const avatar = opciones.avatar;
+        const nombre = String(opciones.nombre || '').trim().slice(0, LIMITES.nombre);
+        if (!nombre || !['aventurero', 'aventurera'].includes(avatar) || !avatarValido(avatar)) return false;
+        if (![1, 4, 7, 25, 133].includes(Number(companero))) return false;
+        const nuevo = Object.assign({}, DEFECTOS, {
+            nombre, avatar, sexo: avatar === 'aventurera' ? 'mujer' : 'hombre',
+            colorBorde: colorValido(opciones.colorBorde) ? opciones.colorBorde : DEFECTOS.colorBorde,
+            frase: String(opciones.frase || '').trim().slice(0, LIMITES.frase) || DEFECTOS.frase
+        });
+        const clavePet = 'menuIslasAcompanante';
+        const anterior = localStorage.getItem(clavePet);
+        try {
+            localStorage.setItem(clavePet, String(companero));
+            localStorage.setItem(CLAVE, JSON.stringify(nuevo));
+        } catch (e) {
+            try { if (anterior === null) localStorage.removeItem(clavePet); else localStorage.setItem(clavePet, anterior); } catch (_) {}
+            throw e;
+        }
+        datos = nuevo;
+        // La ficha ya está guardada: aplicar al menú y al juego en esta misma sesión.
+        try { window.aplicarPerfilJugador(nuevo); } catch (e) { console.warn('Perfil guardado; actualización de portada pendiente:', e); }
+        try { window.actualizarAvisoAvatarPerfil(); } catch (_) {}
+        return true;
+    }
+
     window.PerfilUsuario = {
+        crearInicial: crearInicial,
         abrir: abrir,
         cerrar: cerrar,
         datos: function () { return datos; },

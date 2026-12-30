@@ -154,3 +154,6 @@
 
 /* Un entrenador humano utiliza el sprite propio, mirando hacia el rival. */
 .entrenador-sprite-enemy.sprite-rival-humano img { transform: scaleX(-1); }
+
+/* AVATARES_FLECHAS_V2: ilustraciones originales, no aplicar interpolación pixel art a los dos base. */
+img[src*="/entrenador-aventurero.webp"],img[src*="/entrenador-aventurera.webp"]{image-rendering:auto!important}

@@ -9,7 +9,7 @@ for (const [width, height, minSprite] of [[1920,1080,350],[1280,720,210],[844,39
         await page.addInitScript(() => {
             localStorage.setItem('tutorial1jVisto','1');
             localStorage.setItem('pktft_perfil_v1', JSON.stringify({
-                nombre:'Tester', avatar:'cientifico', sexo:'hombre',
+                nombre:'Tester', avatar:'aventurero', sexo:'hombre',
                 titulo:'Entrenador', frase:'Hola', victoria:'Bien jugado', derrota:'Casi',
                 insignias:[], emote:'😀', efecto:'ninguno', mapa:'auto', colorBorde:'#4dd4f7'
             }));
@@ -19,7 +19,7 @@ for (const [width, height, minSprite] of [[1920,1080,350],[1280,720,210],[844,39
         await page.click('#miBtnMiAvatar');
         const sprite=page.locator('#perfilTrainerSprite');
         await expect(sprite).toBeVisible();
-        await expect(sprite).toHaveAttribute('src', /entrenador-cientifico\.webp/);
+        await expect(sprite).toHaveAttribute('src', /aventurero-frontal\.webp/);
         await expect.poll(()=>sprite.evaluate(img=>img.complete && img.naturalHeight>0)).toBe(true);
         const sizes=await sprite.evaluate(img=>{
             const b=img.getBoundingClientRect();

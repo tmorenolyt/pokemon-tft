@@ -2317,6 +2317,15 @@ async function combatir(opciones = {}) {
         // ============================================================
 
                 registrarEstadisticasCombate(jugadores, rivales, victoria, duracion);
+        // Guardar el resultado antes de avanzar la ronda o mostrar el final.
+        if (!_esSandbox && !_esTutorial && !_esReplayEspectador) {
+            try {
+                const segundos = typeof partidaTimerInicio === 'number'
+                    ? (performance.now() - partidaTimerInicio) / 1000 : null;
+                window.HistorialPartidas?.registrarCombate(fase, window.postCombateData, segundos);
+            }
+            catch (e) { console.warn('[HISTORIAL] Estadísticas de ronda:', e); }
+        }
 
         // 🆕 FIX: guardar el rival que acaba de combatir para que el
         // panel de datos lo muestre en la SIGUIENTE ronda (antes de
