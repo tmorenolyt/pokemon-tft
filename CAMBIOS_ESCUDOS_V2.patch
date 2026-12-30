@@ -1,0 +1,385 @@
+diff --git a/css/tablero-sprites-libres.css b/css/tablero-sprites-libres.css
+index e79440a..22fe226 100644
+--- a/css/tablero-sprites-libres.css
++++ b/css/tablero-sprites-libres.css
+@@ -560,3 +560,12 @@ html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBo
+     content: none !important;
+     display: none !important;
+ }
++
++
++/* Escudos esféricos V2 (solo tablero): sin modificar sprite, HUD ni hitbox. */
++.board-cell.has-unit > .escudo-esfera {
++ position:absolute; border-radius:50%; pointer-events:none !important;
++ transform:translate(-50%,-50%) scale(var(--escudo-entrada,1)); opacity:0; transition:opacity .10s linear;
++ box-sizing:border-box; margin:0; padding:0;
++}
++.escudo-esfera-back{z-index:1;background:radial-gradient(circle at 34% 26%,rgb(var(--escudo-luz)/.14),rgb(var(--escudo-base)/.13) 43%,rgb(var(--escudo-base)/.29) 70%,rgb(var(--escudo-oscuro)/.48) 91%,rgb(var(--escudo-oscuro)/.66) 100%);box-shadow:inset 0 0 7px rgb(var(--escudo-base)/.54),0 0 3px rgb(var(--escudo-base)/.33)}.escudo-esfera-front{z-index:3;background:radial-gradient(ellipse at 29% 21%,rgb(var(--escudo-luz)/.08),transparent 42%),radial-gradient(circle at 50% 49%,rgb(var(--escudo-base)/.05),rgb(var(--escudo-base)/.09) 55%,rgb(var(--escudo-base)/.18) 78%,rgb(var(--escudo-luz)/.38) 95%,rgb(var(--escudo-luz)/.65) 100%);border:1px solid rgb(var(--escudo-luz)/.8);box-shadow:inset 2px 2px 4px rgb(var(--escudo-luz)/.62),inset -3px -2px 5px rgb(var(--escudo-oscuro)/.73),0 0 3px rgb(var(--escudo-oscuro)/.55)}.escudo-esfera-front:before{content:"";position:absolute;inset:2.1%;border-radius:50%;border:2px solid transparent;border-top-color:rgb(var(--escudo-luz)/.95);border-left-color:rgb(var(--escudo-luz)/.64);transform:rotate(-25deg);filter:drop-shadow(0 0 2px rgb(var(--escudo-base)/.55))}.escudo-esfera-front:after{content:"";position:absolute;inset:2.8%;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgb(var(--escudo-luz)/.55);border-right-color:rgb(var(--escudo-base)/.35);transform:rotate(-19deg)}.escudo-esfera-reflejo{position:absolute;inset:0;border-radius:50%;overflow:hidden}.escudo-esfera-reflejo:before{content:"";position:absolute;left:14%;top:12%;width:41%;height:13%;background:linear-gradient(130deg,rgb(var(--escudo-luz)/.67),rgb(var(--escudo-luz)/.05));border-radius:80% 60% 70% 40%;transform:rotate(-38deg);filter:blur(1.7px)}.escudo-esfera-reflejo:after{content:"";position:absolute;left:22%;bottom:10%;width:52%;height:10%;border-radius:50%;background:rgb(var(--escudo-luz)/.18);filter:blur(3px);transform:rotate(12deg)}
+diff --git a/js/classes/Unidad.js b/js/classes/Unidad.js
+index c3b357f..ac5d9cc 100644
+--- a/js/classes/Unidad.js
++++ b/js/classes/Unidad.js
+@@ -683,6 +683,7 @@ class Unidad {
+             this.escudoActual -= dañoEscudo;
+             dañoReal -= dañoEscudo;
+             this.damageBlocked += dañoEscudo;
++            if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(this);
+             if (dañoReal <= 0) {
+                 if (this.esZacian && window.zacianUnidad) {
+                     window.zacianUnidad.hp = this.hp;
+@@ -820,6 +821,7 @@ class Unidad {
+                             if (!fuentePaisaje || fuentePaisaje.hp <= 0 || fuentePaisaje.muerto) continue;
+                             const escudoExtraPaisaje = aliadoFrost._paisajeNevadoEscudoExtra || 0;
+                             if (escudoExtraPaisaje > 0) {
++                                window.EscudosEsfera?.fuente(aliadoFrost, "ice");
+                                 aliadoFrost.escudoActual = (aliadoFrost.escudoActual || 0) + escudoExtraPaisaje;
+                                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliadoFrost);
+                                 if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
+diff --git a/js/systems/combate/combatir.js b/js/systems/combate/combatir.js
+index ab85f8e..7145373 100644
+--- a/js/systems/combate/combatir.js
++++ b/js/systems/combate/combatir.js
+@@ -929,8 +929,10 @@ async function combatir(opciones = {}) {
+                     if (j.escudoTimer >= j.escudoIntervalo) {
+                         j.escudoTimer = 0;
+                         let escudo = Math.floor(j.maxHp * j.escudoPorcentaje);
++                        window.EscudosEsfera?.fuente(j, "silver");
+                         j.escudoActual += escudo; j.escudoActivo = true;
+-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; }, j.escudoDuracion * 1000);
++                        actualizarEscudoVisual(j);
++                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; actualizarEscudoVisual(j); }, j.escudoDuracion * 1000);
+                     }
+                 }
+                 procesarRegeneracion(j, TICK_INTERVAL);
+@@ -947,8 +949,10 @@ async function combatir(opciones = {}) {
+                     if (r.escudoTimer >= r.escudoIntervalo) {
+                         r.escudoTimer = 0;
+                         let escudo = Math.floor(r.maxHp * r.escudoPorcentaje);
++                        window.EscudosEsfera?.fuente(r, "silver");
+                         r.escudoActual += escudo; r.escudoActivo = true;
+-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; }, r.escudoDuracion * 1000);
++                        actualizarEscudoVisual(r);
++                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; actualizarEscudoVisual(r); }, r.escudoDuracion * 1000);
+                     }
+                 }
+                 procesarRegeneracion(r, TICK_INTERVAL);
+@@ -1959,6 +1963,7 @@ async function combatir(opciones = {}) {
+                         let aliadoMasDebil = aliados.filter(a => a && a.hp > 0 && !a.muerto && a !== at.unidad).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+                         if (aliadoMasDebil) {
+                             let escudo = Math.floor(at.unidad.maxHp * at.unidad.escudoAllyPorcentaje);
++                            window.EscudosEsfera?.fuente(aliadoMasDebil, "barrier");
+                             aliadoMasDebil.escudoActual = (aliadoMasDebil.escudoActual || 0) + escudo;
+                             let posAliado = obtenerPosicionUnidadActual(aliadoMasDebil);
+                             if (posAliado && posAliado.elemento) actualizarBarraVidaPokemon(posAliado.elemento, aliadoMasDebil.hp, aliadoMasDebil.maxHp, 0, aliadoMasDebil);
+diff --git a/js/systems/combate/estado.js b/js/systems/combate/estado.js
+index 00c8780..d2ae3be 100644
+--- a/js/systems/combate/estado.js
++++ b/js/systems/combate/estado.js
+@@ -82,6 +82,7 @@ function bloquearEstadoCombate() {
+ 
+ function liberarEstadoCombate() {
+     window.vfxFamilias?.clear();
++    window.EscudosEsfera?.limpiar();
+     window.vfxCombateNuevo?.limpiar();
+     window.EstadosNombreCombate?.terminar();
+     window.VFXSinergias?.terminar();
+diff --git a/js/systems/combate/hud.js b/js/systems/combate/hud.js
+index 2af5135..604722e 100644
+--- a/js/systems/combate/hud.js
++++ b/js/systems/combate/hud.js
+@@ -41,7 +41,7 @@ function actualizarCopiaEstadisticas(unidad, statKey, valor) {
+ function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unidad = null) {
+     if (!elemento || typeof elemento.querySelector !== 'function') return;
+     try {
+-        if (unidad) window.EstadosNombreCombate?.pintar(unidad,elemento);
++        if (unidad) { window.EstadosNombreCombate?.pintar(unidad,elemento); window.EscudosEsfera?.actualizar(unidad,elemento); }
+         const hpBar = elemento.querySelector('.hp-fill');
+         if (!hpBar) return;
+         const percent = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+diff --git a/js/systems/movimientos-registro-1.js b/js/systems/movimientos-registro-1.js
+index 6dd8f5a..567b60f 100644
+--- a/js/systems/movimientos-registro-1.js
++++ b/js/systems/movimientos-registro-1.js
+@@ -1108,7 +1108,6 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const escudo = Math.floor((atacante.ataque || 0) * 4.20);
+ if (escudo > 0) {
+     aplicarEscudoConFade(atacante, escudo);
+-    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: '🛡️', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 });
+ }
+             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.25));
+             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Puño Fuego', 0.4);
+diff --git a/js/systems/movimientos-registro-2.js b/js/systems/movimientos-registro-2.js
+index 7650abb..113c98c 100644
+--- a/js/systems/movimientos-registro-2.js
++++ b/js/systems/movimientos-registro-2.js
+@@ -975,6 +975,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const esTresEstrellaRA = ((atacante.nivel || 1) >= 3);
+             const escudoPropio = Math.floor((atacante.ataqueEspecial || 0) * (esTresEstrellaRA ? 25.50 : 8.50));
+             if (escudoPropio > 0) {
++                window.EscudosEsfera?.fuente(atacante, "cotton");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudoPropio;
+                 
+                 if (!atacante._escudosTemporales) atacante._escudosTemporales = [];
+@@ -1049,6 +1050,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+                         const escudoEntry = { cantidad: escudoAliado, expira: Date.now() + 4000 };
+                         aliado._escudosTemporales.push(escudoEntry);
+                         
++                        window.EscudosEsfera?.fuente(aliado, "cotton");
+                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoAliado;
+                         
+                         const vfx = window.vfxFamilias?.start('rizo-algodon-escudo', atacante, aliado, [], {origen:aliado,token:escudoEntry});
+diff --git a/js/systems/movimientos-registro-3.js b/js/systems/movimientos-registro-3.js
+index 06e8ff3..6409b64 100644
+--- a/js/systems/movimientos-registro-3.js
++++ b/js/systems/movimientos-registro-3.js
+@@ -431,6 +431,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const escudo = Math.floor((atacante.ataqueEspecial || 0) * pctEscudo);
+             let vfx = false;
+             if (aliadoElegido && escudo > 0) {
++                window.EscudosEsfera?.fuente(aliadoElegido, "hoopa");
+                 aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
+                 vfx=window.vfxFamilias?.start('hoopa-truco',atacante,aliadoElegido);
+                 window.vfxFamilias?.start('hoopa-escudo',atacante,aliadoElegido,[],{origen:aliadoElegido});
+@@ -1704,6 +1705,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             // Escudo: 450% de su Ataque (900% a 3★)
+             const escudo = Math.floor((atacante.ataque || 0) * (((atacante.nivel || 1) >= 3) ? 9.00 : 4.50));
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "water");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 const escudoVfx = window.vfxFamilias?.start('kubfu-escudo',atacante,atacante);
+                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',Infinity);
+@@ -2236,6 +2238,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             // "gran escudo" = 100% de HP máx
+             const escudo = Math.floor(atacante.maxHp * 1.00);
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "goldfire");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+             }
+diff --git a/js/systems/movimientos.js b/js/systems/movimientos.js
+index 9882f74..624ba30 100644
+--- a/js/systems/movimientos.js
++++ b/js/systems/movimientos.js
+@@ -1439,6 +1439,7 @@ function aplicarEscudoConFade(unidad, cantidad, duracionCompletaMs = 1000, durac
+         unidad._fadeEscudoId = null;
+     }
+ 
++    window.EscudosEsfera?.fuente(unidad);
+     unidad.escudoActual = (unidad.escudoActual || 0) + cantidad;
+     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(unidad);
+ 
+diff --git a/js/systems/ultis-registro-1.js b/js/systems/ultis-registro-1.js
+index 3007afc..913e74e 100644
+--- a/js/systems/ultis-registro-1.js
++++ b/js/systems/ultis-registro-1.js
+@@ -1545,6 +1545,7 @@ if (escudo > 0) {
+                     aliado.bonusSpDefense = (aliado.bonusSpDefense || 0) + 100;
+                     if (escudoBase > 0) {
+                         // Escudo persistente mientras el lanzador siga con vida (sin fade)
++                        window.EscudosEsfera?.fuente(aliado, "ice");
+                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoBase;
+                         if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliado);
+                         if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
+@@ -2653,6 +2654,7 @@ if (escudo > 0) {
+             }
+ 
+             if (escudosRobados > 0) {
++                window.EscudosEsfera?.fuente(atacante, "ghost");
+                 atacante.escudoActual += escudosRobados;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+             }
+diff --git a/js/systems/ultis-registro-2.js b/js/systems/ultis-registro-2.js
+index f6533a2..8e0bbcf 100644
+--- a/js/systems/ultis-registro-2.js
++++ b/js/systems/ultis-registro-2.js
+@@ -1111,6 +1111,7 @@ Object.assign(ULTIS_REGISTRO, {
+ 
+             const escudo = Math.floor((atacante.maxHp || 0) * ((atacante.nivel || 1) >= 3 ? 1.08 : 0.36));
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "water");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 const escudoVfx = window.vfxFamilias?.start('lapras-escudo',atacante,atacante);
+                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',5000);
+diff --git a/js/systems/ultis-registro-3.js b/js/systems/ultis-registro-3.js
+index 36276aa..d0155ab 100644
+--- a/js/systems/ultis-registro-3.js
++++ b/js/systems/ultis-registro-3.js
+@@ -1349,6 +1349,7 @@ if (escudo > 0) {
+             // 🛡️ Escudo: 40% de los HP máximos durante 6 s
+             const escudo = Math.floor((atacante.maxHp || 0) * 0.40);
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "aqua");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+                 (window.CreativeMovLab?.timeout || setTimeout)(() => {
+diff --git a/js/ui/render.js b/js/ui/render.js
+index b54ccc0..24aa573 100644
+--- a/js/ui/render.js
++++ b/js/ui/render.js
+@@ -486,6 +486,87 @@ function renderHpSegmentsHtml(maxHp) {
+ window.getHpSegmentoPs = getHpSegmentoPs;
+ window.renderHpSegmentsHtml = renderHpSegmentsHtml;
+ 
++// Escudo esférico V2: una capa detrás y otra delante del GIF, sin cartas.
++(function instalarEscudosEsfera() {
++    const colores = {
++        dark: ['225 198 255','164 118 226','60 40 127'], fire: ['255 214 145','236 119 61','126 49 34'],
++        grass: ['205 255 170','113 201 104','39 103 54'], water: ['195 238 255','76 165 235','35 77 156'],
++        fairy: ['255 217 239','224 135 191','132 63 126'], cotton: ['244 255 224','170 211 153','75 118 72'],
++        hoopa: ['233 195 255','165 113 231','76 42 129'], goldfire: ['255 243 161','247 159 56','148 69 21'],
++        ghost: ['208 185 247','135 105 205','48 33 90'], ice: ['235 255 255','148 219 243','70 124 169'],
++        aqua: ['188 255 245','61 197 190','25 109 141'], dragon: ['255 240 173','222 181 82','137 96 40'],
++        silver: ['235 246 255','160 187 210','76 100 134'], barrier: ['255 247 213','220 202 142','115 107 75']
++    };
++    const especies = {4:'fire',5:'fire',6:'fire',8:'water',9:'water',36:'fairy',131:'water',134:'aqua',149:'dragon',197:'dark',220:'ice',221:'ice',250:'goldfire',470:'grass',473:'ice',613:'ice',614:'ice',708:'ghost',709:'ghost',720:'hoopa',829:'cotton',830:'cotton',891:'water',892:'water',895:'dragon'};
++    const factores = {"4":1.6202,"5":1.5854,"6":1.378,"7":1.7581,"8":1.5073,"9":1.3876,"36":1.2825,"131":1.4325,"134":1.2658,"149":1.3265,"197":1.439,"220":1.4651,"221":1.4945,"250":1.3467,"470":1.3976,"473":1.315,"613":1.6707,"614":1.4033,"708":1.6685,"709":1.2942,"720":1.6463,"752":1.2775,"829":1.6391,"830":1.6433,"834":1.3567,"891":1.4482,"892":1.2899,"895":1.4306};
++    let fuentes = new WeakMap(), activos = new Map(), celdas = new WeakMap(), raf = 0;
++    const id = u => String(u?.spriteIdAlternativo || u?.pokemon?.spriteId || u?.pokemon?.id || '');
++    function fuente(u, color) { if (u) fuentes.set(u, colores[color] ? color : (especies[id(u)] || 'silver')); }
++    function quitar(cell, estado) {
++        estado?.back?.remove(); estado?.front?.remove();
++        activos.delete(cell);
++    }
++    function crear(cell, u) {
++        const back = document.createElement('span'), front = document.createElement('span');
++        back.className = 'escudo-esfera escudo-esfera-back';
++        front.className = 'escudo-esfera escudo-esfera-front';
++        back.setAttribute('aria-hidden','true'); front.setAttribute('aria-hidden','true');
++        front.innerHTML = '<i class="escudo-esfera-reflejo"></i>';
++        cell.prepend(back, front);
++        const e = {u,back,front,pico:0,desde:performance.now(),color:null};
++        activos.set(cell,e); return e;
++    }
++    function pintar(cell, e, ahora) {
++        const u=e.u, cantidad=Number(u.escudoActual)||0;
++        if(!cell.isConnected || celdas.get(cell)!==u || !cell.classList.contains('has-unit') || u.muerto || !(u.hp>0) || cantidad<=0) {
++            if(cantidad<=0) fuentes.delete(u);
++            quitar(cell,e); return;
++        }
++        const img=cell.querySelector('img.unit-sprite');
++        if(!img) { quitar(cell,e); return; }
++        const r=img.getBoundingClientRect(), c=cell.getBoundingClientRect();
++        // Escala local incluso si el juego se muestra en pantalla completa o escalado.
++        const sx=cell.offsetWidth/(c.width||1), sy=cell.offsetHeight/(c.height||1);
++        if(!r.width||!r.height||!sx||!sy){e.back.style.opacity=e.front.style.opacity='0';return;}
++        const nw=img.naturalWidth||r.width, nh=img.naturalHeight||r.height;
++        const fit=Math.min(r.width/nw,r.height/nh), w=nw*fit,h=nh*fit;
++        const d=Math.max(w,h)*(factores[id(u)]||1.43);
++        const x=(r.left+r.width/2-c.left)*sx-cell.clientLeft;
++        const y=(r.bottom-h/2-c.top)*sy-cell.clientTop;
++        const color=fuentes.get(u)||especies[id(u)]||'silver';
++        if(color!==e.color) {
++            const [l,b,k]=colores[color]; e.color=color;
++            for(const n of [e.back,e.front]){n.style.setProperty('--escudo-luz',l);n.style.setProperty('--escudo-base',b);n.style.setProperty('--escudo-oscuro',k);}
++        }
++        e.pico=Math.max(e.pico,cantidad);
++        const alpha=Math.min(1,(ahora-e.desde)/170)*Math.max(.4,Math.min(1,cantidad/e.pico));
++        for(const n of [e.back,e.front]){
++            n.style.left=x+'px';n.style.top=y+'px';n.style.width=d*sx+'px';n.style.height=d*sy+'px';
++            n.style.opacity=String(alpha);
++            n.style.setProperty('--escudo-entrada', String(.88+.12*Math.min(1,Math.max(0,(ahora-e.desde)/170))));
++        }
++    }
++    function tick(ahora) {
++        raf=0;
++        for(const [cell,e] of activos) pintar(cell,e,ahora);
++        if(activos.size) raf=requestAnimationFrame(tick);
++    }
++    function actualizar(u,cell) {
++        if(!u||!cell||!cell.matches('.board-cell')||!cell.classList.contains('has-unit'))return;
++        if(celdas.get(cell)!==u){quitar(cell,activos.get(cell));celdas.set(cell,u);}
++        const e=activos.get(cell);
++        if(!(u.escudoActual>0)||u.muerto||!(u.hp>0)) {quitar(cell,e);fuentes.delete(u);return;}
++        if(!e || !e.back.isConnected || !e.front.isConnected) { quitar(cell,e); crear(cell,u); }
++        if(!raf)raf=requestAnimationFrame(tick);
++    }
++    function limpiar() {
++        if(raf)cancelAnimationFrame(raf);raf=0;
++        for(const [cell,e] of activos)quitar(cell,e);
++        fuentes=new WeakMap();celdas=new WeakMap();
++    }
++    window.EscudosEsfera={actualizar,fuente,limpiar};
++})();
++
+ function renderHPBar(unidad) {
+     const hpPercent = unidad.maxHp > 0 ? (unidad.hp / unidad.maxHp) * 100 : 0;
+     const hpClamped = Math.max(0, Math.min(100, hpPercent));
+@@ -795,6 +876,7 @@ function renderizarTableroJugador() {
+             cell.addEventListener('click', function (e) { e.stopPropagation(); });
+         }
+                 grid.appendChild(cell);
++        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
+         window.EntradaZacian?.pintar(u, cell);
+         intentarEngancharDrag(cell, 'tablero', i, u);
+ 
+@@ -930,6 +1012,7 @@ function renderizarTableroEnemigo() {
+             cell.addEventListener('click', function (e) { e.stopPropagation(); });
+         }
+                 grid.appendChild(cell);
++        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
+         window.EntradaZacian?.pintar(u, cell);
+         intentarEngancharDrag(cell, 'enemigo', i, u);
+ 
+@@ -1409,6 +1492,7 @@ function renderizarTablero(lado, unidades) {
+             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;';
+         }
+                 grid.appendChild(cell);
++        window.EscudosEsfera?.actualizar(unidad, cell);
+         window.EntradaZacian?.pintar(unidad, cell, true);
+ 
+         // 🆕 FIX: volver a aplicar la zona activa si existe
+@@ -1716,6 +1800,7 @@ function actualizarEscudoVisual(unidad) {
+     if (!unidad) return;
+     const pos = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(unidad) : null;
+     if (!pos || !pos.elemento) return;
++    window.EscudosEsfera?.actualizar(unidad, pos.elemento);
+     const barraHP = pos.elemento.querySelector('.unit-hp-bar');
+     if (!barraHP) return;
+     const maxHp = unidad.maxHp || 1;
+diff --git a/js/ui/vfxFamilias.js b/js/ui/vfxFamilias.js
+index 3411a16..fa87d72 100644
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -198,8 +198,8 @@ function shield(a,s,t,alpha,permanent=false){
+ renderers['dwebble']=(j,t,a,b,bs,area,friends)=>{const m=j.id,s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;
+ const size=j.name==='Dwebble'?.86:1.04,foot=a.cy+s*.28;
+ if(m==='trampa-rocas'){const fade=Math.min(1,Math.max(0,(3000-t)/260));ring(a.cx,foot,s*(.32+.49*ease(t/360)),.78*(1-clamp(t/600)),'#f2d4a0',s*.025);area.forEach((r,jj)=>{const f=smooth((t-45*(jj%3))/230)*fade;if(f<=0)return;for(let i=0;i<3;i++){const x=r.cx+[-.33,.32,.03][i]*r.w,y=r.cy+[.26,.24,.43][i]*r.h,k=r.w*(.14+.047*noise(jj*5+i))*size;ellipse(x,y,k*.63,k*.26,'#211d1888',null,0,f);rock(x,y-k*.16*f,k*f,[-.28,.25,.02][i],fade,true);if(t<440)dust(x,y,k*1.8,clamp((t-jj*15)/440),4);}});for(const q of bs)flash(q.cx,q.cy,s*.72,t/300);}
+-else if(m==='tijera-x'){if(t<5000)shield(a,s,t,.82);for(let i=0;i<3;i++){const age=t-i*250;if(age>=0&&age<240){let p=age/240;slash(b.cx,b.cy,s*.77*size,p,dir,i%2?.69:-.69);slash(b.cx,b.cy,s*.77*size,(age-35)/205,dir,i%2?-.69:.69);flash(b.cx,b.cy,s*.55,(age-25)/190,'#e4f5c2');motion(j,dir*Math.sin(PI*p)*s*.16,0);}}}
+-else {shield(a,s,t,.85,true);const p=clamp(t/1050),fade=1-smooth((t-850)/350),radius=s*(.24+.32*ease(p))*size;if(t<1200){for(let i=0;i<3;i++){const q=(t-i*110)/700;if(q>0&&q<1)ring(a.cx,foot,s*(.21+ease(q)*.8)*size,(1-q)*.67,'#e8c78b',s*.027*(1-q));}for(let i=0;i<10;i++){let ang=i*TAU/10+t*.009,z=Math.sin(ang);rock(a.cx+Math.cos(ang)*radius,foot-s*.23+z*radius*.68,s*(.10+noise(i+7)*.07)*size*(1+z*.10),ang+.5,fade*(z>0?1:.64));}dust(a.cx,foot,s*.83,t/1100,12,true);}bs.forEach((r,i)=>{const age=t-i*100;flash(r.cx,r.cy,s*.73,(age-160)/340);dust(r.cx,r.cy,s*.75,(age-160)/360,6);});}
++else if(m==='tijera-x'){if(t<5000&&!window.EscudosEsfera)shield(a,s,t,.82);for(let i=0;i<3;i++){const age=t-i*250;if(age>=0&&age<240){let p=age/240;slash(b.cx,b.cy,s*.77*size,p,dir,i%2?.69:-.69);slash(b.cx,b.cy,s*.77*size,(age-35)/205,dir,i%2?-.69:.69);flash(b.cx,b.cy,s*.55,(age-25)/190,'#e4f5c2');motion(j,dir*Math.sin(PI*p)*s*.16,0);}}}
++else {if(!window.EscudosEsfera)shield(a,s,t,.85,true);const p=clamp(t/1050),fade=1-smooth((t-850)/350),radius=s*(.24+.32*ease(p))*size;if(t<1200){for(let i=0;i<3;i++){const q=(t-i*110)/700;if(q>0&&q<1)ring(a.cx,foot,s*(.21+ease(q)*.8)*size,(1-q)*.67,'#e8c78b',s*.027*(1-q));}for(let i=0;i<10;i++){let ang=i*TAU/10+t*.009,z=Math.sin(ang);rock(a.cx+Math.cos(ang)*radius,foot-s*.23+z*radius*.68,s*(.10+noise(i+7)*.07)*size*(1+z*.10),ang+.5,fade*(z>0?1:.64));}dust(a.cx,foot,s*.83,t/1100,12,true);}bs.forEach((r,i)=>{const age=t-i*100;flash(r.cx,r.cy,s*.73,(age-160)/340);dust(r.cx,r.cy,s*.75,(age-160)/360,6);});}
+ };
+ }
+ {
+@@ -1040,12 +1040,12 @@ renderers.ultimas=(j,t,a,b,bs,area,friends)=>{
+   for(let k=0;k<4;k++){const h=k*s*.12;ctx.save();ctx.globalAlpha=alpha*.85;ctx.strokeStyle=c[k%3];ctx.lineWidth=s*(.045-k*.005);ctx.beginPath();ctx.ellipse(b.cx,b.cy+s*.25-h,s*(.38-k*.05),s*.13,0,t*.01+k*.5,t*.01+k*.5+PI*1.35);ctx.stroke();ctx.restore();}
+   for(let k=0;k<13;k++){let ang=k*TAU/13+t*.012;shard(b.cx+Math.cos(ang)*s*.38,b.cy+Math.sin(ang)*s*.15+s*.17-(k%4)*s*.12,s*.065,ang,c,alpha);}
+  }else if(id==='nieve-polvo'){
+-  (area.length?area:bs).forEach((r,k)=>{missile(a,r,s,t,320,c,'ice',k*35);burst(r,s,t-250-k*35,c,.9);});shield(a,s,t-200,c);
++  (area.length?area:bs).forEach((r,k)=>{missile(a,r,s,t,320,c,'ice',k*35);burst(r,s,t-250-k*35,c,.9);});if(!window.EscudosEsfera)shield(a,s,t-200,c);
+  }else if(id==='chuzos'){
+   (area.length?area:bs).forEach((r,k)=>{const q=(t-k*30)/360;if(q>=0&&q<1)shard(r.cx,r.cy-s*(.8*(1-q)),s*.3,PI/2,c,1);burst(r,s,t-260-k*30,c,.9);});
+- }else if(id==='paisaje-nevado'){friends.forEach((r,k)=>shield(r,s,t-k*100,c));}
++ }else if(id==='paisaje-nevado'){if(!window.EscudosEsfera)friends.forEach((r,k)=>shield(r,s,t-k*100,c));}
+  else if(id==='hoja-afilada'){
+-  shield(a,s,t,c);for(let k=0;k<5;k++){missile(a,b,s,t,330,c,'leaf',k*100);missile(b,a,s,t,330,c,'leaf',800+k*100);}burst(b,s,t-180,c,.75);burst(b,s,t-950,c,.8);
++  if(!window.EscudosEsfera)shield(a,s,t,c);for(let k=0;k<5;k++){missile(a,b,s,t,330,c,'leaf',k*100);missile(b,a,s,t,330,c,'leaf',800+k*100);}burst(b,s,t-180,c,.75);burst(b,s,t-950,c,.8);
+  }else if(id==='hoja-aguda'){
+   slash(a,s,t,c,t*.013,1.3);bs.forEach((r,k)=>{slash(r,s,t-100-k*55,c,angle,1);burst(r,s,t-200-k*55,c,.8);});
+  }else if(id==='giro-fuego'||id==='nitrocarga'||id==='psicocorte'){
+@@ -2735,6 +2735,15 @@ function loop(now){
+ }
+ function start(id,u,target,targets=[],opts={}){
+  try{
++  if(window.EscudosEsfera && ['umbreon-escudo','senuelo-escudo','rizo-algodon-escudo','kubfu-escudo','lapras-escudo','dragon-escudo','hoopa-escudo'].includes(id)){
++   const receptor=opts.origen||target||u;
++   if(receptor?.escudoActual>0){
++    const color={'umbreon-escudo':'dark','senuelo-escudo':'fairy','rizo-algodon-escudo':'cotton','kubfu-escudo':'water','lapras-escudo':'water','dragon-escudo':'dragon','hoopa-escudo':'hoopa'}[id];
++    window.EscudosEsfera.fuente(receptor,color);
++    if(typeof actualizarEscudoVisual==='function')actualizarEscudoVisual(receptor);
++    return true;
++   }
++  }
+   const def=definitions[id],name=u?.pokemon?.nombre;
+   if(id==='mew-espacio')return name==='Mewtwo'&&iniciarEspacioSuelo(u);
+   if(!def||!(def[2]===name||def[2].split(' ').includes(name))||!((id==='velo-aurora-aliado'||clefableHeal(id)||receptorTrio(id)||receptorQuad(id)||receptorSeis(id)||receptorLegend(id)||id==='beso-drenaje-corazon')?alive(target):alive(u))||document.hidden)return false;

@@ -1439,6 +1439,7 @@ function aplicarEscudoConFade(unidad, cantidad, duracionCompletaMs = 1000, durac
         unidad._fadeEscudoId = null;
     }
 
+    window.EscudosEsfera?.fuente(unidad);
     unidad.escudoActual = (unidad.escudoActual || 0) + cantidad;
     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(unidad);
 

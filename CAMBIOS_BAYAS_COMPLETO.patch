@@ -1,0 +1,644 @@
+diff --git a/css/tablero-sprites-libres.css b/css/tablero-sprites-libres.css
+index e79440a..492ab81 100644
+--- a/css/tablero-sprites-libres.css
++++ b/css/tablero-sprites-libres.css
+@@ -560,3 +560,64 @@ html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBo
+     content: none !important;
+     display: none !important;
+ }
++
++
++/* Escudos esféricos V2 (solo tablero): sin modificar sprite, HUD ni hitbox. */
++.board-cell.has-unit > .escudo-esfera {
++ position:absolute; border-radius:50%; pointer-events:none !important;
++ transform:translate(-50%,-50%) scale(var(--escudo-entrada,1)); opacity:0; transition:opacity .10s linear;
++ box-sizing:border-box; margin:0; padding:0;
++}
++.escudo-esfera-back{z-index:1;background:radial-gradient(circle at 34% 26%,rgb(var(--escudo-luz)/.14),rgb(var(--escudo-base)/.13) 43%,rgb(var(--escudo-base)/.29) 70%,rgb(var(--escudo-oscuro)/.48) 91%,rgb(var(--escudo-oscuro)/.66) 100%);box-shadow:inset 0 0 7px rgb(var(--escudo-base)/.54),0 0 3px rgb(var(--escudo-base)/.33)}.escudo-esfera-front{z-index:3;background:radial-gradient(ellipse at 29% 21%,rgb(var(--escudo-luz)/.08),transparent 42%),radial-gradient(circle at 50% 49%,rgb(var(--escudo-base)/.05),rgb(var(--escudo-base)/.09) 55%,rgb(var(--escudo-base)/.18) 78%,rgb(var(--escudo-luz)/.38) 95%,rgb(var(--escudo-luz)/.65) 100%);border:1px solid rgb(var(--escudo-luz)/.8);box-shadow:inset 2px 2px 4px rgb(var(--escudo-luz)/.62),inset -3px -2px 5px rgb(var(--escudo-oscuro)/.73),0 0 3px rgb(var(--escudo-oscuro)/.55)}.escudo-esfera-front:before{content:"";position:absolute;inset:2.1%;border-radius:50%;border:2px solid transparent;border-top-color:rgb(var(--escudo-luz)/.95);border-left-color:rgb(var(--escudo-luz)/.64);transform:rotate(-25deg);filter:drop-shadow(0 0 2px rgb(var(--escudo-base)/.55))}.escudo-esfera-front:after{content:"";position:absolute;inset:2.8%;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgb(var(--escudo-luz)/.55);border-right-color:rgb(var(--escudo-base)/.35);transform:rotate(-19deg)}.escudo-esfera-reflejo{position:absolute;inset:0;border-radius:50%;overflow:hidden}.escudo-esfera-reflejo:before{content:"";position:absolute;left:14%;top:12%;width:41%;height:13%;background:linear-gradient(130deg,rgb(var(--escudo-luz)/.67),rgb(var(--escudo-luz)/.05));border-radius:80% 60% 70% 40%;transform:rotate(-38deg);filter:blur(1.7px)}.escudo-esfera-reflejo:after{content:"";position:absolute;left:22%;bottom:10%;width:52%;height:10%;border-radius:50%;background:rgb(var(--escudo-luz)/.18);filter:blur(3px);transform:rotate(12deg)}
++
++/* Portal de Hoopa: plano del suelo, vórtice dorado/violeta del HTML aprobado. */
++.board-cell.has-unit > .portal-hoopa-suelo {
++    position: absolute; z-index: 1; pointer-events: none !important;
++    transform: translate(-50%,-50%) scaleY(.35) scale(var(--portal-hoopa-escala,1));
++    transform-origin: center; display: block; opacity: 0;
++    box-sizing: border-box; margin: 0; padding: 0;
++}
++.portal-hoopa-disco {
++    position: absolute; inset: 0; overflow: hidden; border-radius: 50%;
++    border: 3px solid #e8ad35;
++    background: radial-gradient(circle,#100821 0%,#1d0a37 23%,#48166d 55%,#7d2ca7 77%,#38124e 100%);
++    box-shadow: 0 0 0 1px #80491c,inset 0 0 0 2px #ffd97b,0 0 5px #b27947;
++}
++.portal-hoopa-disco:after {
++    content: ""; position: absolute; inset: 0; border-radius: 50%;
++    border: 2px solid transparent; border-top-color: #fff0aa; border-left-color: #f5ce67;
++    transform: rotate(-30deg);
++}
++.portal-hoopa-vortice {
++    position: absolute; inset: 4%; border-radius: 50%; overflow: hidden;
++    background: radial-gradient(circle,#12091f 0%,transparent 37%),repeating-conic-gradient(from 25deg,#854adb66 0deg 24deg,#42146600 45deg 120deg);
++    transform: rotate(var(--portal-hoopa-giro,0deg));
++}
++.portal-hoopa-vortice b {
++    position: absolute; inset: 12% 9% 9% 17%; border-radius: 50%;
++    border: 3px solid transparent; border-top-color: #a658c8; border-right-color: #6732a6;
++    transform: skewX(13deg);
++}
++.portal-hoopa-vortice b:nth-child(2) { inset: 20% 14% 12% 8%; transform: rotate(120deg) skewX(13deg); }
++.portal-hoopa-vortice b:nth-child(3) { inset: 10% 12% 21% 12%; transform: rotate(240deg) skewX(13deg); }
++
++/* Portal Desatado: la baya sale delante del sprite, sin modificar HUD ni hitbox. */
++.board-cell.has-unit > .portal-hoopa-baya {
++ position:absolute;z-index:5;pointer-events:none!important;display:block;
++ width:0;height:0;line-height:1;overflow:visible;
++}
++.portal-hoopa-baya > .portal-hoopa-fruta {
++ position:absolute!important;left:0!important;top:0!important;
++ width:1em!important;height:1em!important;max-width:none!important;max-height:none!important;
++ object-fit:contain;image-rendering:auto;pointer-events:none!important;
++ filter:drop-shadow(0 2px 2px #1e102a99);opacity:0;
++}
++.portal-hoopa-particulas {position:absolute;left:0;top:0;width:0;height:0;opacity:0;}
++.portal-hoopa-particulas i {
++ position:absolute;left:var(--dx);top:var(--dy);width:.14em;height:.14em;
++ background:var(--baya-color);box-shadow:0 0 .11em var(--baya-color);
++ border-radius:1px;
++}
++html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-vida"]{color:#a3f174!important}
++html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-energia"]{color:#a8e8ff!important}
++html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-ataque"]{color:#ffcf81!important;font-size:clamp(7px,.73vw,12px)!important}
+diff --git a/js/classes/Unidad.js b/js/classes/Unidad.js
+index c3b357f..ac5d9cc 100644
+--- a/js/classes/Unidad.js
++++ b/js/classes/Unidad.js
+@@ -683,6 +683,7 @@ class Unidad {
+             this.escudoActual -= dañoEscudo;
+             dañoReal -= dañoEscudo;
+             this.damageBlocked += dañoEscudo;
++            if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(this);
+             if (dañoReal <= 0) {
+                 if (this.esZacian && window.zacianUnidad) {
+                     window.zacianUnidad.hp = this.hp;
+@@ -820,6 +821,7 @@ class Unidad {
+                             if (!fuentePaisaje || fuentePaisaje.hp <= 0 || fuentePaisaje.muerto) continue;
+                             const escudoExtraPaisaje = aliadoFrost._paisajeNevadoEscudoExtra || 0;
+                             if (escudoExtraPaisaje > 0) {
++                                window.EscudosEsfera?.fuente(aliadoFrost, "ice");
+                                 aliadoFrost.escudoActual = (aliadoFrost.escudoActual || 0) + escudoExtraPaisaje;
+                                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliadoFrost);
+                                 if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
+diff --git a/js/systems/combate/combatir.js b/js/systems/combate/combatir.js
+index ab85f8e..7145373 100644
+--- a/js/systems/combate/combatir.js
++++ b/js/systems/combate/combatir.js
+@@ -929,8 +929,10 @@ async function combatir(opciones = {}) {
+                     if (j.escudoTimer >= j.escudoIntervalo) {
+                         j.escudoTimer = 0;
+                         let escudo = Math.floor(j.maxHp * j.escudoPorcentaje);
++                        window.EscudosEsfera?.fuente(j, "silver");
+                         j.escudoActual += escudo; j.escudoActivo = true;
+-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; }, j.escudoDuracion * 1000);
++                        actualizarEscudoVisual(j);
++                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; actualizarEscudoVisual(j); }, j.escudoDuracion * 1000);
+                     }
+                 }
+                 procesarRegeneracion(j, TICK_INTERVAL);
+@@ -947,8 +949,10 @@ async function combatir(opciones = {}) {
+                     if (r.escudoTimer >= r.escudoIntervalo) {
+                         r.escudoTimer = 0;
+                         let escudo = Math.floor(r.maxHp * r.escudoPorcentaje);
++                        window.EscudosEsfera?.fuente(r, "silver");
+                         r.escudoActual += escudo; r.escudoActivo = true;
+-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; }, r.escudoDuracion * 1000);
++                        actualizarEscudoVisual(r);
++                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; actualizarEscudoVisual(r); }, r.escudoDuracion * 1000);
+                     }
+                 }
+                 procesarRegeneracion(r, TICK_INTERVAL);
+@@ -1959,6 +1963,7 @@ async function combatir(opciones = {}) {
+                         let aliadoMasDebil = aliados.filter(a => a && a.hp > 0 && !a.muerto && a !== at.unidad).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+                         if (aliadoMasDebil) {
+                             let escudo = Math.floor(at.unidad.maxHp * at.unidad.escudoAllyPorcentaje);
++                            window.EscudosEsfera?.fuente(aliadoMasDebil, "barrier");
+                             aliadoMasDebil.escudoActual = (aliadoMasDebil.escudoActual || 0) + escudo;
+                             let posAliado = obtenerPosicionUnidadActual(aliadoMasDebil);
+                             if (posAliado && posAliado.elemento) actualizarBarraVidaPokemon(posAliado.elemento, aliadoMasDebil.hp, aliadoMasDebil.maxHp, 0, aliadoMasDebil);
+diff --git a/js/systems/combate/estado.js b/js/systems/combate/estado.js
+index 00c8780..d2ae3be 100644
+--- a/js/systems/combate/estado.js
++++ b/js/systems/combate/estado.js
+@@ -82,6 +82,7 @@ function bloquearEstadoCombate() {
+ 
+ function liberarEstadoCombate() {
+     window.vfxFamilias?.clear();
++    window.EscudosEsfera?.limpiar();
+     window.vfxCombateNuevo?.limpiar();
+     window.EstadosNombreCombate?.terminar();
+     window.VFXSinergias?.terminar();
+diff --git a/js/systems/combate/hud.js b/js/systems/combate/hud.js
+index 2af5135..604722e 100644
+--- a/js/systems/combate/hud.js
++++ b/js/systems/combate/hud.js
+@@ -41,7 +41,7 @@ function actualizarCopiaEstadisticas(unidad, statKey, valor) {
+ function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unidad = null) {
+     if (!elemento || typeof elemento.querySelector !== 'function') return;
+     try {
+-        if (unidad) window.EstadosNombreCombate?.pintar(unidad,elemento);
++        if (unidad) { window.EstadosNombreCombate?.pintar(unidad,elemento); window.EscudosEsfera?.actualizar(unidad,elemento); }
+         const hpBar = elemento.querySelector('.hp-fill');
+         if (!hpBar) return;
+         const percent = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+diff --git a/js/systems/movimientos-registro-1.js b/js/systems/movimientos-registro-1.js
+index 6dd8f5a..567b60f 100644
+--- a/js/systems/movimientos-registro-1.js
++++ b/js/systems/movimientos-registro-1.js
+@@ -1108,7 +1108,6 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const escudo = Math.floor((atacante.ataque || 0) * 4.20);
+ if (escudo > 0) {
+     aplicarEscudoConFade(atacante, escudo);
+-    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: '🛡️', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 });
+ }
+             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.25));
+             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Puño Fuego', 0.4);
+diff --git a/js/systems/movimientos-registro-2.js b/js/systems/movimientos-registro-2.js
+index 7650abb..113c98c 100644
+--- a/js/systems/movimientos-registro-2.js
++++ b/js/systems/movimientos-registro-2.js
+@@ -975,6 +975,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const esTresEstrellaRA = ((atacante.nivel || 1) >= 3);
+             const escudoPropio = Math.floor((atacante.ataqueEspecial || 0) * (esTresEstrellaRA ? 25.50 : 8.50));
+             if (escudoPropio > 0) {
++                window.EscudosEsfera?.fuente(atacante, "cotton");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudoPropio;
+                 
+                 if (!atacante._escudosTemporales) atacante._escudosTemporales = [];
+@@ -1049,6 +1050,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+                         const escudoEntry = { cantidad: escudoAliado, expira: Date.now() + 4000 };
+                         aliado._escudosTemporales.push(escudoEntry);
+                         
++                        window.EscudosEsfera?.fuente(aliado, "cotton");
+                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoAliado;
+                         
+                         const vfx = window.vfxFamilias?.start('rizo-algodon-escudo', atacante, aliado, [], {origen:aliado,token:escudoEntry});
+diff --git a/js/systems/movimientos-registro-3.js b/js/systems/movimientos-registro-3.js
+index 06e8ff3..45c7bd4 100644
+--- a/js/systems/movimientos-registro-3.js
++++ b/js/systems/movimientos-registro-3.js
+@@ -431,8 +431,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             const escudo = Math.floor((atacante.ataqueEspecial || 0) * pctEscudo);
+             let vfx = false;
+             if (aliadoElegido && escudo > 0) {
+-                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
+                 vfx=window.vfxFamilias?.start('hoopa-truco',atacante,aliadoElegido);
++                window.EscudosEsfera?.fuente(aliadoElegido, "hoopa", vfx ? 280 : 0);
++                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
+                 window.vfxFamilias?.start('hoopa-escudo',atacante,aliadoElegido,[],{origen:aliadoElegido});
+                 window.EstadosNombreCombate?.registrar(aliadoElegido,'escudo-agua',Infinity);
+                 if (!vfx && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, aliadoElegido, 'rgba(168, 85, 247, 0.95)', 500);
+@@ -1704,6 +1705,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             // Escudo: 450% de su Ataque (900% a 3★)
+             const escudo = Math.floor((atacante.ataque || 0) * (((atacante.nivel || 1) >= 3) ? 9.00 : 4.50));
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "water");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 const escudoVfx = window.vfxFamilias?.start('kubfu-escudo',atacante,atacante);
+                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',Infinity);
+@@ -2236,6 +2238,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
+             // "gran escudo" = 100% de HP máx
+             const escudo = Math.floor(atacante.maxHp * 1.00);
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "goldfire");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+             }
+diff --git a/js/systems/movimientos.js b/js/systems/movimientos.js
+index 9882f74..624ba30 100644
+--- a/js/systems/movimientos.js
++++ b/js/systems/movimientos.js
+@@ -1439,6 +1439,7 @@ function aplicarEscudoConFade(unidad, cantidad, duracionCompletaMs = 1000, durac
+         unidad._fadeEscudoId = null;
+     }
+ 
++    window.EscudosEsfera?.fuente(unidad);
+     unidad.escudoActual = (unidad.escudoActual || 0) + cantidad;
+     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(unidad);
+ 
+diff --git a/js/systems/ultis-registro-1.js b/js/systems/ultis-registro-1.js
+index 3007afc..913e74e 100644
+--- a/js/systems/ultis-registro-1.js
++++ b/js/systems/ultis-registro-1.js
+@@ -1545,6 +1545,7 @@ if (escudo > 0) {
+                     aliado.bonusSpDefense = (aliado.bonusSpDefense || 0) + 100;
+                     if (escudoBase > 0) {
+                         // Escudo persistente mientras el lanzador siga con vida (sin fade)
++                        window.EscudosEsfera?.fuente(aliado, "ice");
+                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoBase;
+                         if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliado);
+                         if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
+@@ -2653,6 +2654,7 @@ if (escudo > 0) {
+             }
+ 
+             if (escudosRobados > 0) {
++                window.EscudosEsfera?.fuente(atacante, "ghost");
+                 atacante.escudoActual += escudosRobados;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+             }
+diff --git a/js/systems/ultis-registro-2.js b/js/systems/ultis-registro-2.js
+index f6533a2..8e0bbcf 100644
+--- a/js/systems/ultis-registro-2.js
++++ b/js/systems/ultis-registro-2.js
+@@ -1111,6 +1111,7 @@ Object.assign(ULTIS_REGISTRO, {
+ 
+             const escudo = Math.floor((atacante.maxHp || 0) * ((atacante.nivel || 1) >= 3 ? 1.08 : 0.36));
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "water");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 const escudoVfx = window.vfxFamilias?.start('lapras-escudo',atacante,atacante);
+                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',5000);
+diff --git a/js/systems/ultis-registro-3.js b/js/systems/ultis-registro-3.js
+index 36276aa..6a216ba 100644
+--- a/js/systems/ultis-registro-3.js
++++ b/js/systems/ultis-registro-3.js
+@@ -352,17 +352,6 @@ if (escudo > 0) {
+                 playSonidoMovimiento('Portal Desatado', 0.5);
+             }
+ 
+-            const inicio=window.vfxFamilias?.start('hoopa-portal',atacante,atacante);
+-            if (!inicio && typeof movMostrarEfectoVisual === 'function') {
+-                movMostrarEfectoVisual(atacante, {
+-                    color: MOV_COLOR.PURPLE,
+-                    icono: 'mov:Portal Desatado',
+-                    intensidad: 'strong',
+-                    sizeIcono: 'large',
+-                    duracionMs: 900
+-                });
+-            }
+-
+             aliadosVivos.forEach((aliado, idx) => {
+                 (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                     if (aliado.hp <= 0 || aliado.muerto) return;
+@@ -375,7 +364,7 @@ if (escudo > 0) {
+                         const curacion = Math.floor((aliado.maxHp || 0) * curacionPct);
+                         if (typeof movCurar === 'function') movCurar(aliado, curacion);
+                         else aliado.hp = Math.min(aliado.maxHp, aliado.hp + curacion);
+-                        if(aliado.hp>hpAntes)window.vfxFamilias?.start('seis-curacion',atacante,aliado,[],{origen:aliado});
++                        window.EstadosNombreCombate?.registrar(aliado,'baya-vida',1800,Math.max(0,aliado.hp-hpAntes),false,visual?700:0);
+                         log(`   💚 ${aliado.pokemon.nombre}: +${curacion} HP`);
+                     } else if (tipoEfecto === 1) {
+                         const gaugePortal = aliado.energyGauge || 50;
+@@ -386,14 +375,13 @@ if (escudo > 0) {
+                                 actualizarBarraEnergia(posPortal.elemento, aliado.energy, gaugePortal);
+                             }
+                         } catch (e) { }
+-                        if(aliado.energy>energiaAntes)window.vfxFamilias?.start('seis-energia',atacante,aliado,[],{origen:aliado});
++                        window.EstadosNombreCombate?.registrar(aliado,'baya-energia',1800,Math.max(0,aliado.energy-energiaAntes),false,visual?700:0);
+                         log(`   ⚡ ${aliado.pokemon.nombre}: +${energia} energía`);
+                     } else {
+                         aliado.bonusAttack = (aliado.bonusAttack || 1) * (1 + buffPct);
+                         aliado.bonusSpAttack = (aliado.bonusSpAttack || 1) * (1 + buffPct);
+                         aliado.actualizarStats();
+-                        window.vfxFamilias?.start('hoopa-potenciado',atacante,aliado,[],{origen:aliado});
+-                        window.EstadosNombreCombate?.registrar(aliado,'potenciado',4000);
++                        window.EstadosNombreCombate?.registrar(aliado,'baya-ataque',4000,0,false,visual?700:0);
+                         log(`   ⬆️ ${aliado.pokemon.nombre}: +${Math.round(buffPct * 100)}% Atk/AtkEsp`);
+                         (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                             if (aliado.hp <= 0 || aliado.muerto) return;
+@@ -1349,6 +1337,7 @@ if (escudo > 0) {
+             // 🛡️ Escudo: 40% de los HP máximos durante 6 s
+             const escudo = Math.floor((atacante.maxHp || 0) * 0.40);
+             if (escudo > 0) {
++                window.EscudosEsfera?.fuente(atacante, "aqua");
+                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
+                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
+                 (window.CreativeMovLab?.timeout || setTimeout)(() => {
+diff --git a/js/ui/estadosNombreCombate.js b/js/ui/estadosNombreCombate.js
+index e20ec38..79f0d43 100644
+--- a/js/ui/estadosNombreCombate.js
++++ b/js/ui/estadosNombreCombate.js
+@@ -2,13 +2,13 @@
+ (function(){
+ 'use strict';
+ let activos=new WeakMap(),enCombate=false;
+-const nombres={'proteccion-hooh':'Protegiendo','critico-mew':'Crítico garant.','dano-reducido':'Daño ↓','proteccion-mew':'Protegido','energia-maxima':'Coste mov. +50','viento-lento':'Vel. ataque ↓','enfurecido':'Enfurecido','descanso-defensa':'Defensa ↑','curacion-bloqueada':'Sin curación','drenaje-arena':'Drenaje','escudo-agua':'Escudo','armadura-lapras':'Defensa ↑','critico-sobble':'Crítico listo','defensa-zapdos':'Def. Esp. ↓',aire:'Por los aires',paralizado:'Paralizado',congelado:'Congelado',dormido:'Dormido',aturdido:'Aturdido',inmovilizado:'Inmovilizado',silenciado:'Silenciado',empujado:'Empujado',ralentizado:'Ralentizado',provocado:'Provocado',envenenado:'Envenenado',quemado:'Quemado',debilitado:'Debilitado',defensas:'Defensas ↓',miedo:'Atemorizado',escarcha:'Escarcha',electrizado:'Electrizado',guardia:'En guardia','proteccion-absol':'Protegido',acelerado:'Acelerado',giro:'En giro','defensa-giro':'Defensa ↑','energia-bloqueada':'Energía bloqueada',potenciado:'Potenciado','escudo-umbreon':'Escudo','escudo-clefable':'Escudo','escudo-algodon':'Escudo','vulnerable-glaceon':'Vulnerable','regenerando-clefable':'Regenerando','escudo-robado':'Escudo robado','velo-aurora':'Velo Aurora'};
+-const orden=['aire','paralizado','congelado','dormido','aturdido','inmovilizado','silenciado','empujado','energia','provocado','energia-bloqueada','energia-maxima','ralentizado','viento-lento','dano-reducido','envenenado','quemado','debilitado','curacion-bloqueada','defensas','defensa-zapdos','vulnerable-glaceon','miedo','escarcha','electrizado','enfurecido','guardia','proteccion-absol','proteccion-hooh','critico-mew','proteccion-mew','acelerado','escudo-robado','giro','defensa-giro','potenciado','escudo-umbreon','escudo-clefable','escudo-algodon','escudo-agua','armadura-lapras','descanso-defensa','drenaje-arena','critico-sobble','regenerando-clefable','velo-aurora'];
++const nombres={'baya-ataque':'Ataque y At. Esp. ↑','baya-vida':'Vida','baya-energia':'Energía','proteccion-hooh':'Protegiendo','critico-mew':'Crítico garant.','dano-reducido':'Daño ↓','proteccion-mew':'Protegido','energia-maxima':'Coste mov. +50','viento-lento':'Vel. ataque ↓','enfurecido':'Enfurecido','descanso-defensa':'Defensa ↑','curacion-bloqueada':'Sin curación','drenaje-arena':'Drenaje','escudo-agua':'Escudo','armadura-lapras':'Defensa ↑','critico-sobble':'Crítico listo','defensa-zapdos':'Def. Esp. ↓',aire:'Por los aires',paralizado:'Paralizado',congelado:'Congelado',dormido:'Dormido',aturdido:'Aturdido',inmovilizado:'Inmovilizado',silenciado:'Silenciado',empujado:'Empujado',ralentizado:'Ralentizado',provocado:'Provocado',envenenado:'Envenenado',quemado:'Quemado',debilitado:'Debilitado',defensas:'Defensas ↓',miedo:'Atemorizado',escarcha:'Escarcha',electrizado:'Electrizado',guardia:'En guardia','proteccion-absol':'Protegido',acelerado:'Acelerado',giro:'En giro','defensa-giro':'Defensa ↑','energia-bloqueada':'Energía bloqueada',potenciado:'Potenciado','escudo-umbreon':'Escudo','escudo-clefable':'Escudo','escudo-algodon':'Escudo','vulnerable-glaceon':'Vulnerable','regenerando-clefable':'Regenerando','escudo-robado':'Escudo robado','velo-aurora':'Velo Aurora'};
++const orden=['aire','paralizado','congelado','dormido','aturdido','inmovilizado','silenciado','empujado','energia','provocado','energia-bloqueada','energia-maxima','ralentizado','viento-lento','dano-reducido','envenenado','quemado','debilitado','curacion-bloqueada','defensas','defensa-zapdos','vulnerable-glaceon','miedo','escarcha','electrizado','enfurecido','guardia','proteccion-absol','proteccion-hooh','critico-mew','proteccion-mew','acelerado','escudo-robado','giro','defensa-giro','baya-vida','baya-energia','baya-ataque','potenciado','escudo-umbreon','escudo-clefable','escudo-algodon','escudo-agua','armadura-lapras','descanso-defensa','drenaje-arena','critico-sobble','regenerando-clefable','velo-aurora'];
+ const now=()=>performance.now();
+-function registrar(u,tipo,ms,valor=0,dependeSlow=false){
++function registrar(u,tipo,ms,valor=0,dependeSlow=false,retardo=0){
+  if(!enCombate||!u||u.muerto||u.hp<=0||!(ms>0))return;
+  let m=activos.get(u);if(!m){m=new Map();activos.set(u,m);}
+- const old=m.get(tipo),t=now();m.set(tipo,{hasta:Math.max(t+ms,old?.hasta||0),valor:tipo==='energia'&&old?.hasta>t?old.valor+valor:valor,dependeSlow});
++ const old=m.get(tipo),t=now();m.set(tipo,{desde:old?.hasta>t&&old.desde<=t?t:t+Math.max(0,retardo),hasta:Math.max(t+ms,old?.hasta||0),valor:tipo==='energia'&&old?.hasta>t?old.valor+valor:valor,dependeSlow});
+ }
+ function slow(u,etiqueta,seg,pct){
+  const s=String(etiqueta||'').toLowerCase(),tipo=s.includes('aires')?'aire':s.includes('paralizado')?'paralizado':s.includes('dormido')?'dormido':s.includes('aturdido')?'aturdido':s.includes('inmovilizado')||pct>=.95?'inmovilizado':'ralentizado';
+@@ -17,7 +17,7 @@ function slow(u,etiqueta,seg,pct){
+ function energia(u,v){if(v>0)registrar(u,'energia',1050,v);}
+ function resolver(u,t=now()){
+  if(!enCombate||!u||u.muerto||u.hp<=0)return null;
+- const e=new Map(),m=activos.get(u);if(m)for(const[k,v]of m){if(v.hasta<=t||((k==='escudo-umbreon'||k==='escudo-clefable'||k==='escudo-algodon'||k==='escudo-agua')&&!(u.escudoActual>0))||(k==='vulnerable-glaceon'&&!(u._dañoAmplificadoHasta>t))||(k==='critico-sobble'&&!u._siguienteMovCritico)||(k==='armadura-lapras'&&!(u.bonusDefense>0))||(k==='defensa-zapdos'&&!(u._rayoCargaStacks>0&&u.reduccionSpDefPct>0))||(k==='curacion-bloqueada'&&!(u._curacionBloqueadaHasta>t))||(v.dependeSlow&&!(u._slowsActivos>0))){m.delete(k);continue;}e.set(k,k==='energia'?'−'+Math.round(v.valor)+' energía':nombres[k]);}
++ const e=new Map(),m=activos.get(u);if(m)for(const[k,v]of m){if(v.hasta<=t||((k==='escudo-umbreon'||k==='escudo-clefable'||k==='escudo-algodon'||k==='escudo-agua')&&!(u.escudoActual>0))||(k==='vulnerable-glaceon'&&!(u._dañoAmplificadoHasta>t))||(k==='critico-sobble'&&!u._siguienteMovCritico)||(k==='armadura-lapras'&&!(u.bonusDefense>0))||(k==='defensa-zapdos'&&!(u._rayoCargaStacks>0&&u.reduccionSpDefPct>0))||(k==='curacion-bloqueada'&&!(u._curacionBloqueadaHasta>t))||(v.dependeSlow&&!(u._slowsActivos>0))){m.delete(k);continue;}if(v.desde>t)continue;e.set(k,k==='energia'?'−'+Math.round(v.valor)+' energía':k==='baya-vida'?'+'+Math.round(v.valor)+' vida':k==='baya-energia'?'+'+Math.round(v.valor)+' energía':nombres[k]);}
+  const add=(k,c)=>{if(c&&!e.has(k))e.set(k,nombres[k]);};
+  add('paralizado',u.frozen&&u._shockParalysis);add('congelado',u.frozen&&!u._shockParalysis&&!e.has('aturdido'));add('silenciado',u._silenciadoHasta>t);add('empujado',u._knockbackUntil>t);add('ralentizado',u._slowsActivos>0);add('provocado',u.taunt);add('envenenado',u.poisonStacks?.length>0);add('quemado',u._quemado||u.burnDamage>0);add('debilitado',u.debilidadStacks>0||u.stacksDebilidad>0);add('defensas',u._debuffDefensasFin>t||u._iconoEscudoRotoFin>t||u.frostAttackReduction>0);add('miedo',u.fearReductionAtk>0||u.fearReductionSpAtk>0||u.fearReductionDefPct>0||u.fearReductionDefFlat>0);add('escarcha',u.frostStacks>0);add('electrizado',u.shockStacks>0);
+  add('energia-bloqueada',u._sinRecuperacionEnergiaHasta>t);add('potenciado',u._besitoMimirActivo&&u._besitoMimirHasta>t);
+diff --git a/js/ui/render.js b/js/ui/render.js
+index b54ccc0..dfc6be4 100644
+--- a/js/ui/render.js
++++ b/js/ui/render.js
+@@ -486,6 +486,94 @@ function renderHpSegmentsHtml(maxHp) {
+ window.getHpSegmentoPs = getHpSegmentoPs;
+ window.renderHpSegmentsHtml = renderHpSegmentsHtml;
+ 
++// Escudo esférico V2: una capa detrás y otra delante del GIF, sin cartas.
++(function instalarEscudosEsfera() {
++    const colores = {
++        dark: ['225 198 255','164 118 226','60 40 127'], fire: ['255 214 145','236 119 61','126 49 34'],
++        grass: ['205 255 170','113 201 104','39 103 54'], water: ['195 238 255','76 165 235','35 77 156'],
++        fairy: ['255 217 239','224 135 191','132 63 126'], cotton: ['244 255 224','170 211 153','75 118 72'],
++        hoopa: ['233 195 255','165 113 231','76 42 129'], goldfire: ['255 243 161','247 159 56','148 69 21'],
++        ghost: ['208 185 247','135 105 205','48 33 90'], ice: ['235 255 255','148 219 243','70 124 169'],
++        aqua: ['188 255 245','61 197 190','25 109 141'], dragon: ['255 240 173','222 181 82','137 96 40'],
++        silver: ['235 246 255','160 187 210','76 100 134'], barrier: ['255 247 213','220 202 142','115 107 75']
++    };
++    const especies = {4:'fire',5:'fire',6:'fire',8:'water',9:'water',36:'fairy',131:'water',134:'aqua',149:'dragon',197:'dark',220:'ice',221:'ice',250:'goldfire',470:'grass',473:'ice',613:'ice',614:'ice',708:'ghost',709:'ghost',720:'hoopa',829:'cotton',830:'cotton',891:'water',892:'water',895:'dragon'};
++    const factores = {"4":1.6202,"5":1.5854,"6":1.378,"7":1.7581,"8":1.5073,"9":1.3876,"36":1.2825,"131":1.4325,"134":1.2658,"149":1.3265,"197":1.439,"220":1.4651,"221":1.4945,"250":1.3467,"470":1.3976,"473":1.315,"613":1.6707,"614":1.4033,"708":1.6685,"709":1.2942,"720":1.6463,"752":1.2775,"829":1.6391,"830":1.6433,"834":1.3567,"891":1.4482,"892":1.2899,"895":1.4306};
++    let fuentes = new WeakMap(), entradas = new WeakMap(), activos = new Map(), celdas = new WeakMap(), raf = 0;
++    const id = u => String(u?.spriteIdAlternativo || u?.pokemon?.spriteId || u?.pokemon?.id || '');
++    function fuente(u, color, retrasoVisual = 0) {
++        if (!u) return;
++        fuentes.set(u, colores[color] ? color : (especies[id(u)] || 'silver'));
++        // El retraso solo afecta la primera aparición visual, nunca al escudo real.
++        // No ocultar una protección que el aliado ya tenía.
++        if (retrasoVisual > 0 && !(u.escudoActual > 0)) entradas.set(u, performance.now() + retrasoVisual);
++        else if (color !== 'hoopa') entradas.delete(u);
++    }
++    function quitar(cell, estado) {
++        estado?.back?.remove(); estado?.front?.remove();
++        activos.delete(cell);
++    }
++    function crear(cell, u) {
++        const back = document.createElement('span'), front = document.createElement('span');
++        back.className = 'escudo-esfera escudo-esfera-back';
++        front.className = 'escudo-esfera escudo-esfera-front';
++        back.setAttribute('aria-hidden','true'); front.setAttribute('aria-hidden','true');
++        front.innerHTML = '<i class="escudo-esfera-reflejo"></i>';
++        cell.prepend(back, front);
++        const e = {u,back,front,pico:0,desde:Math.max(performance.now(),entradas.get(u)||0),color:null};
++        activos.set(cell,e); return e;
++    }
++    function pintar(cell, e, ahora) {
++        const u=e.u, cantidad=Number(u.escudoActual)||0;
++        if(!cell.isConnected || celdas.get(cell)!==u || !cell.classList.contains('has-unit') || u.muerto || !(u.hp>0) || cantidad<=0) {
++            if(cantidad<=0) { fuentes.delete(u); entradas.delete(u); }
++            quitar(cell,e); return;
++        }
++        const img=cell.querySelector('img.unit-sprite');
++        if(!img) { quitar(cell,e); return; }
++        const r=img.getBoundingClientRect(), c=cell.getBoundingClientRect();
++        // Escala local incluso si el juego se muestra en pantalla completa o escalado.
++        const sx=cell.offsetWidth/(c.width||1), sy=cell.offsetHeight/(c.height||1);
++        if(!r.width||!r.height||!sx||!sy){e.back.style.opacity=e.front.style.opacity='0';return;}
++        const nw=img.naturalWidth||r.width, nh=img.naturalHeight||r.height;
++        const fit=Math.min(r.width/nw,r.height/nh), w=nw*fit,h=nh*fit;
++        const d=Math.max(w,h)*(factores[id(u)]||1.43);
++        const x=(r.left+r.width/2-c.left)*sx-cell.clientLeft;
++        const y=(r.bottom-h/2-c.top)*sy-cell.clientTop;
++        const color=fuentes.get(u)||especies[id(u)]||'silver';
++        if(color!==e.color) {
++            const [l,b,k]=colores[color]; e.color=color;
++            for(const n of [e.back,e.front]){n.style.setProperty('--escudo-luz',l);n.style.setProperty('--escudo-base',b);n.style.setProperty('--escudo-oscuro',k);}
++        }
++        e.pico=Math.max(e.pico,cantidad);
++        const alpha=Math.max(0,Math.min(1,(ahora-e.desde)/170))*Math.max(.4,Math.min(1,cantidad/e.pico));
++        for(const n of [e.back,e.front]){
++            n.style.left=x+'px';n.style.top=y+'px';n.style.width=d*sx+'px';n.style.height=d*sy+'px';
++            n.style.opacity=String(alpha);
++            n.style.setProperty('--escudo-entrada', String(.88+.12*Math.min(1,Math.max(0,(ahora-e.desde)/170))));
++        }
++    }
++    function tick(ahora) {
++        raf=0;
++        for(const [cell,e] of activos) pintar(cell,e,ahora);
++        if(activos.size) raf=requestAnimationFrame(tick);
++    }
++    function actualizar(u,cell) {
++        if(!u||!cell||!cell.matches('.board-cell')||!cell.classList.contains('has-unit'))return;
++        if(celdas.get(cell)!==u){quitar(cell,activos.get(cell));celdas.set(cell,u);}
++        const e=activos.get(cell);
++        if(!(u.escudoActual>0)||u.muerto||!(u.hp>0)) {quitar(cell,e);fuentes.delete(u);entradas.delete(u);return;}
++        if(!e || !e.back.isConnected || !e.front.isConnected) { quitar(cell,e); crear(cell,u); }
++        if(!raf)raf=requestAnimationFrame(tick);
++    }
++    function limpiar() {
++        if(raf)cancelAnimationFrame(raf);raf=0;
++        for(const [cell,e] of activos)quitar(cell,e);
++        fuentes=new WeakMap();entradas=new WeakMap();celdas=new WeakMap();
++    }
++    window.EscudosEsfera={actualizar,fuente,limpiar};
++})();
++
+ function renderHPBar(unidad) {
+     const hpPercent = unidad.maxHp > 0 ? (unidad.hp / unidad.maxHp) * 100 : 0;
+     const hpClamped = Math.max(0, Math.min(100, hpPercent));
+@@ -795,6 +883,7 @@ function renderizarTableroJugador() {
+             cell.addEventListener('click', function (e) { e.stopPropagation(); });
+         }
+                 grid.appendChild(cell);
++        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
+         window.EntradaZacian?.pintar(u, cell);
+         intentarEngancharDrag(cell, 'tablero', i, u);
+ 
+@@ -930,6 +1019,7 @@ function renderizarTableroEnemigo() {
+             cell.addEventListener('click', function (e) { e.stopPropagation(); });
+         }
+                 grid.appendChild(cell);
++        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
+         window.EntradaZacian?.pintar(u, cell);
+         intentarEngancharDrag(cell, 'enemigo', i, u);
+ 
+@@ -1409,6 +1499,7 @@ function renderizarTablero(lado, unidades) {
+             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;';
+         }
+                 grid.appendChild(cell);
++        window.EscudosEsfera?.actualizar(unidad, cell);
+         window.EntradaZacian?.pintar(unidad, cell, true);
+ 
+         // 🆕 FIX: volver a aplicar la zona activa si existe
+@@ -1716,6 +1807,7 @@ function actualizarEscudoVisual(unidad) {
+     if (!unidad) return;
+     const pos = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(unidad) : null;
+     if (!pos || !pos.elemento) return;
++    window.EscudosEsfera?.actualizar(unidad, pos.elemento);
+     const barraHP = pos.elemento.querySelector('.unit-hp-bar');
+     if (!barraHP) return;
+     const maxHp = unidad.maxHp || 1;
+diff --git a/js/ui/vfxFamilias.js b/js/ui/vfxFamilias.js
+index 3411a16..7ea7486 100644
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -198,8 +198,8 @@ function shield(a,s,t,alpha,permanent=false){
+ renderers['dwebble']=(j,t,a,b,bs,area,friends)=>{const m=j.id,s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;
+ const size=j.name==='Dwebble'?.86:1.04,foot=a.cy+s*.28;
+ if(m==='trampa-rocas'){const fade=Math.min(1,Math.max(0,(3000-t)/260));ring(a.cx,foot,s*(.32+.49*ease(t/360)),.78*(1-clamp(t/600)),'#f2d4a0',s*.025);area.forEach((r,jj)=>{const f=smooth((t-45*(jj%3))/230)*fade;if(f<=0)return;for(let i=0;i<3;i++){const x=r.cx+[-.33,.32,.03][i]*r.w,y=r.cy+[.26,.24,.43][i]*r.h,k=r.w*(.14+.047*noise(jj*5+i))*size;ellipse(x,y,k*.63,k*.26,'#211d1888',null,0,f);rock(x,y-k*.16*f,k*f,[-.28,.25,.02][i],fade,true);if(t<440)dust(x,y,k*1.8,clamp((t-jj*15)/440),4);}});for(const q of bs)flash(q.cx,q.cy,s*.72,t/300);}
+-else if(m==='tijera-x'){if(t<5000)shield(a,s,t,.82);for(let i=0;i<3;i++){const age=t-i*250;if(age>=0&&age<240){let p=age/240;slash(b.cx,b.cy,s*.77*size,p,dir,i%2?.69:-.69);slash(b.cx,b.cy,s*.77*size,(age-35)/205,dir,i%2?-.69:.69);flash(b.cx,b.cy,s*.55,(age-25)/190,'#e4f5c2');motion(j,dir*Math.sin(PI*p)*s*.16,0);}}}
+-else {shield(a,s,t,.85,true);const p=clamp(t/1050),fade=1-smooth((t-850)/350),radius=s*(.24+.32*ease(p))*size;if(t<1200){for(let i=0;i<3;i++){const q=(t-i*110)/700;if(q>0&&q<1)ring(a.cx,foot,s*(.21+ease(q)*.8)*size,(1-q)*.67,'#e8c78b',s*.027*(1-q));}for(let i=0;i<10;i++){let ang=i*TAU/10+t*.009,z=Math.sin(ang);rock(a.cx+Math.cos(ang)*radius,foot-s*.23+z*radius*.68,s*(.10+noise(i+7)*.07)*size*(1+z*.10),ang+.5,fade*(z>0?1:.64));}dust(a.cx,foot,s*.83,t/1100,12,true);}bs.forEach((r,i)=>{const age=t-i*100;flash(r.cx,r.cy,s*.73,(age-160)/340);dust(r.cx,r.cy,s*.75,(age-160)/360,6);});}
++else if(m==='tijera-x'){if(t<5000&&!window.EscudosEsfera)shield(a,s,t,.82);for(let i=0;i<3;i++){const age=t-i*250;if(age>=0&&age<240){let p=age/240;slash(b.cx,b.cy,s*.77*size,p,dir,i%2?.69:-.69);slash(b.cx,b.cy,s*.77*size,(age-35)/205,dir,i%2?-.69:.69);flash(b.cx,b.cy,s*.55,(age-25)/190,'#e4f5c2');motion(j,dir*Math.sin(PI*p)*s*.16,0);}}}
++else {if(!window.EscudosEsfera)shield(a,s,t,.85,true);const p=clamp(t/1050),fade=1-smooth((t-850)/350),radius=s*(.24+.32*ease(p))*size;if(t<1200){for(let i=0;i<3;i++){const q=(t-i*110)/700;if(q>0&&q<1)ring(a.cx,foot,s*(.21+ease(q)*.8)*size,(1-q)*.67,'#e8c78b',s*.027*(1-q));}for(let i=0;i<10;i++){let ang=i*TAU/10+t*.009,z=Math.sin(ang);rock(a.cx+Math.cos(ang)*radius,foot-s*.23+z*radius*.68,s*(.10+noise(i+7)*.07)*size*(1+z*.10),ang+.5,fade*(z>0?1:.64));}dust(a.cx,foot,s*.83,t/1100,12,true);}bs.forEach((r,i)=>{const age=t-i*100;flash(r.cx,r.cy,s*.73,(age-160)/340);dust(r.cx,r.cy,s*.75,(age-160)/360,6);});}
+ };
+ }
+ {
+@@ -1040,12 +1040,12 @@ renderers.ultimas=(j,t,a,b,bs,area,friends)=>{
+   for(let k=0;k<4;k++){const h=k*s*.12;ctx.save();ctx.globalAlpha=alpha*.85;ctx.strokeStyle=c[k%3];ctx.lineWidth=s*(.045-k*.005);ctx.beginPath();ctx.ellipse(b.cx,b.cy+s*.25-h,s*(.38-k*.05),s*.13,0,t*.01+k*.5,t*.01+k*.5+PI*1.35);ctx.stroke();ctx.restore();}
+   for(let k=0;k<13;k++){let ang=k*TAU/13+t*.012;shard(b.cx+Math.cos(ang)*s*.38,b.cy+Math.sin(ang)*s*.15+s*.17-(k%4)*s*.12,s*.065,ang,c,alpha);}
+  }else if(id==='nieve-polvo'){
+-  (area.length?area:bs).forEach((r,k)=>{missile(a,r,s,t,320,c,'ice',k*35);burst(r,s,t-250-k*35,c,.9);});shield(a,s,t-200,c);
++  (area.length?area:bs).forEach((r,k)=>{missile(a,r,s,t,320,c,'ice',k*35);burst(r,s,t-250-k*35,c,.9);});if(!window.EscudosEsfera)shield(a,s,t-200,c);
+  }else if(id==='chuzos'){
+   (area.length?area:bs).forEach((r,k)=>{const q=(t-k*30)/360;if(q>=0&&q<1)shard(r.cx,r.cy-s*(.8*(1-q)),s*.3,PI/2,c,1);burst(r,s,t-260-k*30,c,.9);});
+- }else if(id==='paisaje-nevado'){friends.forEach((r,k)=>shield(r,s,t-k*100,c));}
++ }else if(id==='paisaje-nevado'){if(!window.EscudosEsfera)friends.forEach((r,k)=>shield(r,s,t-k*100,c));}
+  else if(id==='hoja-afilada'){
+-  shield(a,s,t,c);for(let k=0;k<5;k++){missile(a,b,s,t,330,c,'leaf',k*100);missile(b,a,s,t,330,c,'leaf',800+k*100);}burst(b,s,t-180,c,.75);burst(b,s,t-950,c,.8);
++  if(!window.EscudosEsfera)shield(a,s,t,c);for(let k=0;k<5;k++){missile(a,b,s,t,330,c,'leaf',k*100);missile(b,a,s,t,330,c,'leaf',800+k*100);}burst(b,s,t-180,c,.75);burst(b,s,t-950,c,.8);
+  }else if(id==='hoja-aguda'){
+   slash(a,s,t,c,t*.013,1.3);bs.forEach((r,k)=>{slash(r,s,t-100-k*55,c,angle,1);burst(r,s,t-200-k*55,c,.8);});
+  }else if(id==='giro-fuego'||id==='nitrocarga'||id==='psicocorte'){
+@@ -2301,7 +2301,7 @@ renderers.seis=(j,t,a,b,bs,area)=>{
+  case 'hoopa-sombra':projectile(j,b,t,k,p.portal);break;
+  case 'hoopa-vulnerable':aura(b,t,k,p.portal,0);break;
+  case 'hoopa-replica':projectile(j,b,t,k,p.portal);break;
+- case 'hoopa-portal':{ring(b,t,k,p.portal);const q=clamp(t/520),pal=j.phase===0?p.heal:j.phase===1?p.energy:j.phase===2?p.rage:p.portal,x=b.cx,y=b.y+b.h*.75-q*b.h*.45;oval(x,y,5*k,5*k,pal[1],1,1-q*.65,true);star(x,y,3*k,pal[2],1-q);break;}
++ case 'hoopa-portal':{const q=clamp(t/520),pal=j.phase===0?p.heal:j.phase===1?p.energy:j.phase===2?p.rage:p.portal,x=b.cx,y=b.y+b.h*.75-q*b.h*.45;oval(x,y,5*k,5*k,pal[1],1,1-q*.65,true);star(x,y,3*k,pal[2],1-q);break;}
+  case 'hoopa-potenciado':aura(b,t,k,p.rage,1);break;
+  // Descanso comparte las Z de Bostezo, solo sobre el propio Snorlax.
+  case 'snorlax-descanso':sleepSnorlax(a,t,k);break;
+@@ -2669,7 +2669,104 @@ function moveSprite(j,u,dx,dy,rot){
+ function motion(j,x,y){moveSprite(j,j.u,x,y);}
+ function targetMotion(j,i,x,y,rot){moveSprite(j,j.targets[i],x,y,rot);}
+ function clearFamily(){if(raf)cancelAnimationFrame(raf);raf=0;for(const j of active)clearMotion(j);active=[];canvas?.remove();canvas=null;}
+-function clear(){clearFamily();limpiarEspacioSuelo();}
++// El portal de Hoopa pertenece al suelo de la casilla, por debajo del sprite.
++const portalesHoopa = new Map();
++const bayasHoopa = [
++ ['Baya_Zidra_EP.webp','#a3f174'],
++ ['Baya_Zanama_EP.webp','#a8e8ff'],
++ ['Baya_Lichi_EP.webp','#ffcf81']
++];
++const recursosBayasHoopa = new Map();
++function prepararBayaHoopa(tipo){
++ const [archivo]=bayasHoopa[tipo];
++ if(!recursosBayasHoopa.has(archivo)){
++  const img=new Image();img.src='assets/icons/objetos/'+archivo;recursosBayasHoopa.set(archivo,img);
++ }
++ return recursosBayasHoopa.get(archivo);
++}
++let rafPortalHoopa = 0;
++const suavizarPortal = x => { x = clamp(x); return x*x*(3-2*x); };
++function quitarPortalHoopa(u,j){
++ j.el?.remove();j.baya?.remove();portalesHoopa.delete(u);
++}
++function limpiarPortalesHoopa(){
++ if(rafPortalHoopa)cancelAnimationFrame(rafPortalHoopa);rafPortalHoopa=0;
++ for(const [u,j] of portalesHoopa)quitarPortalHoopa(u,j);
++}
++function pintarPortalHoopa(u,j,now){
++ const t=now-j.inicio;
++ if(!alive(u)||t>=j.duracion){quitarPortalHoopa(u,j);return;}
++ const cell=unitRect(u)?.el, img=cell?.querySelector('img.unit-sprite');
++ if(!cell?.isConnected||!cell.classList.contains('has-unit')||!img){
++  j.el?.remove();j.el=null;j.baya?.remove();j.baya=null;return;
++ }
++ if(!j.el?.isConnected||j.el.parentNode!==cell){
++  j.el?.remove();j.el=document.createElement('span');j.el.className='portal-hoopa-suelo';
++  j.el.setAttribute('aria-hidden','true');
++  j.el.innerHTML='<i class="portal-hoopa-disco"><i class="portal-hoopa-vortice"><b></b><b></b><b></b></i></i>';
++  cell.prepend(j.el);
++ }
++ const r=img.getBoundingClientRect(),c=cell.getBoundingClientRect();
++ if(!r.width||!r.height||!c.width||!c.height){j.el.style.opacity='0';if(j.baya)j.baya.style.opacity='0';return;}
++ const sx=cell.offsetWidth/c.width,sy=cell.offsetHeight/c.height;
++ const nw=img.naturalWidth||r.width,nh=img.naturalHeight||r.height;
++ const w=nw*Math.min(r.width/nw,r.height/nh);
++ const d=Math.max(c.width*.48,Math.min(c.width*.94,w*1.25+c.width*.16));
++ const q=t/j.duracion,entrada=suavizarPortal(q/.18),salida=1-suavizarPortal((q-.64)/.36);
++ const escala=Math.max(.04,entrada*salida);
++ j.el.style.left=((r.left+r.width*.5-c.left)*sx-cell.clientLeft)+'px';
++ j.el.style.top=((r.bottom+c.height*.035-c.top)*sy-cell.clientTop)+'px';
++ j.el.style.width=d*sx+'px';j.el.style.height=d*sy+'px';
++ j.el.style.opacity=String(Math.min(1,entrada*1.6)*salida);
++ j.el.style.setProperty('--portal-hoopa-escala',String(escala));
++ j.el.style.setProperty('--portal-hoopa-giro',(-t*.31)+'deg');
++ if(j.tipo!==null){
++  // La baya conserva su progreso cuando la unidad se mueve o se reconstruye la casilla.
++  if(!j.baya?.isConnected||j.baya.parentNode!==cell){
++   j.baya?.remove();
++   j.baya=document.createElement('span');j.baya.className='portal-hoopa-baya';
++   j.baya.setAttribute('aria-hidden','true');
++   const fruta=document.createElement('img');fruta.className='portal-hoopa-fruta';fruta.alt='';
++   fruta.src=prepararBayaHoopa(j.tipo).src;
++   fruta.addEventListener('error',()=>{fruta.style.visibility='hidden';},{once:true});
++   const particulas=document.createElement('span');particulas.className='portal-hoopa-particulas';
++   for(let i=0;i<7;i++){
++    const punto=document.createElement('i'),ang=i*Math.PI*2/7;
++    punto.style.setProperty('--dx',(Math.cos(ang)*1.12)+'em');
++    punto.style.setProperty('--dy',(Math.sin(ang)*.92)+'em');particulas.appendChild(punto);
++   }
++   j.baya.append(fruta,particulas);cell.appendChild(j.baya);
++   j.fruta=fruta;j.particulas=particulas;
++  }
++  j.baya.style.opacity='1';
++  j.baya.style.left=j.el.style.left;j.baya.style.top=j.el.style.top;
++  j.baya.style.fontSize=Math.max(14,Math.min(42,c.width*.31*sx))+'px';
++  j.baya.style.setProperty('--baya-color',bayasHoopa[j.tipo][1]);
++  // 180 ms de apertura, subida de la baya, consumo a los 700 ms y chispas.
++  const subir=suavizarPortal((t-180)/390),aparecer=suavizarPortal((t-180)/140),consumir=suavizarPortal((t-610)/90);
++  j.fruta.style.opacity=String(aparecer*(1-consumir));
++  const altura=(r.height*.76*sy+4)*subir;
++  j.fruta.style.transform='translate(-50%,calc(-35% - '+altura+'px)) scale('+(.2+.8*aparecer)*(1-.9*consumir)+') rotate('+(-8*subir)+'deg)';
++  const explosion=clamp((t-700)/330);
++  j.particulas.style.opacity=t<700?'0':String(1-explosion);
++  j.particulas.style.transform='translate(-50%,-'+altura+'px) scale('+(.15+.85*explosion)+')';
++ }
++}
++function tickPortalesHoopa(now){
++ rafPortalHoopa=0;
++ if(document.hidden||(typeof combatiendo!=='undefined'&&!combatiendo)){limpiarPortalesHoopa();return;}
++ for(const [u,j] of portalesHoopa)pintarPortalHoopa(u,j,now);
++ if(portalesHoopa.size)rafPortalHoopa=requestAnimationFrame(tickPortalesHoopa);
++}
++function abrirPortalHoopa(u,duracion=850,tipo=null){
++ if(!alive(u)||document.hidden||!unitRect(u)?.el)return false;
++ const anterior=portalesHoopa.get(u);if(anterior)quitarPortalHoopa(u,anterior);
++ const j={inicio:performance.now(),duracion,el:null,baya:null,tipo:Number.isInteger(tipo)&&bayasHoopa[tipo]?tipo:null};portalesHoopa.set(u,j);
++ pintarPortalHoopa(u,j,j.inicio);
++ if(!rafPortalHoopa)rafPortalHoopa=requestAnimationFrame(tickPortalesHoopa);
++ return true;
++}
++function clear(){clearFamily();limpiarEspacioSuelo();limpiarPortalesHoopa();}
+ const clefableHeal=id=>id==='luz-lunar-curacion'||id==='beso-drenaje-curacion';
+ const receptorLegend=id=>['hooh-renacer','hooh-curar','hooh-afin','mew-defensa','mira-motor','mira-aturdido'].includes(id);
+ const receptorSeis=id=>["dragon-escudo","hoopa-enlace","hoopa-escudo","hoopa-vulnerable","hoopa-portal","hoopa-potenciado","snorlax-dormido","seis-aire","seis-curacion","seis-energia"].includes(id);
+@@ -2735,6 +2832,22 @@ function loop(now){
+ }
+ function start(id,u,target,targets=[],opts={}){
+  try{
++  if(u?.pokemon?.nombre==='Hoopa'){
++   if(id==='hoopa-truco')return abrirPortalHoopa(target,850);
++   // El anillo de réplica sigue existiendo en la lógica; no queda un arco bajo el escudo.
++   if(id==='hoopa-enlace')return true;
++   if(id==='hoopa-portal'&&Number.isInteger(opts.phase)&&bayasHoopa[opts.phase])return abrirPortalHoopa(target||u,1250,opts.phase);
++   if(id==='hoopa-portal')return abrirPortalHoopa(target||u,650);
++  }
++  if(window.EscudosEsfera && ['umbreon-escudo','senuelo-escudo','rizo-algodon-escudo','kubfu-escudo','lapras-escudo','dragon-escudo','hoopa-escudo'].includes(id)){
++   const receptor=opts.origen||target||u;
++   if(receptor?.escudoActual>0){
++    const color={'umbreon-escudo':'dark','senuelo-escudo':'fairy','rizo-algodon-escudo':'cotton','kubfu-escudo':'water','lapras-escudo':'water','dragon-escudo':'dragon','hoopa-escudo':'hoopa'}[id];
++    window.EscudosEsfera.fuente(receptor,color);
++    if(typeof actualizarEscudoVisual==='function')actualizarEscudoVisual(receptor);
++    return true;
++   }
++  }
+   const def=definitions[id],name=u?.pokemon?.nombre;
+   if(id==='mew-espacio')return name==='Mewtwo'&&iniciarEspacioSuelo(u);
+   if(!def||!(def[2]===name||def[2].split(' ').includes(name))||!((id==='velo-aurora-aliado'||clefableHeal(id)||receptorTrio(id)||receptorQuad(id)||receptorSeis(id)||receptorLegend(id)||id==='beso-drenaje-corazon')?alive(target):alive(u))||document.hidden)return false;

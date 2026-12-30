@@ -975,6 +975,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const esTresEstrellaRA = ((atacante.nivel || 1) >= 3);
             const escudoPropio = Math.floor((atacante.ataqueEspecial || 0) * (esTresEstrellaRA ? 25.50 : 8.50));
             if (escudoPropio > 0) {
+                window.EscudosEsfera?.fuente(atacante, "cotton");
                 atacante.escudoActual = (atacante.escudoActual || 0) + escudoPropio;
                 
                 if (!atacante._escudosTemporales) atacante._escudosTemporales = [];
@@ -1049,6 +1050,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         const escudoEntry = { cantidad: escudoAliado, expira: Date.now() + 4000 };
                         aliado._escudosTemporales.push(escudoEntry);
                         
+                        window.EscudosEsfera?.fuente(aliado, "cotton");
                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoAliado;
                         
                         const vfx = window.vfxFamilias?.start('rizo-algodon-escudo', atacante, aliado, [], {origen:aliado,token:escudoEntry});

@@ -929,8 +929,10 @@ async function combatir(opciones = {}) {
                     if (j.escudoTimer >= j.escudoIntervalo) {
                         j.escudoTimer = 0;
                         let escudo = Math.floor(j.maxHp * j.escudoPorcentaje);
+                        window.EscudosEsfera?.fuente(j, "silver");
                         j.escudoActual += escudo; j.escudoActivo = true;
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; }, j.escudoDuracion * 1000);
+                        actualizarEscudoVisual(j);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { j.escudoActual = Math.max(0, j.escudoActual - escudo); j.escudoActivo = false; actualizarEscudoVisual(j); }, j.escudoDuracion * 1000);
                     }
                 }
                 procesarRegeneracion(j, TICK_INTERVAL);
@@ -947,8 +949,10 @@ async function combatir(opciones = {}) {
                     if (r.escudoTimer >= r.escudoIntervalo) {
                         r.escudoTimer = 0;
                         let escudo = Math.floor(r.maxHp * r.escudoPorcentaje);
+                        window.EscudosEsfera?.fuente(r, "silver");
                         r.escudoActual += escudo; r.escudoActivo = true;
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; }, r.escudoDuracion * 1000);
+                        actualizarEscudoVisual(r);
+                        (window.CreativeMovLab?.timeout || setTimeout)(() => { r.escudoActual = Math.max(0, r.escudoActual - escudo); r.escudoActivo = false; actualizarEscudoVisual(r); }, r.escudoDuracion * 1000);
                     }
                 }
                 procesarRegeneracion(r, TICK_INTERVAL);
@@ -1959,6 +1963,7 @@ async function combatir(opciones = {}) {
                         let aliadoMasDebil = aliados.filter(a => a && a.hp > 0 && !a.muerto && a !== at.unidad).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
                         if (aliadoMasDebil) {
                             let escudo = Math.floor(at.unidad.maxHp * at.unidad.escudoAllyPorcentaje);
+                            window.EscudosEsfera?.fuente(aliadoMasDebil, "barrier");
                             aliadoMasDebil.escudoActual = (aliadoMasDebil.escudoActual || 0) + escudo;
                             let posAliado = obtenerPosicionUnidadActual(aliadoMasDebil);
                             if (posAliado && posAliado.elemento) actualizarBarraVidaPokemon(posAliado.elemento, aliadoMasDebil.hp, aliadoMasDebil.maxHp, 0, aliadoMasDebil);

@@ -1108,7 +1108,6 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const escudo = Math.floor((atacante.ataque || 0) * 4.20);
 if (escudo > 0) {
     aplicarEscudoConFade(atacante, escudo);
-    if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: '🛡️', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 });
 }
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 2.25));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Puño Fuego', 0.4);

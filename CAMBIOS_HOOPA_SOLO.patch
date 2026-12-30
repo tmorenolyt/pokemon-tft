@@ -1,0 +1,203 @@
+diff --git a/css/tablero-sprites-libres.css b/css/tablero-sprites-libres.css
+--- a/css/tablero-sprites-libres.css
++++ b/css/tablero-sprites-libres.css
+@@ -569,3 +569,34 @@
+  box-sizing:border-box; margin:0; padding:0;
+ }
+ .escudo-esfera-back{z-index:1;background:radial-gradient(circle at 34% 26%,rgb(var(--escudo-luz)/.14),rgb(var(--escudo-base)/.13) 43%,rgb(var(--escudo-base)/.29) 70%,rgb(var(--escudo-oscuro)/.48) 91%,rgb(var(--escudo-oscuro)/.66) 100%);box-shadow:inset 0 0 7px rgb(var(--escudo-base)/.54),0 0 3px rgb(var(--escudo-base)/.33)}.escudo-esfera-front{z-index:3;background:radial-gradient(ellipse at 29% 21%,rgb(var(--escudo-luz)/.08),transparent 42%),radial-gradient(circle at 50% 49%,rgb(var(--escudo-base)/.05),rgb(var(--escudo-base)/.09) 55%,rgb(var(--escudo-base)/.18) 78%,rgb(var(--escudo-luz)/.38) 95%,rgb(var(--escudo-luz)/.65) 100%);border:1px solid rgb(var(--escudo-luz)/.8);box-shadow:inset 2px 2px 4px rgb(var(--escudo-luz)/.62),inset -3px -2px 5px rgb(var(--escudo-oscuro)/.73),0 0 3px rgb(var(--escudo-oscuro)/.55)}.escudo-esfera-front:before{content:"";position:absolute;inset:2.1%;border-radius:50%;border:2px solid transparent;border-top-color:rgb(var(--escudo-luz)/.95);border-left-color:rgb(var(--escudo-luz)/.64);transform:rotate(-25deg);filter:drop-shadow(0 0 2px rgb(var(--escudo-base)/.55))}.escudo-esfera-front:after{content:"";position:absolute;inset:2.8%;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgb(var(--escudo-luz)/.55);border-right-color:rgb(var(--escudo-base)/.35);transform:rotate(-19deg)}.escudo-esfera-reflejo{position:absolute;inset:0;border-radius:50%;overflow:hidden}.escudo-esfera-reflejo:before{content:"";position:absolute;left:14%;top:12%;width:41%;height:13%;background:linear-gradient(130deg,rgb(var(--escudo-luz)/.67),rgb(var(--escudo-luz)/.05));border-radius:80% 60% 70% 40%;transform:rotate(-38deg);filter:blur(1.7px)}.escudo-esfera-reflejo:after{content:"";position:absolute;left:22%;bottom:10%;width:52%;height:10%;border-radius:50%;background:rgb(var(--escudo-luz)/.18);filter:blur(3px);transform:rotate(12deg)}
++
++/* Portal de Hoopa: plano del suelo, vórtice dorado/violeta del HTML aprobado. */
++.board-cell.has-unit > .portal-hoopa-suelo {
++    position: absolute; z-index: 1; pointer-events: none !important;
++    transform: translate(-50%,-50%) scaleY(.35) scale(var(--portal-hoopa-escala,1));
++    transform-origin: center; display: block; opacity: 0;
++    box-sizing: border-box; margin: 0; padding: 0;
++}
++.portal-hoopa-disco {
++    position: absolute; inset: 0; overflow: hidden; border-radius: 50%;
++    border: 3px solid #e8ad35;
++    background: radial-gradient(circle,#100821 0%,#1d0a37 23%,#48166d 55%,#7d2ca7 77%,#38124e 100%);
++    box-shadow: 0 0 0 1px #80491c,inset 0 0 0 2px #ffd97b,0 0 5px #b27947;
++}
++.portal-hoopa-disco:after {
++    content: ""; position: absolute; inset: 0; border-radius: 50%;
++    border: 2px solid transparent; border-top-color: #fff0aa; border-left-color: #f5ce67;
++    transform: rotate(-30deg);
++}
++.portal-hoopa-vortice {
++    position: absolute; inset: 4%; border-radius: 50%; overflow: hidden;
++    background: radial-gradient(circle,#12091f 0%,transparent 37%),repeating-conic-gradient(from 25deg,#854adb66 0deg 24deg,#42146600 45deg 120deg);
++    transform: rotate(var(--portal-hoopa-giro,0deg));
++}
++.portal-hoopa-vortice b {
++    position: absolute; inset: 12% 9% 9% 17%; border-radius: 50%;
++    border: 3px solid transparent; border-top-color: #a658c8; border-right-color: #6732a6;
++    transform: skewX(13deg);
++}
++.portal-hoopa-vortice b:nth-child(2) { inset: 20% 14% 12% 8%; transform: rotate(120deg) skewX(13deg); }
++.portal-hoopa-vortice b:nth-child(3) { inset: 10% 12% 21% 12%; transform: rotate(240deg) skewX(13deg); }
+diff --git a/js/systems/movimientos-registro-3.js b/js/systems/movimientos-registro-3.js
+--- a/js/systems/movimientos-registro-3.js
++++ b/js/systems/movimientos-registro-3.js
+@@ -431,9 +431,9 @@
+             const escudo = Math.floor((atacante.ataqueEspecial || 0) * pctEscudo);
+             let vfx = false;
+             if (aliadoElegido && escudo > 0) {
+-                window.EscudosEsfera?.fuente(aliadoElegido, "hoopa");
+-                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
+                 vfx=window.vfxFamilias?.start('hoopa-truco',atacante,aliadoElegido);
++                window.EscudosEsfera?.fuente(aliadoElegido, "hoopa", vfx ? 280 : 0);
++                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
+                 window.vfxFamilias?.start('hoopa-escudo',atacante,aliadoElegido,[],{origen:aliadoElegido});
+                 window.EstadosNombreCombate?.registrar(aliadoElegido,'escudo-agua',Infinity);
+                 if (!vfx && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, aliadoElegido, 'rgba(168, 85, 247, 0.95)', 500);
+diff --git a/js/ui/render.js b/js/ui/render.js
+--- a/js/ui/render.js
++++ b/js/ui/render.js
+@@ -499,9 +499,16 @@
+     };
+     const especies = {4:'fire',5:'fire',6:'fire',8:'water',9:'water',36:'fairy',131:'water',134:'aqua',149:'dragon',197:'dark',220:'ice',221:'ice',250:'goldfire',470:'grass',473:'ice',613:'ice',614:'ice',708:'ghost',709:'ghost',720:'hoopa',829:'cotton',830:'cotton',891:'water',892:'water',895:'dragon'};
+     const factores = {"4":1.6202,"5":1.5854,"6":1.378,"7":1.7581,"8":1.5073,"9":1.3876,"36":1.2825,"131":1.4325,"134":1.2658,"149":1.3265,"197":1.439,"220":1.4651,"221":1.4945,"250":1.3467,"470":1.3976,"473":1.315,"613":1.6707,"614":1.4033,"708":1.6685,"709":1.2942,"720":1.6463,"752":1.2775,"829":1.6391,"830":1.6433,"834":1.3567,"891":1.4482,"892":1.2899,"895":1.4306};
+-    let fuentes = new WeakMap(), activos = new Map(), celdas = new WeakMap(), raf = 0;
++    let fuentes = new WeakMap(), entradas = new WeakMap(), activos = new Map(), celdas = new WeakMap(), raf = 0;
+     const id = u => String(u?.spriteIdAlternativo || u?.pokemon?.spriteId || u?.pokemon?.id || '');
+-    function fuente(u, color) { if (u) fuentes.set(u, colores[color] ? color : (especies[id(u)] || 'silver')); }
++    function fuente(u, color, retrasoVisual = 0) {
++        if (!u) return;
++        fuentes.set(u, colores[color] ? color : (especies[id(u)] || 'silver'));
++        // El retraso solo afecta la primera aparición visual, nunca al escudo real.
++        // No ocultar una protección que el aliado ya tenía.
++        if (retrasoVisual > 0 && !(u.escudoActual > 0)) entradas.set(u, performance.now() + retrasoVisual);
++        else if (color !== 'hoopa') entradas.delete(u);
++    }
+     function quitar(cell, estado) {
+         estado?.back?.remove(); estado?.front?.remove();
+         activos.delete(cell);
+@@ -513,13 +520,13 @@
+         back.setAttribute('aria-hidden','true'); front.setAttribute('aria-hidden','true');
+         front.innerHTML = '<i class="escudo-esfera-reflejo"></i>';
+         cell.prepend(back, front);
+-        const e = {u,back,front,pico:0,desde:performance.now(),color:null};
++        const e = {u,back,front,pico:0,desde:Math.max(performance.now(),entradas.get(u)||0),color:null};
+         activos.set(cell,e); return e;
+     }
+     function pintar(cell, e, ahora) {
+         const u=e.u, cantidad=Number(u.escudoActual)||0;
+         if(!cell.isConnected || celdas.get(cell)!==u || !cell.classList.contains('has-unit') || u.muerto || !(u.hp>0) || cantidad<=0) {
+-            if(cantidad<=0) fuentes.delete(u);
++            if(cantidad<=0) { fuentes.delete(u); entradas.delete(u); }
+             quitar(cell,e); return;
+         }
+         const img=cell.querySelector('img.unit-sprite');
+@@ -539,7 +546,7 @@
+             for(const n of [e.back,e.front]){n.style.setProperty('--escudo-luz',l);n.style.setProperty('--escudo-base',b);n.style.setProperty('--escudo-oscuro',k);}
+         }
+         e.pico=Math.max(e.pico,cantidad);
+-        const alpha=Math.min(1,(ahora-e.desde)/170)*Math.max(.4,Math.min(1,cantidad/e.pico));
++        const alpha=Math.max(0,Math.min(1,(ahora-e.desde)/170))*Math.max(.4,Math.min(1,cantidad/e.pico));
+         for(const n of [e.back,e.front]){
+             n.style.left=x+'px';n.style.top=y+'px';n.style.width=d*sx+'px';n.style.height=d*sy+'px';
+             n.style.opacity=String(alpha);
+@@ -555,14 +562,14 @@
+         if(!u||!cell||!cell.matches('.board-cell')||!cell.classList.contains('has-unit'))return;
+         if(celdas.get(cell)!==u){quitar(cell,activos.get(cell));celdas.set(cell,u);}
+         const e=activos.get(cell);
+-        if(!(u.escudoActual>0)||u.muerto||!(u.hp>0)) {quitar(cell,e);fuentes.delete(u);return;}
++        if(!(u.escudoActual>0)||u.muerto||!(u.hp>0)) {quitar(cell,e);fuentes.delete(u);entradas.delete(u);return;}
+         if(!e || !e.back.isConnected || !e.front.isConnected) { quitar(cell,e); crear(cell,u); }
+         if(!raf)raf=requestAnimationFrame(tick);
+     }
+     function limpiar() {
+         if(raf)cancelAnimationFrame(raf);raf=0;
+         for(const [cell,e] of activos)quitar(cell,e);
+-        fuentes=new WeakMap();celdas=new WeakMap();
++        fuentes=new WeakMap();entradas=new WeakMap();celdas=new WeakMap();
+     }
+     window.EscudosEsfera={actualizar,fuente,limpiar};
+ })();
+diff --git a/js/ui/vfxFamilias.js b/js/ui/vfxFamilias.js
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -2301,7 +2301,7 @@
+  case 'hoopa-sombra':projectile(j,b,t,k,p.portal);break;
+  case 'hoopa-vulnerable':aura(b,t,k,p.portal,0);break;
+  case 'hoopa-replica':projectile(j,b,t,k,p.portal);break;
+- case 'hoopa-portal':{ring(b,t,k,p.portal);const q=clamp(t/520),pal=j.phase===0?p.heal:j.phase===1?p.energy:j.phase===2?p.rage:p.portal,x=b.cx,y=b.y+b.h*.75-q*b.h*.45;oval(x,y,5*k,5*k,pal[1],1,1-q*.65,true);star(x,y,3*k,pal[2],1-q);break;}
++ case 'hoopa-portal':{const q=clamp(t/520),pal=j.phase===0?p.heal:j.phase===1?p.energy:j.phase===2?p.rage:p.portal,x=b.cx,y=b.y+b.h*.75-q*b.h*.45;oval(x,y,5*k,5*k,pal[1],1,1-q*.65,true);star(x,y,3*k,pal[2],1-q);break;}
+  case 'hoopa-potenciado':aura(b,t,k,p.rage,1);break;
+  // Descanso comparte las Z de Bostezo, solo sobre el propio Snorlax.
+  case 'snorlax-descanso':sleepSnorlax(a,t,k);break;
+@@ -2669,7 +2669,59 @@
+ function motion(j,x,y){moveSprite(j,j.u,x,y);}
+ function targetMotion(j,i,x,y,rot){moveSprite(j,j.targets[i],x,y,rot);}
+ function clearFamily(){if(raf)cancelAnimationFrame(raf);raf=0;for(const j of active)clearMotion(j);active=[];canvas?.remove();canvas=null;}
+-function clear(){clearFamily();limpiarEspacioSuelo();}
++// El portal de Hoopa pertenece al suelo de la casilla, por debajo del sprite.
++const portalesHoopa = new Map();
++let rafPortalHoopa = 0;
++const suavizarPortal = x => { x = clamp(x); return x*x*(3-2*x); };
++function quitarPortalHoopa(u,j){
++ j.el?.remove();portalesHoopa.delete(u);
++}
++function limpiarPortalesHoopa(){
++ if(rafPortalHoopa)cancelAnimationFrame(rafPortalHoopa);rafPortalHoopa=0;
++ for(const [u,j] of portalesHoopa)quitarPortalHoopa(u,j);
++}
++function pintarPortalHoopa(u,j,now){
++ const t=now-j.inicio;
++ if(!alive(u)||t>=j.duracion){quitarPortalHoopa(u,j);return;}
++ const cell=unitRect(u)?.el, img=cell?.querySelector('img.unit-sprite');
++ if(!cell?.isConnected||!cell.classList.contains('has-unit')||!img){
++  j.el?.remove();j.el=null;return;
++ }
++ if(!j.el?.isConnected||j.el.parentNode!==cell){
++  j.el?.remove();j.el=document.createElement('span');j.el.className='portal-hoopa-suelo';
++  j.el.setAttribute('aria-hidden','true');
++  j.el.innerHTML='<i class="portal-hoopa-disco"><i class="portal-hoopa-vortice"><b></b><b></b><b></b></i></i>';
++  cell.prepend(j.el);
++ }
++ const r=img.getBoundingClientRect(),c=cell.getBoundingClientRect();
++ if(!r.width||!r.height||!c.width||!c.height){j.el.style.opacity='0';return;}
++ const sx=cell.offsetWidth/c.width,sy=cell.offsetHeight/c.height;
++ const nw=img.naturalWidth||r.width,nh=img.naturalHeight||r.height;
++ const w=nw*Math.min(r.width/nw,r.height/nh);
++ const d=Math.max(c.width*.48,Math.min(c.width*.94,w*1.25+c.width*.16));
++ const q=t/j.duracion,entrada=suavizarPortal(q/.18),salida=1-suavizarPortal((q-.64)/.36);
++ const escala=Math.max(.04,entrada*salida);
++ j.el.style.left=((r.left+r.width*.5-c.left)*sx-cell.clientLeft)+'px';
++ j.el.style.top=((r.bottom+c.height*.035-c.top)*sy-cell.clientTop)+'px';
++ j.el.style.width=d*sx+'px';j.el.style.height=d*sy+'px';
++ j.el.style.opacity=String(Math.min(1,entrada*1.6)*salida);
++ j.el.style.setProperty('--portal-hoopa-escala',String(escala));
++ j.el.style.setProperty('--portal-hoopa-giro',(-t*.31)+'deg');
++}
++function tickPortalesHoopa(now){
++ rafPortalHoopa=0;
++ for(const [u,j] of portalesHoopa)pintarPortalHoopa(u,j,now);
++ if(portalesHoopa.size)rafPortalHoopa=requestAnimationFrame(tickPortalesHoopa);
++}
++function abrirPortalHoopa(u,duracion=850){
++ if(!alive(u)||document.hidden||!unitRect(u)?.el)return false;
++ const anterior=portalesHoopa.get(u);if(anterior)quitarPortalHoopa(u,anterior);
++ const j={inicio:performance.now(),duracion,el:null};portalesHoopa.set(u,j);
++ pintarPortalHoopa(u,j,j.inicio);
++ if(!rafPortalHoopa)rafPortalHoopa=requestAnimationFrame(tickPortalesHoopa);
++ return true;
++}
++function clear(){clearFamily();limpiarEspacioSuelo();limpiarPortalesHoopa();}
+ const clefableHeal=id=>id==='luz-lunar-curacion'||id==='beso-drenaje-curacion';
+ const receptorLegend=id=>['hooh-renacer','hooh-curar','hooh-afin','mew-defensa','mira-motor','mira-aturdido'].includes(id);
+ const receptorSeis=id=>["dragon-escudo","hoopa-enlace","hoopa-escudo","hoopa-vulnerable","hoopa-portal","hoopa-potenciado","snorlax-dormido","seis-aire","seis-curacion","seis-energia"].includes(id);
+@@ -2735,6 +2787,12 @@
+ }
+ function start(id,u,target,targets=[],opts={}){
+  try{
++  if(u?.pokemon?.nombre==='Hoopa'){
++   if(id==='hoopa-truco')return abrirPortalHoopa(target,850);
++   // El anillo de réplica sigue existiendo en la lógica; no queda un arco bajo el escudo.
++   if(id==='hoopa-enlace')return true;
++   if(id==='hoopa-portal')abrirPortalHoopa(target||u,650);
++  }
+   if(window.EscudosEsfera && ['umbreon-escudo','senuelo-escudo','rizo-algodon-escudo','kubfu-escudo','lapras-escudo','dragon-escudo','hoopa-escudo'].includes(id)){
+    const receptor=opts.origen||target||u;
+    if(receptor?.escudoActual>0){

@@ -1111,6 +1111,7 @@ Object.assign(ULTIS_REGISTRO, {
 
             const escudo = Math.floor((atacante.maxHp || 0) * ((atacante.nivel || 1) >= 3 ? 1.08 : 0.36));
             if (escudo > 0) {
+                window.EscudosEsfera?.fuente(atacante, "water");
                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
                 const escudoVfx = window.vfxFamilias?.start('lapras-escudo',atacante,atacante);
                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',5000);

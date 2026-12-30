@@ -82,6 +82,7 @@ function bloquearEstadoCombate() {
 
 function liberarEstadoCombate() {
     window.vfxFamilias?.clear();
+    window.EscudosEsfera?.limpiar();
     window.vfxCombateNuevo?.limpiar();
     window.EstadosNombreCombate?.terminar();
     window.VFXSinergias?.terminar();

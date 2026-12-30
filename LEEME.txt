@@ -1,1 +1,25 @@
-Tras instalar las actualizaciones anteriores, extrae los archivos junto a package.json y ejecuta ACTUALIZAR_BOTON_BLANCO.cmd. Solo cambia el color del icono de tres líneas a blanco; mantiene el borde, fondo, estados y función del botón.
+PORTAL DESATADO - HOOPA / BAYAS
+Base GitHub comprobada: ff956c14894703d773fd35c383f8fe443fad5ce8
+
+1. Extrae todo junto a package.json en tu carpeta pokemon-tft.
+2. Confirma los tres WEBP en assets/icons/objetos/ (los que ya añadiste).
+3. Ejecuta ACTUALIZAR_BAYAS_HOOPA.cmd. Comprueba la compatibilidad antes de aplicar
+   UN parche: solo bayas (si ya tienes portal/escudo), con portal (si solo
+   tienes escudos esféricos), o completo (si aún no tienes ninguno).
+4. Prueba en modo creativo, recarga Ctrl+F5 y sube a GitHub manualmente.
+
+La definitiva elige una baya al azar por aliado vivo, como antes. El portal
+se abre, la baya emerge, se consume y salen partículas. La etiqueta sustituye
+el nombre a los 700 ms: vida y energía muestran la cantidad realmente ganada;
+Lichi muestra Ataque y At. Esp. ↑. El estado respeta los estados prioritarios
+de combate. Se mantienen los valores y duración de la mecánica existente:
+1/2 estrellas: 15% HP / 15 energía / +25% Atq y At. Esp. 4 s.
+3 estrellas: 100% HP / 100 energía / +250% Atq y At. Esp. 4 s.
+El cambio de estadísticas sucede en el mismo momento que antes (sin retardo
+de gameplay); el retardo de 700 ms es exclusivamente visual.
+Se conserva Truco y el escudo esférico aprobado.
+
+No contiene imágenes ni bundles: utiliza los archivos locales existentes y
+recompila en local. Verificados sintaxis JS, pruebas aisladas de DOM y efectos
+y compatibilidad de parches. Pendiente prueba visual y compilación completa
+en la instalación local (copia de trabajo parcial sin terrenos).

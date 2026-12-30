@@ -431,8 +431,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const escudo = Math.floor((atacante.ataqueEspecial || 0) * pctEscudo);
             let vfx = false;
             if (aliadoElegido && escudo > 0) {
-                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
                 vfx=window.vfxFamilias?.start('hoopa-truco',atacante,aliadoElegido);
+                window.EscudosEsfera?.fuente(aliadoElegido, "hoopa", vfx ? 280 : 0);
+                aliadoElegido.escudoActual = (aliadoElegido.escudoActual || 0) + escudo;
                 window.vfxFamilias?.start('hoopa-escudo',atacante,aliadoElegido,[],{origen:aliadoElegido});
                 window.EstadosNombreCombate?.registrar(aliadoElegido,'escudo-agua',Infinity);
                 if (!vfx && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, aliadoElegido, 'rgba(168, 85, 247, 0.95)', 500);
@@ -1704,6 +1705,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             // Escudo: 450% de su Ataque (900% a 3★)
             const escudo = Math.floor((atacante.ataque || 0) * (((atacante.nivel || 1) >= 3) ? 9.00 : 4.50));
             if (escudo > 0) {
+                window.EscudosEsfera?.fuente(atacante, "water");
                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
                 const escudoVfx = window.vfxFamilias?.start('kubfu-escudo',atacante,atacante);
                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',Infinity);
@@ -2236,6 +2238,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             // "gran escudo" = 100% de HP máx
             const escudo = Math.floor(atacante.maxHp * 1.00);
             if (escudo > 0) {
+                window.EscudosEsfera?.fuente(atacante, "goldfire");
                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
             }

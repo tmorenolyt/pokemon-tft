@@ -486,6 +486,94 @@ function renderHpSegmentsHtml(maxHp) {
 window.getHpSegmentoPs = getHpSegmentoPs;
 window.renderHpSegmentsHtml = renderHpSegmentsHtml;
 
+// Escudo esférico V2: una capa detrás y otra delante del GIF, sin cartas.
+(function instalarEscudosEsfera() {
+    const colores = {
+        dark: ['225 198 255','164 118 226','60 40 127'], fire: ['255 214 145','236 119 61','126 49 34'],
+        grass: ['205 255 170','113 201 104','39 103 54'], water: ['195 238 255','76 165 235','35 77 156'],
+        fairy: ['255 217 239','224 135 191','132 63 126'], cotton: ['244 255 224','170 211 153','75 118 72'],
+        hoopa: ['233 195 255','165 113 231','76 42 129'], goldfire: ['255 243 161','247 159 56','148 69 21'],
+        ghost: ['208 185 247','135 105 205','48 33 90'], ice: ['235 255 255','148 219 243','70 124 169'],
+        aqua: ['188 255 245','61 197 190','25 109 141'], dragon: ['255 240 173','222 181 82','137 96 40'],
+        silver: ['235 246 255','160 187 210','76 100 134'], barrier: ['255 247 213','220 202 142','115 107 75']
+    };
+    const especies = {4:'fire',5:'fire',6:'fire',8:'water',9:'water',36:'fairy',131:'water',134:'aqua',149:'dragon',197:'dark',220:'ice',221:'ice',250:'goldfire',470:'grass',473:'ice',613:'ice',614:'ice',708:'ghost',709:'ghost',720:'hoopa',829:'cotton',830:'cotton',891:'water',892:'water',895:'dragon'};
+    const factores = {"4":1.6202,"5":1.5854,"6":1.378,"7":1.7581,"8":1.5073,"9":1.3876,"36":1.2825,"131":1.4325,"134":1.2658,"149":1.3265,"197":1.439,"220":1.4651,"221":1.4945,"250":1.3467,"470":1.3976,"473":1.315,"613":1.6707,"614":1.4033,"708":1.6685,"709":1.2942,"720":1.6463,"752":1.2775,"829":1.6391,"830":1.6433,"834":1.3567,"891":1.4482,"892":1.2899,"895":1.4306};
+    let fuentes = new WeakMap(), entradas = new WeakMap(), activos = new Map(), celdas = new WeakMap(), raf = 0;
+    const id = u => String(u?.spriteIdAlternativo || u?.pokemon?.spriteId || u?.pokemon?.id || '');
+    function fuente(u, color, retrasoVisual = 0) {
+        if (!u) return;
+        fuentes.set(u, colores[color] ? color : (especies[id(u)] || 'silver'));
+        // El retraso solo afecta la primera aparición visual, nunca al escudo real.
+        // No ocultar una protección que el aliado ya tenía.
+        if (retrasoVisual > 0 && !(u.escudoActual > 0)) entradas.set(u, performance.now() + retrasoVisual);
+        else if (color !== 'hoopa') entradas.delete(u);
+    }
+    function quitar(cell, estado) {
+        estado?.back?.remove(); estado?.front?.remove();
+        activos.delete(cell);
+    }
+    function crear(cell, u) {
+        const back = document.createElement('span'), front = document.createElement('span');
+        back.className = 'escudo-esfera escudo-esfera-back';
+        front.className = 'escudo-esfera escudo-esfera-front';
+        back.setAttribute('aria-hidden','true'); front.setAttribute('aria-hidden','true');
+        front.innerHTML = '<i class="escudo-esfera-reflejo"></i>';
+        cell.prepend(back, front);
+        const e = {u,back,front,pico:0,desde:Math.max(performance.now(),entradas.get(u)||0),color:null};
+        activos.set(cell,e); return e;
+    }
+    function pintar(cell, e, ahora) {
+        const u=e.u, cantidad=Number(u.escudoActual)||0;
+        if(!cell.isConnected || celdas.get(cell)!==u || !cell.classList.contains('has-unit') || u.muerto || !(u.hp>0) || cantidad<=0) {
+            if(cantidad<=0) { fuentes.delete(u); entradas.delete(u); }
+            quitar(cell,e); return;
+        }
+        const img=cell.querySelector('img.unit-sprite');
+        if(!img) { quitar(cell,e); return; }
+        const r=img.getBoundingClientRect(), c=cell.getBoundingClientRect();
+        // Escala local incluso si el juego se muestra en pantalla completa o escalado.
+        const sx=cell.offsetWidth/(c.width||1), sy=cell.offsetHeight/(c.height||1);
+        if(!r.width||!r.height||!sx||!sy){e.back.style.opacity=e.front.style.opacity='0';return;}
+        const nw=img.naturalWidth||r.width, nh=img.naturalHeight||r.height;
+        const fit=Math.min(r.width/nw,r.height/nh), w=nw*fit,h=nh*fit;
+        const d=Math.max(w,h)*(factores[id(u)]||1.43);
+        const x=(r.left+r.width/2-c.left)*sx-cell.clientLeft;
+        const y=(r.bottom-h/2-c.top)*sy-cell.clientTop;
+        const color=fuentes.get(u)||especies[id(u)]||'silver';
+        if(color!==e.color) {
+            const [l,b,k]=colores[color]; e.color=color;
+            for(const n of [e.back,e.front]){n.style.setProperty('--escudo-luz',l);n.style.setProperty('--escudo-base',b);n.style.setProperty('--escudo-oscuro',k);}
+        }
+        e.pico=Math.max(e.pico,cantidad);
+        const alpha=Math.max(0,Math.min(1,(ahora-e.desde)/170))*Math.max(.4,Math.min(1,cantidad/e.pico));
+        for(const n of [e.back,e.front]){
+            n.style.left=x+'px';n.style.top=y+'px';n.style.width=d*sx+'px';n.style.height=d*sy+'px';
+            n.style.opacity=String(alpha);
+            n.style.setProperty('--escudo-entrada', String(.88+.12*Math.min(1,Math.max(0,(ahora-e.desde)/170))));
+        }
+    }
+    function tick(ahora) {
+        raf=0;
+        for(const [cell,e] of activos) pintar(cell,e,ahora);
+        if(activos.size) raf=requestAnimationFrame(tick);
+    }
+    function actualizar(u,cell) {
+        if(!u||!cell||!cell.matches('.board-cell')||!cell.classList.contains('has-unit'))return;
+        if(celdas.get(cell)!==u){quitar(cell,activos.get(cell));celdas.set(cell,u);}
+        const e=activos.get(cell);
+        if(!(u.escudoActual>0)||u.muerto||!(u.hp>0)) {quitar(cell,e);fuentes.delete(u);entradas.delete(u);return;}
+        if(!e || !e.back.isConnected || !e.front.isConnected) { quitar(cell,e); crear(cell,u); }
+        if(!raf)raf=requestAnimationFrame(tick);
+    }
+    function limpiar() {
+        if(raf)cancelAnimationFrame(raf);raf=0;
+        for(const [cell,e] of activos)quitar(cell,e);
+        fuentes=new WeakMap();entradas=new WeakMap();celdas=new WeakMap();
+    }
+    window.EscudosEsfera={actualizar,fuente,limpiar};
+})();
+
 function renderHPBar(unidad) {
     const hpPercent = unidad.maxHp > 0 ? (unidad.hp / unidad.maxHp) * 100 : 0;
     const hpClamped = Math.max(0, Math.min(100, hpPercent));
@@ -795,6 +883,7 @@ function renderizarTableroJugador() {
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
         }
                 grid.appendChild(cell);
+        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
         window.EntradaZacian?.pintar(u, cell);
         intentarEngancharDrag(cell, 'tablero', i, u);
 
@@ -930,6 +1019,7 @@ function renderizarTableroEnemigo() {
             cell.addEventListener('click', function (e) { e.stopPropagation(); });
         }
                 grid.appendChild(cell);
+        if (combatiendo || window._spritesEnCombate || u?.esMonstruo) window.EscudosEsfera?.actualizar(u, cell);
         window.EntradaZacian?.pintar(u, cell);
         intentarEngancharDrag(cell, 'enemigo', i, u);
 
@@ -1409,6 +1499,7 @@ function renderizarTablero(lado, unidades) {
             cell.style.cssText = 'font-size:0.8rem;color:#4a6a8a;background:transparent;border:2px solid #2a3a5a;';
         }
                 grid.appendChild(cell);
+        window.EscudosEsfera?.actualizar(unidad, cell);
         window.EntradaZacian?.pintar(unidad, cell, true);
 
         // 🆕 FIX: volver a aplicar la zona activa si existe
@@ -1716,6 +1807,7 @@ function actualizarEscudoVisual(unidad) {
     if (!unidad) return;
     const pos = (typeof obtenerPosicionUnidadActual === 'function') ? obtenerPosicionUnidadActual(unidad) : null;
     if (!pos || !pos.elemento) return;
+    window.EscudosEsfera?.actualizar(unidad, pos.elemento);
     const barraHP = pos.elemento.querySelector('.unit-hp-bar');
     if (!barraHP) return;
     const maxHp = unidad.maxHp || 1;

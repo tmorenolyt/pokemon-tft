@@ -352,17 +352,6 @@ if (escudo > 0) {
                 playSonidoMovimiento('Portal Desatado', 0.5);
             }
 
-            const inicio=window.vfxFamilias?.start('hoopa-portal',atacante,atacante);
-            if (!inicio && typeof movMostrarEfectoVisual === 'function') {
-                movMostrarEfectoVisual(atacante, {
-                    color: MOV_COLOR.PURPLE,
-                    icono: 'mov:Portal Desatado',
-                    intensidad: 'strong',
-                    sizeIcono: 'large',
-                    duracionMs: 900
-                });
-            }
-
             aliadosVivos.forEach((aliado, idx) => {
                 (window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (aliado.hp <= 0 || aliado.muerto) return;
@@ -375,7 +364,7 @@ if (escudo > 0) {
                         const curacion = Math.floor((aliado.maxHp || 0) * curacionPct);
                         if (typeof movCurar === 'function') movCurar(aliado, curacion);
                         else aliado.hp = Math.min(aliado.maxHp, aliado.hp + curacion);
-                        if(aliado.hp>hpAntes)window.vfxFamilias?.start('seis-curacion',atacante,aliado,[],{origen:aliado});
+                        window.EstadosNombreCombate?.registrar(aliado,'baya-vida',1800,Math.max(0,aliado.hp-hpAntes),false,visual?700:0);
                         log(`   💚 ${aliado.pokemon.nombre}: +${curacion} HP`);
                     } else if (tipoEfecto === 1) {
                         const gaugePortal = aliado.energyGauge || 50;
@@ -386,14 +375,13 @@ if (escudo > 0) {
                                 actualizarBarraEnergia(posPortal.elemento, aliado.energy, gaugePortal);
                             }
                         } catch (e) { }
-                        if(aliado.energy>energiaAntes)window.vfxFamilias?.start('seis-energia',atacante,aliado,[],{origen:aliado});
+                        window.EstadosNombreCombate?.registrar(aliado,'baya-energia',1800,Math.max(0,aliado.energy-energiaAntes),false,visual?700:0);
                         log(`   ⚡ ${aliado.pokemon.nombre}: +${energia} energía`);
                     } else {
                         aliado.bonusAttack = (aliado.bonusAttack || 1) * (1 + buffPct);
                         aliado.bonusSpAttack = (aliado.bonusSpAttack || 1) * (1 + buffPct);
                         aliado.actualizarStats();
-                        window.vfxFamilias?.start('hoopa-potenciado',atacante,aliado,[],{origen:aliado});
-                        window.EstadosNombreCombate?.registrar(aliado,'potenciado',4000);
+                        window.EstadosNombreCombate?.registrar(aliado,'baya-ataque',4000,0,false,visual?700:0);
                         log(`   ⬆️ ${aliado.pokemon.nombre}: +${Math.round(buffPct * 100)}% Atk/AtkEsp`);
                         (window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (aliado.hp <= 0 || aliado.muerto) return;
@@ -1349,6 +1337,7 @@ if (escudo > 0) {
             // 🛡️ Escudo: 40% de los HP máximos durante 6 s
             const escudo = Math.floor((atacante.maxHp || 0) * 0.40);
             if (escudo > 0) {
+                window.EscudosEsfera?.fuente(atacante, "aqua");
                 atacante.escudoActual = (atacante.escudoActual || 0) + escudo;
                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
                 (window.CreativeMovLab?.timeout || setTimeout)(() => {

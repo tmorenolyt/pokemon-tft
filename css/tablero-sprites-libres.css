@@ -560,3 +560,64 @@ html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBo
     content: none !important;
     display: none !important;
 }
+
+
+/* Escudos esféricos V2 (solo tablero): sin modificar sprite, HUD ni hitbox. */
+.board-cell.has-unit > .escudo-esfera {
+ position:absolute; border-radius:50%; pointer-events:none !important;
+ transform:translate(-50%,-50%) scale(var(--escudo-entrada,1)); opacity:0; transition:opacity .10s linear;
+ box-sizing:border-box; margin:0; padding:0;
+}
+.escudo-esfera-back{z-index:1;background:radial-gradient(circle at 34% 26%,rgb(var(--escudo-luz)/.14),rgb(var(--escudo-base)/.13) 43%,rgb(var(--escudo-base)/.29) 70%,rgb(var(--escudo-oscuro)/.48) 91%,rgb(var(--escudo-oscuro)/.66) 100%);box-shadow:inset 0 0 7px rgb(var(--escudo-base)/.54),0 0 3px rgb(var(--escudo-base)/.33)}.escudo-esfera-front{z-index:3;background:radial-gradient(ellipse at 29% 21%,rgb(var(--escudo-luz)/.08),transparent 42%),radial-gradient(circle at 50% 49%,rgb(var(--escudo-base)/.05),rgb(var(--escudo-base)/.09) 55%,rgb(var(--escudo-base)/.18) 78%,rgb(var(--escudo-luz)/.38) 95%,rgb(var(--escudo-luz)/.65) 100%);border:1px solid rgb(var(--escudo-luz)/.8);box-shadow:inset 2px 2px 4px rgb(var(--escudo-luz)/.62),inset -3px -2px 5px rgb(var(--escudo-oscuro)/.73),0 0 3px rgb(var(--escudo-oscuro)/.55)}.escudo-esfera-front:before{content:"";position:absolute;inset:2.1%;border-radius:50%;border:2px solid transparent;border-top-color:rgb(var(--escudo-luz)/.95);border-left-color:rgb(var(--escudo-luz)/.64);transform:rotate(-25deg);filter:drop-shadow(0 0 2px rgb(var(--escudo-base)/.55))}.escudo-esfera-front:after{content:"";position:absolute;inset:2.8%;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgb(var(--escudo-luz)/.55);border-right-color:rgb(var(--escudo-base)/.35);transform:rotate(-19deg)}.escudo-esfera-reflejo{position:absolute;inset:0;border-radius:50%;overflow:hidden}.escudo-esfera-reflejo:before{content:"";position:absolute;left:14%;top:12%;width:41%;height:13%;background:linear-gradient(130deg,rgb(var(--escudo-luz)/.67),rgb(var(--escudo-luz)/.05));border-radius:80% 60% 70% 40%;transform:rotate(-38deg);filter:blur(1.7px)}.escudo-esfera-reflejo:after{content:"";position:absolute;left:22%;bottom:10%;width:52%;height:10%;border-radius:50%;background:rgb(var(--escudo-luz)/.18);filter:blur(3px);transform:rotate(12deg)}
+
+/* Portal de Hoopa: plano del suelo, vórtice dorado/violeta del HTML aprobado. */
+.board-cell.has-unit > .portal-hoopa-suelo {
+    position: absolute; z-index: 1; pointer-events: none !important;
+    transform: translate(-50%,-50%) scaleY(.35) scale(var(--portal-hoopa-escala,1));
+    transform-origin: center; display: block; opacity: 0;
+    box-sizing: border-box; margin: 0; padding: 0;
+}
+.portal-hoopa-disco {
+    position: absolute; inset: 0; overflow: hidden; border-radius: 50%;
+    border: 3px solid #e8ad35;
+    background: radial-gradient(circle,#100821 0%,#1d0a37 23%,#48166d 55%,#7d2ca7 77%,#38124e 100%);
+    box-shadow: 0 0 0 1px #80491c,inset 0 0 0 2px #ffd97b,0 0 5px #b27947;
+}
+.portal-hoopa-disco:after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid transparent; border-top-color: #fff0aa; border-left-color: #f5ce67;
+    transform: rotate(-30deg);
+}
+.portal-hoopa-vortice {
+    position: absolute; inset: 4%; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle,#12091f 0%,transparent 37%),repeating-conic-gradient(from 25deg,#854adb66 0deg 24deg,#42146600 45deg 120deg);
+    transform: rotate(var(--portal-hoopa-giro,0deg));
+}
+.portal-hoopa-vortice b {
+    position: absolute; inset: 12% 9% 9% 17%; border-radius: 50%;
+    border: 3px solid transparent; border-top-color: #a658c8; border-right-color: #6732a6;
+    transform: skewX(13deg);
+}
+.portal-hoopa-vortice b:nth-child(2) { inset: 20% 14% 12% 8%; transform: rotate(120deg) skewX(13deg); }
+.portal-hoopa-vortice b:nth-child(3) { inset: 10% 12% 21% 12%; transform: rotate(240deg) skewX(13deg); }
+
+/* Portal Desatado: la baya sale delante del sprite, sin modificar HUD ni hitbox. */
+.board-cell.has-unit > .portal-hoopa-baya {
+ position:absolute;z-index:5;pointer-events:none!important;display:block;
+ width:0;height:0;line-height:1;overflow:visible;
+}
+.portal-hoopa-baya > .portal-hoopa-fruta {
+ position:absolute!important;left:0!important;top:0!important;
+ width:1em!important;height:1em!important;max-width:none!important;max-height:none!important;
+ object-fit:contain;image-rendering:auto;pointer-events:none!important;
+ filter:drop-shadow(0 2px 2px #1e102a99);opacity:0;
+}
+.portal-hoopa-particulas {position:absolute;left:0;top:0;width:0;height:0;opacity:0;}
+.portal-hoopa-particulas i {
+ position:absolute;left:var(--dx);top:var(--dy);width:.14em;height:.14em;
+ background:var(--baya-color);box-shadow:0 0 .11em var(--baya-color);
+ border-radius:1px;
+}
+html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-vida"]{color:#a3f174!important}
+html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-energia"]{color:#a8e8ff!important}
+html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-ataque"]{color:#ffcf81!important;font-size:clamp(7px,.73vw,12px)!important}

@@ -683,6 +683,7 @@ class Unidad {
             this.escudoActual -= dañoEscudo;
             dañoReal -= dañoEscudo;
             this.damageBlocked += dañoEscudo;
+            if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(this);
             if (dañoReal <= 0) {
                 if (this.esZacian && window.zacianUnidad) {
                     window.zacianUnidad.hp = this.hp;
@@ -820,6 +821,7 @@ class Unidad {
                             if (!fuentePaisaje || fuentePaisaje.hp <= 0 || fuentePaisaje.muerto) continue;
                             const escudoExtraPaisaje = aliadoFrost._paisajeNevadoEscudoExtra || 0;
                             if (escudoExtraPaisaje > 0) {
+                                window.EscudosEsfera?.fuente(aliadoFrost, "ice");
                                 aliadoFrost.escudoActual = (aliadoFrost.escudoActual || 0) + escudoExtraPaisaje;
                                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliadoFrost);
                                 if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {

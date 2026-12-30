@@ -1545,6 +1545,7 @@ if (escudo > 0) {
                     aliado.bonusSpDefense = (aliado.bonusSpDefense || 0) + 100;
                     if (escudoBase > 0) {
                         // Escudo persistente mientras el lanzador siga con vida (sin fade)
+                        window.EscudosEsfera?.fuente(aliado, "ice");
                         aliado.escudoActual = (aliado.escudoActual || 0) + escudoBase;
                         if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(aliado);
                         if (typeof obtenerPosicionUnidadActual === 'function' && typeof actualizarBarraVidaPokemon === 'function') {
@@ -2653,6 +2654,7 @@ if (escudo > 0) {
             }
 
             if (escudosRobados > 0) {
+                window.EscudosEsfera?.fuente(atacante, "ghost");
                 atacante.escudoActual += escudosRobados;
                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
             }

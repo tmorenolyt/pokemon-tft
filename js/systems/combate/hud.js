@@ -41,7 +41,7 @@ function actualizarCopiaEstadisticas(unidad, statKey, valor) {
 function actualizarBarraVidaPokemon(elemento, hp, maxHp, dañoRecibido = 0, unidad = null) {
     if (!elemento || typeof elemento.querySelector !== 'function') return;
     try {
-        if (unidad) window.EstadosNombreCombate?.pintar(unidad,elemento);
+        if (unidad) { window.EstadosNombreCombate?.pintar(unidad,elemento); window.EscudosEsfera?.actualizar(unidad,elemento); }
         const hpBar = elemento.querySelector('.hp-fill');
         if (!hpBar) return;
         const percent = Math.max(0, Math.min(100, (hp / maxHp) * 100));

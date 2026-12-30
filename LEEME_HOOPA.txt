@@ -1,0 +1,13 @@
+HOOPA - PORTAL Y ESCUDO
+Base remota comprobada: ff956c14894703d773fd35c383f8fe443fad5ce8
+Este ZIP admite dos bases: con Actualizacion_Escudos_Esfericos_V2 ya aplicada (parche SOLO), o sin ella (parche combinado). El CMD comprueba ambos y aplica solo el compatible. No aplicar ambos manualmente.
+
+1. Extraer los cuatro archivos junto a package.json.
+2. Ejecutar ACTUALIZAR_HOOPA.cmd, que aplica un parche y compila.
+3. Probar en modo creativo y luego subir los cambios a GitHub manualmente.
+
+TRUCO: abre el portal violeta/dorado bajo los pies del aliado; el escudo se muestra despues de 280 ms. El portal desaparece a los 850 ms. Si el aliado ya tenia escudo, no se oculta. La proteccion real se concede de inmediato y dura hasta agotarse o acabar el combate. Los efectos de energia/replica duran 5 segundos como antes. Se elimina el antiguo arco persistente, sin tocar la replica real.
+PORTAL DESATADO: tambien utiliza el portal bajo los pies, conserva las bayas y no concede escudos adicionales.
+No se cambian valores, mecanicas, sprites ni terrenos.
+
+Comprobaciones: sintaxis JS, git diff --check, compatibilidad del parche e integracion aislada de la animacion y escudo. Falta build y prueba visual del juego completo en PC/movil.
