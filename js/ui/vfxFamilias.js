@@ -2286,8 +2286,19 @@ renderers.seis=(j,t,a,b,bs,area)=>{
  case 'dragon-lateral':jump(j,a,t,k,p.dragon,true);break;
  case 'dragon-salto':jump(j,a,t,k,p.dragon);break;
  case 'dragon-escudo':ring(b,t,k,p.dragon,true);break;
- case 'dragon-impacto':case 'dragon-area':if(j.id==='dragon-area')areaFX(area,t,k,p.dragon);else pulse(b,t,k,p.dragon);break;
- case 'dragon-meteoro':{const q=clamp(t/200),f=1-clamp((t-200)/350),x=b.cx+26*k*(1-q),y=b.cy-100*k*(1-q);stroke([[x+25*k,y-42*k],[x,y]],p.rage[1],7*k,f*.7);rock(x,y,10*k,q*2,p.rage,f);if(t>=200)pulse(b,t-200,k,p.rage,1.1);break;}
+ case 'dragon-impacto':{const q=clamp(t/470);oval(b.cx,b.y+b.h*.76,b.w*.30*ease(q),b.h*.11*ease(q),'#d9edff',1.4*k,(1-q)*.65);break;}
+ case 'dragon-area':{
+  const q=clamp(t/700),f=1-q,x=a.cx,y=a.y+a.h*.79;
+  // El perímetro sigue exactamente las casillas que contiene el radio.
+  if(area.length){
+   const l=Math.min(...area.map(r=>r.x)),r=Math.max(...area.map(r=>r.x+r.w)),top=Math.min(...area.map(r=>r.y)),bot=Math.max(...area.map(r=>r.y+r.h));
+   ctx.save();ctx.globalAlpha=f*.09;ctx.fillStyle='#ffe2a1';ctx.fillRect(l,top,r-l,bot-top);ctx.globalAlpha=f*.48;ctx.lineWidth=1.6*k;ctx.strokeStyle='#ffdc94';ctx.strokeRect(l+1,top+1,r-l-2,bot-top-2);ctx.restore();
+  }
+  for(let i=0;i<2;i++){const u=clamp((t-i*95)/520);if(t>=i*95&&u<1)oval(x,y,a.w*(.14+1.00*ease(u)),a.h*(.05+.31*ease(u)),i?'#d7f5ff':'#ffe6b4',2.2*k,(1-u)*.85);}
+  for(let i=0;i<12;i++){const th=i*TAU/12,rr=a.w*(.12+q*.7);rock(x+Math.cos(th)*rr,y+Math.sin(th)*rr*.37-Math.sin(q*PI)*22*k,(3+i%3)*k,th+q,p.stone,f*.75);}
+  break;
+ }
+ case 'dragon-meteoro':{const q=clamp(t/260),f=1-clamp((t-260)/350),x=b.cx+66*k*(1-q),y=b.y+b.h*.73-(b.y+b.h*.73+38)*Math.pow(1-q,1.25);if(t<260){stroke([[x+32*k,y-82*k],[x,y]],p.rage[0],13*k,.48);stroke([[x+24*k,y-62*k],[x,y]],p.rage[1],8*k,.86);stroke([[x+13*k,y-37*k],[x,y]],p.rage[2],3*k,.92);rock(x,y,10*k,q*2,p.rage,1);}else{pulse(b,t-260,k,p.rage,1.1);for(let n=0;n<6;n++){const th=n*TAU/6,rr=25*k*(1-f);rock(x+Math.cos(th)*rr,y+Math.sin(th)*rr*.6,3*k,th,p.stone,f);}}break;}
  case 'gyarados-salto':jump(j,a,t,k,p.water);break;
  case 'gyarados-inmersion':{const q=clamp(t/400);oval(a.cx,a.y+a.h*.75,a.w*.35,a.h*.14,p.water[1],2*k,1-q);if(t<330)hideForShell(j);break;}
  case 'gyarados-nado':jump(j,a,t,k,p.water,true);break;
@@ -2438,7 +2449,7 @@ const definitions={
  'mira-cometa':['legendarios',500,'Miraidon'],'mira-cometa-area':['legendarios',370,'Miraidon'],'mira-rayo':['legendarios',365,'Miraidon'],'mira-motor':['legendarios',5000,'Miraidon'],'mira-aturdido':['legendarios',700,'Miraidon'],
  'zac-garra':['legendarios',420,'Zacian'],'zac-tajo':['legendarios',420,'Zacian'],'zac-escudo':['legendarios',450,'Zacian'],
 
- 'dragon-danza':['seis',5000,'Dragonite'],'dragon-enfado':['seis',8000,'Dragonite'],'dragon-lateral':['seis',300,'Dragonite'],'dragon-salto':['seis',400,'Dragonite'],'dragon-escudo':['seis',3000,'Dragonite'],'dragon-impacto':['seis',470,'Dragonite'],'dragon-area':['seis',600,'Dragonite'],'dragon-meteoro':['seis',550,'Dragonite'],
+ 'dragon-danza':['seis',5000,'Dragonite'],'dragon-enfado':['seis',8000,'Dragonite'],'dragon-lateral':['seis',300,'Dragonite'],'dragon-salto':['seis',400,'Dragonite'],'dragon-escudo':['seis',3000,'Dragonite'],'dragon-impacto':['seis',470,'Dragonite'],'dragon-area':['seis',700,'Dragonite'],'dragon-meteoro':['seis',610,'Dragonite'],
  'gyarados-salto':['seis',400,'Gyarados'],'gyarados-inmersion':['seis',400,'Gyarados'],'gyarados-nado':['seis',320,'Gyarados'],'gyarados-cola':['seis',420,'Gyarados'],'gyarados-area':['seis',600,'Gyarados'],'gyarados-impacto':['seis',470,'Gyarados'],'gyarados-dispersion':['seis',470,'Gyarados'],
  'hoopa-truco':['seis',540,'Hoopa'],'hoopa-enlace':['seis',5000,'Hoopa'],'hoopa-escudo':['seis',Infinity,'Hoopa'],'hoopa-sombra':['seis',500,'Hoopa'],'hoopa-vulnerable':['seis',4000,'Hoopa'],'hoopa-replica':['seis',420,'Hoopa'],'hoopa-portal':['seis',650,'Hoopa'],'hoopa-potenciado':['seis',4000,'Hoopa'],
  'snorlax-descanso':['seis',4000,'Snorlax'],'snorlax-bostezo':['seis',600,'Snorlax'],'snorlax-dormido':['seis',3500,'Snorlax'],'snorlax-regenera':['seis',5000,'Snorlax'],'snorlax-golpe':['seis',600,'Snorlax'],'snorlax-rodada':['seis',600,'Snorlax'],'snorlax-impacto':['seis',470,'Snorlax'],
@@ -2766,7 +2777,69 @@ function abrirPortalHoopa(u,duracion=850,tipo=null){
  if(!rafPortalHoopa)rafPortalHoopa=requestAnimationFrame(tickPortalesHoopa);
  return true;
 }
-function clear(){clearFamily();limpiarEspacioSuelo();limpiarPortalesHoopa();}
+// Salto Sideral: una capa independiente permite salir por encima de la arena
+// sin recortar el GIF ni modificar su tamaño, orientación o las cartas.
+const vuelosDragonite = new Map();
+function anclarDragonite(j) {
+ const celda=unitRect(j.u)?.el, sp=celda?.querySelector('img.unit-sprite');
+ if(!sp)return false;
+ const r=sp.getBoundingClientRect();
+ if(!(r.width>0&&r.height>0))return false;
+ if(j.celda!==celda){j.celda?.classList.remove('dragonite-en-vuelo');j.celda=celda;}
+ celda.classList.add('dragonite-en-vuelo');
+ const cs=getComputedStyle(sp);
+ j.rect={x:r.left,y:r.top,w:r.width,h:r.height,flip:Number(cs.getPropertyValue('--sprite-flip'))<0?-1:1};
+ if(j.img.src!==sp.src)j.img.src=sp.src;
+ j.img.style.objectFit=cs.objectFit||'contain';
+ j.img.style.objectPosition=cs.objectPosition||'center bottom';
+ return true;
+}
+function terminarVueloDragonite(u){
+ const j=vuelosDragonite.get(u);if(!j)return;
+ cancelAnimationFrame(j.raf);j.celda?.classList.remove('dragonite-en-vuelo');
+ j.root.remove();vuelosDragonite.delete(u);
+}
+function tickDragonite(j,now){
+ if(!alive(j.u)||!j.u._dragoniteEnVuelo||document.hidden||(typeof combatiendo!=='undefined'&&!combatiendo)){terminarVueloDragonite(j.u);return;}
+ if(!anclarDragonite(j)){terminarVueloDragonite(j.u);return;}
+ const r=j.rect,t=now-j.inicio,desc=j.descenso!==null;
+ const q=desc?clamp((now-j.descenso)/550):clamp(t/550);
+ // Aceleración al despegar y descenso rápido con frenado breve en el suelo.
+ const elev=desc?Math.pow(1-q,1.30):q*q;
+ const altura=(r.y+r.h+40)*elev;
+ const visible=desc||t<550;
+ j.img.style.visibility=visible?'visible':'hidden';
+ Object.assign(j.img.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',transform:'translate3d(0,'+(-altura)+'px,0) scaleX('+r.flip+') scale('+(1-.13*elev)+')'});
+ const shadow=desc?q:1-q;
+ j.sombra.style.left=(r.x+r.w/2)+'px';j.sombra.style.top=(r.y+r.h*.86)+'px';
+ j.sombra.style.width=(r.w*.48)+'px';j.sombra.style.height=(r.h*.12)+'px';
+ j.sombra.style.transform='translate(-50%,-50%) scale('+(.45+.55*shadow)+')';
+ j.sombra.style.opacity=String(visible?.32*shadow:0);
+ j.viento.style.left=(r.x+r.w*.5)+'px';j.viento.style.top=(r.y+r.h*.86-altura)+'px';
+ j.viento.style.width=(r.w*.8)+'px';j.viento.style.height=(r.h*.37)+'px';
+ j.viento.style.opacity=String(visible?Math.sin(Math.PI*q)*.55:0);
+ j.raf=requestAnimationFrame(n=>tickDragonite(j,n));
+}
+function iniciarVueloDragonite(u){
+ if(!alive(u)||document.hidden)return false;
+ terminarVueloDragonite(u);
+ const root=document.createElement('div'),img=document.createElement('img'),sombra=document.createElement('div'),viento=document.createElement('div');
+ root.className='dragonite-vuelo-capa';root.setAttribute('aria-hidden','true');
+ img.className='dragonite-vuelo-sprite';sombra.className='dragonite-vuelo-sombra';viento.className='dragonite-vuelo-viento';
+ root.append(sombra,viento,img);
+ const j={u,root,img,sombra,viento,celda:null,rect:null,inicio:performance.now(),descenso:null,raf:0};
+ if(!anclarDragonite(j))return false;
+ (document.fullscreenElement||document.webkitFullscreenElement||document.body).append(root);
+ vuelosDragonite.set(u,j);tickDragonite(j,j.inicio);return true;
+}
+function descenderDragonite(u){
+ const j=vuelosDragonite.get(u);if(!j)return;
+ j.descenso=performance.now();
+ // Posición y orientación definitivas antes de volver a ser visible.
+ anclarDragonite(j);
+}
+function limpiarVuelosDragonite(){for(const u of vuelosDragonite.keys())terminarVueloDragonite(u);}
+function clear(){clearFamily();limpiarEspacioSuelo();limpiarPortalesHoopa();limpiarVuelosDragonite();}
 const clefableHeal=id=>id==='luz-lunar-curacion'||id==='beso-drenaje-curacion';
 const receptorLegend=id=>['hooh-renacer','hooh-curar','hooh-afin','mew-defensa','mira-motor','mira-aturdido'].includes(id);
 const receptorSeis=id=>["dragon-escudo","hoopa-enlace","hoopa-escudo","hoopa-vulnerable","hoopa-portal","hoopa-potenciado","snorlax-dormido","seis-aire","seis-curacion","seis-energia"].includes(id);
@@ -2832,6 +2905,7 @@ function loop(now){
 }
 function start(id,u,target,targets=[],opts={}){
  try{
+  if(id==='dragon-salto'&&u?.pokemon?.nombre==='Dragonite')return iniciarVueloDragonite(u);
   if(u?.pokemon?.nombre==='Hoopa'){
    if(id==='hoopa-truco')return abrirPortalHoopa(target,850);
    // El anillo de réplica sigue existiendo en la lógica; no queda un arco bajo el escudo.
@@ -2879,7 +2953,7 @@ function retarget(id,u,targets,tiles){
  j.bs=ts.map(v=>unitRect(v)||j.bs[j.targets.indexOf(v)]);j.targets=ts;
  if(tiles)j.area=tiles;
 }
-window.vfxFamilias={start,area,clear,retarget,capturarPosicion:unitRect};
+window.vfxFamilias={start,area,clear,retarget,capturarPosicion:unitRect,descenderDragonite,terminarVueloDragonite};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 document.addEventListener('fullscreenchange',clear);
 })();

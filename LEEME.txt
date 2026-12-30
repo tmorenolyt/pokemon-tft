@@ -1,25 +1,33 @@
-PORTAL DESATADO - HOOPA / BAYAS
-Base GitHub comprobada: ff956c14894703d773fd35c383f8fe443fad5ce8
+ACTUALIZACIÓN · COLECCIÓN, PORTADA E HISTORIAL
+Base: GitHub HEAD 967f93a, compatible con la actualización local de Dragonite.
+Corrección V2: el parche no depende del hash anterior de los bundles en index.html.
+Comprobado aplicando primero Dragonite y después los rediseños; sus cinco archivos quedan intactos.
 
-1. Extrae todo junto a package.json en tu carpeta pokemon-tft.
-2. Confirma los tres WEBP en assets/icons/objetos/ (los que ya añadiste).
-3. Ejecuta ACTUALIZAR_BAYAS_HOOPA.cmd. Comprueba la compatibilidad antes de aplicar
-   UN parche: solo bayas (si ya tienes portal/escudo), con portal (si solo
-   tienes escudos esféricos), o completo (si aún no tienes ninguno).
-4. Prueba en modo creativo, recarga Ctrl+F5 y sube a GitHub manualmente.
+1. Cierra el juego. Guarda tus cambios locales pendientes (copia o commit).
+2. Extrae los tres archivos en la raíz de tu repositorio pokemon-tft
+   (donde está package.json). Ejecuta ACTUALIZAR_REDISENOS.cmd.
+3. El instalador comprueba el parche antes de aplicarlo y ejecuta npm run build.
+4. Abre el juego en local como siempre, pulsa Ctrl+F5 y comprueba los 3 menús.
+5. Cuando estés conforme, sube los cambios a GitHub como siempre.
 
-La definitiva elige una baya al azar por aliado vivo, como antes. El portal
-se abre, la baya emerge, se consume y salen partículas. La etiqueta sustituye
-el nombre a los 700 ms: vida y energía muestran la cantidad realmente ganada;
-Lichi muestra Ataque y At. Esp. ↑. El estado respeta los estados prioritarios
-de combate. Se mantienen los valores y duración de la mecánica existente:
-1/2 estrellas: 15% HP / 15 energía / +25% Atq y At. Esp. 4 s.
-3 estrellas: 100% HP / 100 energía / +250% Atq y At. Esp. 4 s.
-El cambio de estadísticas sucede en el mismo momento que antes (sin retardo
-de gameplay); el retardo de 700 ms es exclusivamente visual.
-Se conserva Truco y el escudo esférico aprobado.
+Cambios:
+- Colección: pestañas superiores, progreso de registrados/vistos, tarjetas,
+  ficha con descripción, familia evolutiva, estadísticas y movimientos
+  desplegables incluida la definitiva. Conserva los bloqueos del álbum.
+- Portada: navegación compacta, avatar del perfil sobre la isla y tarjeta
+  con arena seleccionada. Bosque dispone de nueva panorámica WEBP 1920x1080;
+  otras arenas conservan la portada general y muestran su miniatura.
+- Historial: selección de partida, filtro de modo, resumen de equipo y objetos,
+  sinergias, estadísticas registradas y clasificación guardada.
+  No se inventan daño, curación ni duración de partidas antiguas.
+- No se cambia el editor de avatar, el tablero, las mecánicas ni los
+  archivos de combate. Sin compañero ni paseo de avatar. Las animaciones
+  reales de movimientos siguen disponibles en el laboratorio de creativo;
+  no se ha integrado todavía su reproducción en la colección.
 
-No contiene imágenes ni bundles: utiliza los archivos locales existentes y
-recompila en local. Verificados sintaxis JS, pruebas aisladas de DOM y efectos
-y compatibilidad de parches. Pendiente prueba visual y compilación completa
-en la instalación local (copia de trabajo parcial sin terrenos).
+Parche de código fuente + imagen original. No incluye bundles compilados;
+se regeneran con npm run build para respetar tu proyecto local.
+La compilación y smoke test pasaron. También se comprobó la aplicación
+del parche y las funciones de historial con datos de prueba. No se pudo
+validar visualmente en navegador en este entorno ni ejecutar la validación
+completa de recursos porque la copia de trabajo no incluye todos los sprites.

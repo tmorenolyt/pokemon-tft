@@ -24,6 +24,7 @@ Object.assign(ULTIS_REGISTRO, {
                 else console.log(msg);
             };
 
+            if (atacante._dragoniteEnVuelo) return false;
             log(`🐉 ${atacante.pokemon.nombre} desata SALTO SIDERAL!`);
 
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
@@ -40,133 +41,96 @@ if (escudo > 0) {
     log(`   🛡️ Escudo de ${escudo} HP (fade 3s)`);
 }
 
-            const objetivoSaltar = enemigosVivos[Math.floor(Math.random() * enemigosVivos.length)];
-            if (!objetivoSaltar) return true;
+            // El vuelo no es un teletransporte inmediato. La casilla se reserva al iniciar
+            // el descenso y el impacto usa las posiciones reales de los rivales al aterrizar.
+            const vivo = u => u && u.hp > 0 && !u.muerto;
+            let objetivoSaltar = enemigosVivos[Math.floor(Math.random() * enemigosVivos.length)];
+            const programar = window.CreativeMovLab?.timeout || setTimeout;
+            const token = {};
+            const generacion = window._generacionTransicionPartida || 0;
+            let centroImpacto = null;
+            atacante._dragoniteSaltoToken = token;
+            atacante._dragoniteEnVuelo = true;
+            const vigente = () => atacante._dragoniteSaltoToken === token &&
+                (window._generacionTransicionPartida || 0) === generacion &&
+                (typeof combatiendo === 'undefined' || combatiendo) && vivo(atacante);
+            const terminarVuelo = () => {
+                if (atacante._dragoniteSaltoToken !== token) return;
+                atacante._dragoniteEnVuelo = false;
+                window.vfxFamilias?.terminarVueloDragonite?.(atacante);
+            };
+            const distancia = (a,b) => Math.max(Math.abs(a.fila-b.fila),Math.abs(a.col-b.col));
+            const radio = nivel === 3 ? 3 : 2;
+            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * (nivel === 3 ? 10 : 2.8)));
+            window.vfxFamilias?.start('dragon-salto',atacante);
+            if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Salto Sideral', 0.5);
 
-            if (typeof movObtenerPosicionGlobal !== 'function' || typeof movSetPosicionGlobal !== 'function') return true;
-
-            const posObjetivo = movObtenerPosicionGlobal(objetivoSaltar);
-            if (!posObjetivo) return true;
-
-            const filasMaxDS = (typeof FILAS_ARENA === 'number') ? FILAS_ARENA : 5;
-            const colsMaxDS = (typeof COLUMNAS_GLOBALES === 'number') ? COLUMNAS_GLOBALES : 8;
-            const esJugadorDS = atacante.equipo === 'player';
-            const candidatas = [
-                { fila: posObjetivo.fila - 1, col: posObjetivo.col },
-                { fila: posObjetivo.fila + 1, col: posObjetivo.col },
-                { fila: posObjetivo.fila, col: posObjetivo.col - 1 },
-                { fila: posObjetivo.fila, col: posObjetivo.col + 1 }
-            ].filter(c =>
-                c.fila >= 0 && c.fila < filasMaxDS &&
-                (esJugadorDS ? (c.col >= 0 && c.col <= 3) : (c.col >= 4 && c.col < colsMaxDS))
-            );
-
-            let destino = null;
-            for (let c of candidatas) {
-                let ocupada = false;
-                const todasDS = [...(contexto.aliados || []), ...(contexto.enemigos || [])];
-                for (let u of todasDS) {
-                    if (!u || u === atacante || u.hp <= 0 || u.muerto) continue;
-                    const pu = movObtenerPosicionGlobal(u);
-                    if (pu && pu.fila === c.fila && pu.col === c.col) { ocupada = true; break; }
+            programar(() => {
+                if (!vigente()) { terminarVuelo(); return; }
+                const actuales = contexto.enemigos.filter(vivo);
+                if (!actuales.length) { terminarVuelo(); return; }
+                if (!vivo(objetivoSaltar)) objetivoSaltar = actuales[Math.floor(Math.random()*actuales.length)];
+                const pos = movObtenerPosicionGlobal(objetivoSaltar);
+                const origen = movObtenerPosicionGlobal(atacante);
+                if (!pos || !origen) { terminarVuelo(); return; }
+                const ocupadas = new Set([...(contexto.aliados || []),...actuales]
+                    .filter(u => vivo(u) && u !== atacante)
+                    .map(u => movObtenerPosicionGlobal(u)).filter(Boolean)
+                    .map(p => p.fila+':'+p.col));
+                const libres = [];
+                for (let fila=0; fila<FILAS_ARENA; fila++) {
+                    for (let col=0; col<COLUMNAS_GLOBALES; col++) {
+                        if (!ocupadas.has(fila+':'+col)) libres.push({fila,col});
+                    }
                 }
-                if (!ocupada) { destino = c; break; }
-            }
-
-            const anchor=window.vfxFamilias?.capturarPosicion(atacante);
-            if (destino) {
-                movSetPosicionGlobal(atacante, destino.fila, destino.col, objetivoSaltar);
+                // Primero adyacente (incluidas diagonales), luego la libre más cercana.
+                libres.sort((a,b) => distancia(a,pos)-distancia(b,pos) ||
+                    distancia(a,origen)-distancia(b,origen));
+                const destino = libres[0] || origen;
+                centroImpacto = { ...pos };
+                movSetPosicionGlobal(atacante,destino.fila,destino.col,objetivoSaltar);
                 if (typeof renderizarCombate === 'function') renderizarCombate();
+                window.vfxFamilias?.descenderDragonite?.(atacante);
                 log(`   ✈️ Salta junto a ${objetivoSaltar.pokemon.nombre}`);
-            }
+            }, 850);
 
-            if (typeof playSonidoMovimiento === 'function') {
-                playSonidoMovimiento('Salto Sideral', 0.5);
-            }
-
-            const saltoVfx=window.vfxFamilias?.start('dragon-salto',atacante,null,[],{anchor});
-            if (!saltoVfx && typeof movMostrarEfectoVisual === 'function') {
-                movMostrarEfectoVisual(atacante, {
-                    color: MOV_COLOR.CYAN,
-                    icono: 'mov:Salto Sideral',
-                    intensidad: 'strong',
-                    sizeIcono: 'large',
-                    duracionMs: 900
-                });
-            }
-
-            const dañoPct = nivel === 3 ? 10.00 : 2.80;
-            const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * dañoPct));
-
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                const posImpacto = movObtenerPosicionGlobal(objetivoSaltar);
+            programar(() => {
+                const ejecutar = vigente() && atacante._dragoniteEnVuelo;
+                terminarVuelo();
+                if (!ejecutar) return;
+                const posImpacto = centroImpacto;
                 if (!posImpacto) return;
-
-                const enemigosEnArea = [objetivoSaltar];
-                const areaVisual=[posImpacto,...(typeof movCasillasEnArea==="function"?movCasillasEnArea(posImpacto,2):[])];
-                if (typeof movCasillasEnArea === 'function' && typeof movUnidadEnPosicion === 'function') {
-                    const casillas = movCasillasEnArea(posImpacto, 2);
-                    for (let c of casillas) {
-                        const u = movUnidadEnPosicion(c, enemigosVivos);
-                        if (u && !enemigosEnArea.includes(u)) enemigosEnArea.push(u);
-                    }
-                }
-
-                window.vfxFamilias?.start('dragon-area',atacante,objetivoSaltar,enemigosEnArea,{area:areaVisual});
-                enemigosEnArea.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                        if (enemigo.hp <= 0 || enemigo.muerto) return;
-                        const impacto = window.vfxFamilias?.start('dragon-impacto',atacante,enemigo);
-                        if (!impacto && typeof movMostrarEfectoVisual === 'function') {
-                            movMostrarEfectoVisual(enemigo, {
-                                color: MOV_COLOR.CYAN,
-                                icono: 'mov:Salto Sideral',
-                                intensidad: 'strong',
-                                sizeIcono: 'large',
-                                duracionMs: 900
-                            });
-                        }
-                        if (typeof movAplicarDaño === 'function') {
-                            movAplicarDaño(atacante, enemigo, dañoFinal, false);
-                        }
-                        if (enemigo.hp > 0 && !enemigo.muerto && !enemigo.inmuneImpedimentos) {
-                            if (typeof movKnockup === 'function') {
-                                movKnockup(enemigo, 1.0);
-                                const aireVfx = window.vfxFamilias?.start('seis-aire',atacante,enemigo,[],{origen:enemigo,duration:1.0*1000});
-                                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!aireVfx && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.CYAN, icono: 'mov:Salto Sideral', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000, persistente: true, pulso: true, claseExtra: 'icon-airborne' }); }, 300);
-                            }
-                        }
-                    }, idx * 100);
+                const areaVisual = [posImpacto,...movCasillasEnArea(posImpacto,radio)];
+                const enemigosEnArea = contexto.enemigos.filter(e => {
+                    if (!vivo(e)) return false;
+                    const p = movObtenerPosicionGlobal(e);
+                    return p && distancia(p,posImpacto) <= radio;
                 });
-
-                if (nivel === 3) {
-                    log(`   ☄️ ¡Meteoros continuos!`);
-                    for (let i = 0; i < 5; i++) {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
-                            const enemigosActuales = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
-                            if (enemigosActuales.length === 0) return;
-                            const objetivoMeteoro = enemigosActuales[Math.floor(Math.random() * enemigosActuales.length)];
-                            const dañoMeteoro = Math.max(1, Math.floor((atacante.ataque || 0) * 1.50));
-                            const meteoro=window.vfxFamilias?.start('dragon-meteoro',atacante,objetivoMeteoro);
-                            if (!meteoro && typeof movMostrarLineaProyectil === 'function') {
-                                movMostrarLineaProyectil(atacante, objetivoMeteoro, 'rgba(251, 146, 60, 0.95)', 400);
-                            }
-                            if (!meteoro && typeof movMostrarEfectoVisual === 'function') {
-                                movMostrarEfectoVisual(objetivoMeteoro, {
-                                    color: MOV_COLOR.ORANGE,
-                                    icono: 'mov:Salto Sideral',
-                                    intensidad: 'strong',
-                                    sizeIcono: 'large',
-                                    duracionMs: 700
-                                });
-                            }
-                            if (typeof movAplicarDaño === 'function') {
-                                movAplicarDaño(atacante, objetivoMeteoro, dañoMeteoro, false);
-                            }
-                        }, 200 + i * 200);
+                window.vfxFamilias?.start('dragon-area',atacante,null,enemigosEnArea,{area:areaVisual});
+                for (const enemigo of enemigosEnArea) {
+                    if (!vivo(enemigo)) continue;
+                    window.vfxFamilias?.start('dragon-impacto',atacante,enemigo);
+                    movAplicarDaño(atacante,enemigo,dañoFinal,false);
+                    if (vivo(enemigo) && !enemigo.inmuneImpedimentos && typeof movKnockup === 'function') {
+                        movKnockup(enemigo,1.0);
+                        window.vfxFamilias?.start('seis-aire',atacante,enemigo,[],{origen:enemigo,duration:1000});
                     }
                 }
-            }, 400);
+                if (nivel === 3) {
+                    log('   ☄️ ¡Meteoros continuos!');
+                    for (let i=0;i<5;i++) {
+                        programar(() => {
+                            if (!vigente()) return;
+                            const actuales = contexto.enemigos.filter(vivo);
+                            if (!actuales.length) return;
+                            const o = actuales[Math.floor(Math.random()*actuales.length)];
+                            const daño = Math.max(1,Math.floor((atacante.ataque||0)*1.5));
+                            window.vfxFamilias?.start('dragon-meteoro',atacante,o);
+                            programar(() => { if (vigente() && vivo(o)) movAplicarDaño(atacante,o,daño,false); },260);
+                        },200+i*200);
+                    }
+                }
+            }, 1400);
 
             atacante.ultiCarga = 0;
             atacante.ultiLista = false;

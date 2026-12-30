@@ -621,3 +621,11 @@ html body.tft-layout #juegoContainer#juegoContainer :is(#playerBoard, #enemigoBo
 html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-vida"]{color:#a3f174!important}
 html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-energia"]{color:#a8e8ff!important}
 html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[data-estado-nombre="baya-ataque"]{color:#ffcf81!important;font-size:clamp(7px,.73vw,12px)!important}
+
+/* Salto Sideral: la copia conserva las dimensiones del sprite original.
+   El tablero mantiene las casillas intactas y no dibuja cartas durante el vuelo. */
+#juegoContainer .board-cell.dragonite-en-vuelo > * { visibility: hidden !important; }
+.dragonite-vuelo-capa { position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:99989; }
+.dragonite-vuelo-sprite { position:absolute;display:block;max-width:none;max-height:none;image-rendering:pixelated;transform-origin:center bottom;pointer-events:none; }
+.dragonite-vuelo-sombra { position:absolute;border-radius:50%;background:#102329;filter:blur(2px);pointer-events:none; }
+.dragonite-vuelo-viento { position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(219,248,255,.55);border-top-color:transparent;border-bottom-color:rgba(255,235,182,.8);pointer-events:none; }

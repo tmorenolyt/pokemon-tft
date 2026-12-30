@@ -404,6 +404,10 @@
             return;
         }
 
+        const rdEntry = e.target.closest('[data-rd-hist-idx]');
+        if (rdEntry) { rdHistIdx = Number(rdEntry.dataset.rdHistIdx); rdRefrescarHistorial(); return; }
+        const rdTab = e.target.closest('[data-rd-hist-tab]');
+        if (rdTab) { rdHistTab = rdTab.dataset.rdHistTab; rdRefrescarHistorial(); return; }
         const histBtn = e.target.closest('[data-hist-detalle]');
         if (histBtn) {
             // 🔍 Abre la pantalla de resultados finales (victoria total) de esa
@@ -645,6 +649,10 @@
         if (main) {
             const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid') ? main.scrollTop : 0;
             main.innerHTML = renderMain();
+            if (tabActiva === 'historial') {
+                const select = main.querySelector('#rdHistModo');
+                if (select) select.addEventListener('change',()=>{ rdHistModo=select.value; rdHistTab='resumen'; rdRefrescarHistorial(); });
+            }
             if (tabActiva === 'avatares') main.scrollTop = scroll;
         }
 
@@ -666,6 +674,10 @@
             body.classList.remove('sin-side');
             body.classList.remove('sin-preview');
             body.classList.toggle('perfil-avatar-view', tabActiva === 'avatares');
+            body.classList.toggle('rd-hist-view', tabActiva === 'historial');
+            overlay.classList.toggle('rd-hist-overlay', tabActiva === 'historial');
+            const titulo = document.querySelector('#vistaPerfil .perfil-vista-titulo h1');
+            if (titulo) titulo.textContent = tabActiva === 'historial' ? 'Historial' : 'Mi avatar';
         }
 
         // Contadores de los campos de Detalles
@@ -834,105 +846,80 @@
     }
 
     // ---------------- Historial de partidas ----------------
+    // Historial: selección y pestañas independientes del editor de perfil.
+    let rdHistIdx = 0, rdHistTab = 'resumen', rdHistModo = 'todos';
+    function rdHistEquipo(equipo) {
+        return (equipo || []).map(u => {
+            const shiny = u.esShiny === true;
+            const url = typeof getSpriteUrlWebp === 'function' ? getSpriteUrlWebp(u.spriteId,u.nombre,shiny) :
+                (typeof getSpriteUrl === 'function' ? getSpriteUrl(u.spriteId,u.nombre,shiny) : '');
+            const fallback = typeof getSpriteUrl === 'function' ? getSpriteUrl(u.spriteId,u.nombre,shiny) : '';
+            return `<div class="rd-hist-unit" title="${esc(u.nombre || '')}">
+                <span>${'★'.repeat(Math.max(1,Math.min(3,Number(u.nivel)||1)))}</span>
+                ${url ? `<img src="${esc(url)}" data-fb="${esc(fallback)}" onerror="this.onerror=null;if(this.dataset.fb)this.src=this.dataset.fb;else this.hidden=true" alt="">` : ''}
+                <b>${esc(u.nombre || '—')}</b>
+                ${Array.isArray(u.objetos)&&u.objetos.length&&typeof getIconoObjeto==='function'?`<div class="rd-hist-items">${u.objetos.slice(0,3).map(o=>`<img alt="${esc(o)}" title="${esc(o)}" src="${esc(getIconoObjeto(o))}" onerror="this.hidden=true">`).join('')}</div>`:''}</div>`;
+        }).join('') || '<p class="rd-muted">Equipo no registrado.</p>';
+    }
     function renderHistorial() {
-        let lista = [];
-        let st = { total: 0, victorias: 0, top4: 0, pctVictorias: 0, pctTop4: 0 };
-        try {
-            if (window.HistorialPartidas) {
-                lista = window.HistorialPartidas.listar() || [];
-                st = window.HistorialPartidas.stats() || st;
-            }
-        } catch (e) { }
-
-        const statCard = (titulo, valor, icono) => `
-            <div class="perfil-hist-stat">
-                <div class="perfil-hist-stat-top"><span>${icono}</span><span>${titulo}</span></div>
-                <div class="perfil-hist-stat-val">${valor}</div>
-            </div>`;
-
-        const cab = cabecera('Historial', 'Tus últimas partidas: puesto, equipo y sinergias.')
-            + `<div class="perfil-hist-stats">
-                   ${statCard('Partidas', st.total, '🎮')}
-                   ${statCard('Victorias', st.pctVictorias + '%', '🏆')}
-                   ${statCard('Top 4', st.pctTop4 + '%', '🎯')}
-               </div>`;
-
-        if (!lista.length) {
-            return cab + `<div class="perfil-hist-vacio">Todavía no has terminado ninguna partida.<br>Cuando termine una, aparecerá aquí.</div>`;
+        const lista = window.HistorialPartidas?.listar() || [];
+        const st = window.HistorialPartidas?.stats() || {};
+        const filtradas = lista.map((e,i)=>({e,i})).filter(({e})=>rdHistModo==='todos'||e.modo===rdHistModo);
+        if (!filtradas.some(x=>x.i===rdHistIdx)) rdHistIdx=filtradas[0]?.i ?? -1;
+        const e = lista[rdHistIdx];
+        const stat = (nombre,valor)=>`<div class="rd-hist-stat"><small>${nombre}</small><b>${valor}</b></div>`;
+        const modo = e => e.modo==='online'?'Online':e.modo==='1 jugador'?'Un jugador':esc(e.modo||'Partida');
+        const participantes = e && Array.isArray(e.jugadores) ? e.jugadores.filter(Boolean) : [];
+        const propio = participantes.find(j=>j.esJugador);
+        const ordenVerificado = !!propio && participantes.indexOf(propio)+1===Number(e?.puesto);
+        const equipo = propio && Array.isArray(propio.equipo) && (propio.equipo.length || e?.modo==='online') ? propio.equipo : e?.equipo || [];
+        const sinergias = (e?.sinergias || []).filter(s=>Number(s.nivel)>=2);
+        const chips = sinergias.map(s=>`<span class="rd-hist-chip">${esc(s.nombre)} <b>${esc(s.nivel)}</b></span>`).join('');
+        let contenido = '';
+        if (e && rdHistTab==='resumen') {
+            contenido = `<h3>Equipo final</h3><div class="rd-hist-team">${rdHistEquipo(equipo)}</div>
+                <h3>Sinergias activas</h3><div class="rd-hist-chips">${chips || '<p class="rd-muted">No registradas.</p>'}</div>`;
+        } else if (e && rdHistTab==='estadisticas') {
+            const metricas = [
+                ['Ronda alcanzada', e.ronda || '—', null],
+                ['Nivel de entrenador',e.nivel || '—', null],
+                ['Pokémon en tablero',equipo.length,null],
+                ['Sinergias activas',sinergias.length,null],
+                ['Vida al finalizar',propio?.vida==null?'—':propio.vida, propio?.vida==null?null:Math.max(0,Math.min(100,propio.vida*2))]
+            ];
+            contenido = '<div class="rd-metricas">'+metricas.map(([n,v,pct])=>`<div class="rd-metrica"><span>${n}</span><b>${v}</b>${pct===null?'':`<div class="rd-progress"><i style="width:${pct}%"></i></div>`}</div>`).join('')+
+                '</div><p class="rd-muted">El historial actual no registra daño, curación ni duración por partida.</p>';
+        } else if (e) {
+            // El snapshot se almacena en orden de clasificación (local y online).
+            contenido = participantes.length ? '<div class="rd-ranking">'+participantes.map((j,i)=>`<div class="rd-rank-row ${j.esJugador?'rd-rank-yo':''}">
+                <span class="rd-rank-pos">${j.esJugador?esc(e.puesto)+'º':ordenVerificado?(i+1)+'º':'—'}</span><div class="rd-rank-player"><b>${esc(j.nombre||'Entrenador')}</b>${j.esJugador?'<small>Tú</small>':''}</div>
+                <div class="rd-rank-team">${rdHistEquipo(j.equipo)}</div><strong>${j.vida==null?'—':esc(j.vida)} <small>PV</small></strong></div>`).join('')+'</div>' :
+                '<p class="rd-muted">Esta partida no contiene la clasificación completa.</p>';
+            if(participantes.length && !ordenVerificado) contenido += '<p class="rd-muted">No se puede confirmar el orden completo de esta partida antigua.</p>';
+            if(participantes.length) contenido += `<button class="perfil-btn rd-resultados" type="button" data-hist-detalle="${rdHistIdx}">Ver resultados completos</button>`;
         }
+        let detalle = e ? `<div class="rd-hist-match-head"><div class="rd-hist-place ${e.puesto===1?'rd-win':''}">${esc(e.puesto)}º</div>
+            <div><h2>${e.puesto===1?'Victoria':e.puesto<=4?'Top 4':'Partida finalizada'}</h2><p>${modo(e)} · ${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')}</p></div></div>
+            <nav class="rd-hist-tabs">${[['resumen','Resumen'],['estadisticas','Estadísticas'],['clasificacion','Clasificación']].map(([id,t])=>`<button type="button" data-rd-hist-tab="${id}" class="${rdHistTab===id?'activo':''}">${t}</button>`).join('')}</nav>
+            <div class="rd-hist-content">${contenido}</div>` : '<div class="rd-hist-empty">No hay partidas en esta selección.</div>';
+        const modos = [...new Set(lista.map(e=>e.modo).filter(Boolean))];
+        return `<section class="rd-historial"><header class="rd-hist-header"><div><h2>Historial de partidas</h2><p>Tus últimas partidas guardadas</p></div>
+            <div class="rd-hist-stats">${stat('Partidas',st.total||0)}${stat('Victorias',(st.pctVictorias||0)+'%')}${stat('Top 4',(st.pctTop4||0)+'%')}${stat('Puesto medio',lista.length?(lista.reduce((a,x)=>a+Number(x.puesto||0),0)/lista.length).toFixed(1):'—')}</div></header>
+            <div class="rd-hist-layout"><aside class="rd-hist-list"><div class="rd-list-top"><h3>Partidas recientes</h3><select id="rdHistModo" aria-label="Modo de partida"><option value="todos">Todos</option>${modos.map(m=>`<option value="${esc(m)}" ${rdHistModo===m?'selected':''}>${modo({modo:m})}</option>`).join('')}</select></div>
+            ${filtradas.map(({e,i})=>`<button type="button" class="rd-hist-entry ${i===rdHistIdx?'activo':''}" data-rd-hist-idx="${i}"><strong class="${e.puesto===1?'rd-win':''}">${esc(e.puesto)}º</strong><span><b>${modo(e)}</b><small>${esc(e.fecha||'')} · Ronda ${esc(e.ronda||'—')}</small></span><i>›</i></button>`).join('') || '<p class="rd-muted">Todavía no hay partidas guardadas.</p>'}
+            </aside><article class="rd-hist-detail">${detalle}</article></div></section>`;
+    }
 
-        const filas = lista.map((e, i) => {
-            let p = e.puesto || 8;
-            // 🆕 Puesto real: si la entrada dice 1º pero el snapshot muestra
-            //    rivales todavía con vida, era una victoria falsa; se recalcula
-            //    con los vivos que quedaban (vivos + 1).
-            try {
-                const jug = Array.isArray(e.jugadores) ? e.jugadores : [];
-                if (p === 1 && jug.length > 1) {
-                    const yo = jug.filter(j => j && j.esJugador === true)[0];
-                    const vivosRivales = jug.filter(j => j && !j.esJugador && Number(j.vida) > 0).length;
-                    if (yo && vivosRivales > 0) p = Math.max(2, Math.min(8, vivosRivales + 1));
-                }
-            } catch (err) { }
-            const claseP = (p === 1) ? 'oro' : (p <= 4 ? 'plata' : 'bronce');
-
-            // 🆕 El equipo se toma del snapshot de participantes (que guarda
-            // SOLO los Pokémon del tablero) cuando existe. Asi tambien las
-            // entradas antiguas, guardadas con el banquillo, se muestran bien.
-            let equipoEntrada = e.equipo || [];
-            try {
-                const yo = (e.jugadores || []).filter(j => j && j.esJugador === true && Array.isArray(j.equipo) && (e.modo === 'online' || j.equipo.length > 0))[0];
-                if (yo) equipoEntrada = yo.equipo;
-            } catch (err) { }
-
-            const equipo = equipoEntrada.map(u => {
-                // ✨ Shiny: misma imagen brillante que en el resto del juego
-                const esShinyU = u.esShiny === true
-                    && (typeof tieneSpriteShiny !== 'function' || tieneSpriteShiny(u.spriteId, u.nombre));
-                // 🖼️ En el historial se usan los sprites WebP estáticos
-                const spr = (typeof getSpriteUrlWebp === 'function')
-                    ? getSpriteUrlWebp(u.spriteId, u.nombre, esShinyU)
-                    : ((typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '');
-                const sprFallback = (typeof getSpriteUrl === 'function') ? getSpriteUrl(u.spriteId, u.nombre, esShinyU) : '';
-                const onErrorSpr = `this.onerror=null;this.src='${sprFallback}';this.onerror=function(){this.style.display='none'};`;
-                let estrellas = '';
-                for (let k = 0; k < Math.max(1, Math.min(3, u.nivel || 1)); k++) estrellas += '\u2605';
-                return `<div class="perfil-hist-unidad" title="${esc(u.nombre)}">
-                    ${spr ? `<img src="${spr}" alt="${esc(u.nombre)}" onerror="${onErrorSpr}">` : ''}
-                    <span class="perfil-hist-estrellas">${estrellas}</span>
-                </div>`;
-            }).join('');
-
-            // Solo sinergias activas (nivel 2 o más), también en el historial online
-            const chips = (e.sinergias || [])
-                .filter(s => (Number(s.nivel) || 0) >= 2)
-                .slice(0, 6).map(s => {
-                let icono = '';
-                if (s.esClase) {
-                    if (typeof getIconoClase === 'function') icono = getIconoClase(s.nombre);
-                } else if (typeof getIconoTipo === 'function') {
-                    icono = getIconoTipo(s.nombre);
-                }
-                return `<span class="perfil-hist-chip" title="${esc(s.nombre)} · nivel ${s.nivel}">
-                    <span class="perfil-hist-chip-ico">${icono}</span><b>${s.nivel}</b>
-                </span>`;
-            }).join('');
-
-            return `<div class="perfil-hist-item">
-                <div class="perfil-hist-fila">
-                    <div class="perfil-hist-puesto ${claseP}">${p}\u00BA</div>
-                    <div class="perfil-hist-info">
-                        <span class="perfil-hist-modo">TORNEO TFT · ${esc(e.modo || '1 jugador')}</span>
-                        <span class="perfil-hist-fecha">${esc(e.fecha || '')}${e.ronda ? ' · Ronda ' + e.ronda : ''}</span>
-                    </div>
-                    <div class="perfil-hist-equipo">${equipo || '<span class="perfil-hist-nada">—</span>'}</div>
-                    <div class="perfil-hist-chips">${chips}</div>
-                    <button type="button" class="perfil-hist-ver" data-hist-detalle="${i}" title="Ver equipos de esta partida">🔍</button>
-                </div>
-            </div>`;
-        }).join('');
-
-        return cab + `<div class="perfil-hist-lista">${filas}</div>`;
+    function rdRefrescarHistorial() {
+        const main = $('perfilMain');
+        if (main) {
+            const pos = main.querySelector('.rd-hist-list')?.scrollTop || 0;
+            main.innerHTML=renderHistorial();
+            const list=main.querySelector('.rd-hist-list');
+            if(list) list.scrollTop=pos;
+            const select=main.querySelector('#rdHistModo');
+            if(select) select.addEventListener('change',()=>{ rdHistModo=select.value; rdHistTab='resumen'; rdRefrescarHistorial(); });
+        }
     }
 
     // ---------------- Insignias ----------------

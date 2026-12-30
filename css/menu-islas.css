@@ -1,0 +1,38 @@
+/* Portada de islas: solo la vista principal; no modifica el tablero ni Jugar. */
+#vistaMenu .mi-islas-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;isolation:isolate;z-index:0;background:#102842 center/100% 100% no-repeat;pointer-events:none}
+#vistaMenu .mi-islas-detail,#vistaMenu .mi-islas-fade{position:absolute;inset:0;background-position:center;background-size:100% 100%;pointer-events:none;z-index:0}
+#vistaMenu .mi-islas-detail{display:none;background-image:url('../assets/backgrounds/menu-islas/bosque.webp');-webkit-mask-image:radial-gradient(ellipse 10.5% 21% at 33% 35.5%, #000 78%, transparent 100%), radial-gradient(ellipse 14% 15% at 71% 23%, #000 76%, transparent 100%), radial-gradient(ellipse 11.5% 20% at 29% 60%, #000 78%, transparent 100%);mask-image:radial-gradient(ellipse 10.5% 21% at 33% 35.5%, #000 78%, transparent 100%), radial-gradient(ellipse 14% 15% at 71% 23%, #000 76%, transparent 100%), radial-gradient(ellipse 11.5% 20% at 29% 60%, #000 78%, transparent 100%);mask-mode:alpha}
+#vistaMenu .mi-islas-scene[data-arena=bosque] .mi-islas-detail{display:block}
+#vistaMenu .mi-islas-fade{z-index:1;opacity:0}
+#vistaMenu .mi-islas-actor{position:absolute;left:var(--x);top:var(--y);height:var(--h);width:auto;transform:translate(-50%,-100%);pointer-events:none;will-change:top,left,height}
+#vistaMenu .mi-islas-actor img{display:block;height:100%;width:auto;max-width:none;image-rendering:pixelated;transform-origin:50% 96%;transform:translateY(var(--bounce,0%)) scaleX(var(--face,1)) rotate(var(--lean,0deg));user-select:none;-webkit-user-drag:none}
+#vistaMenu .mi-islas-actor[hidden]{display:none}
+#vistaMenu .mi-islas-shadow{position:absolute;bottom:-2%;left:10%;width:80%;height:13%;border-radius:50%;background:#10252c66;filter:blur(2px);transform:scaleX(.9)}
+#vistaMenu .mi-islas-link{position:absolute;left:var(--left);top:var(--top);width:var(--width);height:var(--height);transform:translate(-50%,-50%);background:transparent;border:0;border-radius:20%;cursor:pointer;pointer-events:auto;z-index:1000;color:#eaf7ff;font-size:clamp(10px,1vw,17px);font-weight:700}
+#vistaMenu .mi-islas-link span{position:absolute;left:50%;top:76%;transform:translateX(-50%);background:#10253de8;border:1px solid #a2c6e5aa;border-radius:8px;white-space:nowrap;padding:5px 10px;opacity:0;transition:opacity .15s}
+#vistaMenu .mi-islas-link:hover span,#vistaMenu .mi-islas-link:focus-visible span{opacity:1}
+#vistaMenu .mi-islas-link:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
+#vistaMenu .mi-islas-tools{position:absolute!important;right:3.1%;bottom:3.25%;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px;color:#e9f4ff;pointer-events:auto}
+#vistaMenu .mi-islas-row{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#vistaMenu .mi-islas-tools button,#vistaMenu .mi-islas-tools select{font:inherit;font-size:clamp(11px,.9vw,16px);font-weight:650;color:#ffe1a3;background:#11263bf2;border:1px solid #e8c67d;border-radius:9px;padding:8px 11px;cursor:pointer}
+#vistaMenu .mi-islas-tools label,#vistaMenu .mi-islas-label{font-size:clamp(11px,.9vw,16px);color:#eaf5ff;text-shadow:0 2px 3px #08182c;font-weight:650}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container{pointer-events:none}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container .menu-header,body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container .mi-nav,body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container .mi-islas-tools,body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container .footer{pointer-events:auto}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo>.menu-container::before{background:linear-gradient(90deg,rgba(8,15,34,.40),transparent 36%),linear-gradient(180deg,rgba(7,15,34,.22),transparent 17%,transparent 84%,rgba(7,15,34,.25))!important}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo .mi-lema,body:not(.mi-modos) #vistaMenu.mi-islas-activo .rd-isla-avatar,body:not(.mi-modos) #vistaMenu.mi-islas-activo .rd-arena-card,body:not(.mi-modos) #vistaMenu.mi-islas-activo #miBtnAjustesInicio{display:none!important}
+body.mi-modos #vistaMenu .mi-islas-scene,body.mi-modos #vistaMenu .mi-islas-tools,html.intro-pendiente #vistaMenu .mi-islas-tools{display:none!important}
+@media(min-width:901px) and (min-height:501px){
+body:not(.mi-modos) #vistaMenu.mi-islas-activo .mi-nav{position:absolute;left:4.3%;top:50%;transform:translateY(-50%);width:22%;margin:0;padding:0;gap:clamp(7px,.85vw,16px)}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo .mi-btn{min-height:clamp(36px,4vw,76px);padding:clamp(8px,.65vw,13px) clamp(10px,1vw,20px);font-size:clamp(13px,1.34vw,25px);letter-spacing:0;border-radius:clamp(8px,.8vw,15px);background:linear-gradient(125deg,#152b45f2,#0f2439e3);border:1px solid #91b1c67a;box-shadow:0 4px 12px #06122250}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo .mi-jugar{background:linear-gradient(145deg,#ffe4a3,#dfae55);color:#13203a;border-color:#ffe8b7}
+body:not(.mi-modos) #vistaMenu.mi-islas-activo #miBtnSalir{width:auto;min-height:0;padding:8px 12px;font-size:clamp(11px,.9vw,16px);background:#102339b8}
+}
+@media(max-width:900px),(max-height:500px){
+#vistaMenu .mi-islas-link{display:none}
+#vistaMenu .mi-islas-tools{right:8px;bottom:8px;gap:4px;max-width:90%}
+#vistaMenu .mi-islas-tools button,#vistaMenu .mi-islas-tools select{padding:5px 7px;font-size:11px}
+#vistaMenu .mi-islas-label{display:none}
+}
+
+#vistaMenu.mi-islas-activo{position:relative}
+#vistaMenu .mi-islas-fade[data-arena=bosque]::before{content:"";position:absolute;inset:0;background:url("../assets/backgrounds/menu-islas/bosque.webp") center/100% 100% no-repeat;-webkit-mask-image:radial-gradient(ellipse 10.5% 21% at 33% 35.5%, #000 78%, transparent 100%), radial-gradient(ellipse 14% 15% at 71% 23%, #000 76%, transparent 100%), radial-gradient(ellipse 11.5% 20% at 29% 60%, #000 78%, transparent 100%);mask-image:radial-gradient(ellipse 10.5% 21% at 33% 35.5%, #000 78%, transparent 100%), radial-gradient(ellipse 14% 15% at 71% 23%, #000 76%, transparent 100%), radial-gradient(ellipse 11.5% 20% at 29% 60%, #000 78%, transparent 100%);mask-mode:alpha}

@@ -171,6 +171,7 @@
         const a=s.clones?.find(x=>x.clave===o.atacante && vivo(x.u));
         const b=s.clones?.find(x=>x.clave===o.objetivo && vivo(x.u));
         if(!a || !b || a.lado===b.lado) {estado('Selecciona dos unidades vivas.');return null;}
+        if(a.u._dragoniteEnVuelo) {estado('Espera a que termine el Salto Sideral.');return null;}
         if(a.u._mewTeleportPending) {estado('Espera a que termine el teletransporte.');return null;}
         return {tipo:o.tipo,a:a.u,b:b.u,lado:a.lado};
     }

@@ -27,9 +27,10 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f6ad398c63" />
+    <link rel="stylesheet" href="css/bundle.css?v=e43791f0ac" />
     <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
     <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
+    <link rel="stylesheet" href="css/redisenos-menu.css?v=1" />
     <link rel="stylesheet" href="css/resultados-torneo.css?v=2" />
     <link rel="stylesheet" href="css/menus-partida-salas.css?v=4" />
     <link rel="icon" href="assets/icons/favicon.ico?v=2" />
@@ -270,6 +271,7 @@
             #pantallaCarga .pc-texto { bottom: calc(11vh + 16px); font-size: 0.7rem; }
         }
     </style>
+    <link rel="stylesheet" href="css/menu-islas.css?v=1" />
 </head>
 <body>
 <div id="pantallaCarga">
@@ -301,6 +303,7 @@
                 <img class="menu-bg-blur" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
                 <img class="menu-bg-img" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
             </div>
+            <div class="rd-isla-avatar" aria-hidden="true"><img id="rdIslaAvatar" alt="" hidden></div>
             <div class="menu-container">
                                 <!-- HEADER -->
                 <header class="menu-header">
@@ -327,7 +330,7 @@
             </div>
         </div>
         <button class="menu-icon-btn" title="Logros" id="btnLogros">🏆</button>
-        <button class="menu-icon-btn" title="Historial" id="btnCompendio">📖</button>
+        <button class="menu-icon-btn" title="Historial de partidas" aria-label="Historial de partidas" id="btnCompendio">📜</button>
                 <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenu">⚙️</button>
     </div>
 </header>
@@ -359,6 +362,9 @@
                         <span class="mi-btn-txt" data-es="SALIR" data-en="EXIT">SALIR</span>
                     </button>
                 </nav>
+                <div class="rd-arena-card" id="rdArenaCard">
+                    <img id="rdArenaImg" alt="" hidden><div><small>Arena seleccionada</small><strong id="rdArenaNombre">Automática</strong></div>
+                </div>
                 <div class="mi-lema" data-es="¡Forma tu equipo,<br><b>vence en la arena!</b>" data-en="Build your team,<br><b>win in the arena!</b>">¡Forma tu equipo,<br><b>vence en la arena!</b></div>
 
 
@@ -1794,7 +1800,8 @@
          Generado por tools/build-bundle.js — edita los archivos de js/
          y ejecuta `node tools/build-bundle.js` para regenerarlo.
          js/audioGestor.js sigue desactivado. -->
-    <script defer src="js/bundle.js?v=f6ad398c63"></script>
+    <script defer src="js/bundle.js?v=e43791f0ac"></script>
+    <script defer src="js/ui/redisenosMenu.js?v=1"></script>
     <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
     <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>
 
@@ -1830,5 +1837,6 @@ setTimeout(function () {
     } catch (e) { }
 }, 4300);
 </script>
+    <script defer src="js/ui/menuIslas.js?v=1"></script>
 </body>
 </html>

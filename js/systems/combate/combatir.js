@@ -582,6 +582,7 @@ async function combatir(opciones = {}) {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'player'; n.metronomoBonus = 1; n.energiaLista = false;
             n._siguienteMovCritico = false;
+            n._dragoniteEnVuelo = false; n._dragoniteSaltoToken = null;
             n._mewTeleportPending = false; n._mewCritToken = null; n._mewCritOriginal = false;
             // 🔥 Lucha: conservar los críticos garantizados que aplica la
             // sinergia (aplicarSinergias() se ejecuta antes de clonar).
@@ -623,6 +624,7 @@ async function combatir(opciones = {}) {
             n.damageDealt = 0; n.damageTaken = 0; n.healingDone = 0; n.damageBlocked = 0; n.maxHitDealt = 0; n.maxHitTaken = 0;
             n.muerto = false; n.equipo = 'enemy'; n.metronomoBonus = 1; n.energiaLista = false;
             n._siguienteMovCritico = false;
+            n._dragoniteEnVuelo = false; n._dragoniteSaltoToken = null;
             n._mewTeleportPending = false; n._mewCritToken = null; n._mewCritOriginal = false;
             // 🔥 Lucha: conservar los críticos garantizados que aplica la
             // sinergia (aplicarSinergiasEnemigo() se ejecuta antes de clonar).
@@ -1246,7 +1248,7 @@ async function combatir(opciones = {}) {
             if (!manualLab) {
             for (let j of jugadores) {
                 if (j.hp <= 0 || j.muerto) continue;
-                if (j.frozen || j._mewTeleportPending) continue;
+                if (j.frozen || j._mewTeleportPending || j._dragoniteEnVuelo) continue;
                 if (j._knockbackUntil && j._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (j.taunt && j.taunt.atacante && j.taunt.atacante.hp > 0 && !j.taunt.atacante.muerto) objetivoMovimiento = j.taunt.atacante;
@@ -1256,7 +1258,7 @@ async function combatir(opciones = {}) {
             }
             for (let r of rivales) {
                 if (r.hp <= 0 || r.muerto) continue;
-                if (r.frozen || r._mewTeleportPending) continue;
+                if (r.frozen || r._mewTeleportPending || r._dragoniteEnVuelo) continue;
                 if (r._knockbackUntil && r._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (r.taunt && r.taunt.atacante && r.taunt.atacante.hp > 0 && !r.taunt.atacante.muerto) objetivoMovimiento = r.taunt.atacante;
@@ -1307,7 +1309,7 @@ async function combatir(opciones = {}) {
                     await new Promise(r => setTimeout(r, 100));
                 }
                 if (_esLab && sesionLab.stop) break;
-                if (at.unidad.hp <= 0 || at.unidad.muerto || at.unidad._mewTeleportPending) continue;
+                if (at.unidad.hp <= 0 || at.unidad.muerto || at.unidad._mewTeleportPending || at.unidad._dragoniteEnVuelo) continue;
                 const ahora = performance.now();
                 if (typeof at.unidad._ultimoAtaque === 'undefined') at.unidad._ultimoAtaque = 0;
                 const velEfectiva = Math.min((at.unidad.velocidadAtaque || 0.7) * multiplicadorOvertime, 5.0);
