@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const base='assets/backgrounds/menu-islas/';
-const arenas={bosque:{nombre:'Bosque',mapa:'planta',archivo:'bosque-original.webp'},glaciar:{nombre:'Glaciar',mapa:'hielo',archivo:'glaciar.webp'},ruinas:{nombre:'Ruinas',mapa:'fantasma',archivo:'ruinas.webp'},volcan:{nombre:'Volcán',mapa:'fuego',archivo:'volcan.webp'}};
+const arenas={bosque:{nombre:'Bosque',mapa:'planta',archivo:'bosque-original.webp'},glaciar:{nombre:'Glaciar',mapa:'hielo',archivo:'glaciar.webp'},ruinas:{nombre:'Ruinas',mapa:'fantasma',archivo:'ruinas-velas.webp',fade:'ruinas.webp'},volcan:{nombre:'Volcán',mapa:'fuego',archivo:'volcan.webp'}};
 const spots={"glaciar": [{"key": "bosque", "x": 32.5, "y": 31.0, "w": 13.0, "h": 12.5}, {"key": "ruinas", "x": 71.2, "y": 20.5, "w": 15.5, "h": 15.5}, {"key": "volcan", "x": 30.0, "y": 60.0, "w": 12.0, "h": 15.5}], "bosque": [{"key": "glaciar", "x": 31.7, "y": 30.5, "w": 15, "h": 17}, {"key": "ruinas", "x": 71.8, "y": 21.5, "w": 16, "h": 18}, {"key": "volcan", "x": 28.4, "y": 58, "w": 17, "h": 22}], "volcan": [{"key": "bosque", "x": 32, "y": 36.5, "w": 14, "h": 17}, {"key": "glaciar", "x": 72.5, "y": 21, "w": 14, "h": 15}, {"key": "ruinas", "x": 30.5, "y": 65, "w": 14, "h": 16}], "ruinas": [{"key": "bosque", "x": 33.2, "y": 32, "w": 14, "h": 15}, {"key": "glaciar", "x": 72, "y": 20.5, "w": 16, "h": 16}, {"key": "volcan", "x": 30.5, "y": 60, "w": 13, "h": 18}]};
 const pets={
 143:['Snorlax',18.1,8,1],149:['Dragonite',19.2,8,-1],130:['Gyarados',22.3,10,-1,true],6:['Charizard',24.6,10,-1],9:['Blastoise',17.2,8,-1],3:['Venusaur',16.5,9,-1],150:['Mewtwo',18.8,8,-1],250:['Ho-Oh',25.2,10,1,true],1008:['Miraidon',21.9,9,-1,true],133:['Eevee',5.7,3.9,1],25:['Pikachu',6.1,3.9,1],197:['Umbreon',7.1,4,1],1:['Bulbasaur',5.5,4,1],4:['Charmander',6.5,4,1],7:['Squirtle',5.9,4,1]};
@@ -14,6 +14,29 @@ function iniciar(){
  if(!container||vista.querySelector('.mi-islas-scene'))return;
  const scene=document.createElement('div');scene.className='mi-islas-scene';scene.setAttribute('aria-label','Islas de la portada');
  scene.innerHTML='<div class="mi-islas-detail"></div><div class="mi-islas-fade"></div><div class="mi-islas-actor mi-islas-trainer"><div class="mi-islas-shadow"></div><img alt="Entrenador"></div><div class="mi-islas-actor mi-islas-pet"><div class="mi-islas-shadow"></div><img alt=""></div><div class="mi-release-fx" hidden aria-hidden="true"><div class="mi-release-orb"><i class="upper"></i><i class="lower"></i><b class="clasp"></b></div><div class="mi-release-light"></div><div class="mi-release-bloom"></div>'+Array.from({length:14},()=>'<i class="mi-release-spark"></i>').join('')+'</div>'+Array.from({length:3},()=>'<button type="button" class="mi-islas-link"><span></span></button>').join('');
+ // Velas encendidas de Ruinas: capa visual sobre ruinas-velas.webp (solo visible con data-arena="ruinas").
+ // [x%, y% de la base de la llama, ancho y alto de la llama en cqw, tamano del halo en cqw, duracion de llama, duracion de halo, retardo, lejana]
+ const VELAS_RUINAS=[
+  {x:53.59,y:38.00,fw:1.05,fh:1.46,halo:3.4,fd:2.35,hd:3.2,dl:-.35},
+  {x:54.13,y:38.00,fw:.64,fh:.98,halo:2.5,fd:2.75,hd:3.7,dl:-1.1},
+  {x:80.06,y:37.20,fw:.66,fh:1.10,halo:2.8,fd:2.55,hd:3.5,dl:-.6},
+  {x:80.60,y:36.56,fw:.72,fh:1.16,halo:3.0,fd:2.95,hd:4.0,dl:-1.7},
+  {x:48.08,y:55.37,fw:.86,fh:1.60,halo:3.8,fd:2.65,hd:3.3,dl:-.9},
+  {x:49.52,y:56.85,fw:.72,fh:1.10,halo:2.9,fd:3.05,hd:3.9,dl:-2.1},
+  {x:86.41,y:56.22,fw:.74,fh:1.14,halo:2.9,fd:2.45,hd:3.6,dl:-1.45},
+  {x:87.78,y:54.94,fw:.90,fh:1.38,halo:3.6,fd:2.85,hd:3.4,dl:-.15},
+  {x:11.62,y:36.10,fw:.42,fh:.72,halo:1.9,fd:3.2,hd:4.2,dl:-.8,far:1},
+  {x:40.30,y:69.25,fw:.30,fh:.55,halo:1.4,fd:3.5,hd:4.6,dl:-2.0,far:1},
+  {x:98.26,y:61.95,fw:.28,fh:.52,halo:1.3,fd:3.4,hd:4.4,dl:-2.6,far:1}
+ ];
+ const velasRuinas=document.createElement('div');velasRuinas.className='mi-velas';velasRuinas.setAttribute('aria-hidden','true');
+ VELAS_RUINAS.forEach(v=>{
+  const el=document.createElement('span');el.className='mi-vela'+(v.far?' mi-vela-lejos':'');
+  for(const [k,val] of [['--x',v.x+'%'],['--y',v.y+'%'],['--fw',v.fw],['--fh',v.fh],['--halo',v.halo],['--fd',v.fd+'s'],['--hd',v.hd+'s'],['--fn',(v.fd*.72).toFixed(2)+'s'],['--dl',v.dl+'s']])el.style.setProperty(k,val);
+  el.innerHTML='<i class="mi-vela-luz"></i><i class="mi-vela-halo"></i>'+(v.far?'':'<i class="mi-vela-llama"></i>');
+  velasRuinas.appendChild(el);
+ });
+ scene.insertBefore(velasRuinas,scene.children[2]);
  // Fondo de la misma isla para proporciones extremas: nunca dejar visible la portada antigua.
  const backdrop=document.createElement('div');backdrop.className='mi-islas-backdrop';backdrop.setAttribute('aria-hidden','true');
  vista.insertBefore(backdrop,container);vista.insertBefore(scene,container);vista.classList.add('mi-islas-activo');
@@ -77,7 +100,7 @@ function iniciar(){
  }
  function updateLabel(){const key=keyFor(equipped);label.textContent=(actual===key?(arenas[actual].mapa===equipped?'Arena equipada · ':'Portada · '):'Visitando · ')+arenas[actual].nombre;volver.hidden=actual===key;}
  function choose(key){if(!arenas[key])return;if(key!==actual){cancelRelease();updatePet();}
- if(key!==actual&&shown&&!reduce.matches&&typeof fade.animate==='function'){fadeAnim?.cancel();fade.dataset.arena=actual;fade.style.backgroundImage='url("'+base+arenas[actual].archivo+'")';fadeAnim=fade.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-in-out'});}
+ if(key!==actual&&shown&&!reduce.matches&&typeof fade.animate==='function'){fadeAnim?.cancel();fade.dataset.arena=actual;fade.style.backgroundImage='url("'+base+(arenas[actual].fade||arenas[actual].archivo)+'")';fadeAnim=fade.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-in-out'});}
  actual=key;scene.dataset.arena=key;scene.style.backgroundImage='url("'+base+arenas[key].archivo+'")';backdrop.style.backgroundImage='url("'+base+(key==='bosque'?'bosque.webp':arenas[key].archivo)+'")';for(let i=0;i<links.length;i++){const b=links[i],s=spots[key][i];for(const [n,v] of [['left',s.x],['top',s.y],['width',s.w],['height',s.h]])b.style.setProperty('--'+n,v+'%');b.setAttribute('aria-label','Visitar '+arenas[s.key].nombre);b.querySelector('span').textContent=arenas[s.key].nombre;b.onclick=()=>choose(s.key);}updateLabel();}
  function updatePet(){pet.hidden=petId==='none';if(!pet.hidden){petImg.onerror=()=>{petImg.onerror=null;petImg.src='assets/sprites/pokemon/'+petId+'.webp';};petImg.src='assets/sprites/pokemon/'+petId+'.gif';petImg.alt=pets[petId][0];}}
  select.addEventListener('change',()=>{petId=select.value;try{localStorage.setItem('menuIslasAcompanante',petId);}catch{}summon();});

@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const root=__dirname, index=path.join(root,'index.html');
-const files=['css/menu-islas.css','js/ui/menuIslas.js','assets/backgrounds/menu-islas/bosque-original.webp','assets/backgrounds/menu-islas/bosque.webp','assets/backgrounds/menu-islas/glaciar.webp','assets/backgrounds/menu-islas/ruinas.webp','assets/backgrounds/menu-islas/volcan.webp'];
+const files=['css/menu-islas.css','js/ui/menuIslas.js','assets/backgrounds/menu-islas/bosque-original.webp','assets/backgrounds/menu-islas/bosque.webp','assets/backgrounds/menu-islas/glaciar.webp','assets/backgrounds/menu-islas/ruinas.webp','assets/backgrounds/menu-islas/ruinas-velas.webp','assets/backgrounds/menu-islas/volcan.webp'];
 try{
  if(!fs.existsSync(path.join(root,'package.json'))||!fs.existsSync(index))throw Error('Extrae el ZIP en la carpeta principal del juego, junto a index.html y package.json.');
  for(const file of files)if(!fs.existsSync(path.join(root,file)))throw Error('Falta '+file+'. Extrae todas las carpetas del ZIP.');
