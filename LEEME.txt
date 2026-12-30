@@ -1,33 +1,16 @@
-ACTUALIZACIÓN · COLECCIÓN, PORTADA E HISTORIAL
-Base: GitHub HEAD 967f93a, compatible con la actualización local de Dragonite.
-Corrección V2: el parche no depende del hash anterior de los bundles en index.html.
-Comprobado aplicando primero Dragonite y después los rediseños; sus cinco archivos quedan intactos.
+BOTONES DEL MENU PRINCIPAL - DORADO
+Compatible con la portada de islas de GitHub (488caf9, menu-islas v5).
+1. Extrae todo el ZIP en pokemon-tft, junto al index.html.
+2. Ejecuta ACTUALIZAR_BOTONES_MENU.cmd.
+3. Abre el juego y pulsa Ctrl+F5.
 
-1. Cierra el juego. Guarda tus cambios locales pendientes (copia o commit).
-2. Extrae los tres archivos en la raíz de tu repositorio pokemon-tft
-   (donde está package.json). Ejecuta ACTUALIZAR_REDISENOS.cmd.
-3. El instalador comprueba el parche antes de aplicarlo y ejecuta npm run build.
-4. Abre el juego en local como siempre, pulsa Ctrl+F5 y comprueba los 3 menús.
-5. Cuando estés conforme, sube los cambios a GitHub como siempre.
+JUGAR dorado suave, botones secundarios mas estrechos, azul marino
+semitransparente, iconos originales, bordes ligeros, SALIR discreto.
+Se conserva la tipografia original y el comportamiento de los botones.
+No se modifica el fondo, las arenas, el acompanante, el audio ni el combate.
+En pantallas pequenas se conserva la distribucion existente.
 
-Cambios:
-- Colección: pestañas superiores, progreso de registrados/vistos, tarjetas,
-  ficha con descripción, familia evolutiva, estadísticas y movimientos
-  desplegables incluida la definitiva. Conserva los bloqueos del álbum.
-- Portada: navegación compacta, avatar del perfil sobre la isla y tarjeta
-  con arena seleccionada. Bosque dispone de nueva panorámica WEBP 1920x1080;
-  otras arenas conservan la portada general y muestran su miniatura.
-- Historial: selección de partida, filtro de modo, resumen de equipo y objetos,
-  sinergias, estadísticas registradas y clasificación guardada.
-  No se inventan daño, curación ni duración de partidas antiguas.
-- No se cambia el editor de avatar, el tablero, las mecánicas ni los
-  archivos de combate. Sin compañero ni paseo de avatar. Las animaciones
-  reales de movimientos siguen disponibles en el laboratorio de creativo;
-  no se ha integrado todavía su reproducción en la colección.
-
-Parche de código fuente + imagen original. No incluye bundles compilados;
-se regeneran con npm run build para respetar tu proyecto local.
-La compilación y smoke test pasaron. También se comprobó la aplicación
-del parche y las funciones de historial con datos de prueba. No se pudo
-validar visualmente en navegador en este entorno ni ejecutar la validación
-completa de recursos porque la copia de trabajo no incluye todos los sprites.
+El instalador solo incorpora una hoja de estilos nueva a index.html.
+No sobrescribe css/menu-islas.css ni js/ui/menuIslas.js.
+Para GitHub sube index.html y css/menu-botones-dorados.css.
+No es necesario recompilar.
