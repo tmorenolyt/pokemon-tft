@@ -13,8 +13,10 @@ function iniciar(){
  const vista=document.getElementById('vistaMenu'),container=vista?.querySelector('.menu-container');
  if(!container||vista.querySelector('.mi-islas-scene'))return;
  const scene=document.createElement('div');scene.className='mi-islas-scene';scene.setAttribute('aria-label','Islas de la portada');
- scene.innerHTML='<div class="mi-islas-detail"></div><div class="mi-islas-fade"></div><div class="mi-islas-actor mi-islas-trainer"><div class="mi-islas-shadow"></div><img alt="Entrenador"></div><div class="mi-islas-actor mi-islas-pet"><div class="mi-islas-shadow"></div><img alt=""></div>'+Array.from({length:3},()=>'<button type="button" class="mi-islas-link"><span></span></button>').join('');
- vista.insertBefore(scene,container);vista.classList.add('mi-islas-activo');
+ scene.innerHTML='<div class="mi-islas-detail"></div><div class="mi-islas-fade"></div><div class="mi-islas-actor mi-islas-trainer"><div class="mi-islas-shadow"></div><img alt="Entrenador"></div><div class="mi-islas-actor mi-islas-pet"><div class="mi-islas-shadow"></div><img alt=""></div><div class="mi-release-fx" hidden aria-hidden="true"><div class="mi-release-orb"><i class="upper"></i><i class="lower"></i><b class="clasp"></b></div><div class="mi-release-light"></div><div class="mi-release-bloom"></div>'+Array.from({length:14},()=>'<i class="mi-release-spark"></i>').join('')+'</div>'+Array.from({length:3},()=>'<button type="button" class="mi-islas-link"><span></span></button>').join('');
+ // Fondo de la misma isla para proporciones extremas: nunca dejar visible la portada antigua.
+ const backdrop=document.createElement('div');backdrop.className='mi-islas-backdrop';backdrop.setAttribute('aria-hidden','true');
+ vista.insertBefore(backdrop,container);vista.insertBefore(scene,container);vista.classList.add('mi-islas-activo');
  const tools=document.createElement('div');tools.className='mi-islas-tools';
  tools.innerHTML='<div class="mi-islas-row"><label for="miIslasMascota">Acompañante</label><select id="miIslasMascota"><option value="none">Sin acompañante</option></select></div><div class="mi-islas-row"><span class="mi-islas-label" aria-live="polite"></span><button type="button" data-mi-islas-volver hidden>Volver a mi arena</button><button type="button" data-mi-islas-cambiar>Cambiar arena</button></div>';
  container.append(tools);
@@ -23,25 +25,72 @@ function iniciar(){
  for(const [id,p] of Object.entries(pets)){const o=document.createElement('option');o.value=id;o.textContent=p[0];select.append(o);}
  let petId='143';try{petId=localStorage.getItem('menuIslasAcompanante')||petId;}catch{}if(petId!=='none'&&!pets[petId])petId='143';select.value=petId;
  let actual='bosque',equipped=null,shown=false,time=0,last=0,frame=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ // Audio de la portada: respeta los dos controles de sonido existentes.
+ const releaseFX=scene.querySelector('.mi-release-fx');
+ let releaseActive=false,releaseVersion=0,releaseTimers=[],cryAudio=null;
+ const openingAudio=new Audio('assets/sounds/ui/acompanante-salida-rapida.mp3');
+ openingAudio.preload='auto';
+ // Preload the short cries while the menu is open to minimise playback delay.
+ const cryCache=new Map(Object.keys(pets).map(id=>{const a=new Audio('assets/sounds/cries/'+id+'.ogg');a.preload='auto';return [id,a];}));
+ function volumeFor(kind){
+   const value=kind==='pokemon'?window._volumenPokemonActual:window._volumenEfectosActual;
+   if(typeof value==='number'&&Number.isFinite(value))return Math.max(0,Math.min(1,value));
+   try{const saved=localStorage.getItem(kind==='pokemon'?'volumenPokemon':'volumenEfectos');if(saved!==null&&Number.isFinite(Number(saved)))return Math.max(0,Math.min(1,Number(saved)/100*.20));}catch{}
+   return .10;
+ }
+ function stopAudio(a){if(a){try{a.pause();a.currentTime=0;}catch{}}}
+ function tryPlay(a,volume){if(!volume)return;try{a.volume=volume;const promise=a.play();if(promise?.catch)promise.catch(()=>{});}catch{}}
+ function cancelRelease(){
+   releaseVersion++;releaseTimers.forEach(clearTimeout);releaseTimers=[];
+   releaseActive=false;stopAudio(openingAudio);stopAudio(cryAudio);cryAudio=null;
+   releaseFX.hidden=true;releaseFX.classList.remove('active');pet.classList.remove('mi-releasing');
+ }
+ function summon(){
+   cancelRelease();updatePet();
+   if(petId==='none'||!shown){render();return;}
+   const id=petId,token=releaseVersion,p=position(time),f=position(Math.max(0,time-.70)),spec=pets[id];
+   const tx=Math.min(79.4,Math.max(59,f.x+spec[2])),ty=f.y+1,sx=p.x+1.6*p.face,sy=p.y-5.3,oy=ty-1.6;
+   releaseFX.dataset.capture=['150','250','1008'].includes(id)?'legendary':'standard';
+   pet.hidden=true;releaseActive=true;
+   for(const [k,v] of Object.entries({sx:sx+'%',sy:sy+'%',mx:(sx+tx)/2+'%',my:(Math.min(sy,oy)-5.8)+'%',tx:tx+'%',ty:ty+'%',oy:oy+'%',diameter:Math.max(5.5,Math.min(15,spec[1]*.62))+'cqw'}))releaseFX.style.setProperty('--'+k,v);
+   releaseFX.querySelectorAll('.mi-release-spark').forEach((el,i)=>{const a=i/14*Math.PI*2,r=2.7+Math.sin(i*3.1)*.8;el.style.setProperty('--dx',Math.cos(a)*r+'cqw');el.style.setProperty('--dy',Math.sin(a)*r*.8-2.2+'cqw');el.style.setProperty('--spark',(i%3===0?.32:.19)+'cqw');el.style.setProperty('--delay',(.39+(i%4)*.025)+'s');});
+   releaseFX.hidden=false;void releaseFX.offsetWidth;releaseFX.classList.add('active');
+   // The short, attenuated release audio is started directly by the user gesture.
+   cryAudio=cryCache.get(id);
+   tryPlay(openingAudio,volumeFor('efectos'));
+   releaseTimers.push(setTimeout(()=>{if(token!==releaseVersion)return;pet.hidden=false;pet.classList.add('mi-releasing');render();},reduce.matches?50:410));
+   // Stop the opening sound first: the Pokémon cry never overlaps it.
+   releaseTimers.push(setTimeout(()=>{if(token!==releaseVersion||!shown)return;stopAudio(openingAudio);tryPlay(cryAudio,volumeFor('pokemon'));},560));
+   releaseTimers.push(setTimeout(()=>{if(token!==releaseVersion)return;releaseFX.hidden=true;releaseFX.classList.remove('active');pet.classList.remove('mi-releasing');releaseActive=false;render();},1150));
+ }
+
  const realArena=()=>{try{return window.Logros?.mapaSeleccionado()||window.PerfilUsuario?.datos()?.mapa||'auto';}catch{return 'auto';}};
  const keyFor=id=>Object.keys(arenas).find(k=>arenas[k].mapa===id)||'bosque';
- function resize(){const {width,height}=vista.getBoundingClientRect();const w=Math.min(width,height*16/9);scene.style.width=w+'px';scene.style.height=w*9/16+'px';}
+ function resize(){
+ const {width,height}=vista.getBoundingClientRect();
+ if(width<=0||height<=0)return;
+ const aspect=width/height;
+ // En ventanas normales, cubrir sin estirar. Para móviles verticales y ultrapanorámicos,
+ // limitar el recorte; los márgenes se rellenan con la misma isla, no con la portada antigua.
+ const w=aspect>=1.30&&aspect<=2.50?Math.max(width,height*16/9):Math.min(width,height*16/9);
+ scene.style.width=w+'px';scene.style.height=w*9/16+'px';
+ }
  function updateLabel(){const key=keyFor(equipped);label.textContent=(actual===key?(arenas[actual].mapa===equipped?'Arena equipada · ':'Portada · '):'Visitando · ')+arenas[actual].nombre;volver.hidden=actual===key;}
- function choose(key){if(!arenas[key])return;
+ function choose(key){if(!arenas[key])return;if(key!==actual){cancelRelease();updatePet();}
  if(key!==actual&&shown&&!reduce.matches&&typeof fade.animate==='function'){fadeAnim?.cancel();fade.dataset.arena=actual;fade.style.backgroundImage='url("'+base+arenas[actual].archivo+'")';fadeAnim=fade.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-in-out'});}
- actual=key;scene.dataset.arena=key;scene.style.backgroundImage='url("'+base+arenas[key].archivo+'")';for(let i=0;i<links.length;i++){const b=links[i],s=spots[key][i];for(const [n,v] of [['left',s.x],['top',s.y],['width',s.w],['height',s.h]])b.style.setProperty('--'+n,v+'%');b.setAttribute('aria-label','Visitar '+arenas[s.key].nombre);b.querySelector('span').textContent=arenas[s.key].nombre;b.onclick=()=>choose(s.key);}updateLabel();}
+ actual=key;scene.dataset.arena=key;scene.style.backgroundImage='url("'+base+arenas[key].archivo+'")';backdrop.style.backgroundImage='url("'+base+(key==='bosque'?'bosque.webp':arenas[key].archivo)+'")';for(let i=0;i<links.length;i++){const b=links[i],s=spots[key][i];for(const [n,v] of [['left',s.x],['top',s.y],['width',s.w],['height',s.h]])b.style.setProperty('--'+n,v+'%');b.setAttribute('aria-label','Visitar '+arenas[s.key].nombre);b.querySelector('span').textContent=arenas[s.key].nombre;b.onclick=()=>choose(s.key);}updateLabel();}
  function updatePet(){pet.hidden=petId==='none';if(!pet.hidden){petImg.onerror=()=>{petImg.onerror=null;petImg.src='assets/sprites/pokemon/'+petId+'.webp';};petImg.src='assets/sprites/pokemon/'+petId+'.gif';petImg.alt=pets[petId][0];}}
- select.addEventListener('change',()=>{petId=select.value;try{localStorage.setItem('menuIslasAcompanante',petId);}catch{}updatePet();render();});
+ select.addEventListener('change',()=>{petId=select.value;try{localStorage.setItem('menuIslasAcompanante',petId);}catch{}summon();});
  volver.onclick=()=>choose(keyFor(equipped));
  cambiar.onclick=()=>{if(window.PerfilUsuario?.abrir)window.PerfilUsuario.abrir('apariencia','arenas');else document.getElementById('miBtnMiAvatar')?.click();};
  function refresh(){const bounds=vista.getBoundingClientRect();const active=!document.hidden&&bounds.width>0&&bounds.height>0&&vista.classList.contains('activa')&&!document.body.classList.contains('mi-modos')&&!document.documentElement.classList.contains('intro-pendiente')&&getComputedStyle(vista).display!=='none';
- if(!active){shown=false;if(frame){cancelAnimationFrame(frame);frame=0;}return;}
+ if(!active){if(shown){cancelRelease();updatePet();}shown=false;if(frame){cancelAnimationFrame(frame);frame=0;}return;}
  const id=realArena();if(id!==equipped||!shown){equipped=id;choose(keyFor(id));}
  try{const perfil=window.PerfilUsuario?.datos()||{};const avatar=(typeof avatarJugador!=='undefined'&&avatarJugador)||perfil.avatar||'rojo';const src=window.rutaSpriteEntrenador?.(avatar);if(src&&trainerImg.getAttribute('src')!==src){trainer.hidden=false;trainerImg.onerror=()=>{trainer.hidden=true;};trainerImg.src=src;}}catch{}
  resize();shown=true;if(!frame){last=performance.now();frame=requestAnimationFrame(tick);} }
  function draw(el,p,t,isPet){const spec=pets[petId]||pets[143],depth=.76+(p.y-49)*.024,feet=isPet?spec[1]:14.5,pulse=p.walking?Math.sin(t*(isPet?19:16)):0,sway=p.walking?Math.sin(t*8):0,floating=isPet&&spec[4],lift=floating?(-4.5-2*Math.sin(t*2.7)):0;for(const [k,v] of Object.entries({x:p.x+'%',y:p.y+'%',h:feet*depth+'%',face:p.face*(isPet?spec[3]:1),bounce:lift-Math.abs(pulse)*(isPet?(spec[1]>12?1.6:6):2.2)+'%',lean:sway*(isPet?(spec[1]>12?.8:3):1.7)+'deg'}))el.style.setProperty('--'+k,v);el.style.zIndex=Math.round(p.y*10);}
  function render(){const p=position(time),f=position(Math.max(0,time-.70)),spec=pets[petId]||pets[143];draw(trainer,p,time,false);if(!pet.hidden)draw(pet,{...f,x:Math.min(79.4,Math.max(59,f.x+spec[2])),y:f.y+1},time-.95,true);}
- function tick(now){frame=0;if(!shown)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(!reduce.matches)time+=dt;render();frame=requestAnimationFrame(tick);}
+ function tick(now){frame=0;if(!shown)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(!reduce.matches&&!releaseActive)time+=dt;render();frame=requestAnimationFrame(tick);}
  new MutationObserver(refresh).observe(vista,{attributes:true,attributeFilter:['class']});
  new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['class']});
  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['class']});

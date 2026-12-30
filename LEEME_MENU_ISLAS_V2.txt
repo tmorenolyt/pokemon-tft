@@ -1,0 +1,12 @@
+Corrección de portada de cuatro islas — ventanas sin pantalla completa.
+Base GitHub: 85c4283.
+1. Extrae todo el ZIP en pokemon-tft, reemplazando los dos archivos existentes.
+2. Ejecuta ACTUALIZAR_MENU_ISLAS_V2.cmd para actualizar las referencias
+   de caché en tu index.html sin tocar el resto.
+3. Abre el juego y pulsa Ctrl+F5.
+No hace falta recompilar. No modifica assets ni combate.
+Sube a GitHub index.html, css/menu-islas.css y js/ui/menuIslas.js.
+
+La escena se escala proporcionalmente junto con los actores y las áreas
+de clic. En ventanas muy estrechas o muy panorámicas se conserva la imagen
+completa y se rellenan los márgenes con la misma arena desenfocada.
