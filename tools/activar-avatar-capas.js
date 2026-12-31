@@ -1,0 +1,11 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),cp=require('child_process');
+const root=path.join(__dirname,'..'),index=path.join(root,'index.html');
+let html=fs.readFileSync(index,'utf8');
+if(!html.includes('js/ui/avatarAspectoDatos.js')||!html.includes('js/ui/avatarAspecto.js'))throw Error('Se necesita instalar primero la actualización anterior de avatares transparentes.');
+const manifest=require('./bundle-manifest.json');
+if(!manifest.js.includes('js/ui/perfilPanel.js')||!manifest.css.includes('css/perfil.css'))throw Error('Revisar el manifiesto: falta perfilPanel.js o perfil.css.');
+const version=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'js/ui/avatarAspecto.js'))).digest('hex').slice(0,12);
+html=html.replace(/js\/ui\/avatarAspecto\.js(?:\?v=[^"']*)?(?=["'])/g,'js/ui/avatarAspecto.js?v='+version);
+fs.writeFileSync(index,html);
+cp.execFileSync(process.execPath,[path.join(__dirname,'build-bundle.js')],{cwd:root,stdio:'inherit'});
+console.log('Mi avatar actualizado.');

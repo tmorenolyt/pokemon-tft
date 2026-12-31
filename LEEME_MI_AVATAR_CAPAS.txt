@@ -1,0 +1,30 @@
+MI AVATAR — ACTUALIZACIÓN DIRECTA (archivos ya compilados)
+Base comprobada: revisión 9d3db7a del repositorio del juego.
+
+1. Cierra el juego y el servidor local si está abierto.
+2. Guarda una copia de seguridad de tu carpeta del juego.
+3. Extrae el contenido de este ZIP EN LA RAÍZ del juego, donde están
+   index.html, js, css y assets. Acepta sustituir los archivos existentes.
+4. Abre de nuevo el juego y entra en Mi avatar. Si todavía vieras la versión
+   anterior, pulsa Ctrl+F5 en el navegador (no borres el almacenamiento).
+No es necesario ejecutar un instalador ni npm build.
+
+Incluye index.html actualizado, JS/CSS compilados y sus versiones gzip y
+Brotli, fuentes de los cambios y los nueve archivos del editor por capas.
+La primera vez se muestra el nuevo peinado sin modificar el perfil guardado
+hasta pulsar Guardar aspecto. El original con gorra sigue disponible.
+
+Mi avatar: entrenador, peinado, cuatro orientaciones, cuerpo y rostro.
+Chico: despeinado, corte clásico, rizado, coletilla y rapado.
+Chica: coleta alta y dos coletas. Ambos: sin pelo y original con gorra.
+Piel, ojos, color de pelo, expresiones, marcas y ropa están pendientes de capas.
+Perfil: datos, título e insignias.
+Colección: arenas, emotes, marcos y efectos.
+Historial: acceso directo.
+Se mantienen los recursos y datos anteriores.
+
+19 pruebas automáticas aprobadas y 36 composiciones verificadas con los
+archivos reales; compilación generada correctamente. Falta revisión visual
+en navegador y móvil. No se toca el repositorio de GitHub.
+Si tienes modificaciones en tu PC posteriores a 9d3db7a, consérvalas y
+fusiona los archivos cambiados antes de sustituirlos.

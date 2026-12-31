@@ -57,6 +57,14 @@
         { id: 'historial', nombre: 'Historial', icono: '📜' }
     ];
 
+    const GRUPOS = [
+        {id:'avatares',nombre:'Mi avatar',tabs:['avatares']},
+        {id:'perfil',nombre:'Perfil',tabs:['perfil','titulo','insignias']},
+        {id:'arenas',nombre:'Colección',tabs:['arenas','emotes','marcos','efectos']},
+        {id:'historial',nombre:'Historial',tabs:['historial']}
+    ];
+    const grupoActual = () => GRUPOS.find(g=>g.tabs.includes(tabActiva)) || GRUPOS[1];
+
     const SECCIONES = TABS.filter(t =>
         ['avatares', 'arenas', 'emotes', 'marcos', 'efectos', 'titulo'].includes(t.id)
     );
@@ -69,7 +77,8 @@
     let badgeDetalle = null;
     let filtroAvatares = 'todos';
     let animacionAvatar = 'reposo';
-    let categoriaAspecto = 'base', vistaAspecto = 'cuerpo', referenciaAspecto = null;
+    let categoriaAspecto = 'style', vistaAspecto = 'cuerpo', referenciaAspecto = null;
+    let sugerenciaCapasMostrada = false;
     let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
@@ -269,8 +278,10 @@
         seccionActiva = 'avatares';
         filtroAvatares = 'todos';
         animacionAvatar = 'reposo';
-        categoriaAspecto = 'base'; vistaAspecto = 'cuerpo'; referenciaAspecto = null;
+        categoriaAspecto = 'style'; vistaAspecto = 'cuerpo'; referenciaAspecto = null;
 
+        sugerenciaCapasMostrada = false;
+        mostrarNuevasCapas();
         crearOverlay();
         render();
     }
@@ -394,6 +405,16 @@
         overlay.addEventListener('change', onChange);
     }
 
+    // Vista inicial de la nueva personalización, nunca guarda hasta confirmar.
+    function mostrarNuevasCapas(){
+        const editor=window.AspectoAvatar;
+        if(!editor||tabActiva!=='avatares'||!draft||sugerenciaCapasMostrada||draft.aspecto?.versionCapas===1)return;
+        sugerenciaCapasMostrada=true;
+        draft.aspecto=editor.normalizar(draft.aspecto);
+        for(const id of ['aventurero','aventurera'])if(draft.aspecto[id].style===0)draft.aspecto[id].style=1;
+        draft.aspecto.versionCapas=1;
+    }
+
     function onClick(e) {
         if (e.target === overlay && !overlay.__embed) { cerrar(); return; }
         const btn = e.target.closest ? e.target.closest('button, [data-perfil-mapa], [data-perfil-avatar], [data-perfil-color], [data-perfil-titulo], [data-perfil-emote], [data-perfil-efecto], [data-perfil-badge], [data-perfil-badge-toggle]') : null;
@@ -409,7 +430,7 @@
         const cat = e.target.closest('[data-aspecto-cat]');
         if (cat && draft && editor) {
             const id = cat.dataset.aspectoCat;
-            if (!editor.cats.some(c => c[0] === id)) return;
+            if (!editor.cats.some(c => c[0] === id) || !editor.categoriaDisponible(id)) return;
             categoriaAspecto = id; referenciaAspecto = null;
             vistaAspecto = ['eyes','expression'].includes(id) ? 'rostro' : 'cuerpo';
             render(); return;
@@ -421,11 +442,9 @@
             if (editor.disponible(draft.avatar,k,i)) {
                 draft.aspecto = editor.normalizar(draft.aspecto);
                 draft.aspecto[draft.avatar][k] = i;
+                draft.aspecto.versionCapas=1;
                 referenciaAspecto = null;
-            } else {
-                referenciaAspecto = i === 0 ? null : {k,i};
-                vistaAspecto = 'rostro';
-            }
+            } else return;
             render(); return;
         }
         const vista = e.target.closest('[data-aspecto-vista]');
@@ -436,7 +455,8 @@
         if (e.target.closest('[data-aspecto-volver]')) { referenciaAspecto = null; render(); return; }
         if (e.target.closest('[data-aspecto-restablecer]') && draft && editor) {
             draft.aspecto = editor.normalizar(draft.aspecto);
-            draft.aspecto[draft.avatar] = editor.normalizar(null)[draft.avatar];
+            draft.aspecto[draft.avatar] = {...editor.normalizar(null)[draft.avatar],style:1};
+            draft.aspecto.versionCapas=1;
             referenciaAspecto = null; render(); return;
         }
         const filtro = e.target.closest('[data-perfil-filtro-avatar]');
@@ -500,6 +520,7 @@
         const tabBtn = e.target.closest('[data-perfil-tab]');
         if (tabBtn) {
             tabActiva = tabBtn.getAttribute('data-perfil-tab');
+            mostrarNuevasCapas();
             histAbierto = null;
             mapaPreview = null;
             render();
@@ -510,6 +531,7 @@
         if (secBtn) {
             const sec = secBtn.getAttribute('data-perfil-seccion');
             tabActiva = TABS.some(t => t.id === sec) ? sec : 'avatares';
+            mostrarNuevasCapas();
             mapaPreview = null;
             render();
             return;
@@ -710,22 +732,26 @@
         const chip = $('perfilChip');
         if (chip) chip.innerHTML = renderChip();
 
-        // La navegación ahora es la columna lateral (estilo panel mágico).
+        const grupo = grupoActual(), editor = window.AspectoAvatar;
         const tabs = $('perfilTabs');
-        if (tabs) tabs.innerHTML = '';
+        if (tabs) tabs.innerHTML = GRUPOS.map(g => `<button type="button" class="perfil-grupo ${grupo===g?'activa':''}" data-perfil-tab="${g.id}" aria-pressed="${grupo===g}">${g.nombre}</button>`).join('');
 
         const side = $('perfilSide');
         if (side) {
-            side.innerHTML = `<div class="perfil-side-title">Menú</div>` + TABS.map(t => `
-                <button type="button" class="perfil-side-btn ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
-                    <span class="perfil-side-icon">${t.icono}</span><span>${t.nombre}</span>
-                </button>
-            `).join('');
+            if (tabActiva==='avatares' && editor) {
+                side.innerHTML = '<div class="perfil-side-title">Personalización</div>' + editor.cats.map(([id,n]) =>
+                  `<button type="button" class="perfil-side-btn ${categoriaAspecto===id?'activa':''}" data-aspecto-cat="${id}" aria-pressed="${categoriaAspecto===id}" ${editor.categoriaDisponible(id)?'':'disabled title="Próximamente"'}><span>${esc(n)}</span>${editor.categoriaDisponible(id)?'':'<small>🔒</small>'}</button>`).join('');
+            } else {
+                side.innerHTML = '<div class="perfil-side-title">'+grupo.nombre+'</div>' + TABS.filter(t=>grupo.tabs.includes(t.id)).map(t => `
+                    <button type="button" class="perfil-side-btn ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
+                        <span class="perfil-side-icon">${t.icono}</span><span>${t.nombre}</span>
+                    </button>`).join('');
+            }
         }
 
         const main = $('perfilMain');
         if (main) {
-            const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid') ? main.scrollTop : 0;
+            const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid,.aspecto-grid') ? main.scrollTop : 0;
             main.innerHTML = renderMain();
             if (tabActiva === 'historial') {
                 rdConectarHistorial(main);
@@ -738,12 +764,14 @@
         if (prev) prev.innerHTML = prevHtml;
         refrescarAspectoSprite();
 
+        refrescarMiniaturas();
+
         // APLICAR va fuera de la ficha, justo debajo del panel derecho
         const wrap = $('perfilAplicarWrap');
         if (wrap) {
             wrap.innerHTML = `
                 ${tabActiva === 'avatares' ? '<button type="button" class="perfil-btn perfil-cancelar-avatar" data-perfil-cancelar-avatar>Cancelar</button>' : ''}
-                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>Aplicar</button>
+                <button type="button" class="perfil-btn guardar perfil-aplicar-card" data-perfil-guardar>${tabActiva==='avatares'?'Guardar aspecto':'Aplicar'}</button>
                 <span class="perfil-aviso perfil-aviso-card" id="perfilAviso"></span>`;
         }
 
@@ -755,7 +783,7 @@
             body.classList.toggle('rd-hist-view', tabActiva === 'historial');
             overlay.classList.toggle('rd-hist-overlay', tabActiva === 'historial');
             const titulo = document.querySelector('#vistaPerfil .perfil-vista-titulo h1');
-            if (titulo) titulo.textContent = tabActiva === 'historial' ? 'Historial' : 'Mi avatar';
+            if (titulo) titulo.textContent = grupo.nombre;
         }
 
         // Contadores de los campos de Detalles
@@ -841,22 +869,35 @@
     // ---------------- Avatares ----------------
     function renderAvatares() {
         const editor = window.AspectoAvatar;
-        if (!editor) return renderEntrenadoresBase();
-        const nav = '<div class="aspecto-cats" role="group" aria-label="Personalización">' + editor.cats.map(([id,n]) =>
-            '<button type="button" class="'+(categoriaAspecto===id?'activa':'')+'" data-aspecto-cat="'+id+'" aria-pressed="'+(categoriaAspecto===id)+'">'+esc(n)+'</button>').join('') + '</div>';
-        if (categoriaAspecto === 'base') return nav + renderEntrenadoresBase();
-        const k = categoriaAspecto, look = editor.normalizar(draft.aspecto)[draft.avatar];
-        const lista = editor.opciones(draft.avatar,k);
-        const sel = referenciaAspecto?.k===k?referenciaAspecto.i:(look?.[k]||0);
-        const cards = lista.map((n,i)=>{
-            const a = editor.miniatura(draft.avatar,k,i);
-            const disponible = editor.disponible(draft.avatar,k,i);
-            const css = a.w ? (a.transparent?'background-color:transparent;':'')+'background-image:url('+a.src+');background-size:'+(a.sw/a.w*100)+'% '+(a.sh/a.h*100)+'%;background-position:'+(a.x/(a.sw-a.w)*100)+'% '+(a.y/(a.sh-a.h)*100)+'%;aspect-ratio:'+a.w+'/'+a.h : 'background-image:url('+a.src+');background-size:cover;background-position:center;aspect-ratio:1';
-            const swatch = editor.palette[k]?.[i];
-            return '<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb" style="'+esc(css)+'"></span>'+ (sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+(swatch?'<i style="background:'+swatch+'"></i>':'')+esc(n)+'</span>'+(!disponible&&i>0?'<small>Referencia</small>':'')+'</button>';
+        if (!editor || categoriaAspecto==='base') return renderEntrenadoresBase();
+        const id=draft.avatar, look=editor.normalizar(draft.aspecto)[id] || {style:0};
+        const sel=look.style, lista=editor.opciones(id,'style');
+        const generos=[['aventurero','Chico'],['aventurera','Chica']].map(([value,label]) =>
+            `<button type="button" data-perfil-avatar="${value}" aria-pressed="${id===value}" class="${id===value?'activo':''}">${label}</button>`).join('');
+        const cards=[6,1,2,3,4,5,0].filter(i=>editor.disponible(id,'style',i)||sel===i).map(i=>{
+            const disponible=editor.disponible(id,'style',i);
+            return `<button type="button" class="aspecto-card ${sel===i?'seleccionada':''}" aria-pressed="${sel===i}" data-aspecto-opcion="${i}" ${disponible?'':'disabled'}><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-mini="${i}" alt="" decoding="async" draggable="false"></span>${sel===i?'<span class="perfil-trainer-check">✓</span>':''}<span class="aspecto-label">${esc(lista[i])}</span>${disponible?'':'<small>Versión anterior</small>'}</button>`;
         }).join('');
-        const note = k==='expression'?'Las expresiones son referencias visuales; todavía no se equipan.':k==='style'?'Los nuevos peinados se pueden usar en las cuatro vistas. Los marcados como referencia aún no se equipan.':'Colores provisionales; los ojos se simulan en la vista frontal.';
-        return nav+'<div class="perfil-trainer-head"><h2>'+esc(editor.cats.find(c=>c[0]===k)?.[1])+'</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer>Restablecer aspecto</button></div><div class="aspecto-grid">'+cards+'</div><p class="aspecto-nota">'+esc(note)+'</p>';
+        return '<div class="perfil-trainer-head"><h2>Peinado</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer>Restablecer</button></div><div class="perfil-trainer-filtros aspecto-generos" role="group" aria-label="Modelo">'+generos+'</div><div class="aspecto-grid">'+cards+'</div>'+(id==='aventurera'?'<p class="aspecto-nota">Más peinados próximamente.</p>':'');
+    }
+
+    function refrescarMiniaturas(){
+        const editor=window.AspectoAvatar;
+        if(!editor||tabActiva!=='avatares')return;
+        const id=draft.avatar;
+        const main=$('perfilMain');
+        if(!main)return;
+        for(const img of main.querySelectorAll('[data-aspecto-mini]')){
+            editor.renderImage(id,{style:Number(img.dataset.aspectoMini)},'frontal',true)
+                .then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
+        }
+        for(const img of main.querySelectorAll('[data-aspecto-base-mini]')){
+            const modelo=img.dataset.aspectoBaseMini;
+            const look=editor.normalizar(draft.aspecto)[modelo];
+            // En Entrenador se muestran los nuevos modelos, incluso si se conserva el original con gorra.
+            editor.renderImage(modelo,{style:look?.style||1},'frontal',false)
+                .then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
+        }
     }
     function renderEntrenadoresBase() {
         const lista = avatares().filter(a => filtroAvatares === 'todos' || a.sexo === filtroAvatares);
@@ -865,7 +906,7 @@
             const url = a.nuevo ? 'assets/avatars/personajes/' + a.id + 'full.webp?v=1'
                 : 'assets/avatars/personajes/' + a.id + 'full.webp';
             return `<button type="button" class="perfil-trainer-card ${sel ? 'seleccionada' : ''}" data-perfil-avatar="${esc(a.id)}" aria-pressed="${sel}" title="${esc(a.nombre)}">
-                <img src="${esc(url)}" alt="" loading="lazy" decoding="async" draggable="false">
+                <img src="${esc(url)}" ${window.AspectoAvatar && ['aventurero','aventurera'].includes(a.id)?'data-aspecto-base-mini="'+esc(a.id)+'"':''} alt="" loading="lazy" decoding="async" draggable="false">
                 ${sel ? '<span class="perfil-trainer-check" aria-hidden="true">✓</span>' : ''}
                 <span class="perfil-trainer-name">${esc(a.nombre)}</span>
             </button>`;
@@ -897,7 +938,7 @@
             <h3>${esc(av.nombre)}</h3>
             <div class="perfil-trainer-giro" role="group" aria-label="Girar entrenador" ${referenciaAspecto?.k==='expression'?'hidden':''}>
                 <button type="button" data-perfil-girar-avatar="-1" aria-label="Girar a la izquierda">‹</button>
-                <span aria-live="polite">${vista[2]}</span>
+                <span class="aspecto-dots" aria-live="polite" aria-label="${vista[2]}" title="${vista[2]}">${vistas.map(v=>'<i class="'+(v===vista?'activa':'')+'"></i>').join('')}</span>
                 <button type="button" data-perfil-girar-avatar="1" aria-label="Girar a la derecha">›</button>
             </div>
         </div>`;

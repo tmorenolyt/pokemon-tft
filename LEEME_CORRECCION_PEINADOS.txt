@@ -1,0 +1,18 @@
+CORRECCIÓN PEINADOS INVISIBLES — MI AVATAR
+Para instalar sobre la actualización Mi Avatar Lista Para Instalar.
+1. Cierra el juego.
+2. Extrae este ZIP en la raíz del juego, junto a index.html.
+3. Acepta sustituir index.html, js/ui/avatarAspecto.js y el test.
+4. Abre el juego y pulsa Ctrl+F5. Entra en Mi avatar.
+
+Las 72 composiciones WebP transparentes de los modelos nuevos están
+incluidas directamente en el archivo JS. Ya no dependen de cargar
+las rutas de las imágenes ni de Canvas en tiempo de ejecución.
+Las capas originales permanecen en la carpeta assets para futuras mejoras.
+No hay que regenerar bundles, reiniciar el perfil ni borrar datos.
+Se conserva la navegación de la última actualización.
+Si has editado index.html desde esa actualización, conserva tus cambios y
+actualiza únicamente la versión src de avatarAspecto.js.
+
+Verificadas las 72 composiciones con Canvas y carga externa bloqueados,
+más las pruebas automáticas de avatar/perfil. Falta probar en tu navegador.
