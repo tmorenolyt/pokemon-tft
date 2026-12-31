@@ -119,7 +119,7 @@ function actualizarCapsulasPerfil() {
         if (!slot || !av) return;
         slot.innerHTML = '';
         const img = document.createElement('img');
-        img.src = `assets/avatars/jugador/${av.archivo}`;
+        img.src = window.AspectoAvatar?.rutaLocal(av.id,true) || `assets/avatars/jugador/${av.archivo}`;
         img.alt = av.nombre;
         img.style.width = '100%';
         img.style.height = '100%';
@@ -994,7 +994,7 @@ function initMenu() {
     const av1 = AVATARES_JUGADOR.find(a => a.id === avatarJugador);
 
     if (display1) {
-        if (av1) display1.src = `assets/avatars/jugador/${av1.archivo}`;
+        if (av1) display1.src = window.AspectoAvatar?.rutaLocal(av1.id,true) || `assets/avatars/jugador/${av1.archivo}`;
     }
 
     // Imagen grande (cuerpo completo) del avatar guardado, no la de Rojo/Azul.
@@ -1004,7 +1004,7 @@ function initMenu() {
             this.onerror = null;
             this.src = `assets/avatars/personajes/${av1.id}full.webp`;
         };
-        character1.src = `assets/avatars/personajes/${av1.id}full.webp`;
+        character1.src = window.AspectoAvatar?.rutaLocal(av1.id) || `assets/avatars/personajes/${av1.id}full.webp`;
         character1.alt = av1.nombre;
     }
 
@@ -1699,7 +1699,7 @@ window.aplicarPerfilJugador = function (opts) {
             construirAvatarGrid(avatarJugador);
 
             const display = document.getElementById('avatarDisplay1');
-            if (display) display.src = `assets/avatars/jugador/${av.archivo}`;
+            if (display) display.src = window.AspectoAvatar?.rutaLocal(av.id,true) || `assets/avatars/jugador/${av.archivo}`;
 
             const ch = document.getElementById('characterImage1');
             if (ch) {
@@ -1707,7 +1707,7 @@ window.aplicarPerfilJugador = function (opts) {
                     this.onerror = null;
                     this.src = `assets/avatars/personajes/${av.id}full.webp`;
                 };
-                ch.src = `assets/avatars/personajes/${av.id}full.webp`;
+                ch.src = window.AspectoAvatar?.rutaLocal(av.id) || `assets/avatars/personajes/${av.id}full.webp`;
                 ch.alt = av.nombre;
             }
 

@@ -1,0 +1,38 @@
+PERSONALIZACIÓN DE MI AVATAR — versión inicial
+Base de integración: origin/main c77c64f.
+
+INSTALACIÓN
+1. Guarda una copia de tu carpeta pokemon-tft si tienes cambios locales sin subir.
+2. Extrae TODO el ZIP en la raíz de tu juego pokemon-tft (donde está index.html).
+   Acepta reemplazar los archivos de esta actualización.
+3. Abre index.html y pulsa Ctrl+F5 (o reinicia el servidor si lo usas).
+4. En Mi avatar > Avatares, elige Entrenador, Peinado, Color de pelo,
+   Color de ojos o Tono de piel. Pulsa Aplicar para guardar.
+   Las expresiones y los dos peinados de chico pendientes se previsualizan,
+   pero no se equipan. Cancelar descarta los cambios de aspecto no guardados.
+
+Incluido:
+- 8 peinados con 4 vistas completas (3 masculinos, 5 femeninos).
+- Modelos originales con gorra y resto de avatares archivados intactos.
+- Modos de cuerpo y rostro, flechas de rotación, colores de prueba.
+- Preferencias por aventurero/aventurera dentro del perfil local.
+- Aspecto equipado en portada, cápsulas y sprite local del tablero.
+- No se cambia el catálogo compartido de rivales ni se sincroniza todavía
+  la apariencia personalizada de otros jugadores en partidas online.
+- Se conserva el tutorial de creación anterior.
+- Bundles JS/CSS y archivos precomprimidos incluidos: no hace falta npm build.
+- Los tonos se simulan por color/posición; pueden requerir retoques.
+  No se han preparado animaciones de victoria/derrota.
+
+Para futuras imágenes:
+assets/avatars/personalizacion contiene las 18 láminas originales.
+js/ui/avatarAspecto.js contiene el editor gráfico independiente.
+tools/generar-avatar-aspecto.js genera los recursos incrustados en
+js/ui/avatarAspectoDatos.js. Al sustituir una lámina, ejecuta:
+  node tools/generar-avatar-aspecto.js
+  npm run build
+Si se añade un nuevo peinado, hay que ampliar también el catálogo y su recorte.
+Incrementa la versión de los scripts avatarAspecto en index.html al publicar.
+
+Pruebas: 26 comprobaciones de código de avatar, perfil, bienvenida, arenas,
+versión y portada superadas. Falta prueba visual en navegador real.

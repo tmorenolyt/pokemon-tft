@@ -642,9 +642,11 @@ function actualizarSpriteJugador() {
     if (!av) av = 'rojo';
     const clave = (typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(av)) || AVATAR_ENTRENADOR_SPRITES[String(av).toLowerCase()] || 'rojo';
 
-    if (cont.dataset.clave === clave) return;
+    // El aspecto personalizado pertenece solo a J1: no modificar el catálogo compartido ni los rivales.
+    const personalizado = !window._onlineJugadorObservado && window.AspectoAvatar?.rutaLocal(av);
+    const src = personalizado || (typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(av)) || `assets/avatars/entrenador-${clave}.webp?v=2`;
+    if (cont.dataset.clave === clave && (img.getAttribute?.('src') || img.src) === src) return;
     cont.dataset.clave = clave;
-    // v=2: nuevo sprite animado de Rojo (hoja 4×3 → WebP animado de 12 fotogramas)
-    img.src = (typeof window.rutaSpriteEntrenador === "function" && window.rutaSpriteEntrenador(av)) || `assets/avatars/entrenador-${clave}.webp?v=2`;
+    img.src = src;
 }
 window.actualizarSpriteJugador = actualizarSpriteJugador;

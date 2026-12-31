@@ -31,7 +31,8 @@
         emote: '😀',
         efecto: 'ninguno',
         mapa: 'auto',
-        colorBorde: '#4dd4f7'
+        colorBorde: '#4dd4f7',
+        aspecto: null
     };
 
     const EMOTES = ['😀', '😎', '😉', '😤', '🤔', '😂', '😮', '🥳'];
@@ -68,6 +69,7 @@
     let badgeDetalle = null;
     let filtroAvatares = 'todos';
     let animacionAvatar = 'reposo';
+    let categoriaAspecto = 'base', vistaAspecto = 'cuerpo', referenciaAspecto = null;
     let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
     let overlay = null;
@@ -197,7 +199,7 @@
     function spriteAvatar(id) {
         const av = avatares().find(a => a.id === id) || avatares().find(a => a.id === 'rojo') || avatares()[0];
         const base = av ? av.id : 'rojo';
-        return `assets/avatars/jugador/${base}.webp`;
+        return window.AspectoAvatar?.rutaLocal(id,true) || `assets/avatars/jugador/${base}.webp`;
     }
 
     function fallbackAvatar(id) {
@@ -250,7 +252,8 @@
             emote: EMOTES.includes(datos.emote) ? datos.emote : '😀',
             efecto: EFECTOS.some(e => e.id === datos.efecto) ? datos.efecto : 'ninguno',
             mapa: mapa,
-            colorBorde: color
+            colorBorde: color,
+            aspecto: window.AspectoAvatar?.normalizar(datos.aspecto) || null
         };
         badgeDetalle = insignias[0] || (logros().find(l => desbloqueado(l.id)) || {}).id || null;
         snapshotGuardado = JSON.stringify(pickCampos(draft));
@@ -266,6 +269,7 @@
         seccionActiva = 'avatares';
         filtroAvatares = 'todos';
         animacionAvatar = 'reposo';
+        categoriaAspecto = 'base'; vistaAspecto = 'cuerpo'; referenciaAspecto = null;
 
         crearOverlay();
         render();
@@ -398,8 +402,42 @@
 
         if (e.target.closest('[data-perfil-guardar]')) { guardarCambios(); return; }
         if (e.target.closest('[data-perfil-cancelar-avatar]')) {
-            if (draft) { const guardado = JSON.parse(snapshotGuardado); draft.avatar = guardado.avatar; draft.sexo = guardado.sexo; animacionAvatar = 'reposo'; render(); }
+            if (draft) { const guardado = JSON.parse(snapshotGuardado); draft.avatar = guardado.avatar; draft.sexo = guardado.sexo; draft.aspecto = window.AspectoAvatar?.normalizar(guardado.aspecto) || null; referenciaAspecto = null; animacionAvatar = 'reposo'; render(); }
             return;
+        }
+        const editor = window.AspectoAvatar;
+        const cat = e.target.closest('[data-aspecto-cat]');
+        if (cat && draft && editor) {
+            const id = cat.dataset.aspectoCat;
+            if (!editor.cats.some(c => c[0] === id)) return;
+            categoriaAspecto = id; referenciaAspecto = null;
+            vistaAspecto = ['eyes','expression'].includes(id) ? 'rostro' : 'cuerpo';
+            render(); return;
+        }
+        const opcion = e.target.closest('[data-aspecto-opcion]');
+        if (opcion && draft && editor) {
+            const i = Number(opcion.dataset.aspectoOpcion), k = categoriaAspecto;
+            if (!Number.isInteger(i) || i < 0 || !editor.opciones(draft.avatar,k)[i]) return;
+            if (editor.disponible(draft.avatar,k,i)) {
+                draft.aspecto = editor.normalizar(draft.aspecto);
+                draft.aspecto[draft.avatar][k] = i;
+                referenciaAspecto = null;
+            } else {
+                referenciaAspecto = i === 0 ? null : {k,i};
+                vistaAspecto = 'rostro';
+            }
+            render(); return;
+        }
+        const vista = e.target.closest('[data-aspecto-vista]');
+        if (vista && editor) {
+            vistaAspecto = vista.dataset.aspectoVista === 'rostro' ? 'rostro' : 'cuerpo';
+            referenciaAspecto = null; refrescarPreview(); return;
+        }
+        if (e.target.closest('[data-aspecto-volver]')) { referenciaAspecto = null; render(); return; }
+        if (e.target.closest('[data-aspecto-restablecer]') && draft && editor) {
+            draft.aspecto = editor.normalizar(draft.aspecto);
+            draft.aspecto[draft.avatar] = editor.normalizar(null)[draft.avatar];
+            referenciaAspecto = null; render(); return;
         }
         const filtro = e.target.closest('[data-perfil-filtro-avatar]');
         if (filtro) {
@@ -417,6 +455,7 @@
         if (giro) {
             const delta = Number(giro.getAttribute('data-perfil-girar-avatar'));
             if (delta !== 1 && delta !== -1) return;
+            if (referenciaAspecto?.k === 'expression') return;
             const vistas = ['reposo','izquierda','posterior','derecha'];
             animacionAvatar = vistas[(Math.max(0, vistas.indexOf(animacionAvatar)) + delta + 4) % 4];
             refrescarPreview();
@@ -508,6 +547,7 @@
             const id = avCard.getAttribute('data-perfil-avatar');
             if (avatarValido(id)) {
                 draft.avatar = id;
+                referenciaAspecto = null; vistaAspecto = 'cuerpo';
                 const elegido = avatares().find(a => a.id === id);
                 if (elegido && elegido.sexo) draft.sexo = elegido.sexo;
                 animacionAvatar = 'reposo';
@@ -625,7 +665,7 @@
         if (el) el.textContent = `${String(valor || '').length}/${max}`;
     }
 
-    const CLAVES_PERFIL = ['nombre', 'avatar', 'sexo', 'titulo', 'frase', 'victoria', 'derrota', 'insignias', 'emote', 'efecto', 'mapa', 'colorBorde'];
+    const CLAVES_PERFIL = ['nombre', 'avatar', 'sexo', 'titulo', 'frase', 'victoria', 'derrota', 'insignias', 'emote', 'efecto', 'mapa', 'colorBorde', 'aspecto'];
 
     function pickCampos(d) {
         const o = {};
@@ -655,6 +695,7 @@
     function refrescarPreview() {
         const p = $('perfilPreview');
         if (p) p.innerHTML = renderPreview();
+        refrescarAspectoSprite();
         actualizarBotonAplicar();
         const chip = $('perfilChip');
         if (chip) chip.innerHTML = renderChip();
@@ -695,6 +736,7 @@
         const prev = $('perfilPreview');
         const prevHtml = renderPreview();
         if (prev) prev.innerHTML = prevHtml;
+        refrescarAspectoSprite();
 
         // APLICAR va fuera de la ficha, justo debajo del panel derecho
         const wrap = $('perfilAplicarWrap');
@@ -798,6 +840,25 @@
 
     // ---------------- Avatares ----------------
     function renderAvatares() {
+        const editor = window.AspectoAvatar;
+        if (!editor) return renderEntrenadoresBase();
+        const nav = '<div class="aspecto-cats" role="group" aria-label="Personalización">' + editor.cats.map(([id,n]) =>
+            '<button type="button" class="'+(categoriaAspecto===id?'activa':'')+'" data-aspecto-cat="'+id+'" aria-pressed="'+(categoriaAspecto===id)+'">'+esc(n)+'</button>').join('') + '</div>';
+        if (categoriaAspecto === 'base') return nav + renderEntrenadoresBase();
+        const k = categoriaAspecto, look = editor.normalizar(draft.aspecto)[draft.avatar];
+        const lista = editor.opciones(draft.avatar,k);
+        const sel = referenciaAspecto?.k===k?referenciaAspecto.i:(look?.[k]||0);
+        const cards = lista.map((n,i)=>{
+            const a = editor.miniatura(draft.avatar,k,i);
+            const disponible = editor.disponible(draft.avatar,k,i);
+            const css = a.w ? 'background-image:url('+a.src+');background-size:'+(a.sw/a.w*100)+'% '+(a.sh/a.h*100)+'%;background-position:'+(a.x/(a.sw-a.w)*100)+'% '+(a.y/(a.sh-a.h)*100)+'%;aspect-ratio:'+a.w+'/'+a.h : 'background-image:url('+a.src+');background-size:cover;background-position:center;aspect-ratio:1';
+            const swatch = editor.palette[k]?.[i];
+            return '<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb" style="'+esc(css)+'"></span>'+ (sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+(swatch?'<i style="background:'+swatch+'"></i>':'')+esc(n)+'</span>'+(!disponible&&i>0?'<small>Referencia</small>':'')+'</button>';
+        }).join('');
+        const note = k==='expression'?'Las expresiones son referencias visuales; todavía no se equipan.':k==='style'?'Los nuevos peinados se pueden usar en las cuatro vistas. Los marcados como referencia aún no se equipan.':'Colores provisionales; los ojos se simulan en la vista frontal.';
+        return nav+'<div class="perfil-trainer-head"><h2>'+esc(editor.cats.find(c=>c[0]===k)?.[1])+'</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer>Restablecer aspecto</button></div><div class="aspecto-grid">'+cards+'</div><p class="aspecto-nota">'+esc(note)+'</p>';
+    }
+    function renderEntrenadoresBase() {
         const lista = avatares().filter(a => filtroAvatares === 'todos' || a.sexo === filtroAvatares);
         const cards = lista.map(a => {
             const sel = draft.avatar === a.id;
@@ -822,15 +883,19 @@
         const vistas = [['reposo','frontal','Vista frontal'],['izquierda','izquierda','Perfil izquierdo'],['posterior','posterior','Vista posterior'],['derecha','derecha','Perfil derecho']];
         const vista = vistas.find(v => v[0] === animacionAvatar) || vistas[0];
         const url = 'assets/avatars/defaults-nuevos/' + av.id + '-' + vista[1] + '.webp';
+        const editor = window.AspectoAvatar;
+        const rostro = !!editor && vistaAspecto === 'rostro';
         const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
         return `<div class="perfil-trainer-preview perfil-trainer-rotacion">
-            <div class="perfil-trainer-stage perfil-trainer-ilustracion">
-                <span class="perfil-trainer-platform" aria-hidden="true"></span>
-                <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)} · ${vista[2]}" draggable="false">
+            ${editor ? '<div class="aspecto-vistas" role="group" aria-label="Vista del avatar"><button type="button" data-aspecto-vista="cuerpo" aria-pressed="'+(!rostro)+'">Cuerpo entero</button><button type="button" data-aspecto-vista="rostro" aria-pressed="'+rostro+'">Rostro</button></div>' : ''}
+            <div class="perfil-trainer-stage perfil-trainer-ilustracion ${rostro?'aspecto-rostro':''} ${referenciaAspecto?'aspecto-referencia':''}">
+                ${!rostro&&!referenciaAspecto?'<span class="perfil-trainer-platform" aria-hidden="true"></span>':''}
+                <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)} · ${vista[2]}" draggable="false" ${editor?'style="visibility:hidden"':''}>
             </div>
+            ${referenciaAspecto?'<button type="button" class="aspecto-reset" data-aspecto-volver>Volver a mi avatar</button><small class="aspecto-nota">Referencia · no equipada</small>':''}
             <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
             <h3>${esc(av.nombre)}</h3>
-            <div class="perfil-trainer-giro" role="group" aria-label="Girar entrenador">
+            <div class="perfil-trainer-giro" role="group" aria-label="Girar entrenador" ${referenciaAspecto?.k==='expression'?'hidden':''}>
                 <button type="button" data-perfil-girar-avatar="-1" aria-label="Girar a la izquierda">‹</button>
                 <span aria-live="polite">${vista[2]}</span>
                 <button type="button" data-perfil-girar-avatar="1" aria-label="Girar a la derecha">›</button>
@@ -838,6 +903,15 @@
         </div>`;
     }
 
+    function refrescarAspectoSprite() {
+        const img = $('perfilTrainerSprite'), editor = window.AspectoAvatar;
+        if (!img || !editor || !draft || tabActiva !== 'avatares') return;
+        const id = draft.avatar, dir = animacionAvatar === 'reposo' ? 'frontal' : animacionAvatar;
+        const look = editor.normalizar(draft.aspecto)[id];
+        const ref = referenciaAspecto;
+        const promise = ref ? editor.referencia(id,ref.k,ref.i,dir) : editor.renderImage(id,look,dir,vistaAspecto==='rostro');
+        promise.then(url=>{if(img.isConnected){if(url)img.src=url;img.style.visibility='visible'}}).catch(()=>{if(img.isConnected)img.style.visibility='visible'});
+    }
     function renderTrainerPreviewAnterior() {
         const av = avatares().find(a => a.id === avatarActual());
         if (!av) return '';
@@ -1204,6 +1278,7 @@
         if (!EFECTOS.some(e => e.id === draft.efecto)) draft.efecto = 'ninguno';
         if (!mapaValido(draft.mapa)) draft.mapa = 'auto';
 
+        if (window.AspectoAvatar) draft.aspecto = window.AspectoAvatar.normalizar(draft.aspecto);
         datos = JSON.parse(JSON.stringify(draft));
         guardarDatos();
         snapshotGuardado = JSON.stringify(pickCampos(draft));

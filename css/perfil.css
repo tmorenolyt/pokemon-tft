@@ -4303,3 +4303,32 @@
 .perfil-trainer-giro button:hover{background:#34516a;border-color:#e6c77e}.perfil-trainer-giro button:focus-visible{outline:2px solid #ffdf91;outline-offset:2px}
 @media(max-height:650px){.perfil-trainer-giro{gap:7px;padding:2px 0}.perfil-trainer-giro button{width:28px;height:28px;font-size:20px}}
 @media(orientation:portrait) and (max-width:600px){.perfil-trainer-giro{gap:4px;font-size:.68rem}.perfil-trainer-giro button{width:26px;height:26px;font-size:18px}}
+
+/* Personalización de los aventureros — paleta del menú, sin cambiar otros apartados. */
+@media(min-width:1000px) and (min-height:651px) {
+    .perfil-body.perfil-avatar-view,#menuPrincipal #vistaPerfil .perfil-body.perfil-avatar-view:not(.sin-side) {
+        grid-template-columns:minmax(135px,13%) minmax(0,40%) minmax(0,1fr);
+    }
+}
+.aspecto-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.aspecto-cats button,.aspecto-vistas button,.aspecto-reset{border:1px solid #617c98;background:#152b43;color:#cddced;font:inherit;font-weight:650;font-size:clamp(.65rem,.85vw,.91rem);padding:8px 11px;border-radius:8px;cursor:pointer}
+.aspecto-cats button.activa,.aspecto-vistas button[aria-pressed=true]{color:#19273c;background:linear-gradient(140deg,#ffe6aa,#d1ad66);border-color:#ffe8b1;font-weight:800}
+.aspecto-cats button:hover,.aspecto-vistas button:hover,.aspecto-reset:hover{border-color:#f4d68c}
+.aspecto-cats button:focus-visible,.aspecto-vistas button:focus-visible,.aspecto-reset:focus-visible,.aspecto-card:focus-visible{outline:2px solid #f4d68c;outline-offset:2px}
+.aspecto-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1vw,13px)}
+.aspecto-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:5px;border:1px solid #55718b;background:#142b44;padding:5px;border-radius:11px;min-width:0;color:#e8f0fa;text-align:center;cursor:pointer;overflow:hidden}
+.aspecto-card.seleccionada{border:2px solid #efcc7b;padding:4px;box-shadow:0 0 12px #eac15e37;background:#263a4d}
+.aspecto-card:hover{border-color:#efcc7b}
+.aspecto-thumb{display:block;width:100%;max-height:clamp(94px,21vh,210px);background-repeat:no-repeat;background-color:#f3f5f6;border-radius:6px;overflow:hidden;flex:none}
+.aspecto-label{display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(.64rem,.82vw,.9rem);line-height:1.2;min-height:24px}
+.aspecto-label i{width:12px;height:12px;border:1px solid #fffc;border-radius:50%;flex:none}
+.aspecto-card small{font-size:.67rem;color:#c0d0e2}
+.aspecto-nota{font-size:clamp(.66rem,.83vw,.87rem);color:#aac0d7;margin:12px 0 3px;text-align:left;line-height:1.35}
+.aspecto-vistas{display:flex;flex-shrink:0;gap:5px;padding:4px;border-radius:10px;background:#0a1c30;border:1px solid #6584a655}
+.aspecto-vistas button{padding:7px 10px}
+.perfil-trainer-stage.aspecto-rostro,.perfil-trainer-stage.aspecto-referencia{place-items:center}
+.perfil-trainer-stage.aspecto-rostro img,.perfil-trainer-stage.aspecto-referencia img{position:absolute;inset:0;width:100%;height:100%;object-position:center;filter:none;image-rendering:auto;object-fit:contain}
+.perfil-trainer-stage.aspecto-referencia img{border-radius:8px}
+.perfil-trainer-giro[hidden]{display:none}
+@media(max-height:650px){.aspecto-cats{gap:4px;margin-bottom:7px}.aspecto-cats button,.aspecto-vistas button,.aspecto-reset{padding:5px 7px}.aspecto-grid{gap:5px}.aspecto-thumb{max-height:110px}.aspecto-label{min-height:19px}.aspecto-nota{margin-top:5px}.aspecto-vistas{padding:2px}}
+@media(orientation:portrait) and (max-width:600px){.aspecto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aspecto-thumb{max-height:130px}.aspecto-cats{gap:4px;margin-bottom:5px}.aspecto-cats button{padding:4px 6px}.aspecto-vistas{grid-column:2;grid-row:auto}.aspecto-vistas button{padding:4px 6px}.perfil-trainer-preview .aspecto-nota{font-size:.64rem}}
