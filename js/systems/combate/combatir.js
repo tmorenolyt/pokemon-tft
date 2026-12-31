@@ -20,6 +20,8 @@ function _limpiarEstadosNegativosOla(u) {
         u.frozen = false;
         u.frozenTimer = 0;
         u.frozenRealInicio = null;
+        u._shockParalysis = false;
+        u._silenciadoHasta = 0;
         u.shockStacks = 0;
         u.frostStacks = 0;
         u.frostVisualStacks = 0;
@@ -30,9 +32,11 @@ function _limpiarEstadosNegativosOla(u) {
         u.debilidadStacks = 0;
         u.debilidadTimer = 0;
         u._knockbackUntil = 0;
-        if (u._slowBase !== undefined) {
+        if (typeof window.movLimpiarSlows === 'function') window.movLimpiarSlows(u);
+        else if (u._slowBase !== undefined) {
             u._slowsActivos = 0;
             u.bonusAttackSpeed = u._slowBase;
+            delete u._slowBase;
         }
         if (typeof u.actualizarStats === 'function') u.actualizarStats();
         window.EstadosNombreCombate?.limpiarUnidad(u);
@@ -479,6 +483,7 @@ async function combatir(opciones = {}) {
                 u._deathLogged = false; u._reviviendo = false; u._regenLogged = false;
                 u.ultiCarga = 0; u.ultiLista = false; u._ultiAvisada = false;
                 u._ultiCargadaAntesDelAtaque = false; u._cooldownAtaque = 0; u._ultiDeInicioLanzada = false;
+                u._controlSlows = []; u._slowsActivos = 0; delete u._slowBase; u._descansoHasta = 0;
                 if (u._hojaAfiladaIntervalId) { clearInterval(u._hojaAfiladaIntervalId); u._hojaAfiladaIntervalId = null; }
                 u._hojaAfiladaActiva = false; u._hojaAfiladaFin = 0;
             }
@@ -499,7 +504,7 @@ async function combatir(opciones = {}) {
         }
 
         const _dispararUltisDeInicio = (unidad, aliados, enemigos) => {
-            if (!unidad || !unidad.tieneDiscoUlti) return;
+            if (!unidad || !unidad.tieneDiscoUlti || window.movEstadoBloqueo?.(unidad,true)) return;
             const ultiData = window.ULTIS_POKEMON && window.ULTIS_POKEMON[unidad.pokemon.nombre];
             if (!ultiData || !ultiData.esDeInicio) return;
             const nombreSlug = ultiData.id || ultiData.nombre
@@ -591,6 +596,7 @@ async function combatir(opciones = {}) {
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
+                n._controlSlows = []; n._slowsActivos = 0; delete n._slowBase; n._descansoHasta = 0;
             n._hojaAfiladaIntervalId = null; n._hojaAfiladaActiva = false; n._hojaAfiladaFin = 0;
             n._iconoEscudoRotoFin = 0; n._iconoEscudoRotoTipo = null;
             n._iconoEscudoRotoIntervalId = null;
@@ -633,6 +639,7 @@ async function combatir(opciones = {}) {
             n._regenAccumulator = 0; n.regenTimer = 0; n._deathLogged = false; n._reviviendo = false; n._regenLogged = false;
             n.ultiCarga = 0; n.ultiLista = false; n._ultiAvisada = false;
             n._ultiCargadaAntesDelAtaque = false; n._cooldownAtaque = 0; n._ultiDeInicioLanzada = false;
+                n._controlSlows = []; n._slowsActivos = 0; delete n._slowBase; n._descansoHasta = 0;
             n._hojaAfiladaIntervalId = null; n._hojaAfiladaActiva = false; n._hojaAfiladaFin = 0;
             n._iconoEscudoRotoFin = 0; n._iconoEscudoRotoTipo = null;
             n._iconoEscudoRotoIntervalId = null;
@@ -1227,8 +1234,10 @@ async function combatir(opciones = {}) {
                             jugador.hp = Math.max(0, jugador.hp - damage);
                             jugador.damageTaken += damage;
                             actualizarCopiaEstadisticas(jugador, 'damageTaken', damage);
-                            jugador.frozen = true; jugador.frozenRealInicio = performance.now();
-                            jugador.frozenDuracion = 3; jugador.frozenTimer = 3;
+                            if (!jugador.inmuneImpedimentos) {
+                                jugador.frozen = true; jugador.frozenRealInicio = performance.now();
+                                jugador.frozenDuracion = 3; jugador.frozenTimer = 3; jugador._shockParalysis = false;
+                            }
                             let pos = obtenerPosicionUnidadActual(jugador);
                             if (!window.VFXSinergias) mostrarEfectoImpacto(pos.x, pos.y, false, true);
                             mostrarNumeroDaño(pos.x, pos.y, damage, false);
@@ -1248,7 +1257,7 @@ async function combatir(opciones = {}) {
             if (!manualLab) {
             for (let j of jugadores) {
                 if (j.hp <= 0 || j.muerto) continue;
-                if (j.frozen || j._mewTeleportPending || j._dragoniteEnVuelo) continue;
+                if (window.movEstadoBloqueo?.(j) || j._mewTeleportPending || j._dragoniteEnVuelo) continue;
                 if (j._knockbackUntil && j._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (j.taunt && j.taunt.atacante && j.taunt.atacante.hp > 0 && !j.taunt.atacante.muerto) objetivoMovimiento = j.taunt.atacante;
@@ -1258,7 +1267,7 @@ async function combatir(opciones = {}) {
             }
             for (let r of rivales) {
                 if (r.hp <= 0 || r.muerto) continue;
-                if (r.frozen || r._mewTeleportPending || r._dragoniteEnVuelo) continue;
+                if (window.movEstadoBloqueo?.(r) || r._mewTeleportPending || r._dragoniteEnVuelo) continue;
                 if (r._knockbackUntil && r._knockbackUntil > performance.now()) continue;
                 let objetivoMovimiento = null;
                 if (r.taunt && r.taunt.atacante && r.taunt.atacante.hp > 0 && !r.taunt.atacante.muerto) objetivoMovimiento = r.taunt.atacante;
@@ -1274,32 +1283,23 @@ async function combatir(opciones = {}) {
             }
             // --- Ataques ---
             let todos = [];
+            let basicoLabEjecutado = false;
             for (let j of jugadores) {
                 if (j && j.hp > 0 && !j.muerto) {
-                    if (j.frozen) {
-                        if (j.frozenRealInicio === undefined || j.frozenRealInicio === null) { j.frozenRealInicio = performance.now(); j.frozenDuracion = j.frozenDuracion || 3; }
-                        const transcurridoFrozen = (performance.now() - j.frozenRealInicio) / 1000;
-                        if (transcurridoFrozen >= j.frozenDuracion) { j.frozen = false; j.frozenRealInicio = null; j.frozenTimer = 0; j._shockParalysis = false; }
-                        else continue;
-                    }
+                    if (window.movEstadoBloqueo?.(j)) continue;
                     todos.push({ unidad: j, lado: 'player', vel: j.velocidadAtaque });
                 }
             }
             for (let r of rivales) {
                 if (r && r.hp > 0 && !r.muerto) {
-                    if (r.frozen) {
-                        if (r.frozenRealInicio === undefined || r.frozenRealInicio === null) { r.frozenRealInicio = performance.now(); r.frozenDuracion = r.frozenDuracion || 3; }
-                        const transcurridoFrozen = (performance.now() - r.frozenRealInicio) / 1000;
-                        if (transcurridoFrozen >= r.frozenDuracion) { r.frozen = false; r.frozenRealInicio = null; r.frozenTimer = 0; r._shockParalysis = false; }
-                        else continue;
-                    }
+                    if (window.movEstadoBloqueo?.(r)) continue;
                     todos.push({ unidad: r, lado: 'enemy', vel: r.velocidadAtaque });
                 }
             }
             if (manualLab) {
                 todos = [];
-                if (ordenLab?.tipo === 0) todos.push({unidad:ordenLab.a,lado:ordenLab.lado,vel:ordenLab.a.velocidadAtaque,objetivoManual:ordenLab.b});
-                else if (ordenLab) lab.ejecutar(ordenLab,jugadores,rivales);
+                if (ordenLab?.tipo === 0 && !window.movEstadoBloqueo?.(ordenLab.a)) todos.push({unidad:ordenLab.a,lado:ordenLab.lado,vel:ordenLab.a.velocidadAtaque,objetivoManual:ordenLab.b});
+                else if (ordenLab && ordenLab.tipo !== 0) lab.ejecutar(ordenLab,jugadores,rivales);
             }
             todos.sort((a, b) => (b.vel * 0.6) - (a.vel * 0.6));
 
@@ -1310,6 +1310,12 @@ async function combatir(opciones = {}) {
                 }
                 if (_esLab && sesionLab.stop) break;
                 if (at.unidad.hp <= 0 || at.unidad.muerto || at.unidad._mewTeleportPending || at.unidad._dragoniteEnVuelo) continue;
+                // Otro atacante puede haber aplicado control después de crear la lista.
+                const bloqueo = window.movEstadoBloqueo?.(at.unidad);
+                if (bloqueo) {
+                    if (at.objetivoManual) lab.estado('No puede atacar: ' + bloqueo + '.');
+                    continue;
+                }
                 const ahora = performance.now();
                 if (typeof at.unidad._ultimoAtaque === 'undefined') at.unidad._ultimoAtaque = 0;
                 const velEfectiva = Math.min((at.unidad.velocidadAtaque || 0.7) * multiplicadorOvertime, 5.0);
@@ -1799,7 +1805,7 @@ async function combatir(opciones = {}) {
                     at.unidad.tieneDiscoUlti = false;
                     at.unidad.ultiCarga = 0; at.unidad.ultiLista = false; at.unidad._ultiAvisada = false;
                 }
-                if (at.unidad.tieneDiscoUlti && at.unidad._ultiCargadaAntesDelAtaque) {
+                if (at.unidad.tieneDiscoUlti && at.unidad._ultiCargadaAntesDelAtaque && !window.movEstadoBloqueo?.(at.unidad,true)) {
                     const ultiData = window.ULTIS_POKEMON && window.ULTIS_POKEMON[at.unidad.pokemon.nombre];
                     if (ultiData) {
                         if (ultiData.esDeInicio && at.unidad._ultiDeInicioLanzada) {
@@ -1866,7 +1872,7 @@ async function combatir(opciones = {}) {
                     }
                 }
 
-                const silenciado = at.unidad._silenciadoHasta && performance.now() < at.unidad._silenciadoHasta;
+                const silenciado = window.movEstadoBloqueo?.(at.unidad,true);
                 if (!at.objetivoManual && nuevaEnergia >= at.unidad.energyGauge && !ultiDisparada && !silenciado) {
                     let movimientoEjecutado = false;
                     if (typeof ejecutarMovimiento === 'function') {
@@ -2050,6 +2056,7 @@ async function combatir(opciones = {}) {
                 }
 
                 at.unidad._ultimoAtaque = performance.now();
+                if (ordenLab?.tipo === 0 && at.unidad === ordenLab.a) basicoLabEjecutado = true;
                 actualizarBarrasZacian();
                 // 🆕 Hit-stop: los críticos o golpes muy fuertes hacen una pausa breve
                 // para que el impacto "pese" visualmente.
@@ -2118,7 +2125,7 @@ async function combatir(opciones = {}) {
                 }
             }
 
-            if (_esLab) { if (ordenLab?.tipo === 0) lab.estado("Ataque básico ejecutado."); lab.refrescar(); }
+            if (_esLab) { if (basicoLabEjecutado) lab.estado("Ataque básico ejecutado."); lab.refrescar(); }
             let jugadoresVivos = jugadores.filter(j => j.hp > 0 && !j.muerto);
             let rivalesVivos = rivales.filter(r => r.hp > 0 && !r.muerto);
             if (jugadoresVivos.length === 0 || rivalesVivos.length === 0) {

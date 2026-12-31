@@ -626,6 +626,7 @@ class Unidad {
             return this.hp === 0;
         }
 
+        if (!esAtaqueBasico) window.movAreas?.unidad(this);
         let dañoReal = cantidad;
 
         if (this.bonusDamageReduction && this.bonusDamageReduction > 0 && this.bonusDamageReduction < 1) {

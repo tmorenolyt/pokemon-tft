@@ -22,9 +22,6 @@
     var SHEET_SRC = 'assets/sprites/efectos/bulbasaur-latigo-sheet.webp';
     var COLS = 8, FW = 192, FH = 192;
 
-    // Centro del cuerpo dentro del frame 192x192 (el resto es aire para las lianas)
-    var BODY_X = 0.505, BODY_Y = 0.716;
-
     // Ajustes por defecto (se pueden sobrescribir desde opts).
     // El GIF original tiene 51 frames de 30 ms. Se reproduce desde el inicio
     // (wind-up incluido) hasta que las lianas terminan de recogerse y vuelven
@@ -75,6 +72,10 @@
         var cell = celdaDe(atacante);
         if (!cell || !cell.getBoundingClientRect) return false;
 
+        // El respaldo también usa el tamaño óptico del sprite nativo.
+        // Si no podemos medirlo, no sustituimos el personaje.
+        var rig = window.vfxCombateNuevo?.ajustarLatigo?.(atacante, cell, img);
+        if (!rig) return false;
         inyectarEstilo();
 
         var dpr = Math.max(0.5, (window.devicePixelRatio || 1) * (window._resolucionRenderFactor || 1));
@@ -102,15 +103,14 @@
         var mirror = false; // el GIF mira a la izquierda: se voltea si ataca a la derecha
 
         var ra = spriteRect(cell);
-        // El cuerpo del GIF ocupa ~25% del frame 192x192: escalamos para que
-        // el Bulbasaur del frame quede ~1x el tamaño del sprite de la carta.
-        var W = Math.min(380, Math.max(120, ra.width * 4.2));
+        // Tamaño constante medido al lanzar, sin escalar las lianas aparte.
+        var W = rig.sc * FW;
         canvas.style.width = W + 'px';
         canvas.style.height = W + 'px';
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(W * dpr);
-        canvas.style.left = (ra.left + ra.width / 2 - BODY_X * W) + 'px';
-        canvas.style.top = (ra.top + ra.height / 2 - BODY_Y * W) + 'px';
+        canvas.style.left = (ra.left + ra.width / 2 - rig.x * rig.sc) + 'px';
+        canvas.style.top = (ra.top + ra.height / 2 - rig.y * rig.sc) + 'px';
 
         cell.classList.add('vfx-latigo-casting');
         var celdaActual = cell;
@@ -123,14 +123,6 @@
                 c.classList.add('vfx-latigo-casting');
             }
             var r = spriteRect(celdaActual || cell);
-            var w = Math.min(380, Math.max(120, r.width * 4.2));
-            if (Math.abs(w - W) > 0.5) {
-                W = w;
-                canvas.style.width = W + 'px';
-                canvas.style.height = W + 'px';
-                canvas.width = Math.round(W * dpr);
-                canvas.height = Math.round(W * dpr);
-            }
             // Orientación: el GIF de Bulbasaur mira a la IZQUIERDA de forma nativa.
             // El tablero del jugador ocupa la mitad izquierda y el del rival la
             // derecha, así que se decide por la mitad de pantalla del atacante:
@@ -140,8 +132,8 @@
             // de que su celda se resuelva correctamente en cada frame.
             mirror = (r.left + r.width / 2) < (window.innerWidth / 2);
 
-            canvas.style.left = (r.left + r.width / 2 - BODY_X * W) + 'px';
-            canvas.style.top = (r.top + r.height / 2 - BODY_Y * W) + 'px';
+            canvas.style.left = (r.left + r.width / 2 - (mirror ? FW - rig.x : rig.x) * rig.sc) + 'px';
+            canvas.style.top = (r.top + r.height / 2 - rig.y * rig.sc) + 'px';
         }
 
         function crearEstallido(pt) {

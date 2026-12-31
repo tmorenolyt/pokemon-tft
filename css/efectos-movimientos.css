@@ -1713,3 +1713,18 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard, #banquillo
     #evolucionOverlay .evo-ring.activo { animation-duration: calc(200ms * var(--k, 1)); }
     #evolucionOverlay .evo-flash.activo { animation-duration: calc(160ms * var(--k, 1)); }
 }
+
+/* Indicador de alcance real. Capa propia bajo la criatura, sin cambiar el
+   fondo, la opacidad, la transformación ni el z-index de la casilla. */
+.board-cell > .mov-area-indicador {
+    position: absolute !important;
+    inset: 3px !important;
+    border-radius: 6px !important;
+    border: var(--mov-area-border, 1px) solid var(--mov-area-color, #b4b1a6) !important;
+    background: color-mix(in srgb, var(--mov-area-color, #b4b1a6) var(--mov-area-fill, 15%), transparent) !important;
+    box-shadow: inset 0 0 8px color-mix(in srgb, var(--mov-area-color, #b4b1a6) 25%, transparent);
+    opacity: var(--mov-area-alpha, 0);
+    pointer-events: none !important;
+    z-index: 1;
+    display: block !important;
+}

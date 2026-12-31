@@ -59,11 +59,11 @@ function taperedRibbon(points,start,end){
  }
  return pth(left)+' '+right.reverse().map(p=>'L'+R(p[0])+' '+R(p[1])).join(' ')+' Z';
 }
-function lashVines(a,b,t,frame,k,origin=null){
+function lashVines(a,b,t,frame,k,origin=null,rig=null){
  const trace=TRACE_WHIP[frame];
  if(!trace||k<=0)return '';
- const dir=Math.sign(b.x-a.x),S=1.48;
- let base=trace.map(([x,y])=>[a.x+(97-x)*S*dir,a.y+(y-139)*S]);
+ const dir=Math.sign(b.x-a.x),S=rig?.scale??1.48,bodyX=rig?.x??97,bodyY=rig?.y??139;
+ let base=trace.map(([x,y])=>[a.x+(bodyX-x)*S*dir,a.y+(y-bodyY)*S]);
  // Reutilizar la curva, nunca los frames de otra evolución.
  if(origin){const r=base[0];base=base.map(q=>[origin.x+(q[0]-r[0])*.65,origin.y+(q[1]-r[1])*.65]);}
  const tip=base[base.length-1],dest=[b.x-dir*7,b.y-7];
@@ -764,6 +764,38 @@ function position(u,cell){
  const h=Math.min(r.height,r.width*(sp?.naturalWidth&&sp?.naturalHeight?sp.naturalHeight/sp.naturalWidth:1));
  return {x:r.left+r.width/2,y:r.top+r.height/2,w,h,sp,cell,cx:cr.left+cr.width/2,cy:cr.top+cr.height/2,k:CLAMP(Math.max(w,h)/72,.32,2)};
 }
+// Ajuste por píxeles opacos: el atlas contiene mucho margen transparente y
+// no puede escalarse usando solo el tamaño de su lienzo. Medir el cuerpo de
+// reposo y el sprite real una vez por lanzamiento, sin recalcular por frame.
+const whipAtlasBounds=new WeakMap();
+function alphaBox(img,x,y,w,h){
+ try{
+  if(!w||!h||w>2048||h>2048)return null;
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});if(!g)return null;
+  g.drawImage(img,x,y,w,h,0,0,w,h);
+  const bytes=g.getImageData(0,0,w,h)?.data;if(!bytes||bytes.length!==w*h*4)return null;
+  let left=w,right=0,top=h,bottom=0;
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(bytes[(yy*w+xx)*4+3]>16){
+   left=Math.min(left,xx);right=Math.max(right,xx+1);top=Math.min(top,yy);bottom=Math.max(bottom,yy+1);
+  }
+  return right>left&&bottom>top?{left,right,top,bottom,w:right-left,h:bottom-top}:null;
+ }catch(e){return null;}
+}
+function fitWhipBody(u,cell,atlas=sheets.whip){
+ const p=position(u,cell),sp=p?.sp;
+ if(!sp||!atlas?.naturalWidth||!sp.naturalWidth||!sp.naturalHeight)return null;
+ let body=whipAtlasBounds.get(atlas);
+ if(!body){body=alphaBox(atlas,0,0,192,192);if(body)whipAtlasBounds.set(atlas,body);}
+ const native=alphaBox(sp,0,0,sp.naturalWidth,sp.naturalHeight);
+ if(!body||!native)return null;
+ const w=native.w*p.w/sp.naturalWidth,h=native.h*p.h/sp.naturalHeight;
+ const sc=Math.min(w/body.w,h/body.h);
+ if(!Number.isFinite(sc)||sc<=0)return null;
+ const rect=sp.getBoundingClientRect();
+ const nativeBottom=rect.height/2-p.h+p.h*native.bottom/sp.naturalHeight;
+ return {sc,x:(body.left+body.right)/2,y:body.bottom-nativeBottom/sc};
+}
 function areaPoint(c){
  if(!c||!Number.isInteger(c.fila)||!Number.isInteger(c.col)||c.fila<0||c.fila>4||c.col<0||c.col>7)return null;
  const grid=document.getElementById?.(c.col<=3?'playerBoard':'enemigoBoard');
@@ -864,10 +896,10 @@ function render(j,elapsed){
     const frame=Math.min(37,Math.floor(t/30));
     const furthest=bs.reduce((x,v)=>Math.hypot(v.x-a.x,v.y-a.y)>Math.hypot(x.x-a.x,x.y-a.y)?v:x,b);
     const B=local(furthest);if(Math.abs(B.x)<.001)B.x=.001*dir;
-    const useSheet=j.sheet==='whip'&&a.sp;
-    if(useSheet)sprite(j,'whip',a,frame,dir,1.48*k,97,139,frame>=21&&frame<=25?62:0);
+    const rig=j.whipRig,useSheet=j.sheet==='whip'&&a.sp&&rig;
+    if(useSheet)sprite(j,'whip',a,frame,dir,rig.sc,rig.x,rig.y,frame>=21&&frame<=25?62:0);
     const origin=useSheet?null:nativeAnchor(a,k,dir,plantAnchors[name(j.u)].vine);
-    s+=whip.lashVines(A,B,t,frame,whip.lashReach(t),origin);
+    s+=whip.lashVines(A,B,t,frame,whip.lashReach(t),origin,useSheet?{scale:rig.sc/k,x:rig.x,y:rig.y}:null);
     for(const v of bs){const q=local(v);s+=whip.naturalImpact(q.x,q.y-7,t-750,dir);}
  }else if(j.type==='lodo'){
     const t=elapsed*2.35,n=name(j.u);
@@ -980,6 +1012,10 @@ function loop(now){
 }
 function start(type,u,target,targets,opts={}){
  try{
+  if(type!=='projectile'&&type!=='charmander-basico'){
+   window.movAreas?.casillas(opts.area);
+   for(const receptor of targets||[])window.movAreas?.unidad(receptor);
+  }
   if(document.hidden||!alive(u)||!target)return false;
   const a=position(u,opts.origin),b=position(target,opts.target);
   if(!a||!b)return false;
@@ -997,7 +1033,10 @@ function start(type,u,target,targets,opts={}){
   // shiny y alternativas conservan sus sprites con el efecto procedural.
   const ownSheet=(n==='Bulbasaur'&&id(u)===1)||(n==='Charmander'&&id(u)===4)||
       (evo?.id===id(u)&&['puno','llamarada'].includes(type));
-  const sheet=ownSheet&&visualId(u)===id(u)&&!shiny(u)&&key&&ready(key)?key:null;
+  let sheet=ownSheet&&visualId(u)===id(u)&&!shiny(u)&&key&&ready(key)?key:null;
+  const whipRig=type==='latigo'&&sheet==='whip'?fitWhipBody(u,a.cell):null;
+  // Sin medición fiable, conservar el sprite original y animar solo la liana.
+  if(type==='latigo'&&!whipRig)sheet=null;
   if(!mount())return false;
   const old=casts.get(u);
   if(type==='charmander-basico'&&old&&!old.done&&old.type!=='charmander-basico')return true;
@@ -1010,7 +1049,7 @@ function start(type,u,target,targets,opts={}){
   if(!duration)return false;
   const area=type==='llamarada'&&Array.isArray(opts.area)?opts.area.map(c=>({fila:c.fila,col:c.col})):[];
   const impactPoints=type==='llamarada'?points.map(impactCell):[];
-  const j={type,u,species:n,a,b,k:a.k,targets:ts,points,data,flight,impactMs,start:performance.now(),duration,sheet,area,impactPoints,hidden:null,motion:null,done:false};
+  const j={type,u,species:n,a,b,k:a.k,targets:ts,points,data,flight,impactMs,start:performance.now(),duration,sheet,whipRig,area,impactPoints,hidden:null,motion:null,done:false};
   active.push(j);if(type!=='projectile')casts.set(u,j);
   if(!raf)raf=requestAnimationFrame(loop);
   // Látigo already applies damage at its old animation's impact. Retain the same timing
@@ -1019,7 +1058,7 @@ function start(type,u,target,targets,opts={}){
   return true;
  }catch(e){console.warn('[VFX nuevo] usando efecto anterior:',e);return false;}
 }
-window.vfxCombateNuevo={movimiento:start,limpiar:clear};
+window.vfxCombateNuevo={movimiento:start,limpiar:clear,ajustarLatigo:fitWhipBody};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 document.addEventListener('fullscreenchange',clear);
 })();

@@ -84,12 +84,12 @@ Object.assign(ULTIS_REGISTRO, {
 
             const dañoGolpe = Math.max(1, Math.floor((atacante.ataque || 0) * 0.58));
             for (let i = 0; i < 5; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     const areaCercenador = [posObjetivo,...(typeof movCasillasEnArea === 'function'?movCasillasEnArea(posObjetivo,2):[])];
                     window.vfxFamilias?.start('cercenador-oleada', atacante, null, [], {area:areaCercenador,phase:i});
                     enemigosEnArea.forEach((enemigo, idx) => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             const vfxImpacto = window.vfxFamilias?.start('cercenador-impacto', atacante, enemigo, [], {phase:i});
                             if (!vfxImpacto && typeof movMostrarEfectoVisual === 'function') {
@@ -112,10 +112,10 @@ Object.assign(ULTIS_REGISTRO, {
             const tiempoCuchillas = 5 * 120 + 300;
             const dañoCuchilla = Math.max(1, Math.floor((atacante.ataque || 0) * ((atacante.nivel || 1) === 3 ? 3.60 : 1.20)));
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 enemigosEnArea.forEach((enemigo, idx) => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
                         const vfxCuchilla = window.vfxFamilias?.start('cercenador-cuchilla', atacante, enemigo);
                         if (!vfxCuchilla && typeof movMostrarLineaProyectil === 'function') {
@@ -138,7 +138,7 @@ Object.assign(ULTIS_REGISTRO, {
             }, tiempoCuchillas);
 
             const tiempoEjecucion = tiempoCuchillas + enemigosEnArea.length * 100 + 200;
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const estabaVivo = atacante.hp > 0 && !atacante.muerto;
                 atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.01;
                 atacante.actualizarStats();
@@ -254,7 +254,7 @@ Object.assign(ULTIS_REGISTRO, {
             const dañoBase = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.80));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
                     const vfxImpactoBeso = window.vfxFamilias?.start('beso-drenaje-impacto', atacante, enemigo);
                     if (!vfxImpactoBeso && typeof movMostrarLineaProyectil === 'function') {
@@ -275,7 +275,7 @@ Object.assign(ULTIS_REGISTRO, {
                 }, idx * 100);
             });
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const aliadosVivos = (contexto.aliados || []).filter(a => a && a.hp > 0 && !a.muerto);
                 if (aliadosVivos.length === 0) return;
 
@@ -290,7 +290,7 @@ Object.assign(ULTIS_REGISTRO, {
                     movMostrarLineaProyectil(atacante, objetivoCura, 'rgba(244, 114, 182, 0.95)', 600);
                 }
 
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!objetivoCura || objetivoCura.hp <= 0 || objetivoCura.muerto) {
                         const vivosAhora = (contexto.aliados || []).filter(a => a && a.hp > 0 && !a.muerto).sort((a, b) => (a.hp || 0) - (b.hp || 0));
                         if (vivosAhora.length === 0) return;
@@ -370,7 +370,7 @@ Object.assign(ULTIS_REGISTRO, {
             const NUM_GOLPES = 15;
 
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     const enemigosActuales = candidatos.filter(e => e.hp > 0 && !e.muerto);
                     if (enemigosActuales.length === 0) return;
 
@@ -471,7 +471,7 @@ Object.assign(ULTIS_REGISTRO, {
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 2.20));
 
             enemigosEnRombo.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     const impacto = window.vfxFamilias?.start('glaceon-impacto',atacante,enemigo);
@@ -522,7 +522,7 @@ Object.assign(ULTIS_REGISTRO, {
                         enemigo._dañoAmplificadoHasta = Math.max(amplHastaPrev, ahoraCG + 1500);
                         window.EstadosNombreCombate?.registrar(enemigo,'vulnerable-glaceon',1500);
                         window.vfxFamilias?.start('campo-glacial-vulnerable',atacante,enemigo,[],{origen:enemigo});
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             // Si otro efecto lo reemplazó, no tocarlo
                             if (enemigo._dañoAmplificadoToken !== tokenCG) return;
@@ -594,7 +594,7 @@ Object.assign(ULTIS_REGISTRO, {
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.00));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
                     const impacto = window.vfxFamilias?.start('danza-pelusa-impacto',atacante,enemigo);
                     if (!impacto && typeof movMostrarEfectoVisual === 'function') {
@@ -655,7 +655,7 @@ Object.assign(ULTIS_REGISTRO, {
             const curacion = Math.floor((atacante.ataqueEspecial || 0) * ((atacante.nivel || 1) === 3 ? 18.00 : 6.00));
 
             aliadosEnArea.forEach((aliado, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (aliado.hp <= 0 || aliado.muerto) return;
                     const hpAntes = aliado.hp;
                     if (typeof movCurar === 'function') {
@@ -775,7 +775,7 @@ Object.assign(ULTIS_REGISTRO, {
                 });
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const enemigosCerca = [objetivoLejano];
                 const areaSB = [posObj];
                 if (typeof movCasillasEnArea === 'function' && typeof movUnidadEnPosicion === 'function') {
@@ -792,7 +792,7 @@ Object.assign(ULTIS_REGISTRO, {
 
                 window.vfxFamilias?.start('sobresalto-area',atacante,objetivoLejano,enemigosCerca,{area:areaSB});
                 enemigosCerca.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
                         const impacto = window.vfxFamilias?.start('sobresalto-impacto',atacante,enemigo);
                         if (!impacto && typeof movMostrarEfectoVisual === 'function') {
@@ -813,7 +813,7 @@ Object.assign(ULTIS_REGISTRO, {
                                     movAplicarVeneno(enemigo, ((atacante.nivel || 1) === 3 ? 120 : 40), 5, atacante);
                                 }
                                 const venenoVfx = window.vfxFamilias?.start('fantasma-veneno',atacante,enemigo,[],{origen:enemigo});
-                                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                                     if (!venenoVfx && typeof movMostrarEfectoVisual === 'function') {
                                         movMostrarEfectoVisual(enemigo, {
                                             color: MOV_COLOR.VENOM,
@@ -871,7 +871,7 @@ Object.assign(ULTIS_REGISTRO, {
                 });
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!aura && typeof movMostrarEfectoVisual === 'function') {
                     movMostrarEfectoVisual(atacante, {
                         color: MOV_COLOR.BLUE,
@@ -905,7 +905,7 @@ Object.assign(ULTIS_REGISTRO, {
             };
 
             // 1) Ataque básico potenciado
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (atacante.hp <= 0 || atacante.muerto) return;
                 const objetivoFinal = elegirObjetivoTF();
                 if (!objetivoFinal) return;
@@ -931,7 +931,7 @@ Object.assign(ULTIS_REGISTRO, {
             const NUM_GOLPES_TF = 3;
             const dañoGolpeTF = Math.max(1, Math.floor(dañoBase * pctAzoteTF));
             for (let i = 0; i < NUM_GOLPES_TF; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (atacante.hp <= 0 || atacante.muerto) return;
                     const objetivoFinal = elegirObjetivoTF();
                     if (!objetivoFinal) return;
@@ -951,7 +951,7 @@ Object.assign(ULTIS_REGISTRO, {
                     }
 
                     objetivosTF.forEach((enemigo, idx) => {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             const golpe = window.vfxFamilias?.start(enemigo===objetivoFinal?(esTerceroTF?'kubfu-remate':'kubfu-golpe'):'agua-impacto',atacante,enemigo);
                             if (!golpe && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, enemigo, 'rgba(59, 130, 246, 0.95)', 350);
@@ -1004,7 +1004,7 @@ Object.assign(ULTIS_REGISTRO, {
                 }, 1200 + i * 250);
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { atacante._torrenteFuriosoActivo = false; }, 1200 + NUM_GOLPES_TF * 250 + 200);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { atacante._torrenteFuriosoActivo = false; }, 1200 + NUM_GOLPES_TF * 250 + 200);
 
             atacante.ultiCarga = 0;
             atacante.ultiLista = false;
@@ -1060,7 +1060,7 @@ Object.assign(ULTIS_REGISTRO, {
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.90));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     const impacto = window.vfxFamilias?.start('agua-impacto',atacante,enemigo);
@@ -1117,13 +1117,13 @@ Object.assign(ULTIS_REGISTRO, {
                 window.EstadosNombreCombate?.registrar(atacante,'escudo-agua',5000);
                 if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
                 // ⏳ El escudo dura 5 segundos: se retira lo que quede de este escudo al expirar
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!atacante || atacante.hp <= 0 || atacante.muerto) return;
                     const eliminadoAL = Math.min(atacante.escudoActual || 0, escudo);
                     atacante.escudoActual = Math.max(0, (atacante.escudoActual || 0) - eliminadoAL);
                     if (typeof actualizarEscudoVisual === 'function') actualizarEscudoVisual(atacante);
                 }, 5000);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!escudoVfx && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(atacante, {
                             color: MOV_COLOR.BLUE,
@@ -1225,7 +1225,7 @@ Object.assign(ULTIS_REGISTRO, {
         //    (se aplica tras el tick actual para que el bucle de ataque
         //     no la sobrescriba al cerrar el turno)
         // ============================================================
-        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
             if (atacante.hp <= 0 || atacante.muerto) return;
             const gauge = atacante.energyGauge || 50;
             atacante.energy = Math.min(gauge, (atacante.energy || 0) + 50);
@@ -1294,7 +1294,7 @@ Object.assign(ULTIS_REGISTRO, {
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 0.65));
 
             enemigosVivos.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     const origen = idx === 0 ? atacante : enemigosVivos[idx - 1];

@@ -477,6 +477,15 @@ function initAjustes() {
         _ajAplicarFps(on);
     });
 
+    const selAreas = document.getElementById('ajAreasMovimientos');
+    if (selAreas && window.movAreas) {
+        selAreas.value = window.movAreas.modo();
+        selAreas.addEventListener('change', function () {
+            window.movAreas.cambiar(selAreas.value);
+            if (typeof playButtonSound === 'function') playButtonSound();
+        });
+    }
+
     const particulasInicial = _ajLeerBool(AJ_PREF_PARTICULAS, true);
     _ajAplicarParticulas(particulasInicial);
     conectarSwitchJuego('btnEfectosParticulas', particulasInicial, function (on) {
@@ -516,6 +525,8 @@ function initAjustes() {
 // ABRIR / CERRAR
 // ============================================================
 function abrirAjustes() {
+    const selAreas = document.getElementById('ajAreasMovimientos');
+    if (selAreas && window.movAreas) selAreas.value = window.movAreas.modo();
     const overlay = document.getElementById('ajustesOverlay');
     if (!overlay) return;
 

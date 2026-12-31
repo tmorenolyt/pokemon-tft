@@ -181,7 +181,7 @@ function movMismaPosicion(p1, p2) {
 // GEOMETRÍA - CASILLAS EN LÍNEA
 // ============================================================
 
-function movCasillasEnLinea(origen, dir, alcance) {
+function movCasillasEnLinea(origen, dir, alcance, marcarArea = true) {
     const casillas = [];
     if (!origen) return casillas;
 
@@ -201,6 +201,7 @@ function movCasillasEnLinea(origen, dir, alcance) {
         casillas.push({ fila, col });
     }
 
+    if (marcarArea) window.movAreas?.casillas(casillas);
     return casillas;
 }
 
@@ -221,6 +222,7 @@ function movCasillasEnArea(origen, radio) {
         }
     }
 
+    window.movAreas?.casillas(casillas);
     return casillas;
 }
 
@@ -361,6 +363,7 @@ function movEnemigosEnLinea(atacante, enemigos, dir, alcance) {
 
 function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     if (!atacante || !objetivo || cantidad <= 0) return 0;
+    window.movAreas?.unidad(objetivo);
     if (atacante.hp <= 0 || atacante.muerto) return 0;
     if (objetivo.hp <= 0 || objetivo.muerto) return 0;
 
@@ -557,39 +560,81 @@ function movAplicarDaño(atacante, objetivo, cantidad, esCritico = false) {
     return daño;
 }
 
+// Control duro y ralentizaciones son estados distintos. Una reducción del 100%
+ // bloquea las acciones, no se limita a modificar la velocidad de ataque.
+function movActualizarSlows(u, ahora = performance.now()) {
+    if (!Array.isArray(u?._controlSlows)) return;
+    const prev = u._controlSlows;
+    const activos = prev.filter(e => e.hasta > ahora);
+    if (activos.length === prev.length) return;
+    u._controlSlows = activos;
+    movRecalcularSlows(u);
+}
+function movRecalcularSlows(u) {
+    const activos = u._controlSlows || [];
+    u._slowsActivos = activos.length;
+    if (activos.length) {
+        u.bonusAttackSpeed = u._slowBase * (1 - Math.max(...activos.map(e => e.reduccion)));
+    } else if (u._slowBase !== undefined) {
+        u.bonusAttackSpeed = u._slowBase;
+        delete u._slowBase;
+    }
+    u.actualizarStats?.();
+}
+function movLimpiarSlows(u) {
+    if (!u) return;
+    // Invalida también callbacks de ralentizaciones antiguas.
+    u._controlSlows = [];
+    movRecalcularSlows(u);
+}
+function movEstadoBloqueo(u, habilidad = false, ahora = performance.now()) {
+    if (!u || u.muerto || u.hp <= 0) return 'Unidad fuera de combate';
+    movActualizarSlows(u, ahora);
+    if (u.frozen) {
+        if (u.frozenRealInicio == null) u.frozenRealInicio = ahora;
+        const fin = u.frozenRealInicio + (u.frozenDuracion || u.frozenTimer || 3) * 1000;
+        if (ahora >= fin || u.inmuneImpedimentos) {
+            u.frozen = false; u.frozenRealInicio = null; u.frozenTimer = 0; u._shockParalysis = false;
+        } else {
+            return u._shockParalysis ? 'Paralizado' : 'Congelado';
+        }
+    }
+    // Descanso es autocontrol deliberado, incluso si el usuario es inmune.
+    if (u._descansoHasta > ahora) return 'Dormido (Descanso)';
+    const bloqueos = (u._controlSlows || []).filter(e => e.bloquea && e.hasta > ahora);
+    if (!u.inmuneImpedimentos && bloqueos.length) {
+        return bloqueos.reduce((a,b) => a.hasta >= b.hasta ? a : b).estado;
+    }
+    if (habilidad && u._silenciadoHasta > ahora && !u.inmuneImpedimentos) return 'Silenciado';
+    return null;
+}
 function movAplicarSlow(objetivo, porcentaje, duracionSeg, etiqueta = '') {
-    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
-
+    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto || objetivo.inmuneImpedimentos) return;
+    window.movAreas?.unidad(objetivo);
+    if (!Number.isFinite(porcentaje) || !Number.isFinite(duracionSeg) || duracionSeg <= 0) return;
+    const ahora = performance.now();
+    movActualizarSlows(objetivo, ahora);
     const reduccion = Math.max(0, Math.min(0.95, porcentaje));
-
-    if (objetivo._slowBase === undefined) {
-        objetivo._slowBase = objetivo.bonusAttackSpeed || 1;
-    }
-    objetivo._slowsActivos = (objetivo._slowsActivos || 0) + 1;
-
-    objetivo.bonusAttackSpeed = objetivo._slowBase * (1 - reduccion);
+    const bloquea = porcentaje >= 1;
+    const texto = String(etiqueta).toLowerCase();
+    const estado = texto.includes('dormido') ? 'Dormido' : texto.includes('aturdido') ? 'Aturdido' :
+        texto.includes('paralizado') ? 'Paralizado' : texto.includes('aires') ? 'Por los aires' :
+        texto.includes('congelado') ? 'Congelado' : 'Inmovilizado';
+    if (objetivo._slowBase === undefined) objetivo._slowBase = objetivo.bonusAttackSpeed ?? 1;
+    if (!Array.isArray(objetivo._controlSlows)) objetivo._controlSlows = [];
+    const efecto = { hasta: ahora + duracionSeg * 1000, reduccion, bloquea, estado };
+    objetivo._controlSlows.push(efecto);
+    movRecalcularSlows(objetivo);
     window.EstadosNombreCombate?.slow(objetivo,etiqueta,duracionSeg,reduccion);
-    objetivo.actualizarStats();
-
     if (typeof addConsoleMessage === 'function') {
-        addConsoleMessage(
-            `🐌 ${objetivo.pokemon.nombre} -${Math.floor(reduccion * 100)}% Vel. Ataque durante ${duracionSeg}s ${etiqueta}`,
-            'battle'
-        );
+        addConsoleMessage(bloquea
+            ? `⏸️ ${objetivo.pokemon.nombre}: ${estado} durante ${duracionSeg}s ${etiqueta}`
+            : `🐌 ${objetivo.pokemon.nombre} -${Math.floor(reduccion * 100)}% Vel. Ataque durante ${duracionSeg}s ${etiqueta}`, 'battle');
     }
-
     (window.CreativeMovLab?.timeout || setTimeout)(() => {
-        if (objetivo.hp <= 0 || objetivo.muerto) {
-            objetivo._slowsActivos = 0;
-            delete objetivo._slowBase;
-            return;
-        }
-        objetivo._slowsActivos = Math.max(0, (objetivo._slowsActivos || 0) - 1);
-        if (objetivo._slowsActivos === 0) {
-            objetivo.bonusAttackSpeed = objetivo._slowBase;
-            delete objetivo._slowBase;
-            objetivo.actualizarStats();
-        }
+        if (!objetivo._controlSlows?.includes(efecto)) return;
+        objetivo._controlSlows = objetivo._controlSlows.filter(e => e !== efecto);
+        movRecalcularSlows(objetivo);
     }, duracionSeg * 1000);
 }
 
@@ -621,7 +666,7 @@ function movAnimarEnAire(objetivo, duracionSeg) {
 }
 
 function movKnockup(objetivo, duracionSeg) {
-    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    if (!objetivo || objetivo.hp <= 0 || objetivo.muerto || objetivo.inmuneImpedimentos) return;
 
     movAplicarSlow(objetivo, 1.00, duracionSeg, '(lanzado por los aires)');
     movAnimarEnAire(objetivo, duracionSeg);
@@ -641,6 +686,7 @@ function movKnockup(objetivo, duracionSeg) {
 
 function movAplicarVeneno(objetivo, dañoPorSeg, duracionSeg, atacante = null) {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    window.movAreas?.unidad(objetivo);
     if (typeof dañoPorSeg !== 'number' || isNaN(dañoPorSeg) || dañoPorSeg <= 0) return;
 
     if (!objetivo.poisonStacks) objetivo.poisonStacks = [];
@@ -688,6 +734,7 @@ function movAplicarVeneno(objetivo, dañoPorSeg, duracionSeg, atacante = null) {
 
 function movAplicarReduccionDefensa(objetivo, cantidad, duracionSeg) {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    window.movAreas?.unidad(objetivo);
     const original = objetivo.bonusDefense || 0;
     objetivo.bonusDefense = original - cantidad;
     objetivo.actualizarStats();
@@ -700,6 +747,7 @@ function movAplicarReduccionDefensa(objetivo, cantidad, duracionSeg) {
 
 function movCurar(unidad, cantidad) {
     if (!unidad || unidad.hp <= 0 || unidad.muerto) return 0;
+    window.movAreas?.unidad(unidad);
 
     const curado = unidad.curar(cantidad);
 
@@ -730,6 +778,7 @@ const MOV_QUEMADURAS_TIMERS = [];
 
 function movAplicarQuemadura(objetivo, dañoPorTick, duracionSeg, atacante = null) {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    window.movAreas?.unidad(objetivo);
     if (dañoPorTick <= 0) return;
 
     objetivo._quemadurasActivas = (objetivo._quemadurasActivas || 0) + 1;
@@ -825,6 +874,7 @@ function movLimpiarQuemaduras() {
 
 function movAplicarReduccionDefensas(objetivo, porcentaje, duracionSeg) {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
+    window.movAreas?.unidad(objetivo);
 
     const pct = Math.max(0, Math.min(0.95, porcentaje));
     const duracionMs = duracionSeg * 1000;
@@ -934,6 +984,7 @@ function movAplicarReduccionDefensas(objetivo, porcentaje, duracionSeg) {
 
 function movMostrarEfectoVisual(objetivo, opciones = {}) {
     if (!objetivo) return;
+    window.movAreas?.unidad(objetivo);
 
     const {
         color = MOV_COLOR.WHITE,
@@ -1084,6 +1135,7 @@ function movMostrarEfectoVisual(objetivo, opciones = {}) {
 }
 
 function movMarcarCasillaConTipo(fila, col, tipo, duracionMs = 900) {
+    if (window.movAreas) return window.movAreas.registrar({fila,col},tipo,duracionMs>1500?duracionMs:Math.min(duracionMs,650));
     if (typeof fila !== 'number' || typeof col !== 'number') return;
     if (fila < 0 || fila >= FILAS_ARENA) return;
     if (col < 0 || col >= COLUMNAS_GLOBALES) return;
@@ -1271,7 +1323,7 @@ const MOVIMIENTOS_REGISTRO = {};
 // ============================================================
 
 function ejecutarMovimiento(atacante, objetivoPrincipal, indiceMovimiento, enemigosVivos, aliadosVivos) {
-    if (!atacante || !atacante.pokemon) return false;
+    if (!atacante || !atacante.pokemon || movEstadoBloqueo(atacante, true)) return false;
     if (!enemigosVivos || enemigosVivos.length === 0) return false;
 
     let nombreMovimiento = null;
@@ -1390,6 +1442,8 @@ window.MOV_PRIORIDAD = MOV_PRIORIDAD;
 window.MOV_COLOR = MOV_COLOR;
 window.MOVIMIENTOS_REGISTRO = MOVIMIENTOS_REGISTRO;
 window.ejecutarMovimiento = ejecutarMovimiento;
+window.movEstadoBloqueo = movEstadoBloqueo;
+window.movLimpiarSlows = movLimpiarSlows;
 window.movMostrarEfectoVisual = movMostrarEfectoVisual;
 window.movMostrarLineaProyectil = movMostrarLineaProyectil;
 window.movMostrarTextoFlotante = movMostrarTextoFlotante;
@@ -1477,3 +1531,137 @@ window.aplicarEscudoConFade = aplicarEscudoConFade;
 // ============================================================
 // DEBUG
 // ============================================================
+
+
+// Áreas de movimientos: presentación local, nunca modifica la selección ni el daño.
+window.movAreas = (() => {
+    const colores = {
+        planta:'#65b94c', fuego:'#ef633d', agua:'#389ae9', electrico:'#eacb37',
+        hielo:'#79d9ee', veneno:'#a65acb', psiquico:'#df77b4', fantasma:'#9475d2',
+        lucha:'#cc754a', acero:'#b0bdc9', dragon:'#7b88ef', hada:'#ef9fc8',
+        tierra:'#c4a06a', roca:'#ad9561', volador:'#a4c6de', bicho:'#a5b84b',
+        siniestro:'#87839d', normal:'#b4b1a6', eevee:'#eeb364'
+    };
+    const clase = {
+        'rayo-solar':'Planta','llamarada-charmander':'Fuego','tragamisil':'Volador','remolino-petreo':'Roca',
+        'refuerzo':'Normal','somanta-epica':'Lucha','acua-cola':'Agua','bosquridad-espectral':'Fantasma',
+        'trueno':'Eléctrico','psicocarga':'Psíquico','planca-corpulenta':'Hielo','pulso-medianoche':'Siniestro',
+        'deslumbrar':'Veneno','espadazo-espectral':'Fantasma','paisaje-nevado':'Hielo','llamarada-fennekin':'Fuego',
+        'cuchilla-solar':'Planta','ignicion-granate':'Fuego','chapuzon-aguamarina':'Agua','ataque-oseo':'Lucha',
+        'pasen-y-vean':'Hada','hoja-afilada-rowlet':'Planta','amago':'Fuego','salpicar':'Agua',
+        'besito-y-a-mimir':'Hada','pirueta-del-eclipse':'Siniestro','velo-aurora':'Hielo','chispazo':'Eléctrico',
+        'cercenador-umbrio':'Siniestro','beso-drenaje':'Hada','poder-reserva':'Psíquico','campo-glacial':'Hielo',
+        'plasma-quintupulso':'Eléctrico','danza-pelusa':'Planta','sobresalto':'Fantasma','torrente-furioso':'Lucha',
+        'a-todo-lapras':'Agua','aguijon-letal':'Agua','rayo-zapdos':'Eléctrico','salto-sideral':'Dragón',
+        'chapuzon-del-dragon':'Dragón','portal-desatado':'Psíquico','remolon-sin-parangon':'Normal',
+        'donaire-feerico':'Hada','colera-titanica':'Roca','viento-afin':'Volador','espacio-raro':'Psíquico',
+        'motor-hadronico':'Eléctrico','tajo-supremo-zacian':'Acero'
+    };
+    const normal = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-');
+    const tipos = s => colores[normal(s)] || colores.normal;
+    let actual=null, raf=0, seq=0, rondas=new Map(), nodos=new Map(), ultimaRonda=null;
+    const modos=['off','sutil','detallado','definitivas'], preferencias={};
+    const clave=()=> 'pktft_areas_movimientos_'+(window.modoCreativo===true?'creativo':'normal');
+    function modo(){
+        if(modos.includes(preferencias[clave()]))return preferencias[clave()];
+        try{const m=localStorage.getItem(clave());if(modos.includes(m))return m;}catch(e){}
+        return window.modoCreativo===true?'detallado':'sutil';
+    }
+    function cambiar(m){
+        if(!modos.includes(m))return;
+        preferencias[clave()]=m;
+        try{localStorage.setItem(clave(),m);}catch(e){}
+        limpiar();
+    }
+    function permitido(ulti){const m=modo();return m!=='off'&&(m!=='definitivas'||ulti===true);}
+    const vigente=c=>!c||c.ronda===window._combateSeq;
+    const tiempo=()=>performance.now();
+    function limpiar(){
+        for(const n of nodos.values())n.remove?.();
+        nodos.clear();rondas.clear();
+        if(raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);
+        raf=0;
+    }
+    function pintar(){
+        raf=0;
+        if(ultimaRonda!==window._combateSeq||(typeof combatiendo!=='undefined'&&!combatiendo)||modo()==='off'){limpiar();return;}
+        const now=tiempo(), m=modo(), detallado=m==='detallado';
+        for(const [key,mark] of rondas){
+            if(mark.fin<=now||(m==='definitivas'&&!mark.ulti)){rondas.delete(key);nodos.get(key)?.remove?.();nodos.delete(key);continue;}
+            const grid=document.getElementById?.(mark.col<4?'playerBoard':'enemigoBoard');
+            const cell=grid?.children?.[mark.fila*4+mark.col%4];if(!cell)continue;
+            let n=nodos.get(key);
+            if(!n||n.parentNode!==cell){
+                n?.remove?.();n=document.createElement('div');n.className='mov-area-indicador';
+                n.setAttribute?.('aria-hidden','true');cell.appendChild(n);nodos.set(key,n);
+            }
+            n.style.setProperty('--mov-area-color',tipos(mark.tipo));
+            n.style.setProperty('--mov-area-fill',detallado?'27%':'15%');
+            n.style.setProperty('--mov-area-border',detallado?'2px':'1px');
+            n.style.setProperty('--mov-area-alpha',String(Math.min(1,(now-mark.inicio+25)/110,(mark.fin-now)/170)));
+        }
+        if(rondas.size&&typeof requestAnimationFrame==='function')raf=requestAnimationFrame(pintar);
+    }
+    function registrar(p,tipo=actual?.tipo,ms=560,ctx=actual){
+        if(!p||!Number.isInteger(p.fila)||!Number.isInteger(p.col)||p.fila<0||p.fila>4||p.col<0||p.col>7||!vigente(ctx))return;
+        if(typeof combatiendo!=='undefined'&&!combatiendo)return;
+        if(!permitido(ctx?.ulti))return;
+        if(ultimaRonda!==window._combateSeq){limpiar();ultimaRonda=window._combateSeq;}
+        const now=tiempo(), key=p.fila+':'+p.col, old=rondas.get(key), dur=Math.max(300,Math.min(30000,Number(ms)||560));
+        if(ctx)ctx.hub=true;
+        const mark={fila:p.fila,col:p.col,tipo:tipo||'Normal',ulti:!!ctx?.ulti,cast:ctx?.id,inicio:now,fin:now+dur};
+        if(old&&old.cast===mark.cast&&old.tipo===mark.tipo){
+            mark.inicio=old.inicio;mark.fin=Math.max(old.fin,mark.fin);
+        } else if(old&&old.fin>mark.fin&&old.fin-now>1500) {
+            // No borrar una zona persistente cuando otro golpe corto atraviesa la casilla.
+            return;
+        }
+        rondas.set(key,mark);
+        if(!raf&&typeof requestAnimationFrame==='function')raf=requestAnimationFrame(pintar);
+    }
+    function casillas(ps){if(actual&&Array.isArray(ps))for(const p of ps)registrar(p);return ps;}
+    function unidad(u){
+        if(!actual||!u)return;
+        // Cuchilla Solar señala solo a sus víctimas; el lanzador puede
+        // recibir curación o mostrar una carga sin ser una casilla de impacto.
+        if(actual.movimiento==='cuchilla-solar'&&u===actual.lanzador)return;
+        try{registrar(movObtenerPosicionGlobal(u));}catch(e){}
+    }
+    function con(ctx,fn,self,args){
+        const prev=actual;actual=ctx;
+        try{return fn.apply(self,args);}finally{actual=prev;}
+    }
+    // Solo se envuelven los temporizadores de los registros de habilidades.
+    // La devolución del ID y la ejecución del callback son las originales.
+    function programar(intervalo,fn,ms,...args){
+        const ctx=actual, scheduler=intervalo?(window.CreativeMovLab?.interval||setInterval):(window.CreativeMovLab?.timeout||setTimeout);
+        if(!ctx||typeof fn!=='function')return scheduler(fn,ms,...args);
+        ctx.diferido=true;
+        return scheduler(function(...a){return con(ctx,fn,this,a);},ms,...args);
+    }
+    function callback(fn){const ctx=actual;return !ctx||typeof fn!=='function'?fn:function(...args){return con(ctx,fn,this,args);};}
+    function envolverRegistro(reg,ulti){
+        if(!reg)return;
+        for(const [id,m] of Object.entries(reg)){
+            if(typeof m?.ejecutar!=='function'||m.ejecutar._movArea)continue;
+            const original=m.ejecutar;
+            const fn=function(u,o,...args){
+                let tipo=clase[id];
+                if(!ulti){
+                    const lista=window.MOVIMIENTOS_POKEMON?.[u?.pokemon?.nombre]||[];
+                    const d=lista.find(v=>normal(v.nombre)===normal(m.nombre)&&(id===normal(v.nombre)||id===normal(v.nombre)+'-'+normal(u.pokemon.nombre)))||lista.find(v=>normal(v.nombre)===normal(m.nombre));
+                    tipo=d?.tipo||window.movimientosInfo?.[d?.iconoKey||m.nombre]?.tipo||window.movimientosInfo?.[m.nombre]?.tipo;
+                }
+                const ctx={id:++seq,movimiento:id,lanzador:u,tipo:tipo||'Normal',ulti,ronda:window._combateSeq,hub:false,diferido:false};
+                const res=con(ctx,original,this,[u,o,...args]);
+                // Las habilidades que no informan de área ni receptor (buff propio,
+                // invocación) marcan al usuario, sin inventar un área de daño.
+                if(res!==false&&!ctx.hub&&!ctx.diferido)con(ctx,unidad,null,[u]);
+                return res;
+            };
+            fn._movArea=true;m.ejecutar=fn;
+        }
+    }
+    function instalar(m,u){envolverRegistro(m,false);envolverRegistro(u,true);}
+    return {modo,cambiar,limpiar,registrar,casillas,unidad,instalar,callback,timeout:(...a)=>programar(false,...a),interval:(...a)=>programar(true,...a),snapshot:()=>Array.from(rondas.values())};
+})();

@@ -1,16 +1,8 @@
-BOTONES DEL MENU PRINCIPAL - DORADO
-Compatible con la portada de islas de GitHub (488caf9, menu-islas v5).
-1. Extrae todo el ZIP en pokemon-tft, junto al index.html.
-2. Ejecuta ACTUALIZAR_BOTONES_MENU.cmd.
-3. Abre el juego y pulsa Ctrl+F5.
-
-JUGAR dorado suave, botones secundarios mas estrechos, azul marino
-semitransparente, iconos originales, bordes ligeros, SALIR discreto.
-Se conserva la tipografia original y el comportamiento de los botones.
-No se modifica el fondo, las arenas, el acompanante, el audio ni el combate.
-En pantallas pequenas se conserva la distribucion existente.
-
-El instalador solo incorpora una hoja de estilos nueva a index.html.
-No sobrescribe css/menu-islas.css ni js/ui/menuIslas.js.
-Para GitHub sube index.html y css/menu-botones-dorados.css.
-No es necesario recompilar.
+CORRECCION DE CASILLAS - CUCHILLA SOLAR
+Requiere la actualización anterior de Áreas de movimientos.
+Extrae los tres archivos en la carpeta principal del juego, junto a package.json.
+Ejecuta ACTUALIZAR_CUCHILLA_SOLAR_CASILLAS.cmd (Git y Node.js).
+Recarga con Ctrl+F5; reinicia el servidor si corresponde.
+Solo se marcan las casillas de enemigos seleccionados para recibir el golpe, no las casillas vacías de la línea ni la del lanzador.
+No se modifica el daño, el alcance real ni la longitud visual de la V9.
+Prueba: un objetivo y dos objetivos alineados reciben 356% cada uno, sin marcar huecos ni afectar a un objetivo fuera de la línea. Las seis pruebas de áreas han pasado.

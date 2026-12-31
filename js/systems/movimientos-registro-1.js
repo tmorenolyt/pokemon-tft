@@ -144,10 +144,10 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (esBulbasaurVfx && typeof reproducirVfxLatigoCepa === 'function') {
                 vfxLanzado = reproducirVfxLatigoCepa(atacante, principal, {
                     objetivos: enemigosEnLinea,
-                    onImpact: () => {
+                    onImpact: (window.movAreas?.callback || (fn => fn))(() => {
                         mostrarImpactos();
                         for (const u of enemigosEnLinea) aplicarGolpe(u);
-                    }
+                    })
                 });
             }
             if (!vfxLanzado) {
@@ -158,7 +158,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (!latigoVisual && typeof movMostrarLineaProyectil === 'function') {
                     movMostrarLineaProyectil(atacante, principal, 'rgba(74, 222, 128, 0.9)', 500);
                 }
-                (window.CreativeMovLab?.timeout || setTimeout)(mostrarImpactos, 250);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(mostrarImpactos, 250);
                 for (const u of enemigosEnLinea) aplicarGolpe(u);
             }
 
@@ -242,7 +242,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             // + reducción de Defensa y Def. Esp. del 30% durante 4s
             for (const u of enemigosEnLinea) {
                 if (!u || u.hp <= 0 || u.muerto) continue;
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
                 movAplicarDaño(atacante, u, dañoFinal, false);
                 if (u.hp <= 0 || u.muerto) continue;
                 if (!u.inmuneImpedimentos && typeof movAplicarQuemadura === 'function') {
@@ -251,7 +251,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (typeof movAplicarReduccionDefensas === 'function') {
                     movAplicarReduccionDefensas(u, 0.30, 4);
                 }
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Lanzallamas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-def-down' });
                     }
@@ -289,11 +289,11 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('vendaval', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Vendaval', 0.10);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(34, 211, 238, 0.95)', 500);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 movKnockup(objetivoPrincipal, 0.75);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'soft', sizeIcono: 'small', duracionMs: 750, persistente: true, pulso: true, claseExtra: 'icon-wind' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'soft', sizeIcono: 'small', duracionMs: 750, persistente: true, pulso: true, claseExtra: 'icon-wind' }); }, 400);
             }
             return true;
         }
@@ -338,7 +338,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             for (let u of enemigosEnArea) {
                 movAplicarDaño(atacante, u, dañoFinal, false);
                 if (u.hp > 0 && !u.muerto) {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(u, { color: MOV_COLOR.GRAY, icono: 'mov:Trampa Rocas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-rock' }); }, 250);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(u, { color: MOV_COLOR.GRAY, icono: 'mov:Trampa Rocas', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-rock' }); }, 250);
                 }
             }
             // El original restaura un 32% de HP
@@ -379,14 +379,14 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('tajo-cruzado', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Tajo Cruzado', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(239, 68, 68, 0.95)', 450);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (atacante.hp > 0 && !atacante.muerto) {
                 // +30% Vel. Ataque 4s: multiplicar/dividir para no pisar otros cambios de velocidad
                 atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;
                 atacante.actualizarStats();
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-fight' }); }, 400);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.30; atacante.actualizarStats(); }, 4000);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-fight' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.30; atacante.actualizarStats(); }, 4000);
             }
             return true;
         }
@@ -456,7 +456,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             for (let u of enemigosEnArea) {
                 movAplicarDaño(atacante, u, dañoFinal, false);
                 if (u.hp > 0 && !u.muerto) {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (typeof movMostrarEfectoVisual === 'function') {
                             !animada && movMostrarEfectoVisual(u, {
                                 color: MOV_COLOR.BLUE,
@@ -512,10 +512,10 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('divide-dolor', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Divide Dolor', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(255, 255, 255, 0.95)', 500);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             atacante.enlaceDolor = { objetivo: objetivoPrincipal, porcentaje: 0.15, activo: true };
             if (typeof movMostrarEfectoVisual === 'function') {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'soft', sizeIcono: 'small', duracionMs: 999999, persistente: true, pulso: true, claseExtra: 'icon-pain' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'soft', sizeIcono: 'small', duracionMs: 999999, persistente: true, pulso: true, claseExtra: 'icon-pain' }); }, 400);
             }
             const hpMaxAnterior = atacante.maxHp;
             const bonusHp = Math.floor(atacante.maxHp * 0.18);
@@ -527,7 +527,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (pos && pos.elemento && typeof actualizarBarraVidaPokemon === 'function') actualizarBarraVidaPokemon(pos.elemento, atacante.hp, atacante.maxHp);
             }
             if (typeof movMostrarEfectoVisual === 'function') {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'soft', sizeIcono: 'small', duracionMs: 999999, persistente: true, pulso: true, claseExtra: 'icon-pain' }); }, 500);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.WHITE, icono: 'mov:Divide Dolor', intensidad: 'soft', sizeIcono: 'small', duracionMs: 999999, persistente: true, pulso: true, claseExtra: 'icon-pain' }); }, 500);
             }
             return true;
         }
@@ -564,7 +564,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('bola-voltio', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bola Voltio', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 450);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.YELLOW, icono: 'mov:Bola Voltio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.YELLOW, icono: 'mov:Bola Voltio', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             // El original solo inflige el 620% de daño: sin parálisis/slow extra
             return true;
@@ -607,7 +607,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(250, 204, 21, 0.95)', 450);
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
 
                 const impacto = window.vfxFamilias?.start('zapdos-impacto',atacante,objetivoPrincipal);
@@ -624,7 +624,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 movAplicarDaño(atacante, objetivoPrincipal, dañoImpacto, false);
             }, 250);
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const posImpacto = movObtenerPosicionGlobal(objetivoPrincipal);
                 if (!posImpacto) return;
 
@@ -653,7 +653,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 const explosion = window.vfxFamilias?.start('zapdos-explosion',atacante,enemigosEnExplosion[0],enemigosEnExplosion,{area:[posImpacto,...casillasArea]});
                 enemigosEnExplosion.forEach((enemigo, idx) => {
                     if (!explosion && typeof movMostrarEfectoVisual === 'function') {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             movMostrarEfectoVisual(enemigo, {
                                 color: MOV_COLOR.YELLOW,
@@ -665,7 +665,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         }, idx * 100);
                     }
                     for (let g = 0; g < GOLPES_EXPLOSION; g++) {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             window.vfxFamilias?.start('zapdos-impacto',atacante,enemigo);
                             movAplicarDaño(atacante, enemigo, dañoPorGolpe, false);
@@ -709,12 +709,12 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('fuerza-lunar', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Fuerza Lunar', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(244, 114, 182, 0.95)', 500);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 // Inmoviliza 1 s (el original no menciona ninguna reducción de Atq. Esp.)
                 movAplicarSlow(objetivoPrincipal, 1.00, 1, '(Inmovilizado por Fuerza Lunar)');
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Fuerza Lunar', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
             }
             return true;
         }
@@ -750,8 +750,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             atacante.bonusDefense = (atacante.bonusDefense || 0) + 1500;
             atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) + 1500;
             atacante.actualizarStats();
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-shield' }); }, 150);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 3000);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-shield' }); }, 150);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 3000);
                         // 🆕 Marcar la casilla del enemigo (CIAN)
             if (typeof movMarcarCasillaConTipo === 'function') {
                 const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
@@ -760,7 +760,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
 
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Colmillo Hielo', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(34, 211, 238, 0.95)', 450);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                  if (!objetivoPrincipal.inmuneImpedimentos) {
@@ -768,7 +768,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                     objetivoPrincipal.frozenRealInicio = performance.now();
                     objetivoPrincipal.frozenDuracion = 0.6;   // 🔧 0.6s REALES
                     objetivoPrincipal.frozenTimer = 0.6;
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 600, persistente: true, pulso: true, claseExtra: 'icon-frozen' }); }, 400);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Colmillo Hielo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 600, persistente: true, pulso: true, claseExtra: 'icon-frozen' }); }, 400);
                 }
                 // Lo eleva y lo azota contra el suelo (knockup real)
                 movKnockup(objetivoPrincipal, 0.6);
@@ -807,14 +807,14 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const NUM_GOLPES = 4;
             const PORCENTAJE_GOLPE = 0.80;
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * PORCENTAJE_GOLPE));
                     if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Finta', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
                     movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
                 }, i * 250);
             }
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Finta', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1200, persistente: true, pulso: true, claseExtra: 'icon-dark' }); }, 400);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Finta', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1200, persistente: true, pulso: true, claseExtra: 'icon-dark' }); }, 400);
             return true;
         }
     },
@@ -847,12 +847,12 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('bomba-acida', atacante, objetivoPrincipal, [], { heal: atacante.hp < atacante.maxHp });
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Bomba Ácida', 0.4);
             if (!animada && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(168, 85, 247, 0.95)', 450);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Ácida', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Ácida', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 if (!objetivoPrincipal.inmuneImpedimentos) {
                     if (typeof movAplicarVeneno === 'function') movAplicarVeneno(objetivoPrincipal, 30, 5, atacante);
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Ácida', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-poison' }); }, 400);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.VENOM, icono: 'mov:Bomba Ácida', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-poison' }); }, 400);
                 }
             }
             if (atacante.hp > 0 && !atacante.muerto) {
@@ -860,7 +860,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (curacion > 0) {
                     if (typeof movCurar === 'function') movCurar(atacante, curacion);
                     else atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GREEN, icono: '💚', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 }); }, 300);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GREEN, icono: '💚', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 }); }, 300);
                 }
             }
             return true;
@@ -946,12 +946,12 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (!animada && typeof movMostrarLineaProyectil === 'function' && enemigosEnCono.length > 0) {
                 movMostrarLineaProyectil(atacante, enemigosEnCono[0], 'rgba(251, 146, 60, 0.95)', 450);
             }
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Espada Lamento', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 150);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Espada Lamento', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 150);
 
             let dañoTotalInfligido = 0;
             for (let u of enemigosEnCono) {
                 const dañoIndividual = dañoFinal;
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Espada Lamento', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.ORANGE, icono: 'mov:Espada Lamento', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
                 // Se acumula el daño REAL infligido ("50% del daño infligido")
                 const dañoReal = movAplicarDaño(atacante, u, dañoIndividual, false);
                 dañoTotalInfligido += (typeof dañoReal === 'number' && dañoReal > 0) ? dañoReal : 0;
@@ -962,7 +962,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 if (curacion > 0) {
                     if (typeof movCurar === 'function') movCurar(atacante, curacion);
                     else atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GREEN, icono: '💚', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 }); }, 300);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GREEN, icono: '💚', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1000 }); }, 300);
                 }
             }
             return true;
@@ -1017,18 +1017,18 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const animada = window.vfxFamilias?.start('nieve-polvo', atacante, enemigosEnCono[0], enemigosEnCono, {area:casillasValidas,dir:deltaCol});
             const dañoFinal = Math.max(1, Math.floor((atacante.ataque || 0) * 0.80));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Nieve Polvo', 0.4);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 150);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 150);
             for (let u of enemigosEnCono) {
                 if (!animada && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, u, 'rgba(34, 211, 238, 0.85)', 400);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(u, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
                 movAplicarDaño(atacante, u, dañoFinal, false);
             }
             if (atacante.hp > 0 && !atacante.muerto) {
                 // 60% de reducción de daño 4s (bonusDamageReduction x0.40 = recibe el 40%)
                 atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) * 0.40;
                 atacante.actualizarStats();
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-shield-frost' }); }, 400);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.40; atacante.actualizarStats(); }, 4000);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.CYAN, icono: 'mov:Nieve Polvo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-shield-frost' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.40; atacante.actualizarStats(); }, 4000);
             }
             return true;
         }
@@ -1059,8 +1059,8 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 1.30));
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Giro Fuego', 0.4);
             if (!animada && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(251, 146, 60, 0.95)', 500);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Giro Fuego', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Giro Fuego', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                 movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
                 if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
@@ -1068,7 +1068,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                         movAplicarSlow(objetivoPrincipal, 1.00, 1.5, '(Inmovilizado por Giro Fuego)');
                         // Animación en la carta del rival durante la inmovilización (igual que Vendaval)
                         if (!window.vfxFamilias?.start('giro-fuego-remolino', atacante, objetivoPrincipal) && typeof movAnimarEnAire === 'function') movAnimarEnAire(objetivoPrincipal, 1.5);
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Giro Fuego', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-burn' }); }, 300);
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animada && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Giro Fuego', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-burn' }); }, 300);
                     }
                 }
             }, 350);
@@ -1113,7 +1113,7 @@ if (escudo > 0) {
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Puño Fuego', 0.4);
             const animacionNueva = window.vfxCombateNuevo?.movimiento('puno', atacante, objetivoPrincipal);
             if (!animacionNueva && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(251, 146, 60, 0.95)', 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Puño Fuego', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!animacionNueva && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.ORANGE, icono: 'mov:Puño Fuego', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             return true;
         }
@@ -1146,7 +1146,7 @@ if (escudo > 0) {
             const DAÑO_GOLPE = 0.80;
             const NUM_GOLPES = 5;
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     const dañoGolpe = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * DAÑO_GOLPE));
                     if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.YELLOW, icono: 'mov:Placaje Eléctrico', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
@@ -1154,14 +1154,14 @@ if (escudo > 0) {
                 }, i * 200);
             }
             const tiempoAliados = NUM_GOLPES * 200 + 300;
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const aliadosVivos = (contexto.aliados || []).filter(a => a && a.hp > 0 && !a.muerto);
                 for (let a of aliadosVivos) {
                     // +20% Vel. Ataque 3s: multiplicar/dividir para no pisar otros cambios de velocidad
                     a.bonusAttackSpeed = (a.bonusAttackSpeed || 1) * 1.20;
                     a.actualizarStats();
                     if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(a, { color: MOV_COLOR.YELLOW, icono: '⚡', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-haste' });
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => { if (!a) return; a.bonusAttackSpeed = (a.bonusAttackSpeed || 1) / 1.20; a.actualizarStats(); }, 3000);
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!a) return; a.bonusAttackSpeed = (a.bonusAttackSpeed || 1) / 1.20; a.actualizarStats(); }, 3000);
                 }
             }, tiempoAliados);
             return true;
@@ -1188,7 +1188,7 @@ if (escudo > 0) {
             atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) + 1500;
             atacante.actualizarStats();
             if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GRAY, icono: '🛡️', intensidad: 'soft', sizeIcono: 'small', duracionMs: 5000, persistente: true, pulso: true, claseExtra: 'icon-shield' });
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 5000);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (atacante.hp <= 0 || atacante.muerto) return; atacante.bonusDefense = (atacante.bonusDefense || 0) - 1500; atacante.bonusSpDefense = (atacante.bonusSpDefense || 0) - 1500; atacante.actualizarStats(); }, 5000);
             const candidatos = enemigosVivos.filter(e => movDistanciaChebyshev(atacante, e) <= 1);
             if (candidatos.length === 0) return true;
             candidatos.sort((a, b) => movDistanciaManhattan(atacante, a) - movDistanciaManhattan(atacante, b));
@@ -1197,7 +1197,7 @@ if (escudo > 0) {
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Tijera X', 0.4);
             const DAÑO_GOLPE = 0.40;
             for (let i = 0; i < 3; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     const dañoGolpe = Math.max(1, Math.floor((atacante.ataque || 0) * DAÑO_GOLPE));
                     if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GRAY, icono: 'mov:Tijera X', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 400 });
@@ -1236,12 +1236,12 @@ if (escudo > 0) {
             const animada = window.vfxFamilias?.area('sumision', atacante, objetivoPrincipal, 1, contexto);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Sumisión', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(239, 68, 68, 0.95)', 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                 if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.RED, icono: 'mov:Sumisión', intensidad: 'strong', sizeIcono: 'large', duracionMs: 600 });
                 movAplicarDaño(atacante, objetivoPrincipal, dañoGolpe, false);
             }, 200);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const origenObj = movObtenerPosicionGlobal(objetivoPrincipal);
                 const enemigosEnArea = (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) ? [objetivoPrincipal] : [];
                 if (origenObj) {
@@ -1253,7 +1253,7 @@ if (escudo > 0) {
                 }
                 if (animada) window.vfxFamilias?.retarget('sumision', atacante, enemigosEnArea, origenObj ? [origenObj, ...movCasillasEnArea(origenObj, 1)] : []);
                 enemigosEnArea.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
                         if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.RED, icono: 'mov:Sumisión', intensidad: 'strong', sizeIcono: 'large', duracionMs: 700 });
                         movAplicarDaño(atacante, enemigo, dañoGolpe, false);
@@ -1292,7 +1292,7 @@ if (escudo > 0) {
             const animada = window.vfxFamilias?.start('garra-umbria', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Garra Umbría', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(168, 85, 247, 0.95)', 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PURPLE, icono: 'mov:Garra Umbría', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PURPLE, icono: 'mov:Garra Umbría', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 movKnockup(objetivoPrincipal, 0.6);
@@ -1327,21 +1327,21 @@ if (escudo > 0) {
             const DAÑO_TAJO = 0.32;
             const NUM_TAJOS = 5;
             for (let i = 0; i < NUM_TAJOS; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     const dañoTajo = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * DAÑO_TAJO));
                     if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Tajo Aéreo', intensidad: i === 0 ? 'strong' : 'soft', sizeIcono: i === 0 ? 'large' : 'small', duracionMs: 350 });
                     movAplicarDaño(atacante, objetivoPrincipal, dañoTajo, false);
                 }, i * 180);
             }
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                 movAplicarSlow(objetivoPrincipal, 0.30, 3, '(Tajo Aéreo)');
                 const defOriginal = objetivoPrincipal.defensa || 0;
                 const spDefOriginal = objetivoPrincipal.defensaEspecial || 0;
                 objetivoPrincipal.defensa = Math.max(0, defOriginal - 100);
                 objetivoPrincipal.defensaEspecial = Math.max(0, spDefOriginal - 100);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return; objetivoPrincipal.defensa = defOriginal; objetivoPrincipal.defensaEspecial = spDefOriginal; }, 3000);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return; objetivoPrincipal.defensa = defOriginal; objetivoPrincipal.defensaEspecial = spDefOriginal; }, 3000);
                 if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(objetivoPrincipal, 3, 'ambos');
                 if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Tajo Aéreo', intensidad: 'soft', sizeIcono: 'small', duracionMs: 3000, persistente: true, pulso: true, claseExtra: 'icon-wind' });
             }, NUM_TAJOS * 180 + 150);
@@ -1378,15 +1378,15 @@ if (escudo > 0) {
             const animada = window.vfxFamilias?.start('carantona', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Carantoña', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(244, 114, 182, 0.95)', 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Carantoña', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Carantoña', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 movAplicarSlow(objetivoPrincipal, 1.00, DURACION, '(Inmovilizado por Carantoña)');
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Carantoña', intensidad: 'soft', sizeIcono: 'small', duracionMs: DURACION * 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.PINK, icono: 'mov:Carantoña', intensidad: 'soft', sizeIcono: 'small', duracionMs: DURACION * 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' }); }, 400);
             }
             atacante.inmuneObjetivo = true;
             if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.PINK, icono: '✨', intensidad: 'soft', sizeIcono: 'small', duracionMs: DURACION * 1000, persistente: true, pulso: true, claseExtra: 'icon-fairy' });
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { atacante.inmuneObjetivo = false; }, DURACION * 1000);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { atacante.inmuneObjetivo = false; }, DURACION * 1000);
             return true;
         }
     },
@@ -1419,7 +1419,7 @@ if (escudo > 0) {
             const animada = window.vfxFamilias?.start('asta-drenaje', atacante, objetivoPrincipal);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Asta Drenaje', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(74, 222, 128, 0.95)', 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GREEN, icono: 'mov:Asta Drenaje', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.GREEN, icono: 'mov:Asta Drenaje', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
             movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
             if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
                 movKnockup(objetivoPrincipal, 0.6);
@@ -1489,7 +1489,7 @@ if (escudo > 0) {
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Premonición', 0.4);
             const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
             if (posObj && typeof movMarcarCasillaGlobal === 'function') movMarcarCasillaGlobal(posObj.fila, posObj.col, { duracionMs: 800 });
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const origenObj = movObtenerPosicionGlobal(objetivoPrincipal);
                 const enemigosEnArea = (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) ? [objetivoPrincipal] : [];
                 if (origenObj) {
@@ -1501,7 +1501,7 @@ if (escudo > 0) {
                 }
                 if (animada) window.vfxFamilias?.retarget('premonicion', atacante, enemigosEnArea, origenObj ? [origenObj, ...movCasillasEnArea(origenObj, 1)] : []);
                 enemigosEnArea.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
                         if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.PURPLE, icono: 'mov:Premonición', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
                         movAplicarDaño(atacante, enemigo, dañoFinal, false);
@@ -1550,7 +1550,7 @@ if (escudo > 0) {
             if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.GRAY, icono: 'mov:Terremoto', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
             for (let u of enemigosEnArea) {
                 if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, u, 'rgba(107, 114, 128, 0.85)', 350);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(u, { color: MOV_COLOR.GRAY, icono: 'mov:Terremoto', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(u, { color: MOV_COLOR.GRAY, icono: 'mov:Terremoto', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 200);
                 movAplicarDaño(atacante, u, dañoFinal, false);
                 if (u.hp > 0 && !u.muerto) {
                     movKnockup(u, 1.5);
@@ -1595,7 +1595,7 @@ if (escudo > 0) {
 
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Ataque Rápido', 0.4);
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(255, 255, 255, 0.95)', 300);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (typeof movMostrarEfectoVisual === 'function') {
                     movMostrarEfectoVisual(objetivoPrincipal, {
                         color: MOV_COLOR.WHITE,
@@ -1651,7 +1651,7 @@ if (escudo > 0) {
             if (typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(255, 255, 255, 0.95)', 400);
 
             for (let i = 0; i < 3; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoPrincipal.hp <= 0 || objetivoPrincipal.muerto) return;
                     if (typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(objetivoPrincipal, {

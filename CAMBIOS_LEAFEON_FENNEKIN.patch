@@ -1,0 +1,170 @@
+--- a/js/ui/vfxFamilias.js
++++ b/js/ui/vfxFamilias.js
+@@ -1030,13 +1030,79 @@
+  if(t<0||t>3900)return;const a=Math.min(1,t/180,(3900-t)/300);ring(r.cx,r.cy+s*.24,s*.41,s*.15,col[1],a*.9,s*.027);ring(r.cx,r.cy+s*.23,s*.35,s*.11,col[2],a*.65,s*.011);
+  for(let k=0;k<6;k++){let ang=k*TAU/6+t*.002;shard(r.cx+Math.cos(ang)*s*.35,r.cy+s*.1+Math.sin(ang)*s*.19,s*.085,ang,col,a*.7);}
+ }
++// Las cinco hojas comparten exactamente la forma y el tamaño relativo de la previa.
++function leafeonHoja(x,y,angle,alpha,k){
++ if(alpha<=0)return;
++ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(k,k);ctx.globalAlpha=clamp(alpha);
++ const grad=ctx.createLinearGradient(-24,-9,24,9);grad.addColorStop(0,'#1b7535');grad.addColorStop(.52,'#67c34d');grad.addColorStop(1,'#c7eb74');
++ ctx.shadowColor='#327b36';ctx.shadowBlur=4*k;ctx.beginPath();ctx.moveTo(-25,0);ctx.bezierCurveTo(-11,-15,11,-14,27,0);ctx.bezierCurveTo(13,10,-8,14,-25,0);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#286d39';ctx.lineWidth=1.5;ctx.stroke();
++ ctx.beginPath();ctx.moveTo(-22,0);ctx.quadraticCurveTo(2,2,23,0);ctx.strokeStyle='#e1f19a';ctx.lineWidth=1.4;ctx.stroke();
++ ctx.beginPath();ctx.moveTo(-7,1);ctx.lineTo(3,-7);ctx.moveTo(4,1);ctx.lineTo(10,6);ctx.strokeStyle='#e5f7ac99';ctx.lineWidth=1;ctx.stroke();ctx.restore();
++}
++function leafeonCentro(r){
++ const sp=r.el?.querySelector('.unit-sprite'), sr=sp?.getBoundingClientRect?.();
++ const h=sr?.height>0?sr.height:Math.min(r.w,r.h)*.65;
++ return {x:sr?.width>0?sr.left+sr.width/2:r.cx,y:sr?.height>0?sr.top+sr.height*.62:r.cy+r.h*.13,h};
++}
++function hojaChispa(r,t,h){
++ if(t<0||t>220)return;
++ const q=t/220,p=leafeonCentro(r);ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=(1-q)*.8;ctx.strokeStyle='#f9ffc7';ctx.lineWidth=Math.max(1,h*.023);
++ for(let i=0;i<6;i++){const a=i*TAU/6+.3;ctx.beginPath();ctx.moveTo(Math.cos(a)*h*(.10+.23*q),Math.sin(a)*h*(.10+.21*q));ctx.lineTo(Math.cos(a)*h*(.20+.38*q),Math.sin(a)*h*(.20+.33*q));ctx.stroke();}
++ ctx.restore();
++}
++function hojaAfiladaVfx(j,t,a,b){
++ const p=leafeonCentro(a),v=leafeonCentro(b),h=p.h,k=.68*h/92,dx=v.x-p.x,dy=v.y-p.y;
++ const angle=Math.atan2(dy/.67,dx),ox=Math.cos(angle),oy=Math.sin(angle)*.67;
++ const origin={x:p.x+ox*h*.29,y:p.y+oy*h*.29};
++ // Se abre en abanico compacto, espera y regresa: exactamente cinco hojas.
++ const distance=Math.max(h*1.6,Math.hypot(dx,dy)*2.12);
++ function point(i,t){
++  if(t<65||t>=1260)return null;
++  let q,alpha=1,turn=0;
++  if(t<425){q=smooth((t-65)/360);alpha=clamp((t-65)/55);}
++  else if(t<800){q=1+Math.sin((t-425)/375*PI)*.016;turn=smooth((t-700)/100);}
++  else{q=1-smooth((t-800)/460);turn=1;alpha=clamp((1260-t)/92);}
++  const theta=angle+(i-2)*.25,ux=Math.cos(theta),uy=Math.sin(theta)*.67;
++  return {x:origin.x+ux*distance*q,y:origin.y+uy*distance*q,angle:Math.atan2(uy,ux)+turn*PI,alpha};
++ }
++ if(!window.EscudosEsfera&&j.u.escudoActual>0){
++  const f=clamp(t/120)*clamp((1550-t)/300);
++  if(f>0){ctx.save();ctx.globalAlpha=f*.65;const g=ctx.createRadialGradient(p.x,p.y,h*.1,p.x,p.y,h*.66);g.addColorStop(0,'#bdf18b00');g.addColorStop(.78,'#9bdf5730');g.addColorStop(1,'#b3ed63a0');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,h*.66,h*.60,0,0,TAU);ctx.fill();ctx.strokeStyle='#c9f78c';ctx.lineWidth=Math.max(1,h*.02);ctx.stroke();ctx.restore();}
++ }
++ hojaChispa(b,t-245,h);hojaChispa(b,t-1020,h);
++ for(let i=0;i<5;i++){
++  const q=point(i,t);if(!q)continue;
++  const prev=(t<425||t>=800)?point(i,t-36):null;
++  if(prev){ctx.save();ctx.globalAlpha=q.alpha*.35;ctx.strokeStyle='#baf082';ctx.lineWidth=Math.max(1,h*.037);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.restore();}
++  leafeonHoja(q.x,q.y,q.angle,q.alpha,k);
++ }
++}
++function hojaAgudaVfx(j,t,a,b,bs){
++ const p=leafeonCentro(a),h=p.h,k=.68*h/92;
++ // La casilla lógica ya es la de destino. La transición del sprite vuelve
++ // visualmente al origen capturado antes de mover y salta en 205 ms.
++ const q=smooth(t/205),dx=(j.a.cx-a.cx)*(1-q),dy=(j.a.cy-a.cy)*(1-q)-Math.sin(q*PI)*h*29/92;
++ const desired=(j.flipInicial||1)*giroLateralFactor(t);
++ const base=flipSprite(j.u);
++ moveSprite(j,j.u,dx,dy,undefined,desired*base);
++ const alpha=clamp(t/65)*clamp((1485-t)/150),turn=t*.011*(Math.sign(b.cx-j.a.cx)||1),dir=Math.sign(b.cx-j.a.cx)||1;
++ const rx=105*h/92*(.83+.17*smooth(t/140)),ry=rx*.70,cx=p.x+dx,cy=p.y+dy;
++ if(alpha>0)for(let i=0;i<5;i++){
++  const theta=turn+i*TAU/5+.13;
++  ctx.save();ctx.lineCap='round';
++  for(let n=0;n<12;n++){const u=n/12,v=(n+1)/12,a0=theta-dir*.65*(1-u),a1=theta-dir*.65*(1-v);
++   ctx.beginPath();ctx.moveTo(cx+rx*Math.cos(a0),cy+ry*Math.sin(a0));ctx.lineTo(cx+rx*Math.cos(a1),cy+ry*Math.sin(a1));ctx.globalAlpha=alpha*u*.30;ctx.strokeStyle='#81db69';ctx.lineWidth=(1+3*u)*h/92;ctx.stroke();}
++  ctx.restore();leafeonHoja(cx+rx*Math.cos(theta),cy+ry*Math.sin(theta),Math.atan2(dir*ry*Math.cos(theta),-dir*rx*Math.sin(theta)),alpha,k);
++ }
++ bs.forEach((r,i)=>hojaChispa(r,t-265-i*80,h));
++}
+ renderers.ultimas=(j,t,a,b,bs,area,friends)=>{
+  const s=Math.max(18,Math.min(a.w,a.h)),id=j.id,dir=Math.sign(b.cx-a.cx)||1,angle=Math.atan2(b.cy-a.cy,b.cx-a.cx);
+  const c=palette[id==='nieve-polvo'||id==='chuzos'||id==='paisaje-nevado'?'ice':id==='espada-lamento'||id==='giro-fuego'||id==='giro-fuego-remolino'||id==='nitrocarga'||id==='llamarada-fennekin'?'fire':id.startsWith('hoja')||id==='cuchilla-solar'?'leaf':'ghost'];
+  if(id==='giro-fuego-remolino'){
+   const alpha=Math.min(1,t/80,(1500-t)/140);if(alpha<=0)return;
+   // El receptor gira en su propia casilla, sin alterar sus coordenadas reales.
+-  targetMotion(j,0,Math.sin(t*.02)*s*.045,Math.cos(t*.02)*s*.035,t*.24);
++  moveSprite(j,j.targets[0],0,0,undefined,giroLateralFactor(t));
+   for(let k=0;k<4;k++){const h=k*s*.12;ctx.save();ctx.globalAlpha=alpha*.85;ctx.strokeStyle=c[k%3];ctx.lineWidth=s*(.045-k*.005);ctx.beginPath();ctx.ellipse(b.cx,b.cy+s*.25-h,s*(.38-k*.05),s*.13,0,t*.01+k*.5,t*.01+k*.5+PI*1.35);ctx.stroke();ctx.restore();}
+   for(let k=0;k<13;k++){let ang=k*TAU/13+t*.012;shard(b.cx+Math.cos(ang)*s*.38,b.cy+Math.sin(ang)*s*.15+s*.17-(k%4)*s*.12,s*.065,ang,c,alpha);}
+  }else if(id==='nieve-polvo'){
+@@ -1045,9 +1111,9 @@
+   (area.length?area:bs).forEach((r,k)=>{const q=(t-k*30)/360;if(q>=0&&q<1)shard(r.cx,r.cy-s*(.8*(1-q)),s*.3,PI/2,c,1);burst(r,s,t-260-k*30,c,.9);});
+  }else if(id==='paisaje-nevado'){if(!window.EscudosEsfera)friends.forEach((r,k)=>shield(r,s,t-k*100,c));}
+  else if(id==='hoja-afilada'){
+-  if(!window.EscudosEsfera)shield(a,s,t,c);for(let k=0;k<5;k++){missile(a,b,s,t,330,c,'leaf',k*100);missile(b,a,s,t,330,c,'leaf',800+k*100);}burst(b,s,t-180,c,.75);burst(b,s,t-950,c,.8);
++  hojaAfiladaVfx(j,t,a,b);
+  }else if(id==='hoja-aguda'){
+-  slash(a,s,t,c,t*.013,1.3);bs.forEach((r,k)=>{slash(r,s,t-100-k*55,c,angle,1);burst(r,s,t-200-k*55,c,.8);});
++  hojaAgudaVfx(j,t,a,b,bs);
+  }else if(id==='giro-fuego'||id==='nitrocarga'||id==='psicocorte'){
+   missile(a,b,s,t,id==='giro-fuego'?350:280,c,id);burst(b,s,t-265,c,.8);
+  }else if(id==='espada-lamento'){
+@@ -2504,7 +2570,7 @@
+  'espada-lamento':['ultimas',1200,'Ceruledge'],'psicocorte':['ultimas',900,'Ceruledge'],'espadazo-espectral':['ultimas',1800,'Ceruledge'],
+  'nieve-polvo':['ultimas',4300,'Cubchoo Beartic'],'chuzos':['ultimas',1600,'Cubchoo Beartic'],'paisaje-nevado':['ultimas',4500,'Cubchoo Beartic'],
+  'giro-fuego':['ultimas',700,'Fennekin Braixen Delphox'],'giro-fuego-remolino':['ultimas',1500,'Fennekin Braixen Delphox'],'nitrocarga':['ultimas',850,'Fennekin Braixen Delphox'],'llamarada-fennekin':['ultimas',2000,'Fennekin Braixen Delphox'],
+- 'hoja-afilada':['ultimas',2000,'Leafeon'],'hoja-aguda':['ultimas',1200,'Leafeon'],'cuchilla-solar':['ultimas',2000,'Leafeon'],
++ 'hoja-afilada':['ultimas',2000,'Leafeon'],'hoja-aguda':['ultimas',1485,'Leafeon'],'cuchilla-solar':['ultimas',2000,'Leafeon'],
+ 
+  'bomba-acida':['arbok',1250,'Arbok'],'picotazo-veneno':['arbok',1100,'Arbok'],'deslumbrar':['arbok',5300,'Arbok'],
+  'vendaval':['cramorant',1800,'Cramorant'],'tajo-aereo':['cramorant',1770,'Cramorant'],'tragamisil':['cramorant',4000,'Cramorant'],'tragamisil-proyectil':['cramorant',650,'Cramorant'],'tragamisil-rebote':['cramorant',650,'Cramorant'],
+@@ -2656,15 +2722,19 @@
+   if(sp.style.removeProperty){
+    for(const prop of ['--vfx-familia-x','--vfx-familia-y','--vfx-familia-rot'])sp.style.removeProperty(prop);
+   }else{sp.style.translate=m.original;sp.style.rotate=m.rotOriginal;}
++  if(m.flipped)sp.style.scale=m.scaleOriginal;
+   spriteOwners.delete(sp);
+  }
+  j.motions.clear();
+ }
+-function moveSprite(j,u,dx,dy,rot){
++// Factor horizontal: 250 ms por orientación, sin rotación ni escala vertical.
++const giroLateralFactor=t=>Math.floor(Math.max(0,t)/250)%2?-1:1;
++function flipSprite(u){const sp=unitRect(u)?.el?.querySelector('.unit-sprite');return Number(sp?.style?.getPropertyValue?.('--sprite-flip'))===-1?-1:1;}
++function moveSprite(j,u,dx,dy,rot,flip){
+  if(!alive(u))return;
+  const el=unitRect(u)?.el;const sp=el?.querySelector('.unit-sprite');if(!sp)return;
+  const owner=spriteOwners.get(sp);if(owner&&owner!==j)clearMotion(owner);
+- if(!dx&&!dy&&rot===undefined)return;
++ if(!dx&&!dy&&rot===undefined&&flip===undefined)return;
+  const rect=el.getBoundingClientRect();
+  const sx=el.offsetWidth?rect.width/el.offsetWidth:1;
+  const sy=el.offsetHeight?rect.height/el.offsetHeight:1;
+@@ -2675,7 +2745,9 @@
+   sp.style.setProperty('--vfx-familia-x',x);sp.style.setProperty('--vfx-familia-y',y);
+   if(rot!==undefined)sp.style.setProperty('--vfx-familia-rot',rot.toFixed(2)+'deg');
+  }else{sp.style.translate=x+' '+y;if(rot!==undefined)sp.style.rotate=rot.toFixed(2)+'deg';}
+- j.motions.set(sp,{original,rotOriginal});spriteOwners.set(sp,j);
++ const previous=j.motions.get(sp),scaleOriginal=previous?.scaleOriginal??sp.style.scale??'';
++ if(flip!==undefined)sp.style.scale=flip+' 1';
++ j.motions.set(sp,{original,rotOriginal,scaleOriginal,flipped:flip!==undefined||previous?.flipped});spriteOwners.set(sp,j);
+ }
+ function motion(j,x,y){moveSprite(j,j.u,x,y);}
+ function targetMotion(j,i,x,y,rot){moveSprite(j,j.targets[i],x,y,rot);}
+@@ -2932,9 +3004,9 @@
+   if(id==='mira-rayo'&&!miraRayo)return false;
+   if(!mount())return false;
+   // Refresh only the same persistent status. Separate projectiles/pulses may coexist.
+-  if(id==='divide-dolor'||id==='tragamisil'||id==='hoja-afilada-rowlet'||id==='amago-guardia'||id==='giro-rapido'||id==='besito-mimir-potenciado'||id==='umbreon-escudo'||id==='voltiocambio-acelerado'||id==='senuelo-escudo')active=active.filter(j=>{if(j.u===u&&j.id===id){clearMotion(j);return false;}return true;});
++  if(id==='hoja-aguda'||id==='divide-dolor'||id==='tragamisil'||id==='hoja-afilada-rowlet'||id==='amago-guardia'||id==='giro-rapido'||id==='besito-mimir-potenciado'||id==='umbreon-escudo'||id==='voltiocambio-acelerado'||id==='senuelo-escudo')active=active.filter(j=>{if(j.u===u&&j.id===id){clearMotion(j);return false;}return true;});
+   if(id==='martillo-hielo-estado'||id==='besito-mimir-inmovilizado'||id==='mal-de-ojo-provocado'||id==='alud-vulpix-inmovilizado'||id==='velo-aurora-aliado'||id==='senuelo-provocado'||id==='premonicion-espeon-slow'||receptorTrio(id)||receptorQuad(id)||receptorSeis(id)||receptorLegend(id)||["dragon-danza","dragon-enfado","snorlax-descanso","snorlax-regenera","tyranitar-arena","tyranitar-colera"].includes(id))active=active.filter(j=>{if(j.id===id&&j.targets[0]===ts[0]&&(ts[0]||j.u===u)&&(id!=='fantasma-veneno'||j.name===name)){clearMotion(j);return false;}return true;});
+-  active.push({id,u,name,miraRayo,origin:opts.origen,token:opts.token,moved:opts.moved,phase:opts.phase,dir:opts.dir,heal:opts.heal,group:def[0],duration:['cercenador-proteccion','seis-aire','mira-motor'].includes(id)&&Number.isFinite(opts.duration)&&opts.duration>0?opts.duration:def[1],start:performance.now(),a:opts.anchor||a,targets:ts,bs,area:opts.area||[],friends:opts.friends||[],motions:new Map(),hiddenSprites:new Map()});
++  active.push({id,u,name,flipInicial:id==='hoja-aguda'?flipSprite(u):null,miraRayo,origin:opts.origen,token:opts.token,moved:opts.moved,phase:opts.phase,dir:opts.dir,heal:opts.heal,group:def[0],duration:['cercenador-proteccion','seis-aire','mira-motor'].includes(id)&&Number.isFinite(opts.duration)&&opts.duration>0?opts.duration:def[1],start:performance.now(),a:opts.anchor||a,targets:ts,bs,area:opts.area||[],friends:opts.friends||[],motions:new Map(),hiddenSprites:new Map()});
+   if(!raf)raf=requestAnimationFrame(loop);
+   return true;
+  }catch(e){console.warn('[VFX familias] respaldo anterior:',e);return false;}
+--- a/js/systems/movimientos-registro-2.js
++++ b/js/systems/movimientos-registro-2.js
+@@ -1447,17 +1447,7 @@
+                 }
+             }
+ 
+-            // 🌀 Giro: animación del sprite de Leafeon
+-            try {
+-                if (typeof obtenerPosicionUnidadActual === 'function') {
+-                    const posRot = obtenerPosicionUnidadActual(atacante);
+-                    const spriteRot = posRot && posRot.elemento ? posRot.elemento.querySelector('.unit-sprite') : null;
+-                    if (spriteRot && spriteRot.style) {
+-                        spriteRot.style.animation = 'hojaAgudaGiro 0.5s ease-in-out';
+-                        (window.CreativeMovLab?.timeout || setTimeout)(() => { if (spriteRot && spriteRot.style) spriteRot.style.animation = ''; }, 560);
+-                    }
+-                }
+-            } catch (e) {}
++            // El salto y el giro lateral se dibujan en vfxFamilias; sin rotar el GIF.
+ 
+             // Golpea a todos los enemigos alrededor de Leafeon tras el salto
+             const posFinal = movObtenerPosicionGlobal(atacante);

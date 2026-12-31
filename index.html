@@ -27,7 +27,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=93ce467046" />
+    <link rel="stylesheet" href="css/bundle.css?v=f12e83089f" />
     <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
     <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
     <link rel="stylesheet" href="css/redisenos-menu.css?v=1" />
@@ -1692,6 +1692,19 @@
 
                         <div class="aj-row">
                             <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Áreas de movimientos" data-en="Move areas">Áreas de movimientos</span>
+                                <span class="aj-row-desc" data-es="Marca las casillas afectadas según el tipo elemental." data-en="Highlight affected tiles by elemental type.">Marca las casillas afectadas según el tipo elemental.</span>
+                            </div>
+                            <select id="ajAreasMovimientos" class="aj-select">
+                                <option value="off" data-es="Desactivado" data-en="Off">Desactivado</option>
+                                <option value="sutil" data-es="Sutil" data-en="Subtle" selected>Sutil</option>
+                                <option value="detallado" data-es="Detallado" data-en="Detailed">Detallado</option>
+                                <option value="definitivas" data-es="Solo definitivas" data-en="Ultimates only">Solo definitivas</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
                                 <span class="aj-row-txt" data-es="Efectos de partículas" data-en="Particle effects">Efectos de partículas</span>
                                 <span class="aj-row-desc" data-es="Activa los efectos visuales de partículas en el tablero." data-en="Enable visual particle effects on the board.">Activa los efectos visuales de partículas en el tablero.</span>
                             </div>
@@ -1803,7 +1816,7 @@
          js/audioGestor.js sigue desactivado. -->
     <script defer src="js/ui/avatarAspectoDatos.js?v=2"></script>
     <script defer src="js/ui/avatarAspecto.js?v=cbd648aeec91"></script>
-    <script defer src="js/bundle.js?v=93ce467046"></script>
+    <script defer src="js/bundle.js?v=f12e83089f"></script>
     <script defer src="js/ui/redisenosMenu.js?v=1"></script>
     <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
     <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>

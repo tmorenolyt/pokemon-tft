@@ -90,7 +90,7 @@ const ULTIS_REGISTRO = {
             const ultimoEnemigo = enemigosGolpeados[enemigosGolpeados.length - 1];
             const solarAnimado = window.vfxCombateNuevo?.movimiento('solar', atacante, ultimoEnemigo, enemigosGolpeados);
             if (!solarAnimado && typeof movMostrarEfectoVisual === 'function') {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     movMostrarEfectoVisual(atacante, {
                         color: MOV_COLOR.GREEN,
                         icono: 'mov:Rayo Solar',
@@ -106,7 +106,7 @@ const ULTIS_REGISTRO = {
             }
 
             enemigosGolpeados.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (!solarAnimado && typeof movMostrarEfectoVisual === 'function') {
@@ -204,7 +204,7 @@ const ULTIS_REGISTRO = {
             atacante._refuerzoObjetivo = objetivoAliado;
             objetivoAliado._refuerzoToken = (objetivoAliado._refuerzoToken || 0) + 1;
             const token = objetivoAliado._refuerzoToken;
-            (window.CreativeMovLab?.timeout || setTimeout)(function () {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(function () {
                 if (objetivoAliado._refuerzoToken !== token) return;
                 restaurar(objetivoAliado);
                 quitarIcono(objetivoAliado);
@@ -289,7 +289,7 @@ const ULTIS_REGISTRO = {
 
             // Efecto visual anterior si el nuevo no está disponible
             if (!llamaradaAnimada && typeof movMostrarEfectoVisual === 'function') {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     movMostrarEfectoVisual(atacante, {
                         color: MOV_COLOR.ORANGE,
                         icono: 'mov:Llamarada',
@@ -321,7 +321,7 @@ const ULTIS_REGISTRO = {
             // (la descripción original no da duración: dura el resto de la ronda)
             // ============================================================
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     // Icono visual de Llamarada sobre el afectado (4s)
@@ -362,7 +362,7 @@ const ULTIS_REGISTRO = {
             }
 
             // 🆕 Limpiar el icono de Llamarada a los 4s y repintar
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 enemigosEnArea.forEach(enemigo => {
                     if (!enemigo) return;
                     enemigo._iconoLlamaradaFin = 0;
@@ -429,7 +429,7 @@ const ULTIS_REGISTRO = {
             atacante.actualizarStats();
 
             // Restaurar el buff después de 4 segundos
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!atacante) return;
                 log(`🐦 Tragamisil de ${atacante.pokemon.nombre} termina`);
                 // Dividir en vez de restaurar el valor inicial para no perder
@@ -512,7 +512,7 @@ const ULTIS_REGISTRO = {
             const dañoFinal = Math.max(1, Math.floor(dañoBase));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (typeof movMostrarEfectoVisual === 'function') {
@@ -583,7 +583,7 @@ const ULTIS_REGISTRO = {
                 !animada && movMostrarLineaProyectil(atacante, objetivoFinal, 'rgba(239, 68, 68, 0.95)', 400);
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoFinal.hp <= 0 || objetivoFinal.muerto) return;
 
                 if (typeof movMostrarEfectoVisual === 'function') {
@@ -674,7 +674,7 @@ const ULTIS_REGISTRO = {
             }
 
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoFinal.hp <= 0 || objetivoFinal.muerto) return;
 
                     if (typeof movMostrarEfectoVisual === 'function') {
@@ -715,7 +715,7 @@ const ULTIS_REGISTRO = {
                 }, i * 200);
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 log(`   💚 Curación total: ${curacionTotal} HP`);
             }, NUM_GOLPES * 200 + 50);
 
@@ -791,7 +791,7 @@ if (escudo > 0) {
             const dañoBase = Math.max(1, Math.floor((atacante.ataque || 0) * 0.80));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (typeof movMostrarEfectoVisual === 'function') {
@@ -813,7 +813,7 @@ if (escudo > 0) {
                         enemigo.bonusSpDefense = (enemigo.bonusSpDefense || 0) - 100;
                         enemigo.actualizarStats();
                         if (typeof mostrarIconoEscudoRoto === 'function') mostrarIconoEscudoRoto(enemigo, 4, 'ambos');
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
                             enemigo.bonusDefense = (enemigo.bonusDefense || 0) + 100;
                             enemigo.bonusSpDefense = (enemigo.bonusSpDefense || 0) + 100;
@@ -844,7 +844,7 @@ if (escudo > 0) {
                 }
             }
             if (aliadosVivos.length > 0) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     for (const aliado of aliadosVivos) {
                         if (!aliado) continue;
                         aliado.maxHpDamage = Math.max(0, (aliado.maxHpDamage || 0) - 0.02);
@@ -918,10 +918,10 @@ if (escudo > 0) {
             const NUM_GOLPES = 4;
 
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     enemigosEnArea.forEach((enemigo, idx) => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                             if (typeof movMostrarEfectoVisual === 'function') {
@@ -982,7 +982,7 @@ if (escudo > 0) {
             const NUM_BOMBAS = 3;
 
             for (let i = 0; i < NUM_BOMBAS; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     const enemigosActuales = enemigosVivos.filter(e => e.hp > 0 && !e.muerto);
                     if (enemigosActuales.length === 0) return;
 
@@ -1004,7 +1004,7 @@ if (escudo > 0) {
                     }
 
                     enemigosEnArea.forEach((enemigo, idx) => {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                             if (typeof movMostrarEfectoVisual === 'function') {
@@ -1093,7 +1093,7 @@ if (escudo > 0) {
             log(`   🎯 Enemigos afectados: ${enemigosEnArea.length} | Daño: ${dañoBase}`);
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (typeof movMostrarEfectoVisual === 'function') {
@@ -1181,10 +1181,10 @@ if (escudo > 0) {
             const NUM_GOLPES = 3;
 
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     enemigosEnArea.forEach((enemigo, idx) => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                             if (typeof movMostrarEfectoVisual === 'function') {
@@ -1206,7 +1206,7 @@ if (escudo > 0) {
             }
 
             const curacion = Math.floor((atacante.ataque || 0) * 6.50);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (atacante.hp > 0 && !atacante.muerto) {
                     atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
                     atacante.healingDone = (atacante.healingDone || 0) + curacion;
@@ -1269,7 +1269,7 @@ if (escudo > 0) {
 
             if (objetivos.length === 0) {
                 log(`   ⚠️ No hay enemigos en el cono frontal`);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (atacante.hp > 0 && !atacante.muerto) {
                         atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.50;
                         atacante.actualizarStats();
@@ -1307,7 +1307,7 @@ if (escudo > 0) {
             }
 
             objetivos.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (!animada && typeof movMostrarEfectoVisual === 'function') {
@@ -1328,7 +1328,7 @@ if (escudo > 0) {
                     enemigo.bonusAttack = (enemigo.bonusAttack || 1) * 0.60;
                     enemigo.bonusSpAttack = (enemigo.bonusSpAttack || 1) * 0.60;
                     enemigo.actualizarStats();
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (!enemigo) return;
                         enemigo.bonusAttack = (enemigo.bonusAttack || 1) / 0.60;
                         enemigo.bonusSpAttack = (enemigo.bonusSpAttack || 1) / 0.60;
@@ -1339,7 +1339,7 @@ if (escudo > 0) {
                 }, idx * 100);
             });
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (atacante.hp > 0 && !atacante.muerto) {
                     atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.50;
                     atacante.actualizarStats();
@@ -1472,7 +1472,7 @@ if (escudo > 0) {
 
             if (animada) window.vfxFamilias.retarget('espadazo-espectral',atacante,enemigosGolpeados);
             enemigosGolpeados.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (!animada && typeof movMostrarEfectoVisual === 'function') {
@@ -1538,7 +1538,7 @@ if (escudo > 0) {
             atacante._paisajeNevadoFuenteActivo = true;
 
             aliadosVivos.forEach((aliado, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (aliado.hp <= 0 || aliado.muerto) return;
 
                     aliado.bonusDefense = (aliado.bonusDefense || 0) + 100;
@@ -1652,7 +1652,7 @@ if (escudo > 0) {
             }
 
             enemigosGolpeados.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (!animada && typeof movMostrarEfectoVisual === 'function') {
@@ -1673,7 +1673,7 @@ if (escudo > 0) {
 
             // El camino explota y golpea de nuevo a los alcanzados por la ráfaga
             const enemigosExplosion = [...enemigosGolpeados];
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 const posExplosion = movObtenerPosicionGlobal(objetivoFinal);
                 if (!animada && posExplosion && typeof movMostrarEfectoVisual === 'function') {
                     movMostrarEfectoVisual(objetivoFinal, {
@@ -1686,7 +1686,7 @@ if (escudo > 0) {
                 }
 
                 enemigosExplosion.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
 
                         if (!animada && typeof movMostrarEfectoVisual === 'function') {
@@ -1737,9 +1737,34 @@ if (escudo > 0) {
             if (!objetivoFinal) return false;
 
             
-            const animada = window.vfxFamilias?.start('cuchilla-solar', atacante, objetivoFinal);
             const dañoBase = (atacante.ataque || 0) * 3.56;
             const dañoFinal = Math.max(1, Math.floor(dañoBase));
+
+            // ⚔️ Golpea en línea recta desde Leafeon pasando por el objetivo actual
+            const enemigosGolpeados = [];
+            const posAtkL = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(atacante) : null;
+            const posObjL = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(objetivoFinal) : null;
+
+            if (posAtkL && posObjL && typeof movCasillasEnLinea === 'function') {
+                const dFila = posObjL.fila - posAtkL.fila;
+                const dCol = posObjL.col - posAtkL.col;
+                let dir = null;
+                if (Math.abs(dFila) >= Math.abs(dCol)) dir = dFila < 0 ? 'arriba' : 'abajo';
+                else dir = dCol < 0 ? 'izquierda' : 'derecha';
+
+                // Buscar enemigos en la línea sin marcar las casillas vacías.
+                const casillasTrayectoria = movCasillasEnLinea(posAtkL, dir, 8, false);
+                for (let c of casillasTrayectoria) {
+                    const u = (typeof movUnidadEnPosicion === 'function') ? movUnidadEnPosicion(c, enemigosVivos) : null;
+                    if (u && u.hp > 0 && !u.muerto && !enemigosGolpeados.includes(u)) enemigosGolpeados.push(u);
+                }
+            }
+            if (enemigosGolpeados.length === 0) enemigosGolpeados.push(objetivoFinal);
+
+            // El marcador y la animación comparten exclusivamente los objetivos reales.
+            for (const enemigo of enemigosGolpeados) window.movAreas?.unidad(enemigo);
+            const animada = window.vfxFamilias?.start('cuchilla-solar', atacante, enemigosGolpeados[0], enemigosGolpeados);
+            const impactoMs = animada ? 1575 : 250;
 
             if (typeof playSonidoMovimiento === 'function') {
                 playSonidoMovimiento('Cuchilla Solar', 0.5);
@@ -1755,35 +1780,15 @@ if (escudo > 0) {
                 });
             }
 
-            // ⚔️ Golpea en línea recta desde Leafeon pasando por el objetivo actual
-            const enemigosGolpeados = [];
-            const posAtkL = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(atacante) : null;
-            const posObjL = (typeof movObtenerPosicionGlobal === 'function') ? movObtenerPosicionGlobal(objetivoFinal) : null;
-
-            if (posAtkL && posObjL && typeof movCasillasEnLinea === 'function') {
-                const dFila = posObjL.fila - posAtkL.fila;
-                const dCol = posObjL.col - posAtkL.col;
-                let dir = null;
-                if (Math.abs(dFila) >= Math.abs(dCol)) dir = dFila < 0 ? 'arriba' : 'abajo';
-                else dir = dCol < 0 ? 'izquierda' : 'derecha';
-
-                const casillasTrayectoria = movCasillasEnLinea(posAtkL, dir, 8);
-                for (let c of casillasTrayectoria) {
-                    const u = (typeof movUnidadEnPosicion === 'function') ? movUnidadEnPosicion(c, enemigosVivos) : null;
-                    if (u && u.hp > 0 && !u.muerto && !enemigosGolpeados.includes(u)) enemigosGolpeados.push(u);
-                }
-            }
-            if (enemigosGolpeados.length === 0) enemigosGolpeados.push(objetivoFinal);
-
             if (!animada && typeof movMostrarLineaProyectil === 'function') {
                 const ultimoGolpeado = enemigosGolpeados[enemigosGolpeados.length - 1];
                 movMostrarLineaProyectil(atacante, ultimoGolpeado, 'rgba(74, 222, 128, 0.95)', 450);
             }
 
-            if (animada) window.vfxFamilias.retarget('cuchilla-solar',atacante,enemigosGolpeados);
             enemigosGolpeados.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
+                    if (animada && (atacante.hp <= 0 || atacante.muerto || (typeof combatiendo !== 'undefined' && !combatiendo))) return;
 
                     if (!animada && typeof movMostrarEfectoVisual === 'function') {
                         movMostrarEfectoVisual(enemigo, {
@@ -1809,7 +1814,7 @@ if (escudo > 0) {
                             atacante.hp = Math.min(atacante.maxHp, atacante.hp + curacion);
                         }
                     }
-                }, 250 + idx * 120);
+                }, impactoMs + idx * 120);
             });
 
             atacante.ultiCarga = 0;
@@ -1852,7 +1857,7 @@ if (escudo > 0) {
 
             const NUM_GOLPES = 4;
             for (let i = 0; i < NUM_GOLPES; i++) {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (objetivoFinal.hp <= 0 || objetivoFinal.muerto) return;
 
                     const animada = window.vfxFamilias?.start('ataque-oseo-golpe', atacante, objetivoFinal, [], {dir:i%2?1:-1});
@@ -1874,11 +1879,11 @@ if (escudo > 0) {
 
             let lanzamientoAnimado = false;
             const secuenciaOsea = window._combateSeq;
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (window._combateSeq !== secuenciaOsea || (typeof combatiendo !== 'undefined' && !combatiendo)) return;
                 lanzamientoAnimado = !!window.vfxFamilias?.start('ataque-oseo-lanzamiento', atacante, objetivoFinal);
             }, NUM_GOLPES * 200 - 60);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 // 🦴 Golpe final: lanza el hueso a la posición del objetivo
                 if (!lanzamientoAnimado && typeof movMostrarLineaProyectil === 'function' && objetivoFinal) {
                     movMostrarLineaProyectil(atacante, objetivoFinal, 'rgba(255, 255, 255, 0.95)', 400);
@@ -1960,7 +1965,7 @@ if (escudo > 0) {
                     }
 
                     enemigosCerca.forEach((enemigo, idx) => {
-                        (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                        (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                             if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                             const animada = window.vfxFamilias?.start('ataque-oseo-final', atacante, enemigo);
@@ -2035,7 +2040,7 @@ if (escudo > 0) {
             const dañoBase = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 3.45));
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     const impactoAnimado = window.vfxFamilias?.start('pasen-y-vean-impacto', atacante, enemigo);
@@ -2111,7 +2116,7 @@ if (escudo > 0) {
                     sizeIcono: 'large',
                     duracionMs: 900
                 });
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!atacante || atacante.hp <= 0 || atacante.muerto) return;
                     movMostrarEfectoVisual(atacante, {
                         color: MOV_COLOR.GREEN,
@@ -2128,7 +2133,7 @@ if (escudo > 0) {
 
             // El proyectil adicional en los ataques básicos se dispara desde combatir.js
             // mientras `_hojaAfiladaActiva` sea true (8s).
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!atacante) return;
                 // Quitar solo el +20% temporal (dividiendo); el +20% adicional se queda hasta el final de la ronda
                 atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.20;
@@ -2187,8 +2192,8 @@ if (escudo > 0) {
             atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;
             atacante.actualizarStats();
             window.EstadosNombreCombate?.registrar(atacante, 'acelerado', 4000);
-            if (!vfxAmago) (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Amago', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-haste' }); }, 400);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            if (!vfxAmago) (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Amago', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-haste' }); }, 400);
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!atacante) return;
                 atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.30;
                 atacante.actualizarStats();
@@ -2200,8 +2205,8 @@ if (escudo > 0) {
                 atacante.actualizarStats();
                 log(`   🛡️ Estado de guardia: -50% daño recibido durante 1.5s`);
                 window.EstadosNombreCombate?.registrar(atacante, 'guardia', 1500);
-                if (!vfxAmago) (window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Amago', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-shield' }); }, 400);
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                if (!vfxAmago) (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(atacante, { color: MOV_COLOR.ORANGE, icono: 'mov:Amago', intensidad: 'soft', sizeIcono: 'small', duracionMs: 1500, persistente: true, pulso: true, claseExtra: 'icon-shield' }); }, 400);
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!atacante) return;
                     atacante.bonusDamageReduction = (atacante.bonusDamageReduction || 1) / 0.50;
                     atacante.actualizarStats();
@@ -2220,7 +2225,7 @@ if (escudo > 0) {
                 }
 
                 enemigosEnArea.forEach((enemigo, idx) => {
-                    (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                    (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                         if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                         const hpPercent = enemigo.hp / enemigo.maxHp;
@@ -2325,7 +2330,7 @@ if (escudo > 0) {
             }
 
             aliadosEnArea.forEach((aliado, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (aliado.hp <= 0 || aliado.muerto) return;
                     const curacion = Math.floor((aliado.maxHp || 0) * curacionPorcentaje);
                     if (typeof movCurar === 'function') {
@@ -2337,7 +2342,7 @@ if (escudo > 0) {
             });
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     if (!vfxSalp && typeof movMostrarEfectoVisual === 'function') {
@@ -2544,7 +2549,7 @@ if (escudo > 0) {
                 });
             }
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (objetivoFinal.hp <= 0 || objetivoFinal.muerto) return;
 
                 const vfxImpacto = window.vfxFamilias?.start('besito-mimir-impacto', atacante, objetivoFinal);
@@ -2573,7 +2578,7 @@ if (escudo > 0) {
             atacante._besitoMimirActivo = true;
             atacante._besitoMimirHasta = performance.now() + 8000;
             window.vfxFamilias?.start('besito-mimir-potenciado', atacante, null);
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (!atacante) return;
                 if (atacante._besitoMimirHasta && performance.now() < atacante._besitoMimirHasta) return;
                 atacante._besitoMimirActivo = false;
@@ -2666,7 +2671,7 @@ if (escudo > 0) {
             // 💥 80% de daño de Ataque a los enemigos dentro del área
             const dañoBase = Math.max(1, Math.floor((atacante.ataque || 0) * 0.80));
             enemigosEnAreaPE.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (!enemigo || enemigo.hp <= 0 || enemigo.muerto) return;
                     const vfxImpacto = window.vfxFamilias?.start('pirueta-eclipse-impacto', atacante, enemigo);
                     if (!vfxImpacto && typeof movMostrarEfectoVisual === 'function') movMostrarEfectoVisual(enemigo, { color: MOV_COLOR.GRAY, icono: 'mov:Pirueta del Eclipse', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
@@ -2717,7 +2722,7 @@ if (escudo > 0) {
             }
 
             aliadosVivos.forEach((aliado, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (aliado.hp <= 0 || aliado.muerto) return;
 
                     aliado.bonusDamageReduction = (aliado.bonusDamageReduction || 1) * 0.75;
@@ -2804,7 +2809,7 @@ if (escudo > 0) {
             let dañoTotal = 0;
 
             enemigosEnArea.forEach((enemigo, idx) => {
-                (window.CreativeMovLab?.timeout || setTimeout)(() => {
+                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (enemigo.hp <= 0 || enemigo.muerto) return;
 
                     const vfxImpactoChispazo = window.vfxFamilias?.start('chispazo-impacto', atacante, enemigo);
@@ -2826,7 +2831,7 @@ if (escudo > 0) {
                 }, idx * 100);
             });
 
-            (window.CreativeMovLab?.timeout || setTimeout)(() => {
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
                 if (atacante.hp > 0 && !atacante.muerto && dañoTotal > 0) {
                     const curacion = Math.floor(dañoTotal * 0.50);
                     const hpAntesCurar = atacante.hp;
