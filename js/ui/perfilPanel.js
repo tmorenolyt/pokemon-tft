@@ -851,7 +851,7 @@
         const cards = lista.map((n,i)=>{
             const a = editor.miniatura(draft.avatar,k,i);
             const disponible = editor.disponible(draft.avatar,k,i);
-            const css = a.w ? 'background-image:url('+a.src+');background-size:'+(a.sw/a.w*100)+'% '+(a.sh/a.h*100)+'%;background-position:'+(a.x/(a.sw-a.w)*100)+'% '+(a.y/(a.sh-a.h)*100)+'%;aspect-ratio:'+a.w+'/'+a.h : 'background-image:url('+a.src+');background-size:cover;background-position:center;aspect-ratio:1';
+            const css = a.w ? (a.transparent?'background-color:transparent;':'')+'background-image:url('+a.src+');background-size:'+(a.sw/a.w*100)+'% '+(a.sh/a.h*100)+'%;background-position:'+(a.x/(a.sw-a.w)*100)+'% '+(a.y/(a.sh-a.h)*100)+'%;aspect-ratio:'+a.w+'/'+a.h : 'background-image:url('+a.src+');background-size:cover;background-position:center;aspect-ratio:1';
             const swatch = editor.palette[k]?.[i];
             return '<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb" style="'+esc(css)+'"></span>'+ (sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+(swatch?'<i style="background:'+swatch+'"></i>':'')+esc(n)+'</span>'+(!disponible&&i>0?'<small>Referencia</small>':'')+'</button>';
         }).join('');

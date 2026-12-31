@@ -18,7 +18,7 @@ test('Ocho modelos completos con cuatro orientaciones; los dos restantes y expre
  const {A}=entorno();
  for(const [id,n] of [['aventurero',3],['aventurera',5]])for(let i=1;i<=n;i++){
   assert.equal(A.disponible(id,'style',i),true);
-  const a=A.miniatura(id,'style',i);assert.equal(a.sw,1344);assert.match(a.src,/^data:image\/webp;base64,/);
+  const a=A.miniatura(id,'style',i);assert.equal(a.sw,1672);assert.equal(a.sh,941);assert.equal(a.transparent,true);assert.equal(a.x,96);assert.equal(a.y,98);assert.equal(a.w,350);assert.equal(a.h,310);assert.match(a.src,/^data:image\/webp;base64,/);
   for(const view of ['frontal','izquierda','posterior','derecha'])assert.equal(await A.renderImage(id,{style:i},view,false),'data:image/webp;base64,350x745');
   assert.equal(await A.renderImage(id,{style:i},'frontal',true),'data:image/webp;base64,350x310');
  }
@@ -44,4 +44,14 @@ test('El sprite personalizado se obtiene solo para el avatar propio guardado',as
  const {A}=entorno({avatar:'aventurera',aspecto:{aventurera:{style:2,hair:1}}});
  assert.equal(A.rutaLocal('aventurero'),'');assert.equal(A.rutaLocal('aventurera'),'');await A.renderImage('aventurera',{style:2,hair:1},'frontal');
  assert.match(A.rutaLocal('aventurera'),/^data:image\/webp/);assert.equal(A.rutaLocal('aventurero'),'');
+});
+
+test('Ocho láminas WebP de juego tienen alfa real y la misma geometría',()=>{
+ const dir=path.join(ROOT,'assets/avatars/personalizacion');
+ for(const name of ['f-bob','f-coleta-alta','f-dos-coletas','f-melena-larga','f-trenzas','m-clasico','m-despeinado','m-rizado']){
+  const b=fs.readFileSync(path.join(dir,name+'.webp'));
+  assert.equal(b.toString('ascii',8,16),'WEBPVP8X',name);
+  assert.ok(b[20]&0x10,name+' sin canal alfa');
+  assert.equal(b.readUIntLE(24,3)+1,1672,name);assert.equal(b.readUIntLE(27,3)+1,941,name);
+ }
 });
