@@ -87,7 +87,7 @@ function iniciar(){
    releaseTimers.push(setTimeout(()=>{if(token!==releaseVersion)return;releaseFX.hidden=true;releaseFX.classList.remove('active');pet.classList.remove('mi-releasing');releaseActive=false;render();},1150));
  }
 
- const realArena=()=>{try{return window.Logros?.mapaSeleccionado()||window.PerfilUsuario?.datos()?.mapa||'auto';}catch{return 'auto';}};
+ const realArena=()=>{try{const id=window.Logros?.mapaSeleccionado?.();if(id)return id;}catch{}try{const id=localStorage.getItem('pktft_mapa_v1');if(id)return id;}catch{}try{return window.PerfilUsuario?.datos()?.mapa||'auto';}catch{return 'auto';}};
  const keyFor=id=>Object.keys(arenas).find(k=>arenas[k].mapa===id)||'bosque';
  function resize(){
  const {width,height}=vista.getBoundingClientRect();
@@ -98,10 +98,28 @@ function iniciar(){
  const w=aspect>=1.30&&aspect<=2.50?Math.max(width,height*16/9):Math.min(width,height*16/9);
  scene.style.width=w+'px';scene.style.height=w*9/16+'px';
  }
+ // ISLAS_SIN_POPOUT_V2: esperar al fondo y las islas de detalle.
+ let tokenArranque=0;
+ function revelarPortada(key){
+   const arranque=window.MenuIslasArranque;
+   if(!arranque||!document.documentElement.classList.contains('mi-islas-arranque'))return;
+   const token=++tokenArranque;
+   arranque.cargar(key).then(()=>{
+     if(token!==tokenArranque)return;
+     // El mismo fotograma contiene paisaje, detalle y dimensiones definitivas.
+     resize();
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       if(token!==tokenArranque)return;
+       arranque.mostrar();arranque.precargar();
+     }));
+   });
+ }
  function updateLabel(){const key=keyFor(equipped);label.textContent=(actual===key?(arenas[actual].mapa===equipped?'Arena equipada · ':'Portada · '):'Visitando · ')+arenas[actual].nombre;volver.hidden=actual===key;}
  function choose(key){if(!arenas[key])return;if(key!==actual){cancelRelease();updatePet();}
  if(key!==actual&&shown&&!reduce.matches&&typeof fade.animate==='function'){fadeAnim?.cancel();fade.dataset.arena=actual;fade.style.backgroundImage='url("'+base+(arenas[actual].fade||arenas[actual].archivo)+'")';fadeAnim=fade.animate([{opacity:1},{opacity:0}],{duration:500,easing:'ease-in-out'});}
- actual=key;scene.dataset.arena=key;scene.style.backgroundImage='url("'+base+arenas[key].archivo+'")';backdrop.style.backgroundImage='url("'+base+(key==='bosque'?'bosque.webp':arenas[key].archivo)+'")';for(let i=0;i<links.length;i++){const b=links[i],s=spots[key][i];for(const [n,v] of [['left',s.x],['top',s.y],['width',s.w],['height',s.h]])b.style.setProperty('--'+n,v+'%');b.setAttribute('aria-label','Visitar '+arenas[s.key].nombre);b.querySelector('span').textContent=arenas[s.key].nombre;b.onclick=()=>choose(s.key);}updateLabel();}
+ actual=key;scene.dataset.arena=key;scene.style.backgroundImage='url("'+base+arenas[key].archivo+'")';
+ /* PORTADA_F5_V1 */
+ vista.querySelectorAll('.menu-bg img').forEach(img=>{const src=base+arenas[key].archivo;if(img.getAttribute('src')!==src)img.src=src;});backdrop.style.backgroundImage='url("'+base+(key==='bosque'?'bosque.webp':arenas[key].archivo)+'")';for(let i=0;i<links.length;i++){const b=links[i],s=spots[key][i];for(const [n,v] of [['left',s.x],['top',s.y],['width',s.w],['height',s.h]])b.style.setProperty('--'+n,v+'%');b.setAttribute('aria-label','Visitar '+arenas[s.key].nombre);b.querySelector('span').textContent=arenas[s.key].nombre;b.onclick=()=>choose(s.key);}updateLabel();revelarPortada(key);}
  function updatePet(){pet.hidden=petId==='none';if(!pet.hidden){petImg.onerror=()=>{petImg.onerror=null;petImg.src='assets/sprites/pokemon/'+petId+'.webp';};petImg.src='assets/sprites/pokemon/'+petId+'.gif';petImg.alt=pets[petId][0];}}
  select.addEventListener('change',()=>{petId=select.value;try{localStorage.setItem('menuIslasAcompanante',petId);}catch{}summon();});
  volver.onclick=()=>choose(keyFor(equipped));
@@ -121,7 +139,7 @@ function iniciar(){
  if(typeof ResizeObserver==='function')new ResizeObserver(refresh).observe(vista);else window.addEventListener('resize',resize);
  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
  const menu=document.getElementById('menuPrincipal');if(menu)new MutationObserver(refresh).observe(menu,{attributes:true,attributeFilter:['class','style']});
- updatePet();trainer.hidden=true;choose('bosque');refresh();render();
+ updatePet();trainer.hidden=true;equipped=realArena();choose(keyFor(equipped));refresh();render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();

@@ -1,0 +1,13 @@
+BOLA VOLTIO - SALTO VERTICAL
+
+1. Cierra el juego.
+2. Extrae los tres archivos en la carpeta principal del juego, junto a index.html.
+3. Ejecuta ACTUALIZAR_BOLA_VOLTIO_SALTO.cmd.
+4. Si termina correctamente, abre el juego y pulsa Ctrl+F5.
+
+El cambio solo modifica la animacion de Bola Voltio. Primero salta el sprite
+en vertical, lanza la bola desde arriba y aterriza mientras el proyectil vuela.
+No modifica el dano, alcance, objetivo ni reglas de combate.
+El instalador conserva una copia del archivo anterior y regenera el bundle.
+Requiere Node.js y la estructura de archivos habitual del proyecto.
+Si la version no coincide, se detiene sin modificar el codigo.

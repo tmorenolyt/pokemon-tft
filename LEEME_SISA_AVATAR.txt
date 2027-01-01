@@ -1,0 +1,7 @@
+Requiere la corrección anterior de camiseta sin mangas.
+Cierra el juego, extrae el ZIP junto a index.html y ejecuta
+ACTUALIZAR_SISA_AVATAR.cmd. Abre el juego y pulsa Ctrl+F5.
+Se cierra únicamente el hueco oscuro de la sisa del brazo derecho
+en la vista frontal de chico y chica; se conserva el contorno externo,
+la separación natural debajo del brazo y las otras vistas y prendas.
+Copia de seguridad: _revision/avatar-sisa.

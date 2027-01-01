@@ -33,7 +33,7 @@ const movimientosInfo = {
 
     // ===== CRAMORANT =====
     "Vendaval": {
-        descripcion: "Desata una tormenta en la ubicación de un oponente al azar, infligiendo un 200% de daño de Ataque Esp. y lanzándolo por los aires durante 0.75 segundos.",
+        descripcion: "Desata una tormenta en la ubicación de un oponente al azar. Inflige un 200% de daño de Ataque Esp. al objetivo y a los enemigos de las casillas contiguas (incluidas las diagonales), lanzándolos por los aires durante 0.75 segundos.",
         alcance: "8 casillas",
         tipo: "Volador"
     },

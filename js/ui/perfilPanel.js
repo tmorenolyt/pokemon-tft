@@ -77,7 +77,7 @@
     let badgeDetalle = null;
     let filtroAvatares = 'todos';
     let animacionAvatar = 'reposo';
-    let categoriaAspecto = 'style', vistaAspecto = 'cuerpo', referenciaAspecto = null;
+    let categoriaAspecto = 'style', vistaAspecto = 'cuerpo', referenciaAspecto = null, subcategoriaAvatar=0;
     let sugerenciaCapasMostrada = false;
     let mapaPreview = null;   // arena bloqueada que se está previsualizando
     let histAbierto = null;   // fila del historial desplegada
@@ -278,7 +278,7 @@
         seccionActiva = 'avatares';
         filtroAvatares = 'todos';
         animacionAvatar = 'reposo';
-        categoriaAspecto = 'style'; vistaAspecto = 'cuerpo'; referenciaAspecto = null;
+        categoriaAspecto = 'style'; vistaAspecto = 'cuerpo'; referenciaAspecto = null; subcategoriaAvatar=0;
 
         sugerenciaCapasMostrada = false;
         mostrarNuevasCapas();
@@ -431,17 +431,33 @@
         if (cat && draft && editor) {
             const id = cat.dataset.aspectoCat;
             if (!editor.cats.some(c => c[0] === id) || !editor.categoriaDisponible(id)) return;
-            categoriaAspecto = id; referenciaAspecto = null;
-            vistaAspecto = ['eyes','expression'].includes(id) ? 'rostro' : 'cuerpo';
+            categoriaAspecto = id; referenciaAspecto = null; subcategoriaAvatar=0;
+            const catalogo=$('perfilMain')?.querySelector('.avatar-catalog');if(catalogo)catalogo.scrollTop=0;
+            vistaAspecto = 'cuerpo';
             render(); return;
+        }
+        const sub=e.target.closest('[data-avatar-subtab]');
+        if(sub&&draft&&editor&&['clothes','accessories'].includes(categoriaAspecto)){
+            const i=Number(sub.dataset.avatarSubtab),max=categoriaAspecto==='clothes'?3:8;
+            if(Number.isInteger(i)&&i>=0&&i<max){subcategoriaAvatar=i;const c=$('perfilMain')?.querySelector('.avatar-catalog');if(c)c.scrollTop=0;render();}
+            return;
+        }
+        const sw=e.target.closest('[data-avatar-color]');
+        if(sw&&draft&&editor){
+            const k=categoriaAspecto==='style'?'hair':categoriaAspecto==='clothes'&&subcategoriaAvatar===0?'clothColor':null,i=Number(sw.dataset.avatarColor);
+            if(k&&editor.disponible(draft.avatar,k,i)){
+                draft.aspecto=editor.normalizar(draft.aspecto);const l=draft.aspecto[draft.avatar];l[k]=i;if(!l.style)l.style=1;draft.aspecto.versionCapas=1;render();
+            }return;
         }
         const opcion = e.target.closest('[data-aspecto-opcion]');
         if (opcion && draft && editor) {
             const i = Number(opcion.dataset.aspectoOpcion), k = categoriaAspecto;
+            if(avatarCategoriaPendiente()||k==='base')return;
             if (!Number.isInteger(i) || i < 0 || !editor.opciones(draft.avatar,k)[i]) return;
             if (editor.disponible(draft.avatar,k,i)) {
                 draft.aspecto = editor.normalizar(draft.aspecto);
                 draft.aspecto[draft.avatar][k] = i;
+                if(k!=='style'&&draft.aspecto[draft.avatar].style===0)draft.aspecto[draft.avatar].style=1;
                 draft.aspecto.versionCapas=1;
                 referenciaAspecto = null;
             } else return;
@@ -454,10 +470,10 @@
         }
         if (e.target.closest('[data-aspecto-volver]')) { referenciaAspecto = null; render(); return; }
         if (e.target.closest('[data-aspecto-restablecer]') && draft && editor) {
-            draft.aspecto = editor.normalizar(draft.aspecto);
-            draft.aspecto[draft.avatar] = {...editor.normalizar(null)[draft.avatar],style:1};
-            draft.aspecto.versionCapas=1;
-            referenciaAspecto = null; render(); return;
+            if(categoriaAspecto==='base'||avatarCategoriaPendiente())return;
+            draft.aspecto=editor.normalizar(draft.aspecto);const l=draft.aspecto[draft.avatar],k=categoriaAspecto;
+            if(k==='style'){l.style=1;l.hair=0;}else if(k==='clothes'){l.clothes=0;l.clothColor=0;}else if(k==='eyes'||k==='skin'){l[k]=0;}else return;
+            if(!l.style)l.style=1;draft.aspecto.versionCapas=1;referenciaAspecto=null;render();return;
         }
         const filtro = e.target.closest('[data-perfil-filtro-avatar]');
         if (filtro) {
@@ -569,6 +585,7 @@
             const id = avCard.getAttribute('data-perfil-avatar');
             if (avatarValido(id)) {
                 draft.avatar = id;
+                if(tabActiva==='avatares'&&editor){draft.aspecto=editor.normalizar(draft.aspecto);if(draft.aspecto[id]&&!draft.aspecto[id].style)draft.aspecto[id].style=1;draft.aspecto.versionCapas=1;}
                 referenciaAspecto = null; vistaAspecto = 'cuerpo';
                 const elegido = avatares().find(a => a.id === id);
                 if (elegido && elegido.sexo) draft.sexo = elegido.sexo;
@@ -739,8 +756,8 @@
         const side = $('perfilSide');
         if (side) {
             if (tabActiva==='avatares' && editor) {
-                side.innerHTML = '<div class="perfil-side-title">Personalización</div>' + editor.cats.map(([id,n]) =>
-                  `<button type="button" class="perfil-side-btn ${categoriaAspecto===id?'activa':''}" data-aspecto-cat="${id}" aria-pressed="${categoriaAspecto===id}" ${editor.categoriaDisponible(id)?'':'disabled title="Próximamente"'}><span>${esc(n)}</span>${editor.categoriaDisponible(id)?'':'<small>🔒</small>'}</button>`).join('');
+                side.innerHTML = '<div class="perfil-side-title">Personalización</div>' + editor.cats.map(([id,n,ico]) =>
+                  `<button type="button" class="perfil-side-btn ${categoriaAspecto===id?'activa':''}" data-aspecto-cat="${id}" aria-pressed="${categoriaAspecto===id}" ${editor.categoriaDisponible(id)?'':'disabled title="Próximamente"'}><span class="avatar-category-icon" aria-hidden="true">${esc(ico||'')}</span><span>${esc(nombreCategoriaAvatar(id,n))}</span></button>`).join('');
             } else {
                 side.innerHTML = '<div class="perfil-side-title">'+grupo.nombre+'</div>' + TABS.filter(t=>grupo.tabs.includes(t.id)).map(t => `
                     <button type="button" class="perfil-side-btn ${tabActiva === t.id ? 'activa' : ''}" data-perfil-tab="${t.id}">
@@ -751,12 +768,12 @@
 
         const main = $('perfilMain');
         if (main) {
-            const scroll = tabActiva === 'avatares' && main.querySelector('.perfil-trainer-grid,.aspecto-grid') ? main.scrollTop : 0;
+            const scroll = tabActiva==='avatares' ? (main.querySelector('.avatar-catalog')?.scrollTop||0) : 0;
             main.innerHTML = renderMain();
             if (tabActiva === 'historial') {
                 rdConectarHistorial(main);
             }
-            if (tabActiva === 'avatares') main.scrollTop = scroll;
+            if(tabActiva==='avatares'){const catalogo=main.querySelector('.avatar-catalog');if(catalogo)catalogo.scrollTop=scroll;}
         }
 
         const prev = $('perfilPreview');
@@ -867,38 +884,57 @@
     }
 
     // ---------------- Avatares ----------------
+    // Avatar organización V5 — catálogo y paleta fija.
+    const avatarRopaTabs = ['Parte superior','Parte inferior','Calzado'];
+    const avatarAccesorioTabs = ['Cabeza','Cara','Orejas','Guantes','Brazaletes','Relojes','Collares','Mochilas'];
+    function nombreCategoriaAvatar(k,n) {
+        return k==='base' && draft.avatar==='aventurera' ? 'Entrenadora' : n;
+    }
+    function avatarCategoriaPendiente() {
+        return ['brows','ears','mouth','facialHair','accessories'].includes(categoriaAspecto) || (categoriaAspecto==='clothes' && subcategoriaAvatar!==0);
+    }
     function renderAvatares() {
-        const editor = window.AspectoAvatar;
-        if (!editor || categoriaAspecto==='base') return renderEntrenadoresBase();
-        const id=draft.avatar, look=editor.normalizar(draft.aspecto)[id] || {style:0};
-        const sel=look.style, lista=editor.opciones(id,'style');
-        const generos=[['aventurero','Chico'],['aventurera','Chica']].map(([value,label]) =>
-            `<button type="button" data-perfil-avatar="${value}" aria-pressed="${id===value}" class="${id===value?'activo':''}">${label}</button>`).join('');
-        const cards=[6,1,2,3,4,5,0].filter(i=>editor.disponible(id,'style',i)||sel===i).map(i=>{
-            const disponible=editor.disponible(id,'style',i);
-            return `<button type="button" class="aspecto-card ${sel===i?'seleccionada':''}" aria-pressed="${sel===i}" data-aspecto-opcion="${i}" ${disponible?'':'disabled'}><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-mini="${i}" alt="" decoding="async" draggable="false"></span>${sel===i?'<span class="perfil-trainer-check">✓</span>':''}<span class="aspecto-label">${esc(lista[i])}</span>${disponible?'':'<small>Versión anterior</small>'}</button>`;
-        }).join('');
-        return '<div class="perfil-trainer-head"><h2>Peinado</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer>Restablecer</button></div><div class="perfil-trainer-filtros aspecto-generos" role="group" aria-label="Modelo">'+generos+'</div><div class="aspecto-grid">'+cards+'</div>'+(id==='aventurera'?'<p class="aspecto-nota">Más peinados próximamente.</p>':'');
+        const editor=window.AspectoAvatar;
+        if(!editor)return renderEntrenadoresBase();
+        const id=draft.avatar, k=categoriaAspecto, look=editor.normalizar(draft.aspecto)[id]||{style:0};
+        const titulo=nombreCategoriaAvatar(k,editor.cats.find(c=>c[0]===k)?.[1]||'Personalización');
+        const base=k==='base', pending=avatarCategoriaPendiente();
+        const head='<div class="perfil-trainer-head"><h2>'+esc(titulo)+'</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer '+(base||pending?'disabled':'')+'>Restablecer</button></div>';
+        const tabs=k==='clothes'?avatarRopaTabs:k==='accessories'?avatarAccesorioTabs:null;
+        const subtabs=tabs?'<div class="avatar-subtabs '+(k==='accessories'?'avatar-accessory-tabs':'')+'" role="group">'+tabs.map((n,i)=>'<button type="button" data-avatar-subtab="'+i+'" aria-pressed="'+(subcategoriaAvatar===i)+'">'+esc(n)+'</button>').join('')+'</div>':'';
+        let cards='',palette='';
+        if(base){
+            cards=['aventurero','aventurera'].filter(avatarValido).map((modelo)=>'<button type="button" class="aspecto-card avatar-model-card '+(id===modelo?'seleccionada':'')+'" data-perfil-avatar="'+modelo+'" aria-pressed="'+(id===modelo)+'"><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-base-mini="'+modelo+'" alt="" draggable="false"></span><span class="aspecto-label">'+(modelo==='aventurera'?'Chica':'Chico')+'</span></button>').join('');
+        }else if(pending){
+            cards='<p class="avatar-pending">Próximamente</p>';
+        }else{
+            const lista=editor.opciones(id,k),sel=look[k]||0;
+            const indices=k==='style'?[6,1,2,3,4,5]:lista.map((_,i)=>i);
+            cards=indices.filter(i=>editor.disponible(id,k,i)).map(i=>'<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-mini="'+i+'" alt="" draggable="false"></span>'+(sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+esc(lista[i])+'</span></button>').join('');
+            const colorKey=k==='style'?'hair':k==='clothes'?'clothColor':null;
+            if(colorKey){
+                palette='<div class="avatar-palette"><h3>Color</h3><div class="avatar-swatches">'+editor.opciones(id,colorKey).map((n,i)=>'<button type="button" class="avatar-swatch" data-avatar-color="'+i+'" aria-pressed="'+((look[colorKey]||0)===i)+'" aria-label="'+esc(n)+'" title="'+esc(n)+'" style="--swatch:'+esc(editor.palette[colorKey][i])+'"></button>').join('')+'</div></div>';
+            }
+        }
+        return '<div class="avatar-editor-layout">'+head+subtabs+'<div class="avatar-catalog" tabindex="0"><div class="aspecto-grid '+(base?'avatar-model-grid':'')+'">'+cards+'</div></div>'+palette+'</div>';
     }
 
     function refrescarMiniaturas(){
         const editor=window.AspectoAvatar;
         if(!editor||tabActiva!=='avatares')return;
-        const id=draft.avatar;
-        const main=$('perfilMain');
+        const id=draft.avatar,main=$('perfilMain');
         if(!main)return;
         for(const img of main.querySelectorAll('[data-aspecto-mini]')){
-            editor.renderImage(id,{style:Number(img.dataset.aspectoMini)},'frontal',true)
-                .then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
+            const look=editor.normalizar(draft.aspecto)[id],k=categoriaAspecto,i=Number(img.dataset.aspectoMini);
+            const next={...look,style:look.style||1,[k]:i};
+            editor.thumbnail(id,next,k).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
         }
         for(const img of main.querySelectorAll('[data-aspecto-base-mini]')){
-            const modelo=img.dataset.aspectoBaseMini;
-            const look=editor.normalizar(draft.aspecto)[modelo];
-            // En Entrenador se muestran los nuevos modelos, incluso si se conserva el original con gorra.
-            editor.renderImage(modelo,{style:look?.style||1},'frontal',false)
-                .then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
+            const modelo=img.dataset.aspectoBaseMini,look=editor.normalizar(draft.aspecto)[modelo];
+            editor.renderImage(modelo,{...look,style:look.style||1},'frontal',false).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
         }
     }
+
     function renderEntrenadoresBase() {
         const lista = avatares().filter(a => filtroAvatares === 'todos' || a.sexo === filtroAvatares);
         const cards = lista.map(a => {
@@ -925,17 +961,16 @@
         const vista = vistas.find(v => v[0] === animacionAvatar) || vistas[0];
         const url = 'assets/avatars/defaults-nuevos/' + av.id + '-' + vista[1] + '.webp';
         const editor = window.AspectoAvatar;
-        const rostro = !!editor && vistaAspecto === 'rostro';
+        const rostro = false;
         const enUso = (snapshotGuardado ? JSON.parse(snapshotGuardado).avatar : datos.avatar) === av.id;
         return `<div class="perfil-trainer-preview perfil-trainer-rotacion">
-            ${editor ? '<div class="aspecto-vistas" role="group" aria-label="Vista del avatar"><button type="button" data-aspecto-vista="cuerpo" aria-pressed="'+(!rostro)+'">Cuerpo entero</button><button type="button" data-aspecto-vista="rostro" aria-pressed="'+rostro+'">Rostro</button></div>' : ''}
+
             <div class="perfil-trainer-stage perfil-trainer-ilustracion ${rostro?'aspecto-rostro':''} ${referenciaAspecto?'aspecto-referencia':''}">
                 ${!rostro&&!referenciaAspecto?'<span class="perfil-trainer-platform" aria-hidden="true"></span>':''}
                 <img id="perfilTrainerSprite" src="${esc(url)}" alt="${esc(av.nombre)} · ${vista[2]}" draggable="false" ${editor?'style="visibility:hidden"':''}>
             </div>
             ${referenciaAspecto?'<button type="button" class="aspecto-reset" data-aspecto-volver>Volver a mi avatar</button><small class="aspecto-nota">Referencia · no equipada</small>':''}
-            <span class="perfil-trainer-status ${enUso ? 'en-uso' : ''}">${enUso ? 'En uso' : 'Seleccionado'}</span>
-            <h3>${esc(av.nombre)}</h3>
+
             <div class="perfil-trainer-giro" role="group" aria-label="Girar entrenador" ${referenciaAspecto?.k==='expression'?'hidden':''}>
                 <button type="button" data-perfil-girar-avatar="-1" aria-label="Girar a la izquierda">‹</button>
                 <span class="aspecto-dots" aria-live="polite" aria-label="${vista[2]}" title="${vista[2]}">${vistas.map(v=>'<i class="'+(v===vista?'activa':'')+'"></i>').join('')}</span>
@@ -950,7 +985,7 @@
         const id = draft.avatar, dir = animacionAvatar === 'reposo' ? 'frontal' : animacionAvatar;
         const look = editor.normalizar(draft.aspecto)[id];
         const ref = referenciaAspecto;
-        const promise = ref ? editor.referencia(id,ref.k,ref.i,dir) : editor.renderImage(id,look,dir,vistaAspecto==='rostro');
+        const promise = ref ? editor.referencia(id,ref.k,ref.i,dir) : editor.renderImage(id,look,dir,false);
         promise.then(url=>{if(img.isConnected){if(url)img.src=url;img.style.visibility='visible'}}).catch(()=>{if(img.isConnected)img.style.visibility='visible'});
     }
     function renderTrainerPreviewAnterior() {
@@ -1347,7 +1382,7 @@
         } catch (e) { }
 
         render();
-        mostrarAviso('✅ Cambios guardados');
+        if(tabActiva!=='avatares') mostrarAviso('✅ Cambios guardados');
 
         // Ya tiene perfil guardado: quitar el aviso de "crea tu avatar"
         try {

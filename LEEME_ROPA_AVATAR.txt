@@ -1,0 +1,25 @@
+MI AVATAR - ROPA V1 (PRUEBA)
+
+1. Cierra el juego.
+2. Extrae TODO el ZIP en la carpeta principal del juego, junto a index.html.
+3. Ejecuta ACTUALIZAR_ROPA_AVATAR.cmd y espera a que termine sin errores.
+4. Abre el juego y pulsa Ctrl+F5.
+5. En Mi avatar, entra en Ropa y Color de ropa. Usa las flechas para girar.
+6. Guarda aspecto para conservar la selección de cada modelo.
+
+Incluye 4 prendas por modelo: camiseta básica, sin mangas, sudadera y
+chaqueta deportiva. 9 colores de ropa; las franjas blancas se conservan.
+Integra los peinados completos, 13 colores de pelo, 10 de ojos y 6 tonos
+ de piel de la previa V6. Expresiones y marcas faciales siguen bloqueadas.
+La gorra y traje original se mantienen como opción de peinado original;
+seleccionar ropa o color desde ese modelo pasa al avatar modular.
+
+Prueba visual de 32 combinaciones prenda/vista. Mangas largas revisadas;
+los brazos de las camisetas sin mangas se han reconstruido sobre el
+modelo vestido: pueden necesitar pulido en hombros y axilas.
+No se han modificado los movimientos, menús ni archivos de combate.
+No se incluye ropa inferior nueva ni calzado.
+
+El instalador conserva una copia de index.html y perfilPanel.js en
+_revision/avatar-ropa-v1. Verifica compatibilidad antes de escribir y
+regenera el bundle con la herramienta del proyecto.

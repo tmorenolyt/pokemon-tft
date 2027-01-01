@@ -1,0 +1,17 @@
+CRAMORANT - TRAGAMISIL V10
+
+1. Cierra el juego.
+2. Extrae TODO el ZIP en la carpeta principal pokemon-tft, junto a index.html.
+   Conserva la carpeta assets/vfx donde se encuentra el GIF original.
+3. Ejecuta ACTUALIZAR_TRAGAMISIL_V10.cmd.
+4. Abre el juego y pulsa Ctrl+F5.
+
+CAMBIO:
+- GIF de pescado suministrado por el usuario, con estela de agua fina.
+- Primer recorrido: 255 ms; rebote del mismo pescado: 210 ms.
+- Salpicadura breve del pico al lanzar y efectos de impacto.
+- No cambia el dano, el numero de rebotes, ni los 4 segundos de Tragamisil.
+- No modifica los movimientos Vendaval, Tajo Aereo ni los basicos normales.
+
+Hay una copia de seguridad en _revision/tragamisil-pescado-v10.
+Si el codigo no coincide, el instalador se detiene sin modificarlo.

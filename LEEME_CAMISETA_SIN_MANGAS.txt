@@ -1,0 +1,8 @@
+Corrección de camiseta sin mangas (chico y chica).
+Requiere Organización V5.
+Cierra el juego, extrae todo el ZIP junto a index.html y ejecuta
+ACTUALIZAR_CAMISETA_SIN_MANGAS.cmd. Abre el juego y pulsa Ctrl+F5.
+Se corrige la unión de hombros y brazos en las cuatro orientaciones.
+Los tonos de piel y colores de ropa se conservan; otras prendas no cambian.
+Copia de seguridad: _revision/avatar-mangas-v2.
+No es necesario recompilar el bundle: el editor se carga por separado.

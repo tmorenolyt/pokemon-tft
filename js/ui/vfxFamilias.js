@@ -7,6 +7,29 @@ const rect=el=>el.r;
 const earth=['#70594a','#a58a69','#d2ba92','#f2d4a0'];
 const renderers={};
 let ctx,canvas,raf=0,active=[];
+const pecesTragamisil=new Map();
+const rutaPezTragamisil='assets/vfx/tragamisil-pescado.gif';
+let precargaPezTragamisil=null;
+function prepararPezTragamisil(){
+ if(!precargaPezTragamisil&&typeof Image!=='undefined'){
+  precargaPezTragamisil=new Image();precargaPezTragamisil.src=rutaPezTragamisil;
+ }
+}
+function limpiarPecesTragamisil(todos=false){
+ for(const [j,img] of pecesTragamisil)if(todos||!active.includes(j)){img.remove();pecesTragamisil.delete(j);}
+}
+function mostrarPezTragamisil(j,pos,dir,ancho,escala=1){
+ let img=pecesTragamisil.get(j);
+ if(!pos){if(img)img.style.display='none';return;}
+ if(!img||!img.isConnected){
+  img=document.createElement('img');img.src=rutaPezTragamisil;img.alt='';img.setAttribute('aria-hidden','true');
+  img.style.cssText='position:fixed;pointer-events:none;z-index:99989;image-rendering:pixelated;height:auto;max-width:none;max-height:none;object-fit:contain;filter:drop-shadow(0 1px 2px #09252e90)';
+  (canvas?.parentNode||document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(img);
+  pecesTragamisil.set(j,img);
+ }
+ img.style.display='block';img.style.left=pos.x+'px';img.style.top=pos.y+'px';img.style.width=ancho+'px';
+ img.style.transform='translate(-50%,-50%) scale('+dir*escala+','+escala+')';
+}
 function tileRing(r,s,age,color){if(age<0||age>440)return;const q=age/440;ctx.save();ctx.globalAlpha=(1-q)*.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,s*.02);ctx.beginPath();ctx.ellipse(r.cx,r.cy+s*.30,s*(.12+ease(q)*.24),s*(.04+ease(q)*.09),0,0,TAU);ctx.stroke();ctx.restore();}
 {
 function ellipse(x,y,rx,ry,fill,stroke,width=1,alpha=1,rotation=0){
@@ -131,11 +154,77 @@ function ultimateAura(a,t,k){
  for(let i=0;i<5;i++){const f=(t*.0007+i*.23)%1,ang=i*2.4+t*.003;shard(x+Math.cos(ang)*r*.87,y-12*k*f+Math.sin(ang)*4*k,2.2*k,ang,blue.light,alpha*(1-f)*.7);}
 }
 
+function estelaPezTragamisil(from,to,p,arc,age,alpha=1,factor=1,tailDistance=24){
+ const distance=Math.hypot(to.x-from.x,to.y-from.y)||1;
+ const end=clamp(p-tailDistance*factor/distance),start=Math.max(0,end-.83);
+ if(end<=start+.005||alpha<=0)return;
+ const pts=[],ripple=[];
+ for(let i=0;i<=30;i++){
+  const f=i/30,u=mix(start,end,f),q=pathPoint(from,to,u,arc),theta=arcAngle(from,to,u,arc);
+  const wobble=Math.sin(f*11+age*.042)*1.5*factor*Math.sin(PI*f);
+  pts.push([q.x+Math.sin(theta)*wobble,q.y-Math.cos(theta)*wobble]);
+  ripple.push([q.x-Math.sin(theta)*(wobble+1.4*factor),q.y+Math.cos(theta)*(wobble+1.4*factor)]);
+ }
+ // Estela larga y acuática: velo azulado, corriente central y destellos pequeños.
+ ribbon(pts,13*factor,'#348bd9',.23*alpha);
+ ribbon(pts,7.5*factor,'#57bce8',.52*alpha);
+ ribbon(ripple,3.8*factor,'#a8e9ff',.71*alpha);
+ ribbon(pts,1.5*factor,'#e4faff',.80*alpha);
+ for(let i=0;i<8;i++){
+  const f=(i*.137+age*.005)%1,u=mix(start,end,f),q=pathPoint(from,to,u,arc),th=arcAngle(from,to,u,arc);
+  const side=i%2?-1:1,offset=side*(3+(i%3)*2)*factor*Math.sin(PI*f);
+  ellipse(q.x-Math.sin(th)*offset,q.y+Math.cos(th)*offset,2.1*factor,1.1*factor,i%3===0?'#f0fcff':'#83d8f6',null,1,alpha*.65*Math.sin(PI*f),th);
+ }
+}
+function origenPezTragamisil(a,b){
+ const s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;
+ const r=a.el?.querySelector?.('.unit-sprite')?.getBoundingClientRect?.();
+ if(r?.width>0&&r?.height>0)return {x:r.left+r.width*(dir>0?.69:.31),y:r.top+r.height*.30};
+ return {x:a.cx+dir*s*.112,y:a.cy-s*.112};
+}
+function renderPezTragamisil(j,t,a,b,s,k){
+ const factor=s/116,primera=255,segunda=210;
+ const soloRebote=j.id==='tragamisil-rebote';
+ const inicio=j.pescadoOrigen||(j.pescadoOrigen=soloRebote?{x:a.cx,y:a.cy}:origenPezTragamisil(a,b));
+ const puntoActual={x:b.cx,y:b.cy};
+ if(t>=(soloRebote?segunda:primera)&&!j.pescadoImpacto)j.pescadoImpacto=puntoActual;
+ const impacto=j.pescadoImpacto||puntoActual;
+ const rb=j.pescadoRebote?(unitRect(j.pescadoRebote)||j.pescadoReboteRect):null;
+ if(rb&&t>=primera+segunda&&!j.pescadoImpacto2)j.pescadoImpacto2={x:rb.cx,y:rb.cy};
+ const destino2=j.pescadoImpacto2||(rb?{x:rb.cx,y:rb.cy}:null);
+ let viaje=null;
+ if(soloRebote){
+  if(t<segunda)viaje={from:inicio,to:impacto,p:t/segunda,arc:13*k};
+  else estelaPezTragamisil(inicio,impacto,1,13*k,t,.66*(1-clamp((t-segunda)/120)),factor,0);
+  hit(impacto.x,impacto.y,t-segunda,k*.74,'water');
+ }else{
+  if(t<primera)viaje={from:inicio,to:impacto,p:t/primera,arc:9*k,emerge:true};
+  else if(destino2&&t<primera+segunda){viaje={from:impacto,to:destino2,p:(t-primera)/segunda,arc:13*k};estelaPezTragamisil(inicio,impacto,1,9*k,t,.55*(1-clamp((t-primera)/120)),factor,0);}
+  else{
+   const fin=primera+(destino2?segunda:0);
+   estelaPezTragamisil(destino2?impacto:inicio,destino2||impacto,1,(destino2?13:9)*k,t,.66*(1-clamp((t-fin)/120)),factor,0);
+  }
+  hit(impacto.x,impacto.y,t-primera,k*.74,'water');
+  if(destino2)hit(destino2.x,destino2.y,t-primera-segunda,k*.74,'water');
+  if(t<105){
+   const q=t/105,fade=1-q,th=Math.atan2(impacto.y-inicio.y,impacto.x-inicio.x);
+   for(let i=0;i<5;i++){
+    const angle=th+(i-2)*.28,x=inicio.x+Math.cos(angle)*(7+25*q)*factor,y=inicio.y+Math.sin(angle)*(7+25*q)*factor;
+    ellipse(x,y,(2.4*(1-q)+.9)*factor,(1.5*(1-q)+.6)*factor,'#b5ebff',null,1,fade*.9,angle);
+   }
+  }
+ }
+ if(viaje){
+  estelaPezTragamisil(viaje.from,viaje.to,viaje.p,viaje.arc,t,1,factor);
+  const pos=pathPoint(viaje.from,viaje.to,viaje.p,viaje.arc),dir=Math.sign(viaje.to.x-viaje.from.x)||1;
+  mostrarPezTragamisil(j,pos,dir,s*.484,viaje.emerge?mix(.55,1,smooth(viaje.p*7)):1);
+ }else mostrarPezTragamisil(j,null);
+}
 renderers['cramorant']=(j,t,a,b,bs,area,friends)=>{const m=j.id,s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;
 const k=s/72,origin={x:a.cx+dir*s*.22,y:a.cy-s*.04},dst={x:b.cx,y:b.cy}; 
-if(m==='tragamisil')ultimateAura(a,t,k);
-else if(m==='tragamisil-proyectil'||m==='tragamisil-rebote'){let q=clamp(t/390);if(t<390)windMissile(origin,dst,q,k*1.15,true,9*k);else hit(b.cx,b.cy,t-390,k,'water');}
-else if(m==='vendaval'){charge(origin,t,k,230);if(t>=170&&t<420)windMissile(origin,dst,smooth((t-170)/250),k*.95,false,6*k);if(t>=420){tornado(b.cx,b.y+b.h*.81,t-420,k);hit(b.cx,b.cy,t-420,k,'wind');}}
+if(m==='tragamisil'){prepararPezTragamisil();ultimateAura(a,t,k);}
+else if(m==='tragamisil-proyectil'||m==='tragamisil-rebote'){renderPezTragamisil(j,t,a,b,s,k);}
+else if(m==='vendaval'){charge(origin,t,k,230);if(t>=170&&t<420)windMissile(origin,dst,smooth((t-170)/250),k*.95,false,6*k);if(t>=420){for(const r of bs.length?bs:[b]){const kr=Math.max(18,Math.min(r.w,r.h))/72;tornado(r.cx,r.y+r.h*.81,t-420,kr);hit(r.cx,r.cy,t-420,kr,'wind');}}}
 else {charge(origin,t,k*.66,160);for(let i=0;i<5;i++){const age=t-95-i*180,q=clamp(age/300),arc=(i%2?8:-5)*k;if(age>=0&&age<300){const p=pathPoint(origin,dst,q,arc),ang=arcAngle(origin,dst,q,arc);const pts=[];for(let j=0;j<=10;j++){const v=clamp(q-(1-j/10)*.22),xy=pathPoint(origin,dst,v,arc);pts.push([xy.x,xy.y+(i%2?1:-1)*Math.sin(j/10*PI)*4*k]);}ribbon(pts,2.2*k,blue.mid,.64);line(pts,blue.white,.9*k,.73);slash(p.x,p.y,ang,k*(.72+.05*(i%3)),1);}if(age>=300)slashHit(b.cx,b.cy,age-300,k);}}
 };
 }
@@ -621,8 +710,79 @@ function groundElectric(r,s,t,pulse,index){
 
 renderers['pikachu']=(j,t,a,b,bs,area,friends)=>{const m=j.id,s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;
 const origin={x:a.cx+dir*s*.23,y:a.cy-s*.035},dest={x:b.cx,y:b.cy-s*.015};
-if(m==='bola-voltio'){const grow=smooth(t/320);if(t<320){bodyCharge(a,s,t,grow,dir);orb(origin.x,origin.y,s*(.045+.135*grow),t,Math.min(1,grow+.20));}else if(t<770){const p=clamp((t-320)/450),x=mix(origin.x,dest.x,ease(p)),y=mix(origin.y,dest.y,p)-Math.sin(PI*p)*s*.11;electricWind(x,y,s,t,dir,.85);orb(x,y,s*.19,t,1);}sparks(dest.x,dest.y,s,(t-770)/620,1.35);}
-else if(m==='placaje-electrico'){let dx=0,dy=0;if(t<130)bodyCharge(a,s,t,ease(t/130),dir);else if(t<350){const q=smooth((t-130)/220);dx=(b.cx-a.cx-dir*s*.33)*q;dy=-Math.sin(PI*q)*s*.49;}else if(t<1250){dx=b.cx-a.cx-dir*s*.32+dir*s*.10*Math.sin(PI*((t-350)/200%1));}else if(t<1550){dx=(b.cx-a.cx-dir*s*.32)*(1-smooth((t-1250)/300));}motion(j,dx,dy);for(let i=0;i<5;i++){let age=t-350-i*200;sparks(b.cx,b.cy,s*.78,age/245,1.05);if(age>=0&&age<140)bolt(a.cx+dx+dir*s*.15,a.cy+dy,b.cx,b.cy,s*.18,i*81+Math.floor(age/38),1-age/140,s*.025,5,i%2===1);}if(t>=130&&t<1550)electricWind(a.cx+dx,a.cy+dy,s,t,dir,.9);if(t>=1300&&t<4300){speedAura(a,s,t,.88);for(const r of friends)speedAura(r,s,t,.88);}}
+if(m==='bola-voltio'){
+ const lanzamiento=320,impacto=770,aterrizaje=660,altura=s*.56;
+ // Salto vertical en su casilla; la bola se prepara durante la subida.
+ const elevacion=t<lanzamiento?altura*Math.sin(PI*.5*clamp(t/lanzamiento)):
+   altura*(1-Math.pow(clamp((t-lanzamiento)/(aterrizaje-lanzamiento)),2));
+ motion(j,0,-elevacion);
+ const carga={...a,cy:a.cy-elevacion};
+ const salida={x:origin.x,y:origin.y-altura};
+ if(t>=90&&t<lanzamiento){
+   const grow=smooth((t-90)/(lanzamiento-90));
+   bodyCharge(carga,s,t,grow,dir);
+   orb(origin.x,origin.y-elevacion,s*(.045+.135*grow),t,Math.min(1,grow+.20));
+ }else if(t>=lanzamiento&&t<impacto){
+   const p=clamp((t-lanzamiento)/(impacto-lanzamiento)),x=mix(salida.x,dest.x,ease(p)),y=mix(salida.y,dest.y,p)-Math.sin(PI*p)*s*.11;
+   electricWind(x,y,s,t,dir,.85);orb(x,y,s*.19,t,1);
+ }
+ sparks(dest.x,dest.y,s,(t-impacto)/620,1.35);
+}
+else if(m==='placaje-electrico'){
+ const dxCabeza=b.cx-a.cx,dyCabeza=b.cy-a.cy-s*.74;
+ const llegada=650,regreso=690,fin=930;
+ const ancho=b.w*.34,base=b.cy-a.cy;
+ const pieY=base+b.h*.34,altoY=base-b.h*.32;
+ const cercaX=dxCabeza-dir*ancho,lejosX=dxCabeza+dir*ancho;
+ const pos=(tt)=>{
+  if(tt<130)return [0,0];
+  // Acercamiento directo hasta el pie del rival.
+  if(tt<260){const q=clamp((tt-130)/130);return [mix(0,cercaX,q),mix(0,pieY,q)-Math.sin(PI*q)*s*.08];}
+  // La Z se dibuja sobre el sprite, no en el espacio entre las dos unidades.
+  if(tt<365){const q=clamp((tt-260)/105);return [mix(cercaX,lejosX,q),mix(pieY,pieY-b.h*.06,q)];}
+  if(tt<480){const q=clamp((tt-365)/115);return [mix(lejosX,cercaX,q),mix(pieY-b.h*.06,altoY,q)];}
+  if(tt<585){const q=clamp((tt-480)/105);return [mix(cercaX,lejosX,q),mix(altoY,altoY-b.h*.035,q)];}
+  // Último impulso corto para quedar centrado sobre la cabeza.
+  if(tt<llegada){const q=clamp((tt-585)/(llegada-585));return [mix(lejosX,dxCabeza,q),mix(altoY-b.h*.035,dyCabeza,q)];}
+  if(tt<regreso)return [dxCabeza,dyCabeza];
+  if(tt<fin){const q=clamp((tt-regreso)/(fin-regreso));return [mix(dxCabeza,0,q),mix(dyCabeza,0,q)-Math.sin(PI*q)*s*.62];}
+  return [0,0];
+ };
+ const [dx,dy]=pos(t);
+ if(t<130)bodyCharge(a,s,t,ease(t/130),dir);
+ motion(j,dx,dy);
+ // Rastro breve de los tres tramos: se desvanece en cuanto llega al objetivo.
+ if(t>=260&&t<585+230){
+  const vertices=[260,365,480,585];
+  for(let i=0;i<3;i++){
+   const ini=vertices[i],end=vertices[i+1];
+   if(t<=ini)continue;
+   const p=pos(ini),q=pos(Math.min(t,end));
+   const fade=1-clamp((t-Math.min(t,end))/220);
+   if(fade>0&&Math.hypot(q[0]-p[0],q[1]-p[1])>1){
+    line([[a.cx+p[0],a.cy+p[1]],[a.cx+q[0],a.cy+q[1]]],'#ffc83f',s*.095,fade*.23);
+    bolt(a.cx+p[0],a.cy+p[1],a.cx+q[0],a.cy+q[1],s*.06,i*37+Math.floor(t/48),fade*.85,s*.042,7);
+   }
+  }
+ }
+ if(t>=regreso&&t<fin+90){
+  for(let i=0;i<5;i++){
+   const tt=t-i*18,prev=Math.max(regreso,tt-18);
+   if(tt<=regreso||tt>fin)continue;
+   const p=pos(prev),q=pos(tt),fade=(1-i/5)*.8;
+   if(Math.hypot(q[0]-p[0],q[1]-p[1])>1)bolt(a.cx+p[0],a.cy+p[1],a.cx+q[0],a.cy+q[1],s*.06,i*37+Math.floor(tt/35),fade,s*.045,4);
+  }
+ }
+ // Los cinco destellos acompañan el contacto durante la subida, sin detener el rebote.
+ const golpes=[260,365,480,585,llegada];
+ for(let i=0;i<5;i++){
+  const age=t-golpes[i],p=pos(golpes[i]);
+  sparks(a.cx+p[0],Math.max(b.cy-b.h*.40,a.cy+p[1]),s*.67,age/185,1.05);
+  if(age>=0&&age<85&&t<regreso)bolt(a.cx+dx,a.cy+dy+s*.18,b.cx,b.cy-s*.24,s*.10,i*81+Math.floor(age/38),1-age/85,s*.025,5,i%2===1);
+ }
+ if(t>=130&&t<fin)electricWind(a.cx+dx,a.cy+dy,s,t,t<365?dir:t<480?-dir:t<regreso?dir:-dir,.9);
+ if(t>=1300&&t<4300){speedAura(a,s,t,.88);for(const r of friends)speedAura(r,s,t,.88);}
+}
 else{bs.forEach((r,i)=>{cloud(r,s,t,smooth(t/220)*(1-smooth((t-1050)/450)));for(let k=0;k<4;k++){const age=t-300-k*200-i*80;thunder(r,s,age,k*71+i*23+4,i===0?1.18:.82);sparks(r.cx,r.cy+s*.11,s*.84,age/320,1);}});if(t>=300&&t<1130)area.forEach((r,i)=>groundElectric(r,s,t,300+Math.floor((t-300)/200)*200,i));}
 };
 }
@@ -2703,7 +2863,7 @@ const definitions={
  'hoja-afilada':['ultimas',2000,'Leafeon'],'hoja-aguda':['ultimas',1485,'Leafeon'],'cuchilla-solar':['ultimas',3000,'Leafeon'],
 
  'bomba-acida':['arbok',1250,'Arbok'],'picotazo-veneno':['arbok',1100,'Arbok'],'deslumbrar':['arbok',5300,'Arbok'],
- 'vendaval':['cramorant',1800,'Cramorant'],'tajo-aereo':['cramorant',1770,'Cramorant'],'tragamisil':['cramorant',4000,'Cramorant'],'tragamisil-proyectil':['cramorant',650,'Cramorant'],'tragamisil-rebote':['cramorant',650,'Cramorant'],
+ 'vendaval':['cramorant',1800,'Cramorant'],'tajo-aereo':['cramorant',1770,'Cramorant'],'tragamisil':['cramorant',4000,'Cramorant'],'tragamisil-proyectil':['cramorant',860,'Cramorant'],'tragamisil-rebote':['cramorant',650,'Cramorant'],
  'trampa-rocas':['dwebble',3400,'Dwebble Crustle'],'tijera-x':['dwebble',5000,'Dwebble Crustle'],'remolino-petreo':['dwebble',2000,'Dwebble Crustle'],
  'tajo-cruzado':['machop',4000,'Machop Machoke Machamp'],'sumision':['machop',1700,'Machoke Machamp'],'somanta-epica':['machop',2450,'Machop Machoke Machamp'],
  'torbellino':['marill-v2',5000,'Marill Azumarill'],'carantona':['marill-v2',1500,'Azumarill'],'acua-cola':['marill-v2',1550,'Azumarill'],
@@ -2881,7 +3041,7 @@ function moveSprite(j,u,dx,dy,rot,flip){
 }
 function motion(j,x,y){moveSprite(j,j.u,x,y);}
 function targetMotion(j,i,x,y,rot){moveSprite(j,j.targets[i],x,y,rot);}
-function clearFamily(){if(raf)cancelAnimationFrame(raf);raf=0;for(const j of active)clearMotion(j);active=[];canvas?.remove();canvas=null;}
+function clearFamily(){if(raf)cancelAnimationFrame(raf);raf=0;for(const j of active)clearMotion(j);active=[];limpiarPecesTragamisil(true);canvas?.remove();canvas=null;}
 // El portal de Hoopa pertenece al suelo de la casilla, por debajo del sprite.
 const portalesHoopa = new Map();
 const bayasHoopa = [
@@ -3103,6 +3263,7 @@ function loop(now){
   finally{ctx.restore();}
   return true;
  });
+ limpiarPecesTragamisil();
  if(active.length)raf=requestAnimationFrame(loop);else clearFamily();
 }
 function start(id,u,target,targets=[],opts={}){
@@ -3129,6 +3290,13 @@ function start(id,u,target,targets=[],opts={}){
   const def=definitions[id],name=u?.pokemon?.nombre;
   if(id==='mew-espacio')return name==='Mewtwo'&&iniciarEspacioSuelo(u);
   if(!def||!(def[2]===name||def[2].split(' ').includes(name))||!((id==='velo-aurora-aliado'||clefableHeal(id)||receptorTrio(id)||receptorQuad(id)||receptorSeis(id)||receptorLegend(id)||id==='beso-drenaje-corazon')?alive(target):alive(u))||document.hidden)return false;
+  // El motor pide el proyectil y el rebote en el mismo ataque. Unimos ambos en un
+  // solo trabajo visual, de modo que el mismo GIF hace los dos recorridos.
+  if(id==='tragamisil-rebote'&&opts.origen&&target){
+   const previo=[...active].reverse().find(j=>j.id==='tragamisil-proyectil'&&j.u===u&&j.targets[0]===opts.origen&&!j.pescadoRebote&&performance.now()-j.start<255);
+   const destino=unitRect(target);
+   if(previo&&destino){previo.pescadoRebote=target;previo.pescadoReboteRect=destino;return true;}
+  }
   const a=unitRect(opts.origen||u)||(id==='beso-drenaje-corazon'?opts.anchor:null);if(!a)return false;
   const ts=[...new Set([target,...targets].filter(Boolean))],bs=ts.map(unitRect);
   if(ts.length&&!bs[0])return false;

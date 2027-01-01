@@ -1,0 +1,11 @@
+VENDAVAL V3 - GIRO LATERAL RAPIDO
+
+1. Cierra el juego.
+2. Extrae los tres archivos en la carpeta principal pokemon-tft, junto a index.html.
+3. Ejecuta ACTUALIZAR_VENDAVAL_V3.cmd.
+4. Abre el juego y pulsa Ctrl+F5.
+
+Alterna izquierda y derecha cada 125 ms (el doble de velocidad que V2).
+La elevacion, el area, el dano y el tiempo de control de 0,75 s no cambian.
+Incluye las mejoras anteriores. Se admite la version base, V1 o V2.
+Las copias de seguridad quedan en _revision/vendaval-giro-v3.

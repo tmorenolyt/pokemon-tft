@@ -263,9 +263,9 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
 
     "vendaval": {
         nombre: "Vendaval",
-        tipo: MOV_TIPO.LINEAL,
+        tipo: MOV_TIPO.AREA,
         alcance: 8,
-        area: 0,
+        area: 1,
         prioridad: MOV_PRIORIDAD.ALEATORIO,
         sonido: "Vendaval",
         volumenSonido: 0.4,
@@ -280,21 +280,39 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             if (!objetivoPrincipal) return false;
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 2.00));
 
-            // 🆕 Marcar la casilla del enemigo (CIAN)
+            // Radio de una casilla alrededor del objetivo, incluidas las diagonales.
+            // No se propaga a vecinos de los vecinos.
+            const afectados = [...new Set([objetivoPrincipal, ...enemigosVivos.filter(e =>
+                e !== objetivoPrincipal && movDistanciaChebyshev(objetivoPrincipal, e) <= 1)])];
             if (typeof movMarcarCasillaConTipo === 'function') {
-                const posObj = movObtenerPosicionGlobal(objetivoPrincipal);
-                if (posObj) movMarcarCasillaConTipo(posObj.fila, posObj.col, 'Volador', 900);
+                for (const u of afectados) {
+                    const p = movObtenerPosicionGlobal(u);
+                    if (p) movMarcarCasillaConTipo(p.fila, p.col, 'Volador', 900);
+                }
             }
 
-            const animada = window.vfxFamilias?.start('vendaval', atacante, objetivoPrincipal);
+            const animada = window.vfxFamilias?.start('vendaval', atacante, objetivoPrincipal, afectados);
             if (typeof playSonidoMovimiento === 'function') playSonidoMovimiento('Vendaval', 0.10);
-            if (typeof movMostrarLineaProyectil === 'function') !animada && movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(34, 211, 238, 0.95)', 500);
-            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 }); }, 250);
-            movAplicarDaño(atacante, objetivoPrincipal, dañoFinal, false);
-            if (objetivoPrincipal.hp > 0 && !objetivoPrincipal.muerto) {
-                movKnockup(objetivoPrincipal, 0.75);
-                (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(objetivoPrincipal, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'soft', sizeIcono: 'small', duracionMs: 750, persistente: true, pulso: true, claseExtra: 'icon-wind' }); }, 400);
-            }
+            if (!animada && typeof movMostrarLineaProyectil === 'function') movMostrarLineaProyectil(atacante, objetivoPrincipal, 'rgba(34, 211, 238, 0.95)', 500);
+
+            // El daño y la elevación coinciden con la llegada del tornado.
+            const rondaVendaval = window._combateSeq;
+            (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => {
+                if (window._combateSeq !== rondaVendaval || atacante.hp <= 0 || atacante.muerto) return;
+                for (const u of afectados) {
+                    if (!u || u.hp <= 0 || u.muerto) continue;
+                    if (!animada && typeof movMostrarEfectoVisual === 'function') {
+                        movMostrarEfectoVisual(u, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'strong', sizeIcono: 'large', duracionMs: 900 });
+                    }
+                    movAplicarDaño(atacante, u, dañoFinal, false);
+                    if (u.hp > 0 && !u.muerto) {
+                        movKnockup(u, 0.75, 'vendaval');
+                        if (!animada && typeof movMostrarEfectoVisual === 'function') {
+                            movMostrarEfectoVisual(u, { color: MOV_COLOR.CYAN, icono: 'mov:Vendaval', intensidad: 'soft', sizeIcono: 'small', duracionMs: 750, persistente: true, pulso: true, claseExtra: 'icon-wind' });
+                        }
+                    }
+                }
+            }, 420);
             return true;
         }
     },

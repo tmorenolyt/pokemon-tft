@@ -640,7 +640,7 @@ function movAplicarSlow(objetivo, porcentaje, duracionSeg, etiqueta = '') {
 
 // Animación de sprite "elevado en el aire" (la misma que usa Vendaval).
 // Reutilizable para efectos que deben mostrar la carta levantada un tiempo.
-function movAnimarEnAire(objetivo, duracionSeg) {
+function movAnimarEnAire(objetivo, duracionSeg, variante = '') {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto) return;
 
     try {
@@ -650,10 +650,48 @@ function movAnimarEnAire(objetivo, duracionSeg) {
             if (sprite && sprite.style) {
                 sprite.classList.remove('airborne');
                 void sprite.offsetWidth;
-                sprite.style.animation = `knockupAirborne ${duracionSeg}s ease`;
+                const vendavalAlto = variante === 'vendaval';
+                const animacion = vendavalAlto ? 'knockupVendaval' : 'knockupAirborne';
+                if (vendavalAlto) {
+                    const altoCasilla = pos.elemento.offsetHeight || pos.elemento.clientHeight || 90;
+                    const altura = Math.round(altoCasilla * 0.44);
+                    // La traslación independiente no se cancela cuando termina damageShake.
+                    if (typeof sprite.animate === 'function') {
+                        let elevacion, giro;
+                        try {
+                            sprite._vendavalElevacion?.cancel();
+                            sprite._vendavalGiro?.cancel();
+                            const frames = [[0,0],[.30,.92],[.60,1],[.85,.42],[1,0]];
+                            elevacion = sprite.animate(frames.map(([offset,f]) => ({
+                                offset, translate: `0 ${-altura*f}px`
+                            })), { duration: duracionSeg * 1000, easing: 'ease', fill: 'none' });
+                            // Como Hoja Aguda: alternar solo la orientación horizontal cada 125 ms.
+                            const duracionMs = duracionSeg * 1000;
+                            const giroFrames = [];
+                            for(let ms=0;ms<duracionMs;ms+=125){
+                                giroFrames.push({offset:ms/duracionMs,scale:Math.floor(ms/125)%2?'-1 1':'1 1',easing:'steps(1,end)'});
+                            }
+                            giroFrames.push({offset:1,scale:'1 1'});
+                            giro = sprite.animate(giroFrames,{duration:duracionMs,easing:'linear',fill:'none'});
+                            sprite._vendavalGiro = giro;
+                            const limpiarGiro = () => { if(sprite._vendavalGiro === giro) delete sprite._vendavalGiro; };
+                            giro.onfinish = limpiarGiro;
+                            giro.oncancel = limpiarGiro;
+                            sprite._vendavalElevacion = elevacion;
+                            const limpiar = () => { if(sprite._vendavalElevacion === elevacion) delete sprite._vendavalElevacion; };
+                            elevacion.onfinish = limpiar;
+                            elevacion.oncancel = limpiar;
+                            return;
+                        } catch (e) { elevacion?.cancel(); giro?.cancel(); /* CSS como alternativa. */ }
+                    }
+                    sprite.style.setProperty('--vendaval-altura', altura + 'px');
+                }
+                sprite.style.animation = `${animacion} ${duracionSeg}s ease` + (vendavalAlto ? `, knockupVendavalGiro ${duracionSeg}s steps(1,end)` : '');
                 sprite.classList.add('airborne');
                 (window.CreativeMovLab?.timeout || setTimeout)(() => {
                     if (sprite && sprite.style) {
+                        if (vendavalAlto && !sprite.style.animation.includes('knockupVendaval')) return;
+                        if (vendavalAlto) sprite.style.removeProperty('--vendaval-altura');
                         sprite.style.animation = '';
                         sprite.classList.remove('airborne');
                     }
@@ -665,11 +703,11 @@ function movAnimarEnAire(objetivo, duracionSeg) {
     }
 }
 
-function movKnockup(objetivo, duracionSeg) {
+function movKnockup(objetivo, duracionSeg, variante = '') {
     if (!objetivo || objetivo.hp <= 0 || objetivo.muerto || objetivo.inmuneImpedimentos) return;
 
     movAplicarSlow(objetivo, 1.00, duracionSeg, '(lanzado por los aires)');
-    movAnimarEnAire(objetivo, duracionSeg);
+    movAnimarEnAire(objetivo, duracionSeg, variante);
 }
 
 // ============================================================

@@ -1,0 +1,19 @@
+MI AVATAR - ORGANIZACION V5
+
+1. Cierra el juego.
+2. Extrae TODO el ZIP en la carpeta principal del juego, junto a index.html.
+3. Ejecuta ACTUALIZAR_ORGANIZACION_AVATAR.cmd.
+4. Si termina sin errores, abre el juego y pulsa Ctrl+F5.
+
+Incluye el orden Entrenador/Entrenadora, Tono de piel, Peinado, Cejas,
+Ojos, Orejas, Boca, Vello facial, Ropa, Accesorios.
+Modelo chico/chica solo en Entrenador, cuerpo entero, giro bajo el avatar.
+Color fijo bajo el catalogo de pelo y ropa. Ropa con Parte superior,
+Parte inferior y Calzado. Restablecer siempre visible y desactivado cuando
+no hay opciones. Ocho grupos de accesorios, por ahora sin objetos.
+No activa las expresiones ni otras capas que aun no estan finalizadas.
+Conserva las claves de personalizacion y las prendas de la version anterior.
+Requiere que el juego tenga el editor de avatar por capas instalado.
+Incluye el motor de ropa actualizado (no necesita instalar Ropa V1 aparte).
+Copia de seguridad: _revision/avatar-organizacion-v5.
+Se recompilan los bundles; no se modifican los archivos de combate.

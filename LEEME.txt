@@ -1,8 +1,15 @@
-CORRECCION DE CASILLAS - CUCHILLA SOLAR
-Requiere la actualización anterior de Áreas de movimientos.
-Extrae los tres archivos en la carpeta principal del juego, junto a package.json.
-Ejecuta ACTUALIZAR_CUCHILLA_SOLAR_CASILLAS.cmd (Git y Node.js).
-Recarga con Ctrl+F5; reinicia el servidor si corresponde.
-Solo se marcan las casillas de enemigos seleccionados para recibir el golpe, no las casillas vacías de la línea ni la del lanzador.
-No se modifica el daño, el alcance real ni la longitud visual de la V9.
-Prueba: un objetivo y dos objetivos alineados reciben 356% cada uno, sin marcar huecos ni afectar a un objetivo fuera de la línea. Las seis pruebas de áreas han pasado.
+CORRECCION DE LA APARICION DE LAS ISLAS LEJANAS AL RECARGAR
+
+Requiere haber instalado Correccion_Fondo_Menu_F5.zip.
+
+1. Extrae los tres archivos en la carpeta principal del juego, junto a index.html.
+2. Ejecuta ACTUALIZAR_ISLAS_SIN_POPOUT.cmd.
+3. Abre el juego y pulsa Ctrl+F5 una vez.
+
+Se mantiene el paisaje original. El fondo principal y la capa de islas
+lejanas se cargan y decodifican antes de mostrar la portada. Las demas
+islas se precargan despues. Durante la primera carga puede verse un breve
+fondo azul marino; evita que las capas se muestren por separado.
+
+No modifica imagenes, combates, avatares, musica ni progreso. Guarda
+copias .antes-sin-popout de los dos archivos modificados.

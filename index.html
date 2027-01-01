@@ -1,6 +1,42 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<!-- ISLAS_SIN_POPOUT_V2: carga el paisaje completo antes de mostrarlo. -->
+<style>
+html.mi-islas-arranque body:not(.mi-modos) #menuPrincipal {background:#102842!important}
+html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!important}
+</style>
+<script>
+(function(){
+  var html=document.documentElement;
+  html.classList.add('mi-islas-arranque');
+  var base='assets/backgrounds/menu-islas/',cache=new Map();
+  var archivos={bosque:['bosque-original.webp','bosque.webp'],glaciar:['glaciar.webp'],ruinas:['ruinas-velas.webp','ruinas.webp'],volcan:['volcan.webp']};
+  function cargar(file){
+    if(cache.has(file))return cache.get(file);
+    var img=new Image();
+    var prom=new Promise(function(ok){
+      img.onload=function(){
+        if(typeof img.decode==='function')img.decode().then(function(){ok(true)},function(){ok(true)});
+        else ok(true);
+      };
+      img.onerror=function(){ok(false)};
+      img.src=base+file;
+    });
+    cache.set(file,prom);return prom;
+  }
+  var timer=setTimeout(function(){html.classList.remove('mi-islas-arranque')},6500);
+  window.MenuIslasArranque={
+    cargar:function(key){return Promise.all((archivos[key]||archivos.bosque).map(cargar))},
+    mostrar:function(){clearTimeout(timer);html.classList.remove('mi-islas-arranque')},
+    precargar:function(){Object.values(archivos).forEach(function(lista){lista.forEach(cargar)})}
+  };
+  var id='auto';
+  try{id=localStorage.getItem('pktft_mapa_v1')||id}catch(e){}
+  window.MenuIslasArranque.cargar(({planta:'bosque',hielo:'glaciar',fantasma:'ruinas',fuego:'volcan'})[id]||'bosque');
+})();
+</script>
+
     <meta name="arena-revision" content="b3b7d3a20c2dda8c" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover" />
@@ -27,7 +63,7 @@
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=f12e83089f" />
+    <link rel="stylesheet" href="css/bundle.css?v=1a7df8eb4d" />
     <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
     <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
     <link rel="stylesheet" href="css/redisenos-menu.css?v=1" />
@@ -301,9 +337,21 @@
         <div id="vistaMenu" class="menu-vista activa">
             <!-- Fondo del menu: imagen completa (sin recortar) + relleno desenfocado -->
             <div class="menu-bg" aria-hidden="true">
-                <img class="menu-bg-blur" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
-                <img class="menu-bg-img" src="assets/backgrounds/menu-portada.webp" alt="" draggable="false">
+                <img class="menu-bg-blur" src="assets/backgrounds/menu-islas/bosque-original.webp" alt="" draggable="false">
+                <img class="menu-bg-img" src="assets/backgrounds/menu-islas/bosque-original.webp" alt="" draggable="false">
             </div>
+            <script>
+/* PORTADA_F5_V1: restaura la isla equipada antes de cargar el juego. */
+(function(){
+  var isla='bosque-original.webp';
+  try {
+    var id=localStorage.getItem('pktft_mapa_v1');
+    isla=({planta:'bosque-original.webp',hielo:'glaciar.webp',fantasma:'ruinas-velas.webp',fuego:'volcan.webp'})[id]||isla;
+  } catch(e) {}
+  var imgs=document.querySelectorAll('#vistaMenu .menu-bg img');
+  for(var i=0;i<imgs.length;i++) imgs[i].src='assets/backgrounds/menu-islas/'+isla;
+})();
+</script>
             <div class="rd-isla-avatar" aria-hidden="true"><img id="rdIslaAvatar" alt="" hidden></div>
             <div class="menu-container">
                                 <!-- HEADER -->
@@ -1816,8 +1864,9 @@
          js/audioGestor.js sigue desactivado. -->
     <script defer src="js/ui/avatarAspectoDatos.js?v=2"></script>
     <script defer src="js/ui/avatarAspecto.js?v=cbd648aeec91"></script>
-    <script defer src="js/bundle.js?v=f12e83089f"></script>
-    <script defer src="js/ui/redisenosMenu.js?v=1"></script>
+    <script defer src="js/ui/avatarRopaV2.js?v=10-sisa-largo"></script>
+    <script defer src="js/bundle.js?v=1a7df8eb4d"></script>
+    <script defer src="js/ui/redisenosMenu.js?v=menu-f5-20270101"></script>
     <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
     <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>
 
@@ -1853,6 +1902,6 @@ setTimeout(function () {
     } catch (e) { }
 }, 4300);
 </script>
-    <script defer src="js/ui/menuIslas.js?v=aspecto-1"></script>
+    <script defer src="js/ui/menuIslas.js?v=menu-f5-popout-v2"></script>
 </body>
 </html>
