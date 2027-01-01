@@ -1634,7 +1634,7 @@ window.movAreas = (() => {
                 n.setAttribute?.('aria-hidden','true');cell.appendChild(n);nodos.set(key,n);
             }
             n.style.setProperty('--mov-area-color',tipos(mark.tipo));
-            n.style.setProperty('--mov-area-fill',detallado?'27%':'15%');
+            n.style.setProperty('--mov-area-fill',detallado?'23%':'10%');
             n.style.setProperty('--mov-area-border',detallado?'2px':'1px');
             n.style.setProperty('--mov-area-alpha',String(Math.min(1,(now-mark.inicio+25)/110,(mark.fin-now)/170)));
         }

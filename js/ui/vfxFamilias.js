@@ -18,7 +18,7 @@ function prepararPezTragamisil(){
 function limpiarPecesTragamisil(todos=false){
  for(const [j,img] of pecesTragamisil)if(todos||!active.includes(j)){img.remove();pecesTragamisil.delete(j);}
 }
-function mostrarPezTragamisil(j,pos,dir,ancho,escala=1){
+function mostrarPezTragamisil(j,pos,dir,ancho,escala=1,tilt=0){
  let img=pecesTragamisil.get(j);
  if(!pos){if(img)img.style.display='none';return;}
  if(!img||!img.isConnected){
@@ -28,7 +28,7 @@ function mostrarPezTragamisil(j,pos,dir,ancho,escala=1){
   pecesTragamisil.set(j,img);
  }
  img.style.display='block';img.style.left=pos.x+'px';img.style.top=pos.y+'px';img.style.width=ancho+'px';
- img.style.transform='translate(-50%,-50%) scale('+dir*escala+','+escala+')';
+ img.style.transform='translate(-50%,-50%) rotate('+tilt+'rad) scale('+dir*escala+','+escala+')';
 }
 function tileRing(r,s,age,color){if(age<0||age>440)return;const q=age/440;ctx.save();ctx.globalAlpha=(1-q)*.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,s*.02);ctx.beginPath();ctx.ellipse(r.cx,r.cy+s*.30,s*(.12+ease(q)*.24),s*(.04+ease(q)*.09),0,0,TAU);ctx.stroke();ctx.restore();}
 {
@@ -182,6 +182,7 @@ function origenPezTragamisil(a,b){
  if(r?.width>0&&r?.height>0)return {x:r.left+r.width*(dir>0?.69:.31),y:r.top+r.height*.30};
  return {x:a.cx+dir*s*.112,y:a.cy-s*.112};
 }
+// TRAGAMISIL_RECTO_V1: trayectoria lineal, tanto lanzamiento como rebote.
 function renderPezTragamisil(j,t,a,b,s,k){
  const factor=s/116,primera=255,segunda=210;
  const soloRebote=j.id==='tragamisil-rebote';
@@ -194,15 +195,15 @@ function renderPezTragamisil(j,t,a,b,s,k){
  const destino2=j.pescadoImpacto2||(rb?{x:rb.cx,y:rb.cy}:null);
  let viaje=null;
  if(soloRebote){
-  if(t<segunda)viaje={from:inicio,to:impacto,p:t/segunda,arc:13*k};
-  else estelaPezTragamisil(inicio,impacto,1,13*k,t,.66*(1-clamp((t-segunda)/120)),factor,0);
+  if(t<segunda)viaje={from:inicio,to:impacto,p:t/segunda,arc:0};
+  else estelaPezTragamisil(inicio,impacto,1,0,t,.66*(1-clamp((t-segunda)/120)),factor,0);
   hit(impacto.x,impacto.y,t-segunda,k*.74,'water');
  }else{
-  if(t<primera)viaje={from:inicio,to:impacto,p:t/primera,arc:9*k,emerge:true};
-  else if(destino2&&t<primera+segunda){viaje={from:impacto,to:destino2,p:(t-primera)/segunda,arc:13*k};estelaPezTragamisil(inicio,impacto,1,9*k,t,.55*(1-clamp((t-primera)/120)),factor,0);}
+  if(t<primera)viaje={from:inicio,to:impacto,p:t/primera,arc:0,emerge:true};
+  else if(destino2&&t<primera+segunda){viaje={from:impacto,to:destino2,p:(t-primera)/segunda,arc:0};estelaPezTragamisil(inicio,impacto,1,0,t,.55*(1-clamp((t-primera)/120)),factor,0);}
   else{
    const fin=primera+(destino2?segunda:0);
-   estelaPezTragamisil(destino2?impacto:inicio,destino2||impacto,1,(destino2?13:9)*k,t,.66*(1-clamp((t-fin)/120)),factor,0);
+   estelaPezTragamisil(destino2?impacto:inicio,destino2||impacto,1,0,t,.66*(1-clamp((t-fin)/120)),factor,0);
   }
   hit(impacto.x,impacto.y,t-primera,k*.74,'water');
   if(destino2)hit(destino2.x,destino2.y,t-primera-segunda,k*.74,'water');
@@ -217,7 +218,9 @@ function renderPezTragamisil(j,t,a,b,s,k){
  if(viaje){
   estelaPezTragamisil(viaje.from,viaje.to,viaje.p,viaje.arc,t,1,factor);
   const pos=pathPoint(viaje.from,viaje.to,viaje.p,viaje.arc),dir=Math.sign(viaje.to.x-viaje.from.x)||1;
-  mostrarPezTragamisil(j,pos,dir,s*.484,viaje.emerge?mix(.55,1,smooth(viaje.p*7)):1);
+  const angle=Math.atan2(viaje.to.y-viaje.from.y,viaje.to.x-viaje.from.x);
+  const tilt=angle-(dir<0?(angle<0?-Math.PI:Math.PI):0);
+  mostrarPezTragamisil(j,pos,dir,s*.484,viaje.emerge?mix(.55,1,smooth(viaje.p*7)):1,tilt);
  }else mostrarPezTragamisil(j,null);
 }
 renderers['cramorant']=(j,t,a,b,bs,area,friends)=>{const m=j.id,s=Math.max(18,Math.min(a.w,a.h)),dir=Math.sign(b.cx-a.cx)||1;

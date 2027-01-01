@@ -699,6 +699,205 @@ for(const [key,file] of Object.entries({
 })){
  const im=new Image();im.src=base+file;sheets[key]=im;
 }
+// CHARM_FX_V7: llama continua y símbolo de fuego fijo (previas aprobadas).
+const fireSmooth=x=>{x=CLAMP(x);return x*x*(3-2*x)};
+function fixedFlame(ctx,o,b,t){
+ const age=t;if(age<0)return;
+ const power=.85+.15*fireSmooth(age/25);
+ if(power<.002)return;
+ const dx=b.x-o.x,dy=b.y-o.y,angle=Math.atan2(dy,dx),dist=Math.hypot(dx,dy),len=dist*(.86+.14*fireSmooth(age/25))*(.90+.10*power);
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(angle);
+ // A connected flame: its root never detaches; the edges flow toward the target.
+ const phase=age*.047,n=68;
+ function edge(u,side){
+  const flame=(.5+.5*Math.sin(22*u-phase+side*2.7))**2.5;
+  const detail=(.5+.5*Math.sin(48*u-phase*1.43+side*4))**3;
+  const taper=Math.pow(Math.max(0,1-u),.48),spread=(2+23*Math.pow(u,.78))*taper*power;
+  const tipFlare=spatialPeak(u,.77,.13)*4.0;
+  return (spread*(.77+.52*flame+.15*detail)+tipFlare)*Math.min(1,.15+u*8);
+ }
+ function spatialPeak(u,c,w){return Math.max(0,1-Math.abs(u-c)/w)}
+ const center=u=>Math.sin(17*u-phase*.8)*1.6*u*(1-u)*power;
+ // The end of the jet is part of the very same filled path. Its top edge
+ // bends up on contact and its lower edge flows down, like flame deflecting
+ // against a surface, not like several separate flames pasted over the sprite.
+ function body(f,color,length,offset=0){
+  const shoulder=.83,L=len*length,scale=f*power;
+  const lift=(10.5+3.5*Math.sin(phase*1.18)+1.4*Math.sin(phase*2.7))*scale;
+  const run=(3.5+2.2*Math.sin(phase*.82+1))*scale;
+  const lower=(6.0+2.5*Math.sin(phase*1.1+2.6))*scale;
+  const x=L*shoulder,ey=center(shoulder)-edge(shoulder,0)*f+offset,by=center(shoulder)+edge(shoulder,1)*f+offset;
+  ctx.beginPath();
+  for(let i=0;i<=n;i++){const u=i/n*shoulder,xx=L*u,y=center(u)-edge(u,0)*f+offset;if(i===0)ctx.moveTo(xx,y);else ctx.lineTo(xx,y);}
+  // All curves join seamlessly to the sampled moving edges.
+  ctx.bezierCurveTo(x+L*.045,ey-1.6*scale,L*.94,-lift*.8,L+run,-lift);
+  ctx.bezierCurveTo(L+run*.48,-lift*.55,L*1.035,-lift*.40,L*1.04,-lift*.13);
+  ctx.bezierCurveTo(L*1.055,-lift*.02,L*.985,lower*.60,L+run*.62,lower);
+  ctx.bezierCurveTo(L*.94,lower*.95,L*.91,by*.88,x,by);
+  for(let i=n-1;i>=0;i--){const u=i/n*shoulder;ctx.lineTo(L*u,center(u)+edge(u,1)*f+offset);}
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ }
+ body(1,'#bd3c20',1.04);body(.84,'#ee5926',1.015);body(.66,'#ff912a',.995);body(.41,'#ffd64b',.94);body(.18,'#fff2a1',.84);
+ // Internal hot streaks travel inside the flame, without splitting the silhouette.
+ ctx.globalAlpha=.72*power;
+ for(let i=0;i<5;i++){
+  const u=(age/130+i*.2)%1;if(u<.10||u>.88)continue;
+  const x=len*u,y=center(u)+Math.sin(i*2.9+age*.04)*edge(u,i%2)*.24;
+  ctx.beginPath();ctx.moveTo(x-3,y);ctx.quadraticCurveTo(x+2,y-2.1,x+9,y-.5);ctx.quadraticCurveTo(x+4,y+1.5,x-3,y);ctx.fillStyle=i%2?'#ffb239':'#fff4af';ctx.fill();
+ }
+
+ ctx.restore();
+}
+// A little reflected light, without any extra flame or particle shape.
+function contactLight(ctx,b,age,dir){
+ const start=fireSmooth(age/70),x=b.x-dir*4,y=b.y+3;
+ ctx.save();ctx.translate(x,y);
+ const glow=ctx.createRadialGradient(0,0,1,0,0,20);
+ glow.addColorStop(0,'rgba(255,195,74,.21)');glow.addColorStop(.55,'rgba(255,119,35,.08)');glow.addColorStop(1,'rgba(255,102,24,0)');
+ ctx.globalAlpha=start;ctx.fillStyle=glow;ctx.fillRect(-21,-21,42,42);ctx.restore();
+}
+function drawVortex(ctx,target,radiusX,radiusY,elapsed){
+ const tau=Math.PI*2;
+function ring(a,rx,ry,span,thick,fill,t,layer=1){
+ // Continuous flame ribbon. The same curved silhouette deforms both
+ // colour bands; the fire is born from the rim, not separate sprites.
+ const n=144;
+ const wave=(u)=>{
+  let w=0;
+  for(let i=0;i<5;i++){
+   const center=(i+1)/6+.023*Math.sin(i*2.7),d=(u-center)/.115;
+   const bulb=Math.max(0,1-Math.abs(d+(d<0?.12:-.04)));
+   const pulse=.35+.65*Math.pow(.5+.5*Math.sin(t*(.95+i*.07)+i*2.37),1.35);
+   w+=Math.pow(bulb,1.3)*pulse*(.74+.11*(i%3));
+  }
+  return w;
+ };
+ ctx.beginPath();
+ for(let side=0;side<2;side++)for(let i=0;i<=n;i++){
+  const u=side?1-i/n:i/n,angle=a+span*u,sy=Math.sin(angle),cx=Math.cos(angle);
+  const end=Math.pow(Math.sin(Math.PI*u),.6);
+  const motion=wave(u),wiggle=.12*Math.sin(u*19)*Math.sin(t+u*5)+.07*Math.sin(u*37)*Math.cos(t*1.7);
+  const w=thick*end*(1+wiggle);
+  const r=1+(side?-1:1)*w;
+  // Upper-facing edge stretches vertically. Lower arc's inner edge
+  // also crests upwards, while its ground contact remains in place.
+  const exposed=side?Math.max(0,sy):Math.max(0,-sy);
+  const edgeWeight=.20+.80*exposed;
+  const h=ry*.19*motion*end*edgeWeight*layer;
+  const lateral=rx*.042*motion*end*cx*layer*(side?-.50:1);
+  const x=rx*r*cx+lateral;
+  const y=ry*r*sy-h;
+  if(side===0&&i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ }
+ ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+}
+// Each flame has a fixed root and a different lifetime; only the tip stretches
+// upwards and curls, like a small flame fed by the surrounding fire.
+function livingTongue(x,y,w,h,lean,phase,scale,age){
+ const cycle=190+((phase*47)%110),u=((age+phase*61)%cycle)/cycle;
+ const life=Math.pow(Math.sin(Math.PI*u),1.2),height=h*(.12+.88*life)*scale;
+ const width=w*(.57+.43*Math.sin(Math.PI*u))*scale;
+ const curl=lean*scale*(.35+.65*u)+Math.sin(u*6+phase)*width*.36;
+ function layer(f,fill){
+  ctx.beginPath();ctx.moveTo(x-width*f,y+2*scale);
+  ctx.bezierCurveTo(x-width*f*1.12,y-height*.36*f,x+curl*.4-width*f*.12,y-height*.58*f,x+curl*f,y-height*f);
+  ctx.bezierCurveTo(x+curl*f-width*.15,y-height*.68*f,x+width*f*1.10,y-height*.42*f,x+width*f*.73,y-2*scale);
+  ctx.quadraticCurveTo(x+width*.19,y+4*scale,x-width*f,y+2*scale);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+ }
+ layer(1,'#e55a22');layer(.77,'#ff9b32');layer(.48,'#ffe062');
+}
+function vortex(t){
+ const age=t-525;if(age<0||age>770)return;
+ const q=CLAMP(age/770),grow=.25+.75*fireSmooth(age/165),fade=fireSmooth(age/80)*(1-fireSmooth((age-360)/410)),rx=radiusX*grow,ry=radiusY*grow,flameTime=age*.016;
+ ctx.save();ctx.translate(target.x,target.y);
+ ctx.globalAlpha=fade*.26;ctx.fillStyle='#ff671c';ctx.beginPath();ctx.ellipse(0,0,rx*1.08,ry*1.06,0,0,tau);ctx.fill();
+ ctx.globalAlpha=fade;
+ for(let i=0;i<3;i++){const a=.99+i*tau/3, f=flameTime+i*2.1;ring(a,rx*1.025,ry*1.025,2.0,.10,'#d95124',f,1);ring(a,rx*1.01,ry*1.01,2.0,.067,'#ff9630',f,.82);ring(a,rx,ry,2.0,.036,'#ffd56a',f,.62);}
+ // The inside is one connected, branching flame crest, not rotating spokes.
+ const flick=Math.sin(age*.031)*.65+Math.sin(age*.071)*.35,left=Math.sin(age*.036+1.1)*.7+Math.sin(age*.079)*.3,right=Math.sin(age*.028+2.4)*.7+Math.sin(age*.064+1.6)*.3,top=Math.sin(age*.043+.8)*.7+Math.sin(age*.081)*.3;
+ ctx.save();ctx.translate(0,-2*grow);ctx.scale(rx*.82/100,ry*.80/72);
+ function crest(scale,fill,shift=0){
+  ctx.save();ctx.translate(0,shift);ctx.scale(scale,scale);
+  ctx.beginPath();
+  ctx.moveTo(-2,-69+top*3);
+  ctx.bezierCurveTo(10+top*2,-71+top*2,22,-56,16,-44);
+  ctx.bezierCurveTo(13,-35,31,-31,47,-36);
+  ctx.bezierCurveTo(60,-40,69,-37,83+right*2,-49+right*5);
+  ctx.bezierCurveTo(90,-46,88,-35,77,-28);
+  ctx.bezierCurveTo(68,-21,72,-13,95,-18);
+  ctx.bezierCurveTo(88,-4,68,0,49,-6);
+  ctx.bezierCurveTo(37,-9,23,-7,26,3);
+  ctx.bezierCurveTo(29,13,48,17,60,31);
+  ctx.bezierCurveTo(70,43,78,43,94+right*2,34-flick*4);
+  ctx.bezierCurveTo(89,52,68,60,53,56);
+  ctx.bezierCurveTo(35,52,15,37,5,21);
+  ctx.bezierCurveTo(-3,34,-23,54,-38,58);
+  ctx.bezierCurveTo(-60,64,-84,53,-94+left*2,37+left*5);
+  ctx.bezierCurveTo(-78,44,-58,42,-49,30);
+  ctx.bezierCurveTo(-38,16,-22,13,-21,3);
+  ctx.bezierCurveTo(-19,-8,-35,-5,-49,-4);
+  ctx.bezierCurveTo(-65,0,-83,-5,-96,-19);
+  ctx.bezierCurveTo(-77,-14,-65,-20,-65,-28);
+  ctx.bezierCurveTo(-66,-36,-78,-39,-83+left*2,-48-left*5);
+  ctx.bezierCurveTo(-65,-42,-51,-37,-39,-39);
+  ctx.bezierCurveTo(-23,-42,-8,-44,-12,-53);
+  ctx.bezierCurveTo(-16,-60,-5,-64,-2,-69+top*3);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.restore();
+ }
+ const flameRoots=[[-76,-41,6,17,-6],[-46,-38,6,13,5],[-9,-57,8,17,-5],[10,-61,7,18,6],[44,-36,6,13,-4],[76,-41,6,17,5],[-71,41,7,16,-7],[69,42,7,16,6]];
+ flameRoots.forEach(([x,y,w,h,l],i)=>livingTongue(x,y,w,h,l,i+24,1,age));
+ crest(1.06,'#d95124',2);
+ crest(1,'#ff9b32',0);
+ crest(.89,'#ffdc56',-1);
+ crest(.72,'#fff0a1',-3);
+ ctx.restore();
+ // Sparks rise individually from fixed points on the fire.
+ for(let i=0;i<21;i++){const u=(q*1.28+i*.161)%1,a=i*2.39996,r=.35+.64*((i*7%19)/19);let x=Math.cos(a)*rx*r+3*Math.sin(u*4+i),y=Math.sin(a)*ry*r-16*u;ctx.globalAlpha=fade*Math.sin(Math.PI*u)*.85;ctx.fillStyle=i%3?'#ffb94b':'#fff1b1';let s=2+(i%3)*1.1;ctx.fillRect(x,y,s,s);}
+
+ ctx.restore();
+}
+
+ vortex(elapsed);
+}
+
+let groundCanvas=null, groundCtx=null;
+function removeFireGround(){
+  groundCanvas?.remove();groundCanvas=null;groundCtx=null;
+}
+function prepareFireGround(){
+  const arena=document.querySelector('#juegoContainer .arena-row');
+  if(!arena)return null;
+  if(groundCanvas?.parentNode!==arena){
+    removeFireGround();
+    groundCanvas=document.createElement('canvas');
+    groundCanvas.className='vfx-llamarada-suelo';
+    groundCanvas.setAttribute('aria-hidden','true');
+    groundCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1';
+    groundCtx=groundCanvas.getContext('2d');
+    if(!groundCtx){removeFireGround();return null}
+    arena.appendChild(groundCanvas);
+  }
+  const r=groundCanvas.getBoundingClientRect();
+  if(!r.width||!r.height)return null;
+  const d=Math.min(2,Math.max(.7,(window.devicePixelRatio||1)*(window._resolucionRenderFactor||1)));
+  const w=Math.round(r.width*d),h=Math.round(r.height*d);
+  if(groundCanvas.width!==w||groundCanvas.height!==h){groundCanvas.width=w;groundCanvas.height=h;}
+  groundCtx.setTransform(1,0,0,1,0,0);groundCtx.clearRect(0,0,w,h);
+  groundCtx.setTransform(w/r.width,0,0,h/r.height,-r.left*w/r.width,-r.top*h/r.height);
+  return groundCtx;
+}
+function basicStillValid(j){
+  const u=j.u,target=j.targets[0];
+  if(!alive(u)||!alive(target)||u._filaGlobal!==j.fila||u._colGlobal!==j.col)return false;
+  if(u._dragoniteEnVuelo||u._mewTeleportPending||u._descansoHasta>performance.now()||(!u.inmuneImpedimentos&&(u.frozen||(u._controlSlows||[]).some(e=>e.bloquea&&e.hasta>performance.now()))))return false;
+  if(typeof distanciaEnRango==='function'){
+    const rango=typeof esPokemonMelee==='function'&&esPokemonMelee(u)?1:(typeof obtenerRangoAtaque==='function'?obtenerRangoAtaque(u):1);
+    if(!distanciaEnRango(u,target,rango))return false;
+  }
+  return true;
+}
+
 const active=[],casts=new Map();
 let root,svg,group,canvas,ctx,raf=0,style,layout=null;
 const defs='<defs><radialGradient id=" purple"><stop stop-color="#d8a1f2"/><stop offset=".35" stop-color="#b975ec"/><stop offset=".7" stop-color="#7042b5"/><stop offset="1" stop-color="#482670"/></radialGradient><radialGradient id="poisonCharge"><stop stop-color="#d1a2ed" stop-opacity=".4"/><stop offset="1" stop-color="#a44ed3" stop-opacity="0"/></radialGradient><radialGradient id="charge"><stop stop-color="#d9f5a1" stop-opacity=".3"/><stop offset="1" stop-color="#94d35a" stop-opacity="0"/></radialGradient><radialGradient id="solarHalo"><stop offset="0" stop-color="#f8f6ac" stop-opacity=".8"/><stop offset=".5" stop-color="#9fe76a" stop-opacity=".30"/><stop offset="1" stop-color="#a8e971" stop-opacity="0"/></radialGradient><radialGradient id="solarCore" cx=".35" cy=".35"><stop stop-color="#ffffea"/><stop offset=".3" stop-color="#f7f5a1"/><stop offset=".72" stop-color="#bdec73"/><stop offset="1" stop-color="#80d948"/></radialGradient></defs>'.replace('id=" purple"','id="purple"').replace(/id="/g,'id="vfx-nuevo-');
@@ -826,7 +1025,7 @@ function resize(){
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
 }
 function unhide(j){
- if(j.hidden){j.hidden.classList.remove('vfx-nuevo-oculto');j.hidden=null;}
+ if(j.hidden){delete j.hidden.__vfxVisualOffset;j.hidden.classList.remove('vfx-nuevo-oculto');j.hidden=null;}
 }
 // Restaurar únicamente el desplazamiento visual que pertenece a este VFX.
 function resetNativeMotion(j){
@@ -856,7 +1055,7 @@ function finish(j){
 }
 function clear(){
  for(const j of active)finish(j);
- active.length=0;casts.clear();if(raf)cancelAnimationFrame(raf);raf=0;
+ active.length=0;casts.clear();removeFireGround();if(raf)cancelAnimationFrame(raf);raf=0;
  if(root){root.remove();root=null;layout=null;}
 }
 function ready(key){return sheets[key]?.complete&&sheets[key]?.naturalWidth>0;}
@@ -866,6 +1065,7 @@ function sprite(j,key,p,frame,dir,sc,bodyX,bodyY,crop=0,dx=0,dy=0){
  if(!rows||!cols)return;
  frame=Math.max(0,Math.min(cols*rows-1,Math.floor(frame)));
  if(j.hidden!==p.sp){unhide(j);j.hidden=p.sp;j.hidden.classList.add('vfx-nuevo-oculto');}
+ p.sp.__vfxVisualOffset={x:dx,y:dy};
  ctx.save();ctx.translate(p.x+dx,p.y+dy);ctx.scale(dir>0?-1:1,1);ctx.imageSmoothingEnabled=false;
  const sw=192-crop;
  ctx.drawImage(im,(frame%cols)*192+crop,Math.floor(frame/cols)*192,sw,192,(crop-bodyX)*sc,-bodyY*sc,sw*sc,192*sc);
@@ -943,7 +1143,12 @@ function render(j,elapsed){
     // aunque la unidad objetivo se haya movido o haya muerto después.
     s+=fire.blastOrb(o,dest,elapsed);
     const locations=j.area.length?j.area.map(c=>areaPoint(c)).filter(Boolean):[];
-    if(locations.length){
+    if(name(j.u)==='Charmander'&&groundCtx&&center){
+       const tiles=locations.length?locations:j.impactPoints;
+       const rx=Math.max(center.w*.64,...tiles.map(v=>Math.abs(v.x-center.x)+v.w*.45));
+       const ry=Math.max(center.h*.57,...tiles.map(v=>Math.abs(v.y-center.y)+v.h*.42));
+       drawVortex(groundCtx,{x:center.x,y:center.y},rx,ry,elapsed);
+    }else if(locations.length){
        for(const v of locations){
           const q=local(v),main=Math.hypot(v.x-center.x,v.y-center.y)<2;
           s+=fire.blastGround(q.x,q.y,elapsed,v.w/k,v.h/k,main);
@@ -955,8 +1160,35 @@ function render(j,elapsed){
           const q=local(v);s+=fire.blastGround(q.x,q.y,elapsed,v.w/k,v.h/k,i===0);
        }
     }
+ }else if(j.type==='charmander-basico'){
+    // CHARM_FX_V8: postura visual V6; nunca cambia casilla ni tamaño durante el ataque.
+    const frames=[29,30,31,32,31,30],frame=frames[Math.floor(elapsed/74)%frames.length];
+    const rect=a.cell.getBoundingClientRect(),vs=Math.min(rect.width/88,rect.height/106);
+    const fx=b.cx-a.cx,fy=b.cy-a.cy,distance=Math.hypot(fx,fy)||1;
+    const axis=Math.abs(fx)<rect.width*.12?'vertical':Math.abs(fy)<rect.height*.12?'horizontal':'diagonal';
+    const face=axis==='vertical'?1:dir, useSheet=j.sheet==='breath'&&a.sp&&ready('breath');
+    const sc=Math.min(a.w/51,a.h/70),feet=a.sp?a.sp.getBoundingClientRect().bottom:a.y+a.h/2;
+    const anchors={29:[[80.6,134.1],[83.1,137.6]],30:[[81.1,134.2],[83.7,138]],31:[[80.8,134.2],[83.3,137.9]],32:[[80.6,134],[83.1,137.7]]};
+    const mouth=axis==='horizontal'?[frame<30?77:78,133]:anchors[frame][fy<0?0:1];
+    let o=useSheet?{x:face*(91-mouth[0])*sc/k,y:(feet-a.y+(mouth[1]-164)*sc)/k}:nativeAnchor(a,k,face,fireAnchors[name(j.u)].mouth);
+    const dest={x:target.x+face*(axis==='vertical'?10:2)*vs/k,y:target.y-5*vs/k};
+    const verticalShift=axis==='vertical'?-12*vs:0;
+    const ux=fx/distance,uy=fy/distance,vx=(dest.x-o.x)*k-verticalShift,vy=(dest.y-o.y)*k;
+    const projection=vx*ux+vy*uy,perp2=Math.max(0,vx*vx+vy*vy-projection*projection);
+    const desired=axis==='diagonal'?62*vs:axis==='vertical'?Math.max(0,projection-Math.sqrt(Math.max(0,(72*vs)**2-perp2))):0;
+    const ease=fireSmooth(elapsed/190),lean=Math.min(desired,Math.max(0,distance-52*vs))*ease;
+    const dx=ux*lean+verticalShift*ease,dy=uy*lean;
+    if(useSheet){
+       sprite(j,'breath',a,frame,face,sc,91,164-(feet-a.y)/sc,0,dx,dy);
+       o.x+=dx/k;o.y+=dy/k;
+    }else{
+       const moved=shiftNative(j,a,dx/k,dy/k,k);o.x+=moved.x;o.y+=moved.y;
+    }
+    ctx.save();ctx.translate(a.x,a.y);ctx.scale(k,k);
+    fixedFlame(ctx,o,dest,elapsed);contactLight(ctx,target,elapsed,face);
+    ctx.restore();
  }else{
-    const mode=j.type==='charmander-basico'?'basic':j.type==='puno'?'punch':'flame';
+    const mode=j.type==='puno'?'punch':'flame';
     const t=elapsed*(mode==='punch'?1.9:FLAME_TIMELINE_RATE*(mode==='basic'?2:1));
     const pose=fire.pose(mode,t,A,dir);
     if(mode==='punch'){
@@ -1000,10 +1232,11 @@ function loop(now){
  raf=0;
  if(!root?.isConnected||(typeof combatiendo==='boolean'&&!combatiendo)||document.hidden){clear();return;}
  resize();let markup='';
+ if(active.some(j=>!j.done&&j.type==='llamarada'&&name(j.u)==='Charmander'))prepareFireGround();else removeFireGround();
  for(const j of active){
   if(j.done)continue;
   const age=Math.max(0,now-j.start);
-  if(age>=j.duration){finish(j);continue;}
+  if(age>=j.duration||(j.type==='charmander-basico'&&!basicStillValid(j))){finish(j);continue;}
   try{markup+=render(j,age);}catch(e){finish(j);console.warn('[VFX nuevo] efecto cancelado:',e);}
  }
  for(let i=active.length-1;i>=0;i--)if(active[i].done)active.splice(i,1);
@@ -1027,6 +1260,7 @@ function start(type,u,target,targets,opts={}){
   if(type==='projectile'&&!data)return false;
   if((type==='latigo'||type==='solar')&&!Object.hasOwn(plantAnchors,n))return false;
   if(type==='lodo'&&!Object.hasOwn(plantAnchors,n)&&!['Haunter','Gengar'].includes(n))return false;
+  if(type==='charmander-basico'&&n!=='Charmander')return false;
   if(['puno','flame','charmander-basico','llamarada'].includes(type)&&!Object.hasOwn(fireAnchors,n))return false;
   // Solo usar una hoja de la especie y forma exactas. Los cuatro nuevos
   // atlas se reservan para Puño Fuego y Llamarada de sus respectivas especies;
@@ -1039,17 +1273,20 @@ function start(type,u,target,targets,opts={}){
   if(type==='latigo'&&!whipRig)sheet=null;
   if(!mount())return false;
   const old=casts.get(u);
-  if(type==='charmander-basico'&&old&&!old.done&&old.type!=='charmander-basico')return true;
+  if(type==='charmander-basico'&&old&&!old.done){
+   if(old.type!=='charmander-basico')return true;
+   if(old.targets[0]===target&&basicStillValid(old))return true;
+  }
   if(type!=='projectile'&&old)finish(old);
   const ts=[target,...(targets||[]).filter(v=>v&&v!==target)];
   const points=ts.map(v=>v===target?b:position(v)).map(v=>v||b);
   const flight=CLAMP(Math.hypot(a.x-b.x,a.y-b.y)*.78,250,540);
   const impactMs=Math.max(1,opts.impactMs??690);
-  const duration={projectile:flight+250,latigo:Math.max(1120,impactMs*1.6),lodo:1385,solar:1150,puno:850,llamarada:1380,flame:FLAME_DURATION_MS,'charmander-basico':FLAME_DURATION_MS/2}[type];
+  const duration={projectile:flight+250,latigo:Math.max(1120,impactMs*1.6),lodo:1385,solar:1150,puno:850,llamarada:1380,flame:FLAME_DURATION_MS,'charmander-basico':Infinity}[type];
   if(!duration)return false;
   const area=type==='llamarada'&&Array.isArray(opts.area)?opts.area.map(c=>({fila:c.fila,col:c.col})):[];
   const impactPoints=type==='llamarada'?points.map(impactCell):[];
-  const j={type,u,species:n,a,b,k:a.k,targets:ts,points,data,flight,impactMs,start:performance.now(),duration,sheet,whipRig,area,impactPoints,hidden:null,motion:null,done:false};
+  const j={type,u,species:n,a,b,k:a.k,targets:ts,points,data,flight,impactMs,start:performance.now(),duration,sheet,whipRig,area,impactPoints,fila:u._filaGlobal,col:u._colGlobal,hidden:null,motion:null,done:false};
   active.push(j);if(type!=='projectile')casts.set(u,j);
   if(!raf)raf=requestAnimationFrame(loop);
   // Látigo already applies damage at its old animation's impact. Retain the same timing

@@ -1255,6 +1255,7 @@ async function combatir(opciones = {}) {
             const manualLab = _esLab && (lab.manual || ordenLab);
             let huboMovimiento = false;
             if (!manualLab) {
+            const pasosAntes = window.PasosCombate?.capturar(jugadores, rivales);
             for (let j of jugadores) {
                 if (j.hp <= 0 || j.muerto) continue;
                 if (window.movEstadoBloqueo?.(j) || j._mewTeleportPending || j._dragoniteEnVuelo) continue;
@@ -1277,7 +1278,9 @@ async function combatir(opciones = {}) {
             }
             if (huboMovimiento) {
                 renderizarCombate();
+                window.PasosCombate?.animar(pasosAntes, MOVEMENT_DELAY_ACTUAL);
                 await _esperarCombate(MOVEMENT_DELAY_ACTUAL);
+                window.PasosCombate?.limpiar();
             }
 
             }
@@ -1321,7 +1324,21 @@ async function combatir(opciones = {}) {
                 const velEfectiva = Math.min((at.unidad.velocidadAtaque || 0.7) * multiplicadorOvertime, 5.0);
                 const cooldownMs = 1000 / Math.max(0.1, velEfectiva);
                 const tiempoDesdeUltimoAtaque = ahora - at.unidad._ultimoAtaque;
-                if (!at.objetivoManual && tiempoDesdeUltimoAtaque < cooldownMs) continue;
+                if (!at.objetivoManual && tiempoDesdeUltimoAtaque < cooldownMs) {
+                    // DISCO_ANTICIPACION_V1: previo visual solamente, no retrasa ataque.
+                    if (cooldownMs-tiempoDesdeUltimoAtaque <= 320 && at.unidad.tieneDiscoUlti && at.unidad.ultiLista && !window.movEstadoBloqueo?.(at.unidad,true)) {
+                        try {
+                            const datosUlti=window.ULTIS_POKEMON?.[at.unidad.pokemon.nombre];
+                            if (datosUlti && !(datosUlti.esDeInicio && at.unidad._ultiDeInicioLanzada)) {
+                                const rango=esPokemonMelee(at.unidad)?1:obtenerRangoAtaque(at.unidad);
+                                const candidatos=at.lado==='player'?rivales:jugadores;
+                                const taunter=at.unidad.taunt?.atacante;
+                                if(candidatos.some(o=>o&&o.hp>0&&!o.muerto&&(!taunter||taunter.muerto||taunter.hp<=0||o===taunter)&&distanciaEnRango(at.unidad,o,rango))) window.DiscoDefinitivoFX?.anticipar(at.unidad);
+                            }
+                        } catch(e) {}
+                    }
+                    continue;
+                }
                 at.unidad._ultiCargadaAntesDelAtaque = !at.objetivoManual && (at.unidad.ultiLista || false);
 
                 let objetivos = at.lado === 'player' ? rivales : jugadores;

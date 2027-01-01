@@ -1,15 +1,15 @@
-CORRECCION DE LA APARICION DE LAS ISLAS LEJANAS AL RECARGAR
+VENDAVAL - AREA EN CRUZ
+1. Extrae los archivos del ZIP junto a index.html (carpeta principal del juego).
+2. Ejecuta ACTUALIZAR_VENDAVAL_CRUZ.cmd con Node.js instalado.
+3. Abre el juego y pulsa Ctrl+F5.
 
-Requiere haber instalado Correccion_Fondo_Menu_F5.zip.
-
-1. Extrae los tres archivos en la carpeta principal del juego, junto a index.html.
-2. Ejecuta ACTUALIZAR_ISLAS_SIN_POPOUT.cmd.
-3. Abre el juego y pulsa Ctrl+F5 una vez.
-
-Se mantiene el paisaje original. El fondo principal y la capa de islas
-lejanas se cargan y decodifican antes de mostrar la portada. Las demas
-islas se precargan despues. Durante la primera carga puede verse un breve
-fondo azul marino; evita que las capas se muestren por separado.
-
-No modifica imagenes, combates, avatares, musica ni progreso. Guarda
-copias .antes-sin-popout de los dos archivos modificados.
+Aplicado solo a Vendaval:
+- Objetivo principal y hasta dos vecinos horizontales/verticales.
+- Si hay mas de dos vecinos, se eligen dos aleatoriamente sin repetir.
+- Sin diagonales, aliados ni propagacion.
+- En el laboratorio manual respeta el objetivo seleccionado.
+- Conserva el objetivo aleatorio en combate normal, dano, tiempos, tornado y elevacion de 0,75 s.
+- No sobrescribe otros cambios de combate.
+- Copia de seguridad: _revision/vendaval-cruz-v1.
+- Si la version no es compatible, cancela en lugar de sobrescribir.
+- La previa HTML incluida es independiente y opcional.

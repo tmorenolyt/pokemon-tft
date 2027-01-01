@@ -103,7 +103,7 @@ html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-c
     border-radius: 50% !important;
 }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell[data-indice].mov-zone-marcada::after {
-    background: radial-gradient(ellipse at 50% 70%, rgba(var(--zonac,156,163,175),.34), transparent 76%) !important;
+    background: radial-gradient(ellipse at 50% 70%, rgba(var(--zonac,156,163,175),.16), transparent 72%) !important;
     z-index: 1;
 }
 html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit[data-indice].mov-effect-cell.strong {

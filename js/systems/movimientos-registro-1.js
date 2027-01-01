@@ -276,14 +276,21 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
             log(`🌀 ${atacante.pokemon.nombre} usa VENDAVAL!`);
             const enemigosVivos = contexto.enemigos.filter(e => e && e.hp > 0 && !e.muerto);
             if (enemigosVivos.length === 0) return false;
-            const objetivoPrincipal = enemigosVivos[Math.floor(Math.random() * enemigosVivos.length)];
+            // VENDAVAL_CRUZ_V1: en laboratorio manual se prueba el objetivo seleccionado.
+            const objetivoManual = window.CreativeMovLab?.manual && window.CreativeMovLab?.sesionActiva?.() && enemigosVivos.includes(objetivo);
+            const objetivoPrincipal = objetivoManual ? objetivo : enemigosVivos[Math.floor(Math.random() * enemigosVivos.length)];
             if (!objetivoPrincipal) return false;
             const dañoFinal = Math.max(1, Math.floor((atacante.ataqueEspecial || 0) * 2.00));
 
-            // Radio de una casilla alrededor del objetivo, incluidas las diagonales.
-            // No se propaga a vecinos de los vecinos.
-            const afectados = [...new Set([objetivoPrincipal, ...enemigosVivos.filter(e =>
-                e !== objetivoPrincipal && movDistanciaChebyshev(objetivoPrincipal, e) <= 1)])];
+            // Cruz de una casilla, sin diagonales ni propagacion. Maximo tres rivales.
+            const vecinos = [...new Set(enemigosVivos.filter(e =>
+                e !== objetivoPrincipal && movDistanciaManhattan(objetivoPrincipal, e) === 1))];
+            // Elegir dos vecinos al azar sin reemplazo, una sola vez por lanzamiento.
+            for(let i=vecinos.length-1;i>0;i--){
+                const j=Math.floor(Math.random()*(i+1));
+                [vecinos[i],vecinos[j]]=[vecinos[j],vecinos[i]];
+            }
+            const afectados = [objetivoPrincipal,...vecinos.slice(0,2)];
             if (typeof movMarcarCasillaConTipo === 'function') {
                 for (const u of afectados) {
                     const p = movObtenerPosicionGlobal(u);
@@ -403,6 +410,7 @@ Object.assign(MOVIMIENTOS_REGISTRO, {
                 // +30% Vel. Ataque 4s: multiplicar/dividir para no pisar otros cambios de velocidad
                 atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;
                 atacante.actualizarStats();
+                window.EstadosNombreCombate?.registrar(atacante,'velocidad-tajo',1400);
                 (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (typeof movMostrarEfectoVisual === 'function') !animada && movMostrarEfectoVisual(atacante, { color: MOV_COLOR.RED, icono: 'mov:Tajo Cruzado', intensidad: 'soft', sizeIcono: 'small', duracionMs: 4000, persistente: true, pulso: true, claseExtra: 'icon-fight' }); }, 400);
                 (window.movAreas?.timeout || window.CreativeMovLab?.timeout || setTimeout)(() => { if (!atacante) return; atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) / 1.30; atacante.actualizarStats(); }, 4000);
             }

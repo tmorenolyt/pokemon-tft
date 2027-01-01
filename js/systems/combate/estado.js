@@ -44,6 +44,7 @@ function puedeCombatir() {
 }
 
 function bloquearEstadoCombate() {
+    window.PasosCombate?.limpiar();
     combatiendo = true;
     enemyCombatiendo = true;
     // 🕒 Al empezar el combate termina la fase de preparación.
@@ -81,6 +82,7 @@ function bloquearEstadoCombate() {
 }
 
 function liberarEstadoCombate() {
+    window.PasosCombate?.limpiar();
     window.vfxFamilias?.clear();
     window.EscudosEsfera?.limpiar();
     window.vfxCombateNuevo?.limpiar();
@@ -116,6 +118,7 @@ function liberarEstadoCombate() {
 }
 
 function restaurarPosicionesOriginales() {
+    window.PasosCombate?.limpiar();
     // 🎉 Si quedara alguna celebración visual de fin de combate, se corta
     //    antes de repintar el tablero (no deja capas ni partículas).
     try { if (window.CelebracionCombate && typeof window.CelebracionCombate.cancelar === 'function') window.CelebracionCombate.cancelar('restauración de posiciones'); } catch (e) { }

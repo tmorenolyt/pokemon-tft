@@ -1,0 +1,74 @@
+[
+  {
+    "file": "js/ui/vfxCombateNuevo.js",
+    "old": "    const pose=fire.pose('basic',elapsed*4.4,A,dir);\n    const step=Math.floor(elapsed/24)%24;\n    pose.frame=24+(step<=12?step:24-step);\n    const useSheet=j.sheet==='breath'&&a.sp;\n    const o=useSheet?fire.anchor(pose,'basic'):nativeAnchor(a,k,dir,fireAnchors[name(j.u)].mouth);\n    if(useSheet)sprite(j,'breath',a,pose.frame,dir,pose.S*k,91,136);\n    // Fuego por delante del rival; núcleo y punta forman una sola silueta.\n    ctx.save();ctx.translate(a.x,a.y);ctx.scale(k,k);\n    const dest={x:target.x+dir*2,y:target.y+2};\n    fixedFlame(ctx,o,dest,elapsed);contactLight(ctx,target,elapsed,dir);\n    ctx.restore();",
+    "new": "    // CHARM_FX_V8: postura visual V6; nunca cambia casilla ni tamaño durante el ataque.\n    const frames=[29,30,31,32,31,30],frame=frames[Math.floor(elapsed/74)%frames.length];\n    const rect=a.cell.getBoundingClientRect(),vs=Math.min(rect.width/88,rect.height/106);\n    const fx=b.cx-a.cx,fy=b.cy-a.cy,distance=Math.hypot(fx,fy)||1;\n    const axis=Math.abs(fx)<rect.width*.12?'vertical':Math.abs(fy)<rect.height*.12?'horizontal':'diagonal';\n    const face=axis==='vertical'?1:dir, useSheet=j.sheet==='breath'&&a.sp&&ready('breath');\n    const sc=Math.min(a.w/51,a.h/70),feet=a.sp?a.sp.getBoundingClientRect().bottom:a.y+a.h/2;\n    const anchors={29:[[80.6,134.1],[83.1,137.6]],30:[[81.1,134.2],[83.7,138]],31:[[80.8,134.2],[83.3,137.9]],32:[[80.6,134],[83.1,137.7]]};\n    const mouth=axis==='horizontal'?[frame<30?77:78,133]:anchors[frame][fy<0?0:1];\n    let o=useSheet?{x:face*(91-mouth[0])*sc/k,y:(feet-a.y+(mouth[1]-164)*sc)/k}:nativeAnchor(a,k,face,fireAnchors[name(j.u)].mouth);\n    const dest={x:target.x+face*(axis==='vertical'?10:2)*vs/k,y:target.y-5*vs/k};\n    const verticalShift=axis==='vertical'?-12*vs:0;\n    const ux=fx/distance,uy=fy/distance,vx=(dest.x-o.x)*k-verticalShift,vy=(dest.y-o.y)*k;\n    const projection=vx*ux+vy*uy,perp2=Math.max(0,vx*vx+vy*vy-projection*projection);\n    const desired=axis==='diagonal'?62*vs:axis==='vertical'?Math.max(0,projection-Math.sqrt(Math.max(0,(72*vs)**2-perp2))):0;\n    const ease=fireSmooth(elapsed/190),lean=Math.min(desired,Math.max(0,distance-52*vs))*ease;\n    const dx=ux*lean+verticalShift*ease,dy=uy*lean;\n    if(useSheet){\n       sprite(j,'breath',a,frame,face,sc,91,164-(feet-a.y)/sc,0,dx,dy);\n       o.x+=dx/k;o.y+=dy/k;\n    }else{\n       const moved=shiftNative(j,a,dx/k,dy/k,k);o.x+=moved.x;o.y+=moved.y;\n    }\n    ctx.save();ctx.translate(a.x,a.y);ctx.scale(k,k);\n    fixedFlame(ctx,o,dest,elapsed);contactLight(ctx,target,elapsed,face);\n    ctx.restore();",
+    "marker": "CHARM_FX_V8"
+  },
+  {
+    "file": "js/ui/vfxCombateNuevo.js",
+    "old": "if(j.hidden){j.hidden.classList.remove('vfx-nuevo-oculto');j.hidden=null;}",
+    "new": "if(j.hidden){delete j.hidden.__vfxVisualOffset;j.hidden.classList.remove('vfx-nuevo-oculto');j.hidden=null;}",
+    "marker": "delete j.hidden.__vfxVisualOffset"
+  },
+  {
+    "file": "js/ui/vfxCombateNuevo.js",
+    "old": " ctx.save();ctx.translate(p.x+dx,p.y+dy);ctx.scale(dir>0?-1:1,1);ctx.imageSmoothingEnabled=false;",
+    "new": " p.sp.__vfxVisualOffset={x:dx,y:dy};\n ctx.save();ctx.translate(p.x+dx,p.y+dy);ctx.scale(dir>0?-1:1,1);ctx.imageSmoothingEnabled=false;",
+    "marker": "p.sp.__vfxVisualOffset={x:dx,y:dy}"
+  },
+  {
+    "file": "js/systems/movimientos-registro-1.js",
+    "old": "const afectados = [...new Set([objetivoPrincipal, ...enemigosVivos.filter(e =>\n                e !== objetivoPrincipal && movDistanciaChebyshev(objetivoPrincipal, e) <= 1)])];",
+    "new": "// VENDAVAL_MAX3: objetivo principal y hasta dos vecinos mas cercanos.\n            const vecinos = [...new Set(enemigosVivos.filter(e =>\n                e !== objetivoPrincipal && movDistanciaChebyshev(objetivoPrincipal, e) <= 1))];\n            vecinos.sort((a,b) => movDistanciaManhattan(objetivoPrincipal,a) - movDistanciaManhattan(objetivoPrincipal,b));\n            const afectados = [objetivoPrincipal,...vecinos.slice(0,2)];",
+    "marker": "VENDAVAL_MAX3"
+  },
+  {
+    "file": "js/systems/movimientos-registro-1.js",
+    "old": "atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;\n                atacante.actualizarStats();",
+    "new": "atacante.bonusAttackSpeed = (atacante.bonusAttackSpeed || 1) * 1.30;\n                atacante.actualizarStats();\n                window.EstadosNombreCombate?.registrar(atacante,'velocidad-tajo',1400);",
+    "marker": "registrar(atacante,'velocidad-tajo'"
+  },
+  {
+    "file": "js/ui/estadosNombreCombate.js",
+    "old": "const nombres={'baya-ataque'",
+    "new": "const nombres={'velocidad-tajo':'+ Velocidad','baya-ataque'",
+    "marker": "'velocidad-tajo':'+ Velocidad'"
+  },
+  {
+    "file": "js/ui/estadosNombreCombate.js",
+    "old": "'proteccion-mew','acelerado'",
+    "new": "'proteccion-mew','velocidad-tajo','acelerado'",
+    "marker": "'proteccion-mew','velocidad-tajo','acelerado'"
+  },
+  {
+    "file": "js/ui/vfxFamilias.js",
+    "old": "function mostrarPezTragamisil(j,pos,dir,ancho,escala=1){",
+    "new": "function mostrarPezTragamisil(j,pos,dir,ancho,escala=1,tilt=0){",
+    "marker": "escala=1,tilt=0"
+  },
+  {
+    "file": "js/ui/vfxFamilias.js",
+    "old": "img.style.transform='translate(-50%,-50%) scale('+dir*escala+','+escala+')';",
+    "new": "img.style.transform='translate(-50%,-50%) rotate('+tilt+'rad) scale('+dir*escala+','+escala+')';",
+    "marker": "rotate('+tilt+'rad)"
+  },
+  {
+    "file": "js/ui/vfxFamilias.js",
+    "old": "function renderPezTragamisil(j,t,a,b,s,k){\n const factor=s/116,primera=255,segunda=210;\n const soloRebote=j.id==='tragamisil-rebote';\n const inicio=j.pescadoOrigen||(j.pescadoOrigen=soloRebote?{x:a.cx,y:a.cy}:origenPezTragamisil(a,b));\n const puntoActual={x:b.cx,y:b.cy};\n if(t>=(soloRebote?segunda:primera)&&!j.pescadoImpacto)j.pescadoImpacto=puntoActual;\n const impacto=j.pescadoImpacto||puntoActual;\n const rb=j.pescadoRebote?(unitRect(j.pescadoRebote)||j.pescadoReboteRect):null;\n if(rb&&t>=primera+segunda&&!j.pescadoImpacto2)j.pescadoImpacto2={x:rb.cx,y:rb.cy};\n const destino2=j.pescadoImpacto2||(rb?{x:rb.cx,y:rb.cy}:null);\n let viaje=null;\n if(soloRebote){\n  if(t<segunda)viaje={from:inicio,to:impacto,p:t/segunda,arc:13*k};\n  else estelaPezTragamisil(inicio,impacto,1,13*k,t,.66*(1-clamp((t-segunda)/120)),factor,0);\n  hit(impacto.x,impacto.y,t-segunda,k*.74,'water');\n }else{\n  if(t<primera)viaje={from:inicio,to:impacto,p:t/primera,arc:9*k,emerge:true};\n  else if(destino2&&t<primera+segunda){viaje={from:impacto,to:destino2,p:(t-primera)/segunda,arc:13*k};estelaPezTragamisil(inicio,impacto,1,9*k,t,.55*(1-clamp((t-primera)/120)),factor,0);}\n  else{\n   const fin=primera+(destino2?segunda:0);\n   estelaPezTragamisil(destino2?impacto:inicio,destino2||impacto,1,(destino2?13:9)*k,t,.66*(1-clamp((t-fin)/120)),factor,0);\n  }\n  hit(impacto.x,impacto.y,t-primera,k*.74,'water');\n  if(destino2)hit(destino2.x,destino2.y,t-primera-segunda,k*.74,'water');\n  if(t<105){\n   const q=t/105,fade=1-q,th=Math.atan2(impacto.y-inicio.y,impacto.x-inicio.x);\n   for(let i=0;i<5;i++){\n    const angle=th+(i-2)*.28,x=inicio.x+Math.cos(angle)*(7+25*q)*factor,y=inicio.y+Math.sin(angle)*(7+25*q)*factor;\n    ellipse(x,y,(2.4*(1-q)+.9)*factor,(1.5*(1-q)+.6)*factor,'#b5ebff',null,1,fade*.9,angle);\n   }\n  }\n }\n if(viaje){\n  estelaPezTragamisil(viaje.from,viaje.to,viaje.p,viaje.arc,t,1,factor);\n  const pos=pathPoint(viaje.from,viaje.to,viaje.p,viaje.arc),dir=Math.sign(viaje.to.x-viaje.from.x)||1;\n  mostrarPezTragamisil(j,pos,dir,s*.484,viaje.emerge?mix(.55,1,smooth(viaje.p*7)):1);\n }else mostrarPezTragamisil(j,null);\n}",
+    "new": "// TRAGAMISIL_RECTO_V1: trayectoria lineal, tanto lanzamiento como rebote.\nfunction renderPezTragamisil(j,t,a,b,s,k){\n const factor=s/116,primera=255,segunda=210;\n const soloRebote=j.id==='tragamisil-rebote';\n const inicio=j.pescadoOrigen||(j.pescadoOrigen=soloRebote?{x:a.cx,y:a.cy}:origenPezTragamisil(a,b));\n const puntoActual={x:b.cx,y:b.cy};\n if(t>=(soloRebote?segunda:primera)&&!j.pescadoImpacto)j.pescadoImpacto=puntoActual;\n const impacto=j.pescadoImpacto||puntoActual;\n const rb=j.pescadoRebote?(unitRect(j.pescadoRebote)||j.pescadoReboteRect):null;\n if(rb&&t>=primera+segunda&&!j.pescadoImpacto2)j.pescadoImpacto2={x:rb.cx,y:rb.cy};\n const destino2=j.pescadoImpacto2||(rb?{x:rb.cx,y:rb.cy}:null);\n let viaje=null;\n if(soloRebote){\n  if(t<segunda)viaje={from:inicio,to:impacto,p:t/segunda,arc:0};\n  else estelaPezTragamisil(inicio,impacto,1,0,t,.66*(1-clamp((t-segunda)/120)),factor,0);\n  hit(impacto.x,impacto.y,t-segunda,k*.74,'water');\n }else{\n  if(t<primera)viaje={from:inicio,to:impacto,p:t/primera,arc:0,emerge:true};\n  else if(destino2&&t<primera+segunda){viaje={from:impacto,to:destino2,p:(t-primera)/segunda,arc:0};estelaPezTragamisil(inicio,impacto,1,0,t,.55*(1-clamp((t-primera)/120)),factor,0);}\n  else{\n   const fin=primera+(destino2?segunda:0);\n   estelaPezTragamisil(destino2?impacto:inicio,destino2||impacto,1,0,t,.66*(1-clamp((t-fin)/120)),factor,0);\n  }\n  hit(impacto.x,impacto.y,t-primera,k*.74,'water');\n  if(destino2)hit(destino2.x,destino2.y,t-primera-segunda,k*.74,'water');\n  if(t<105){\n   const q=t/105,fade=1-q,th=Math.atan2(impacto.y-inicio.y,impacto.x-inicio.x);\n   for(let i=0;i<5;i++){\n    const angle=th+(i-2)*.28,x=inicio.x+Math.cos(angle)*(7+25*q)*factor,y=inicio.y+Math.sin(angle)*(7+25*q)*factor;\n    ellipse(x,y,(2.4*(1-q)+.9)*factor,(1.5*(1-q)+.6)*factor,'#b5ebff',null,1,fade*.9,angle);\n   }\n  }\n }\n if(viaje){\n  estelaPezTragamisil(viaje.from,viaje.to,viaje.p,viaje.arc,t,1,factor);\n  const pos=pathPoint(viaje.from,viaje.to,viaje.p,viaje.arc),dir=Math.sign(viaje.to.x-viaje.from.x)||1;\n  const angle=Math.atan2(viaje.to.y-viaje.from.y,viaje.to.x-viaje.from.x);\n  const tilt=angle-(dir<0?(angle<0?-Math.PI:Math.PI):0);\n  mostrarPezTragamisil(j,pos,dir,s*.484,viaje.emerge?mix(.55,1,smooth(viaje.p*7)):1,tilt);\n }else mostrarPezTragamisil(j,null);\n}",
+    "marker": "TRAGAMISIL_RECTO_V1"
+  },
+  {
+    "file": "js/systems/objetos.js",
+    "old": "    unidad.objetos.push(objetoNombre);",
+    "new": "    unidad.objetos.push(objetoNombre);\n    if(esDisco) { try { window.DiscoDefinitivoFX?.equipar(unidad); } catch(e) {} }",
+    "marker": "window.DiscoDefinitivoFX?.equipar(unidad)"
+  },
+  {
+    "file": "js/systems/combate/combatir.js",
+    "old": "                if (!at.objetivoManual && tiempoDesdeUltimoAtaque < cooldownMs) continue;",
+    "new": "                if (!at.objetivoManual && tiempoDesdeUltimoAtaque < cooldownMs) {\n                    // DISCO_ANTICIPACION_V1: previo visual solamente, no retrasa ataque.\n                    if (cooldownMs-tiempoDesdeUltimoAtaque <= 320 && at.unidad.tieneDiscoUlti && at.unidad.ultiLista && !window.movEstadoBloqueo?.(at.unidad,true)) {\n                        try {\n                            const datosUlti=window.ULTIS_POKEMON?.[at.unidad.pokemon.nombre];\n                            if (datosUlti && !(datosUlti.esDeInicio && at.unidad._ultiDeInicioLanzada)) {\n                                const rango=esPokemonMelee(at.unidad)?1:obtenerRangoAtaque(at.unidad);\n                                const candidatos=at.lado==='player'?rivales:jugadores;\n                                const taunter=at.unidad.taunt?.atacante;\n                                if(candidatos.some(o=>o&&o.hp>0&&!o.muerto&&(!taunter||taunter.muerto||taunter.hp<=0||o===taunter)&&distanciaEnRango(at.unidad,o,rango))) window.DiscoDefinitivoFX?.anticipar(at.unidad);\n                            }\n                        } catch(e) {}\n                    }\n                    continue;\n                }",
+    "marker": "DISCO_ANTICIPACION_V1"
+  }
+]

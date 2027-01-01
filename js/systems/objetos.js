@@ -403,6 +403,7 @@ function aplicarObjeto(unidad, objetoNombre) {
     }
     
     unidad.objetos.push(objetoNombre);
+    if(esDisco) { try { window.DiscoDefinitivoFX?.equipar(unidad); } catch(e) {} }
     
     // 🔴 FIX v3.2: recalcular TODOS los flags derivados de objetos
     // (movimientoInicial, tieneDiscoUlti, regenPorSegundo, bonusHpFijo, etc.)

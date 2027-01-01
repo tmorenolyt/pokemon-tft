@@ -1,0 +1,16 @@
+DESPLAZAMIENTO DE COMBATE — V1
+1. Cierra el juego.
+2. Extrae todos los archivos de este ZIP en la carpeta principal del juego, junto a index.html.
+3. Ejecuta ACTUALIZAR_DESPLAZAMIENTO.cmd (necesita Node.js, igual que las revisiones anteriores).
+4. Abre el juego y pulsa Ctrl+F5.
+
+Incluye pasos normales horizontales y verticales, cadencia de criaturas ligeras/pesadas y desplazamiento
+flotante de las voladoras. Los indicadores y el sprite viajan juntos; los efectos de terreno permanecen en
+su casilla. No cambia velocidades del motor, rutas, ataques, daño, definitivas ni otras animaciones.
+No se aplica al teletransporte, desplazamientos especiales o modo de sprites estaticos.
+Si prefieres movimiento reducido en tu sistema, se mantiene el desplazamiento original.
+
+El instalador modifica solo los puntos necesarios de los archivos fuente de combate y recompila los bundles.
+Guarda los originales en _revision/desplazamiento-v1. Si no reconoce la version, se detiene sin aplicar cambios.
+Para desinstalar, copia los archivos fuente de esa carpeta de respaldo a sus rutas originales y regenera el bundle
+con node tools/build-bundle.js (los cambios posteriores en esos mismos archivos se perderian si los sustituyes).
