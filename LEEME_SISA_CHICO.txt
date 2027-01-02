@@ -1,6 +1,0 @@
-Requiere el pulido de sisas y perfiles V8.
-Cierra el juego, extrae el ZIP junto a index.html, ejecuta
-ACTUALIZAR_SISA_CHICO.cmd y abre con Ctrl+F5.
-Se redondea únicamente el pico de la sisa del chico en la vista frontal.
-El resto de vistas, prendas, modelo femenino y colores permanecen iguales.
-Copia de seguridad: _revision/avatar-sisa-chico.

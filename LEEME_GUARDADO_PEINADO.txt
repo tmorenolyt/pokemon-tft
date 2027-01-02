@@ -1,8 +1,0 @@
-MI AVATAR - GUARDADO Y ORDEN DE PEINADOS
-Requiere Organización V5.
-Cierra el juego, extrae el ZIP junto a index.html, ejecuta
-ACTUALIZAR_GUARDADO_PEINADO.cmd y vuelve a abrir con Ctrl+F5.
-Sin pelo aparece primero en ambos modelos. Guardar aspecto conserva
-la selección sin mostrar el aviso "Cambios guardados".
-Los demás apartados, avisos y estilos no cambian.
-Copia de seguridad: _revision/avatar-guardado-peinado.

@@ -2153,6 +2153,11 @@ async function combatir(opciones = {}) {
 
                 // ==== Fin del combate ====
         const duracionReal = _tiempoCombateTranscurrido();
+        // 🎁 Se guarda lo que quedaba en la ronda en el instante en que el
+        //    combate termina (el valor que mostraba el reloj). La tienda de
+        //    recompensa de la ronda 1 PvE reanuda la cuenta atrás desde aquí,
+        //    sin descontarle los segundos del panel de resultado/celebración.
+        try { window._restanteRondaAlTerminarCombate = Math.max(1, Math.ceil(LIMITE_COMBATE_SEG - duracionReal)); } catch (e) { }
         addConsoleMessage(`⏱️ Combate terminado en ${duracionReal.toFixed(1)}s (tick=${tickCounter})`, 'battle');
         if (typeof ocultarTimerCombate === 'function') ocultarTimerCombate();
         clearInterval(_combatTimerInterval);
@@ -2361,6 +2366,24 @@ async function combatir(opciones = {}) {
                 esMonstruo: window.rivalActual.esMonstruo || false
             }
             : null;
+
+        // ============================================================
+        // 🎁 RECOMPENSA PvE (1 jugador): al caer el último monstruo de
+        //    CUALQUIER ronda PvE (1, 6, 12, 18...) la cuenta atrás de la
+        //    ronda sigue visible y corriendo (también durante el panel de
+        //    resultado y la celebración). Al llegar a 0 se abre la tienda de
+        //    recompensa (3 Pokémon en la ronda 1 · objetos en las demás) y la
+        //    ronda pasa a la siguiente con su tienda ya abierta automáticamente.
+        // ============================================================
+        const _recompensaPvE = esPvE === true && victoria === true
+            && window.modoDosJugadores !== true && window._modoOnline !== true
+            && window.modoCreativo !== true && window.modoTutorial !== true
+            && typeof window.iniciarCuentaAtrasRecompensaPvE === 'function';
+        if (_recompensaPvE) {
+            const _restanteAlTerminar = Math.max(1, Math.ceil(LIMITE_COMBATE_SEG - duracionReal));
+            window._restanteRondaAlTerminarCombate = _restanteAlTerminar;
+            try { window.iniciarCuentaAtrasRecompensaPvE(_restanteAlTerminar); } catch (e) { }
+        }
 
         if (typeof pararMusicaCombate === 'function') pararMusicaCombate();
 
@@ -2635,8 +2658,43 @@ async function combatir(opciones = {}) {
             }
         }
 
+        // ============================================================
+        // 🎁 RECOMPENSA PvE: al eliminar al último monstruo la ronda sigue.
+        // La cuenta atrás ya viene corriendo desde el final del combate; se
+        // abre la tienda de recompensa (3 Pokémon en la ronda 1; objetos en
+        // las rondas 6, 12, 18...) y al llegar a 0 la ronda pasa a la
+        // siguiente (y su tienda se abre automáticamente).
+        // ============================================================
+        if (_recompensaPvE && typeof window.presentarRecompensaPvE === 'function') {
+            // ⏱️ Solo se usa si la cuenta atrás no llegó a iniciarse al terminar
+            //    el combate (mínimo 10 s para que la tienda sea usable).
+            const _restanteGuardado = Number(window._restanteRondaAlTerminarCombate);
+            const _restanteRonda = Math.max(10, (Number.isFinite(_restanteGuardado) && _restanteGuardado > 0)
+                ? _restanteGuardado
+                : Math.ceil(LIMITE_COMBATE_SEG - _tiempoCombateTranscurrido()));
+            // Rondas PvE 6, 12, 18...: la recompensa es la tienda de OBJETOS
+            // (los de la ronda siguiente, que es ronda de objetos).
+            const _recompensaObjetos = Number(fase) > 1;
+            const _nombrePvE = (typeof MONSTRUOS_PVE !== 'undefined' && MONSTRUOS_PVE && MONSTRUOS_PVE[fase] && MONSTRUOS_PVE[fase].nombre)
+                ? MONSTRUOS_PVE[fase].nombre : `Ronda ${fase}`;
+            addConsoleMessage(_recompensaObjetos
+                ? `🎁 ${_nombrePvE} derrotado: tienda de recompensa de objetos`
+                : `🎁 Ronda 1 PvE superada: tienda de recompensa de 3 Pokémon`, 'shop');
+            // El combate ya terminó: se libera el estado (combatiendo=false) para
+            // poder abrir y usar la tienda de recompensa mientras corre la cuenta atrás.
+            if (typeof liberarEstadoCombate === 'function') liberarEstadoCombate();
+            await window.presentarRecompensaPvE(_restanteRonda, { mostrarObjetos: _recompensaObjetos });
+            if (!_partidaVigente()) return;
+        }
+
         fase++;
 ronda = fase;
+// 🛒 La recompensa PvE de 3 Pokémon ya se entrega en la ronda 1: la ronda 2
+//    usa la tienda normal de 4 Pokémon (se abre automáticamente, sin compra
+//    obligatoria ni cierre forzado tras la primera compra).
+if (fase === 2 && window.modoDosJugadores !== true && window._modoOnline !== true
+    && window.modoCreativo !== true && window.modoTutorial !== true
+    && typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = true;
 // 🆕 FIX: NO pintar el header aquí. El número de ronda se actualiza
 //         cuando arranca la música de previa (reanudarFondoPreparacion
 //         / reanudarMusicaPreparacion → actualizarContadorRondaVisual).
@@ -2666,6 +2724,13 @@ ronda = fase;
         enemyObjetoCompradoEstaRonda = false;
         objetoCompradoEstaRonda = false;
         sonidoObjetosReproducido = false;
+        // 🎁 Recompensa PvE con tienda de objetos (rondas 6, 12, 18...): si ya
+        //    eligió su objeto durante la cuenta atrás, la ronda nueva (7, 13,
+        //    19...) conserva la compra y no ofrece otro objeto.
+        if (window._objetoCompradoEnRecompensaPvE === true) {
+            objetoCompradoEstaRonda = true;
+            window._objetoCompradoEnRecompensaPvE = false;
+        }
 
         // 🆕 FIX: durante la celebración (5.5 s) y toda la orquestación de fin
         // de ronda NO se puede iniciar otro combate (antes el atajo "C" lo

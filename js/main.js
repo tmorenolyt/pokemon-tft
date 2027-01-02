@@ -650,6 +650,8 @@ function reiniciarJuego(opts) {
     baulObjetos = []; objetoSeleccionado = null; objetosEnTienda = []; objetoCompradoEstaRonda = false;
     enemyBaulObjetos = []; enemyObjetosEnTienda = []; enemyObjetoCompradoEstaRonda = false; sonidoObjetosReproducido = false;
     window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
+    // 🎁 Recompensa PvE (cuenta atrás de tienda): estado limpio al empezar partida.
+    window._recompensaPvE = false; window._recompensaPvERonda1 = false; window._objetoCompradoEnRecompensaPvE = false;
 
     if (typeof rondaUltimoCambioObjetos !== 'undefined') rondaUltimoCambioObjetos = null;
     if (typeof tiendaRonda2Comprada !== 'undefined') tiendaRonda2Comprada = false;
@@ -916,6 +918,8 @@ function init() {
     baulObjetos = []; objetosEnTienda = []; objetoCompradoEstaRonda = false;
     enemyBaulObjetos = []; enemyObjetosEnTienda = []; enemyObjetoCompradoEstaRonda = false;
     window._rondaObjetosGenerada = null; window._rondaObjetosGeneradaInactivo = null;
+    // 🎁 Recompensa PvE (cuenta atrás de tienda): estado limpio al empezar partida.
+    window._recompensaPvE = false; window._recompensaPvERonda1 = false; window._objetoCompradoEnRecompensaPvE = false;
     sonidoObjetosReproducido = false; fearAuraStacks = 0; metronomoGlobalStacks = 0;
     window.fearAuraStacks = 0;
 

@@ -77,6 +77,17 @@ function asegurarTiendaObjetosDeRonda() {
     } catch (e) { }
 }
 
+// 🎁 Ronda a la que pertenecen los objetos que se están ofreciendo.
+// En la recompensa PvE (rondas 6, 12, 18...) la tienda de objetos es la de
+// la ronda siguiente (7, 13, 19), que es ronda de objetos: los objetos se
+// generan una sola vez y se conservan al cambiar de ronda.
+function _rondaObjetosEfectiva() {
+    try {
+        if (window._recompensaPvE === true && Number(ronda) >= 2) return Number(ronda) + 1;
+        return Number(ronda);
+    } catch (e) { return ronda; }
+}
+
 // ============================================================
 // ===== ABRIR TIENDA =====
 // ============================================================
@@ -92,7 +103,8 @@ async function abrirTienda(mostrarObjetos = false) {
     // ronda siguiente mientras se pelea).
 
     // 🧪 En modo creativo la tienda está disponible desde el principio.
-    if (fase <= 1 && window.modoCreativo !== true) {
+    // 🎁 Tras vencer al monstruo de la ronda 1 se abre la tienda de recompensa.
+    if (fase <= 1 && window.modoCreativo !== true && window._recompensaPvERonda1 !== true) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
         return;
     }
@@ -153,7 +165,7 @@ async function abrirTienda(mostrarObjetos = false) {
 
     if (esRondaObjetos && !hayObjetos && !yaCompro) {
         objetosEnTienda = generarObjetosTienda();
-        window._rondaObjetosGenerada = ronda;
+        window._rondaObjetosGenerada = _rondaObjetosEfectiva();
         hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     }
 
@@ -162,7 +174,7 @@ async function abrirTienda(mostrarObjetos = false) {
     //    objetos: antes podía quedarse con 2 si la lista venía recortada.
     if (mostrarObjetos && !yaCompro && (!Array.isArray(objetosEnTienda) || objetosEnTienda.length < 3)) {
         objetosEnTienda = generarObjetosTienda();
-        window._rondaObjetosGenerada = ronda;
+        window._rondaObjetosGenerada = _rondaObjetosEfectiva();
         hayObjetos = objetosEnTienda && objetosEnTienda.length > 0;
     }
 
@@ -672,7 +684,8 @@ function toggleTienda() {
     }
 
     // 🧪 En modo creativo la tienda está disponible desde el principio.
-    if (fase <= 1 && window.modoCreativo !== true) {
+    // 🎁 Tras vencer al monstruo de la ronda 1 se abre la tienda de recompensa.
+    if (fase <= 1 && window.modoCreativo !== true && window._recompensaPvERonda1 !== true) {
         addConsoleMessage('🛒 No hay tienda disponible en ronda 1', 'info');
         return;
     }
@@ -1314,7 +1327,10 @@ function comprarObjetoDesdeTienda(nombreObjeto, cardEl) {
             } catch (e) { }
             const baulVisible = document.body.classList.contains('mob-baul-open') ||
                 document.body.classList.contains('baul-flotante-open');
-            if (!baulVisible && typeof abrirTienda === 'function') abrirTienda(false);
+            // 🎁 En la recompensa PvE (cuenta atrás) la tienda no se reabre: el
+            //    objeto de recompensa ya está elegido y solo queda esperar el
+            //    cambio de ronda (igual que la tienda de 3 de la ronda 1).
+            if (!baulVisible && window._recompensaPvE !== true && typeof abrirTienda === 'function') abrirTienda(false);
 
             // ✨ Vuelo visual del icono original hacia la casilla real del baúl
             //    y resaltado de la casilla al llegar.
@@ -1467,6 +1483,9 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
             return;
         }
 
+        // 🔓 Comprar un Pokémon con el candado activo lo libera automáticamente.
+        if (typeof desbloquearTiendaTrasCompra === 'function') desbloquearTiendaTrasCompra();
+
         // 🃏 Compra confirmada: vuelo visual de la carta hacia la casilla real.
         animarCompraTienda(idx);
         renderizar();
@@ -1545,13 +1564,25 @@ async function comprarDesdeTiendaIndependiente(pokemon, idx) {
         if (esShinyCompra) addConsoleMessage(`✨ ¡${pokemon.nombre} SHINY comprado! ✨`, 'success');
         else addConsoleMessage(`🛒 ${pokemon.nombre} comprado! (${pokemon.coste}💰)`, 'buy');
 
-        if (fase === 2 && !tiendaRonda2Comprada) {
+        // 🔓 Comprar un Pokémon con el candado activo lo libera automáticamente:
+        //    la tienda deja de conservarse y se renovará al cambiar de ronda
+        //    (las cartas que quedan siguen visibles hasta entonces).
+        if (typeof desbloquearTiendaTrasCompra === 'function') desbloquearTiendaTrasCompra();
+
+        // 🎁 Tienda de recompensa de la ronda 1 PvE (3 Pokémon): al comprar
+        //    uno la tienda se cierra automáticamente. La ronda sigue con su
+        //    cuenta atrás hasta 0; la tienda de 4 se abre sola al entrar en
+        //    la ronda 2.
+        if (fase <= 1 && window._recompensaPvERonda1 === true) {
+            addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada`, 'success');
+            try { cerrarTienda(); } catch (e) { }
+        } else if (fase === 2 && !tiendaRonda2Comprada) {
             tiendaRonda2Comprada = true;
             addConsoleMessage(`✅ ¡Pokémon comprado! Tienda cerrada`, 'success');
             // Cerrar la tienda y dejar lista una tienda NUEVA de 4 Pokémon:
             // al volver a pulsar el botón se abre con 4 diferentes.
-            // 🔒 Si el jugador ha bloqueado la tienda, se respeta el bloqueo:
-            // se conservan las cartas que quedan para la ronda siguiente.
+            // 🔓 Si venía con el candado activo, comprar ya lo liberó arriba,
+            //    así que también se prepara la tienda nueva de 4.
             try {
                 if (!tiendaBloqueada) {
                     tienda = [];
@@ -2009,6 +2040,9 @@ function _actualizarVisibilidadBotonTienda() {
     //    (siguen ocupando su hueco para no mover el banco ni el tablero).
     //    En creativo y en el tutorial se mantienen visibles porque se usan
     //    como banco de pruebas y como guía paso a paso.
+    // 🎁 Ronda 1 (también durante la tienda de recompensa PvE): los botones
+    //    de TIENDA y +XP siguen ocultos; la tienda de recompensa se abre sola
+    //    y los botones aparecen a partir de la ronda 2.
     const enArranque = (fase <= 1) && window.modoCreativo !== true && window.modoTutorial !== true;
     document.body.classList.toggle('ronda-sin-tienda', enArranque);
     if (btnAbrirAccion) btnAbrirAccion.setAttribute('aria-hidden', enArranque ? 'true' : 'false');

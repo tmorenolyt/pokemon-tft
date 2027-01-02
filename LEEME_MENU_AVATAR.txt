@@ -1,9 +1,0 @@
-CORRECCION DEL MENU LATERAL DE MI AVATAR
-Requiere la actualización Organización V5.
-1. Cierra el juego.
-2. Extrae el ZIP junto a index.html.
-3. Ejecuta ACTUALIZAR_MENU_AVATAR.cmd.
-4. Abre el juego y pulsa Ctrl+F5.
-Junta los iconos y textos, aumenta ligeramente su tamaño y conserva
-los colores, el orden y las opciones de la V5. Solo afecta a Mi avatar.
-Copia de seguridad: _revision/avatar-menu-alineacion.

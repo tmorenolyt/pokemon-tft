@@ -1,10 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<!-- ISLAS_SIN_POPOUT_V2: carga el paisaje completo antes de mostrarlo. -->
+<!-- ISLAS_SIN_POPOUT_V3: la portada se ve desde el primer pintado con el
+     paisaje completo de la isla equipada (con sus islas) detrás del menú,
+     en lugar de un fondo liso o de una vista sin menú. -->
 <style>
-html.mi-islas-arranque body:not(.mi-modos) #menuPrincipal {background:#102842!important}
-html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!important}
+html.mi-islas-arranque body:not(.mi-modos) #menuPrincipal {background:#0b1524 var(--mi-arranque-portada, none) center/cover no-repeat!important}
+html.mi-islas-arranque body:not(.mi-modos) #vistaMenu .menu-bg {display:none!important}
+/* #vistaMenu lleva ya la clase mi-islas-activo en el HTML: el layout y el velo
+   de la portada de islas (menu-islas.css) se aplican desde el primer pintado. */
 </style>
 <script>
 (function(){
@@ -33,7 +37,13 @@ html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!importa
   };
   var id='auto';
   try{id=localStorage.getItem('pktft_mapa_v1')||id}catch(e){}
-  window.MenuIslasArranque.cargar(({planta:'bosque',hielo:'glaciar',fantasma:'ruinas',fuego:'volcan'})[id]||'bosque');
+  var key=({planta:'bosque',hielo:'glaciar',fantasma:'ruinas',fuego:'volcan'})[id]||'bosque';
+  // 🖼️ Fondo del arranque = mismo paisaje que la portada (sin fondo azul).
+  try{
+    var portadas={bosque:'bosque.webp',glaciar:'glaciar.webp',ruinas:'ruinas-velas.webp',volcan:'volcan.webp'};
+    html.style.setProperty('--mi-arranque-portada','url("'+base+portadas[key]+'")');
+  }catch(e){}
+  window.MenuIslasArranque.cargar(key);
 })();
 </script>
 
@@ -63,7 +73,7 @@ html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!importa
 
     <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
          Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
-    <link rel="stylesheet" href="css/bundle.css?v=5bdd1b0535" />
+    <link rel="stylesheet" href="css/bundle.css?v=32414a36cb" />
     <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
     <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
     <link rel="stylesheet" href="css/redisenos-menu.css?v=1" />
@@ -334,7 +344,7 @@ html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!importa
     <div id="menuPrincipal" class="menu-principal">
         
         <!-- VISTA 1: MENÚ PRINCIPAL (Tarjetas) -->
-        <div id="vistaMenu" class="menu-vista activa">
+        <div id="vistaMenu" class="menu-vista activa mi-islas-activo">
             <!-- Fondo del menu: imagen completa (sin recortar) + relleno desenfocado -->
             <div class="menu-bg" aria-hidden="true">
                 <img class="menu-bg-blur" src="assets/backgrounds/menu-islas/bosque-original.webp" alt="" draggable="false">
@@ -366,7 +376,7 @@ html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!importa
     <div class="top-actions">
         <!-- Perfil del jugador (avatar, nombre, nivel y XP) -->
         <div class="profile-capsule" id="profileCapsuleBtn" role="button" tabindex="0" title="Ver perfil">
-            <div class="profile-avatar" id="footerAvatar">🧢</div>
+            <div class="profile-avatar" id="footerAvatar"></div>
             <div class="profile-details">
                 <div class="profile-name-row">
                     <span class="profile-name" id="footerName">Entrenador</span>
@@ -1864,8 +1874,8 @@ html.mi-islas-arranque body:not(.mi-modos) #vistaMenu {visibility:hidden!importa
          js/audioGestor.js sigue desactivado. -->
     <script defer src="js/ui/avatarAspectoDatos.js?v=2"></script>
     <script defer src="js/ui/avatarAspecto.js?v=cbd648aeec91"></script>
-    <script defer src="js/ui/avatarRopaV2.js?v=10-sisa-largo"></script>
-    <script defer src="js/bundle.js?v=5bdd1b0535"></script>
+    <script defer src="js/ui/avatarRopaV2.js?v=10-sisa-largo-v2"></script>
+    <script defer src="js/bundle.js?v=32414a36cb"></script>
     <script defer src="js/ui/redisenosMenu.js?v=menu-f5-20270101"></script>
     <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
     <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>
@@ -1902,7 +1912,7 @@ setTimeout(function () {
     } catch (e) { }
 }, 4300);
 </script>
-    <script defer src="js/ui/menuIslas.js?v=menu-f5-popout-v2"></script>
+    <script defer src="js/ui/menuIslas.js?v=menu-f5-popout-v3"></script>
     <script defer src="js/ui/shinyTableroFX.js?v=2"></script>
 </body>
 </html>

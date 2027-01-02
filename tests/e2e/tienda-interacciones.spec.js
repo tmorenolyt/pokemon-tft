@@ -2,8 +2,10 @@
 // E2E · Interacciones de la tienda
 // ------------------------------------------------------------
 // Candado: alterna estado lógico + visual (icono, color, tooltip), conserva
-// las cartas (y huecos) entre rondas mientras está bloqueada, no se renueva
-// sola ni vacía, y la renovación manual CAMBIAR sigue funcionando.
+// las cartas entre rondas mientras está bloqueada, no se renueva sola ni
+// vacía, la renovación manual CAMBIAR sigue funcionando y, al comprar un
+// Pokémon de la tienda bloqueada, el candado se suelta solo y la tienda
+// vuelve a renovarse en la ronda siguiente.
 // Cierre automático: al iniciar un arrastre real (no con un simple clic) y
 // al pulsar una sinergia; nunca al comprar, renovar o pulsar el candado.
 // ============================================================
@@ -86,9 +88,9 @@ test('candado: alterna estado y representación; no gasta oro ni cierra la tiend
     expect(s.title).toBe('Bloquear tienda');
     expect(s.aria).toBe('false');
 
-    // Bloquear
+    // Bloquear (esperar a que termine la transición de color del borde)
     await page.click('#btnLockShopTienda');
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(300);
     s = await estadoTienda(page);
     expect(s.bloqueada).toBe(true);
     expect(s.abierta).toBe(true);
@@ -99,16 +101,16 @@ test('candado: alterna estado y representación; no gasta oro ni cierra la tiend
     expect(s.oro).toBe(10);
     expect(s.tienda).toEqual(['Bulbasaur', 'Charmander', 'Squirtle', 'Pikachu']);
     // Resaltado dorado discreto (color y borde), también en hover
-    expect(s.color).toBe('rgb(251, 191, 36)');
-    expect(s.borde).toContain('251, 191, 36');
+    expect(s.color).toBe('rgb(246, 202, 101)');
+    expect(s.borde).toContain('246, 202, 101');
     await page.hover('#btnLockShopTienda');
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(240);
     const hover = await page.evaluate(() => {
         const c = getComputedStyle(document.getElementById('btnLockShopTienda'));
         return { color: c.color, borde: c.borderColor };
     });
-    expect(hover.color).toBe('rgb(251, 191, 36)');
-    expect(hover.borde).toContain('251, 191, 36');
+    expect(hover.color).toBe('rgb(246, 202, 101)');
+    expect(hover.borde).toContain('246, 202, 101');
     await page.mouse.move(5, 5);
 
     // Desbloquear: no renueva ni gasta oro
@@ -126,8 +128,10 @@ test('candado: alterna estado y representación; no gasta oro ni cierra la tiend
     await page.click('#btnLockShopTienda');
     await page.waitForTimeout(150);
     const antes = await estadoTienda(page);
-    await page.click('#btnCerrarTienda');
-    await page.waitForTimeout(320);
+    // En la tienda de Pokémon de escritorio la X está oculta: se cierra con
+    // el botón dorado TIENDA (toggle), que también sirve para reabrir.
+    await page.click('#btnAbrirTiendaAccion');
+    await page.waitForTimeout(420);
     s = await estadoTienda(page);
     expect(s.abierta).toBe(false);
     expect(s.bloqueada).toBe(true);
@@ -147,26 +151,20 @@ test('candado: bloqueada conserva cartas y huecos entre rondas; desbloqueada se 
     await prepararPartida(page);
     await prepararTienda(page);
 
-    // Bloquear y comprar la primera carta (deja un hueco)
+    // Bloquear y pasar de ronda sin comprar: mismas cartas y candado activo
     await page.click('#btnLockShopTienda');
     await page.waitForTimeout(120);
-    await page.locator('#tiendaGridTienda .shop-card:not(.shop-card-empty)').first().click();
-    await page.waitForTimeout(400);
-    let s = await estadoTienda(page);
-    expect(s.abierta).toBe(true);
-    expect(s.bloqueada).toBe(true);
-    expect(s.tienda[0]).toBeNull();
-    const conHueco = s.tienda;
-    expect(conHueco.filter(Boolean).length).toBe(3);
+    const bloqueada = (await estadoTienda(page)).tienda;
+    expect(bloqueada.filter(Boolean).length).toBe(4);
 
-    // Ronda nueva con la tienda bloqueada (y abierta): mismas cartas y huecos
+    // Ronda nueva con la tienda bloqueada (y abierta): mismas cartas
     await page.evaluate(() => { ronda = 8; fase = 8; });
     await page.evaluate(() => mostrarTiendaPostRonda());
     await page.waitForTimeout(450);
-    s = await estadoTienda(page);
+    let s = await estadoTienda(page);
     expect(s.bloqueada).toBe(true);
     expect(s.abierta).toBe(true);
-    expect(s.tienda).toEqual(conHueco);
+    expect(s.tienda).toEqual(bloqueada);
     expect(s.icono).toBe('🔒');
 
     // Renovación manual CAMBIAR: funciona estando bloqueada (-2 oro) y
@@ -213,6 +211,47 @@ test('candado: bloqueada conserva cartas y huecos entre rondas; desbloqueada se 
     expect(s.tienda.every(n => n !== null)).toBe(true);
     const cambio = await page.evaluate(() => tienda !== window.__tiendaPrevia);
     expect(cambio).toBe(true);
+});
+
+test('candado: al comprar un Pokémon la tienda se desbloquea automáticamente y se renueva en la ronda siguiente', async ({ page }) => {
+    test.setTimeout(60000);
+    await prepararPartida(page);
+    await prepararTienda(page);
+
+    // Bloquear y pasar de ronda: la tienda conserva sus cartas con el candado
+    await page.click('#btnLockShopTienda');
+    await page.waitForTimeout(120);
+    const bloqueada = (await estadoTienda(page)).tienda;
+    await page.evaluate(() => { ronda = 8; fase = 8; });
+    await page.evaluate(() => mostrarTiendaPostRonda());
+    await page.waitForTimeout(450);
+    let s = await estadoTienda(page);
+    expect(s.bloqueada).toBe(true);
+    expect(s.tienda).toEqual(bloqueada);
+
+    // Comprar una carta con el candado activo: el candado se suelta solo
+    await page.locator('#tiendaGridTienda .shop-card:not(.shop-card-empty)').first().click();
+    await page.waitForTimeout(450);
+    s = await estadoTienda(page);
+    expect(s.abierta).toBe(true);
+    expect(s.bloqueada).toBe(false);
+    expect(s.icono).toBe('🔓');
+    expect(s.locked).toBe(false);
+    expect(s.title).toBe('Bloquear tienda');
+    expect(s.aria).toBe('false');
+    expect(s.tienda[0]).toBeNull();
+    const conHueco = s.tienda;
+    expect(conHueco.filter(Boolean).length).toBe(3);
+
+    // Ronda nueva (sin candado): la tienda se renueva con 4 cartas llenas
+    await page.evaluate(() => { ronda = 10; fase = 10; });
+    await page.evaluate(() => mostrarTiendaPostRonda());
+    await page.waitForTimeout(450);
+    s = await estadoTienda(page);
+    expect(s.bloqueada).toBe(false);
+    expect(s.tienda.length).toBe(4);
+    expect(s.tienda.every(n => n !== null)).toBe(true);
+    expect(s.tienda).not.toEqual(conHueco);
 });
 
 test('comprar, renovar y pulsar el candado nunca cierran la tienda', async ({ page }) => {

@@ -117,9 +117,16 @@ function actualizarCapsulasPerfil() {
 
         const slot = cap.querySelector('.profile-avatar');
         if (!slot || !av) return;
+        const rutaAvatar = window.AspectoAvatar?.rutaLocal(av.id,true);
+        // AVATAR_RENDER_PERSIST_V1: si el aspecto personalizado aún se está renderizando,
+        // esperar a que esté listo en lugar de enseñar un instante el avatar genérico.
+        if (!rutaAvatar && window.AspectoAvatar?.pendiente?.(av.id,true)) {
+            if (!slot.querySelector('img')) slot.innerHTML = '';
+            return;
+        }
         slot.innerHTML = '';
         const img = document.createElement('img');
-        img.src = window.AspectoAvatar?.rutaLocal(av.id,true) || `assets/avatars/jugador/${av.archivo}`;
+        img.src = rutaAvatar || `assets/avatars/jugador/${av.archivo}`;
         img.alt = av.nombre;
         img.style.width = '100%';
         img.style.height = '100%';

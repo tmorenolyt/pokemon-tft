@@ -55,7 +55,7 @@
         },
         {
             titulo: 'La tienda',
-            texto: 'Esta es la tienda: cada ronda ofrece varios Pokémon al azar y cada uno tiene un coste en oro (lo ves en su carta). Compra un Pokémon y aparecerá en tu banco. En la ronda 2 es obligatorio comprar al menos uno antes de combatir. En la esquina inferior derecha tienes el botón de cambiar (o tecla R) para pedir otra oferta por 2 de oro, y el candado 🔒 para mantener la tienda hasta la siguiente ronda.',
+            texto: 'Esta es la tienda: cada ronda ofrece varios Pokémon al azar y cada uno tiene un coste en oro (lo ves en su carta). Compra un Pokémon y aparecerá en tu banco. En la ronda 2 es obligatorio comprar al menos uno antes de combatir. En la esquina inferior derecha tienes el botón de cambiar (o tecla R) para pedir otra oferta por 2 de oro, y el candado 🔒 para mantener la tienda hasta la siguiente ronda (al comprar un Pokémon de esa tienda, el candado se suelta solo).',
             target: '#tiendaOverlay',
             alternativo: '#tiendaGridTienda',
             posicion: 'centro',
@@ -102,7 +102,7 @@
         },
         {
             titulo: 'Cambiar la tienda y el candado',
-            texto: 'En la tienda (ábrela con 🛒 o B si está cerrada), el botón de cambiar (o la tecla R) pide otros Pokémon por 2 de oro. El candado 🔒 deja la tienda fija para la siguiente ronda (desde la ronda 2). No hace falta cambiar siempre.',
+            texto: 'En la tienda (ábrela con 🛒 o B si está cerrada), el botón de cambiar (o la tecla R) pide otros Pokémon por 2 de oro. El candado 🔒 deja la tienda fija para la siguiente ronda (desde la ronda 2); al comprar un Pokémon de esa tienda, el candado se suelta solo y la tienda vuelve a renovarse. No hace falta cambiar siempre.',
             target: '#btnRefrescarTienda',
             alternativo: '#btnAbrirTiendaAccion',
             // Marca también el candado, que está al lado del de cambiar

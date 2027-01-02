@@ -37,7 +37,11 @@ const COMBAT_CONFIG = {
     HP_BAR_TRANSITION: 400,
     MIN_ATTACK_SPEED: 0.35,
     ATTACK_DELAY: 0.05,
-    MOVEMENT_DELAY: 1500,
+    // Antes 1500 ms: el deslizamiento dura 720 ms y los ~780 ms restantes el
+    // Pokémon se quedaba parado antes de volver a moverse o atacar. Ahora la
+    // espera cubre solo el deslizamiento + un pequeño asentamiento (~140 ms),
+    // manteniendo el mismo estilo de movimiento. En prórroga se divide por 3.
+    MOVEMENT_DELAY: 860,
     HP_BAR_STEP_DELAY: 200,
     UMBRAL_CURACION_VISIBLE: 0.003,
     STATS_REFRESH_TICKS: 3,

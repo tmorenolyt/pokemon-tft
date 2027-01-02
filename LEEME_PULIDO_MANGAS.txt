@@ -1,8 +1,0 @@
-Requiere la corrección anterior de camiseta sin mangas.
-Cierra el juego, extrae todo el ZIP junto a index.html y ejecuta
-ACTUALIZAR_PULIDO_MANGAS.cmd. Abre el juego y pulsa Ctrl+F5.
-Se corrige la superposición de tela por detrás de los hombros en ambos
-perfiles, los pequeños huecos en la sisa y el contorno de la axila de
-la chica. Incluye la corrección de sisa anterior.
-No modifica las demás prendas ni la vista de espaldas.
-Copia de seguridad: _revision/avatar-mangas-pulido.

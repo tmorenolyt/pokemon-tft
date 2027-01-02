@@ -52,6 +52,14 @@
         const nombre = (window.avatarJugador && String(window.avatarJugador).trim())
             ? String(window.avatarJugador).trim()
             : 'rojo';
+        // 🎨 Retrato con el aspecto personalizado del perfil (si lo hay), igual
+        //    que el menú y el perfil. Si aún no está dibujado, el .webp de siempre.
+        if (!window._onlineJugadorObservado) {
+            try {
+                const personalizado = window.AspectoAvatar?.rutaLocal(nombre, true);
+                if (personalizado) return personalizado;
+            } catch (e) { }
+        }
         return 'assets/avatars/jugador/' + nombre + '.webp';
     }
 
@@ -231,6 +239,9 @@
         const av = ov.querySelector('#rpAvatar');
         av.style.display = '';
         av.onerror = function () { this.style.display = 'none'; };
+        // 🎨 El rediseño del panel usa este id para resolver el sprite grande
+        //    del entrenador (con su aspecto personalizado si existe).
+        if (av.dataset) av.dataset.avatarId = (window.avatarJugador && String(window.avatarJugador).trim()) || 'rojo';
         av.src = _avatarJugador();
 
         const cont = ov.querySelector('#rpEquipo');

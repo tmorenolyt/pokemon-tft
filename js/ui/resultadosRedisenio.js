@@ -105,9 +105,85 @@
             fx.appendChild(p);
         }
     }
+    // ============================================================
+    // 🎨 AVATAR ACTUAL DEL JUGADOR (aspecto personalizado del perfil)
+    // ------------------------------------------------------------
+    // Reutiliza el mismo sistema que el menú, el perfil y el tablero:
+    // window.AspectoAvatar.rutaLocal(id[, cara]). Devuelve '' cuando el
+    // jugador no tiene aspecto propio o mientras la imagen se está dibujando.
+    // ============================================================
+    function avatarPersonalizado(id, cara) {
+        if (!id || window._onlineJugadorObservado) return '';
+        try {
+            if (typeof window.AspectoAvatar?.rutaLocal === 'function') {
+                return window.AspectoAvatar.rutaLocal(id, cara) || '';
+            }
+        } catch (e) { }
+        return '';
+    }
+    function idAvatarDe(src) {
+        const m = src && String(src).match(/\/jugador\/([a-z0-9_-]+)\.webp(?:\?|$)/i);
+        return m ? m[1].toLowerCase() : '';
+    }
+    function idAvatarPanel(ov) {
+        const realAvatar = ov.querySelector('#rpAvatar');
+        const attr = realAvatar && realAvatar.dataset ? realAvatar.dataset.avatarId : '';
+        const path = realAvatar && realAvatar.getAttribute('src') || '';
+        return String(attr || idAvatarDe(path) || '').trim().toLowerCase();
+    }
+    // Sprite grande del entrenador: aspecto personalizado si existe; si no,
+    // el sprite de siempre (rutaSpriteEntrenador).
+    function resolverSpriteEntrenador(id) {
+        if (!id) return { src: '', pendiente: false, personalizado: false };
+        const personalizado = avatarPersonalizado(id, false);
+        if (personalizado) return { src: personalizado, pendiente: false, personalizado: true };
+        const clave = (typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(id)) || sprites[id];
+        const src = clave ? ((typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(id)) || 'assets/avatars/entrenador-' + clave + '.webp?v=2') : '';
+        // Puede haber aspecto personalizado aún renderizándose: se reintenta.
+        const pendiente = !!(window.AspectoAvatar && typeof window.AspectoAvatar.rutaLocal === 'function');
+        return { src, pendiente, personalizado: false };
+    }
+    function aplicarSpriteEntrenador(ov) {
+        const img = ov.querySelector('.rf-trainer-sprite');
+        const avatarWrap = ov.querySelector('.rp-avatar-wrap');
+        const info = resolverSpriteEntrenador(idAvatarPanel(ov));
+        if (!img || !avatarWrap) return info;
+        const src = info.src;
+        if (!src) {
+            if (img.getAttribute('src')) img.removeAttribute('src');
+            img.hidden = true;
+            avatarWrap.classList.remove('rf-fullbody-ready');
+        } else if (img.getAttribute('src') !== src) {
+            avatarWrap.classList.remove('rf-fullbody-ready');
+            img.hidden = true;
+            img.src = src;
+        } else if (img.complete && img.naturalWidth) {
+            img.hidden = false;
+            avatarWrap.classList.add('rf-fullbody-ready');
+        }
+        return info;
+    }
+    function reintentarAvatar(ov, fn) {
+        const st = estado(ov);
+        if (st.retryAvatar) return;
+        const intentos = Number(st.avatarIntentos) || 0;
+        if (intentos >= 15) return;
+        st.avatarIntentos = intentos + 1;
+        st.retryAvatar = setTimeout(function () {
+            st.retryAvatar = 0;
+            try { fn(ov); } catch (e) { }
+        }, 120);
+    }
+    function detenerReintentosAvatar(ov) {
+        const st = estado(ov);
+        if (st.retryAvatar) { clearTimeout(st.retryAvatar); st.retryAvatar = 0; }
+        st.avatarIntentos = 0;
+    }
+
     function actualizarPersonal(ov) {
         if (!visible(ov)) {
             estado(ov).activo = false;
+            detenerReintentosAvatar(ov);
             return;
         }
         const puestoEl = ov.querySelector('#rpPuesto');
@@ -118,6 +194,12 @@
         const primera = equipo && equipo.firstElementChild;
         const realAvatar = ov.querySelector('#rpAvatar');
         const path = realAvatar && realAvatar.getAttribute('src') || '';
+        // 🎨 El sprite del entrenador se resuelve siempre (también cuando el
+        //    resto del panel ya está pintado): si el perfil tiene aspecto
+        //    personalizado, aparece en cuanto AspectoAvatar termina de dibujarlo.
+        const avatarInfo = aplicarSpriteEntrenador(ov);
+        if (st.avatar !== path || avatarInfo.personalizado) st.avatarIntentos = 0;
+        if (avatarInfo.pendiente) reintentarAvatar(ov, actualizarPersonal);
         if (st.activo && st.primera === primera && st.puesto === puesto && st.avatar === path) return;
         Object.assign(st, { activo: true, primera, puesto, avatar: path });
 
@@ -137,32 +219,32 @@
         traducible(ov.querySelector('#rpSiguiente'), 'Ver clasificación  →', 'See standings  →');
         const n = equipo ? equipo.querySelectorAll('.rp-unidad').length : 0;
         ov.style.setProperty('--rf-team-cols', String(Math.min(5, Math.max(3, Math.ceil(n / 2)))));
-
-        const img = ov.querySelector('.rf-trainer-sprite');
-        const avatarWrap = ov.querySelector('.rp-avatar-wrap');
-        const match = path.match(/\/jugador\/([a-z0-9_-]+)\.webp(?:\?|$)/i);
-        const clave = match && ((typeof window.claveSpriteEntrenador === 'function' && window.claveSpriteEntrenador(match[1])) || sprites[match[1].toLowerCase()]);
-        const src = clave ? ((typeof window.rutaSpriteEntrenador === 'function' && window.rutaSpriteEntrenador(match[1])) || 'assets/avatars/entrenador-' + clave + '.webp?v=2') : '';
-        if (img && avatarWrap) {
-            if (!src) {
-                img.removeAttribute('src');
-                img.hidden = true;
-                avatarWrap.classList.remove('rf-fullbody-ready');
-            } else if (img.getAttribute('src') !== src) {
-                avatarWrap.classList.remove('rf-fullbody-ready');
-                img.hidden = true;
-                img.src = src;
-            } else if (img.complete && img.naturalWidth) {
-                img.hidden = false;
-                avatarWrap.classList.add('rf-fullbody-ready');
-            }
-        }
         dibujarParticulas(ov, puesto);
+    }
+
+    // 🎨 Retrato de la fila del jugador local en la clasificación: usa su
+    //    aspecto personalizado actual si existe (el resto de filas no cambian).
+    function aplicarAvatarFilaRanking(fila) {
+        if (!fila) return { pendiente: false };
+        const img = fila.querySelector('.info-entrenador img');
+        if (!img) return { pendiente: false };
+        const base = img.dataset.avatarBase || img.getAttribute('src') || '';
+        if (!img.dataset.avatarBase) img.dataset.avatarBase = base;
+        const id = idAvatarDe(base);
+        if (!id) return { pendiente: false };
+        const personalizado = avatarPersonalizado(id, true);
+        if (personalizado) {
+            if (img.getAttribute('src') !== personalizado) img.src = personalizado;
+            return { pendiente: false };
+        }
+        if (img.getAttribute('src') !== base) img.src = base;
+        return { pendiente: !!(window.AspectoAvatar && typeof window.AspectoAvatar.rutaLocal === 'function') };
     }
 
     function actualizarRanking(ov) {
         if (!visible(ov)) {
             estado(ov).activo = false;
+            detenerReintentosAvatar(ov);
             ov.classList.remove('rf-ranking-entry');
             return;
         }
@@ -171,9 +253,13 @@
         const filas = Array.from(lista.children).filter(el => el.classList.contains('fila-resultado'));
         if (!filas.length) return;
         const st = estado(ov);
+        const miFila = filas.find(f => f.classList.contains('es-jugador'));
+        // 🎨 Retrato actual del jugador local (aspecto personalizado del perfil).
+        const infoAvatar = aplicarAvatarFilaRanking(miFila);
+        if (st.avatarFila !== miFila) { st.avatarFila = miFila; st.avatarIntentos = 0; }
+        if (infoAvatar.pendiente) reintentarAvatar(ov, actualizarRanking);
         if (st.activo && st.primera === filas[0] && st.total === filas.length) return;
         Object.assign(st, { activo: true, primera: filas[0], total: filas.length });
-        const miFila = filas.find(f => f.classList.contains('es-jugador'));
         // Las tablas empate del modo 1v1 tienen un guion, no un puesto ganado.
         const empate = filas.every(f => {
             const b = f.querySelector('.rango-badge');

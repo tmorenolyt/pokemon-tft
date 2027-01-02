@@ -99,7 +99,8 @@ function iniciar(){
  scene.style.width=w+'px';scene.style.height=w*9/16+'px';
  }
  // ISLAS_SIN_POPOUT_V2: esperar al fondo y las islas de detalle.
- let tokenArranque=0;
+ let tokenArranque=0,esperaAspecto=0,esperaAspectoIntentos=0;
+ function programarEsperaAspecto(){if(esperaAspecto)return;if(esperaAspectoIntentos++>60)return;esperaAspecto=setTimeout(()=>{esperaAspecto=0;refresh();},120);}
  function revelarPortada(key){
    const arranque=window.MenuIslasArranque;
    if(!arranque||!document.documentElement.classList.contains('mi-islas-arranque'))return;
@@ -125,9 +126,9 @@ function iniciar(){
  volver.onclick=()=>choose(keyFor(equipped));
  cambiar.onclick=()=>{if(window.PerfilUsuario?.abrir)window.PerfilUsuario.abrir('apariencia','arenas');else document.getElementById('miBtnMiAvatar')?.click();};
  function refresh(){const bounds=vista.getBoundingClientRect();const active=!document.hidden&&bounds.width>0&&bounds.height>0&&vista.classList.contains('activa')&&!document.body.classList.contains('mi-modos')&&!document.documentElement.classList.contains('intro-pendiente')&&getComputedStyle(vista).display!=='none';
- if(!active){if(shown){cancelRelease();updatePet();}shown=false;if(frame){cancelAnimationFrame(frame);frame=0;}return;}
+ if(!active){if(esperaAspecto){clearTimeout(esperaAspecto);esperaAspecto=0;}if(shown){cancelRelease();updatePet();}shown=false;if(frame){cancelAnimationFrame(frame);frame=0;}return;}
  const id=realArena();if(id!==equipped||!shown){equipped=id;choose(keyFor(id));}
- try{const perfil=window.PerfilUsuario?.datos()||{};const avatar=(typeof avatarJugador!=='undefined'&&avatarJugador)||perfil.avatar||'rojo';const src=window.AspectoAvatar?.rutaLocal(avatar)||window.rutaSpriteEntrenador?.(avatar);if(src&&trainerImg.getAttribute('src')!==src){trainer.hidden=false;trainerImg.onerror=()=>{trainer.hidden=true;};trainerImg.src=src;}}catch{}
+ try{const perfil=window.PerfilUsuario?.datos()||{};const avatar=(typeof avatarJugador!=='undefined'&&avatarJugador)||perfil.avatar||'rojo';let src=window.AspectoAvatar?.rutaLocal(avatar)||'';const esperaPendiente=!src&&window.AspectoAvatar?.pendiente?.(avatar);if(!src&&!esperaPendiente)src=window.rutaSpriteEntrenador?.(avatar)||'';if(src){esperaAspectoIntentos=0;if(trainerImg.getAttribute('src')!==src){trainer.hidden=false;trainerImg.onerror=()=>{trainer.hidden=true;};trainerImg.src=src;}}else if(esperaPendiente){if(!trainer.hidden)trainer.hidden=true;programarEsperaAspecto();}}catch{}
  resize();shown=true;if(!frame){last=performance.now();frame=requestAnimationFrame(tick);} }
  function draw(el,p,t,isPet){const spec=pets[petId]||pets[143],depth=.76+(p.y-49)*.024,feet=isPet?spec[1]:14.5,pulse=p.walking?Math.sin(t*(isPet?19:16)):0,sway=p.walking?Math.sin(t*8):0,floating=isPet&&spec[4],lift=floating?(-4.5-2*Math.sin(t*2.7)):0;for(const [k,v] of Object.entries({x:p.x+'%',y:p.y+'%',h:feet*depth+'%',face:p.face*(isPet?spec[3]:1),bounce:lift-Math.abs(pulse)*(isPet?(spec[1]>12?1.6:6):2.2)+'%',lean:sway*(isPet?(spec[1]>12?.8:3):1.7)+'deg'}))el.style.setProperty('--'+k,v);el.style.zIndex=Math.round(p.y*10);}
  function render(){const p=position(time),f=position(Math.max(0,time-.70)),spec=pets[petId]||pets[143];draw(trainer,p,time,false);if(!pet.hidden)draw(pet,{...f,x:Math.min(79.4,Math.max(59,f.x+spec[2])),y:f.y+1},time-.95,true);}

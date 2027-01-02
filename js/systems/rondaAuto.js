@@ -18,6 +18,12 @@ let _raPausado = false;    // cuenta atras congelada (Ajustes abierto)
 let _raRestantePausaMs = 0; // ms que quedaban al pausar
 let _raLanzandoCombate = false; // evita lanzar dos veces el combate (panel de fase en curso)
 let _raPrepTotal = RONDA_AUTO_PREP; // duración total de la preparación actual (s) para la barra del HUD
+// 🎁 Cuenta atrás de la recompensa PvE de ronda 1 (tienda de 3 Pokémon):
+//    si no es null, la cuenta atrás en curso es la de la recompensa y al
+//    llegar a 0 resuelve esta promesa en vez de lanzar el combate.
+let _raRecompensaResolver = null;
+// Promesa de esa misma cuenta atrás (para esperarla al abrir la tienda).
+let _raRecompensaPromesa = null;
 
 function _raHeaderEl() { return document.getElementById('combateTimerHeader'); }
 function _raValorEl() { return document.getElementById('combateTimerValor'); }
@@ -132,6 +138,13 @@ function _raCerrarAnticipo() {
 
 function pararPrepAuto() {
     _raCerrarAnticipo();
+    // 🎁 Si había una cuenta atrás de recompensa PvE pendiente, se cancela.
+    if (_raRecompensaResolver) {
+        const resolverRecompensa = _raRecompensaResolver;
+        _raRecompensaResolver = null;
+        try { resolverRecompensa(false); } catch (e) { }
+    }
+    _raRecompensaPromesa = null;
     _raPausado = false;
     _raRestantePausaMs = 0;
     _raUltimoSegSonado = -1;
@@ -150,10 +163,18 @@ function _raArrancarPrep() {
         const restante = Math.max(0, Math.ceil(ms / 1000));
         _raPintarPrep(restante);
         if (restante > 0) {
-            _raAnticiparPanel(ms);
+            // 🎁 En la recompensa PvE de ronda 1 no se adelanta el cartel de combate.
+            if (!_raRecompensaResolver) _raAnticiparPanel(ms);
             return;
         }
         const presentado = !!_raAnticipo;
+        if (_raRecompensaResolver) {
+            const resolverRecompensa = _raRecompensaResolver;
+            _raRecompensaResolver = null;
+            pararPrepAuto();
+            resolverRecompensa(true);
+            return;
+        }
         pararPrepAuto();
         lanzarCombateAuto(presentado);
     };
@@ -356,6 +377,152 @@ function actualizarBotonCombatir() {
     if (hudReloj) hudReloj.style.display = tutorial ? 'none' : '';
     if (reloj && (creativo || tutorial)) reloj.style.display = 'none';
 }
+
+// ============================================================
+// 🎁 RECOMPENSA PvE DE RONDA 1: tienda de 3 Pokémon + cuenta atrás
+// ------------------------------------------------------------
+// Al eliminar al último monstruo de la ronda 1 la ronda todavía no
+// cambia: se abre la tienda de recompensa (3 Pokémon que ya generó
+// aplicarRecompensasPvE) y la cuenta atrás sigue hasta 0. Al terminar,
+// la ronda pasa a la 2 y su tienda de 4 Pokémon se abre sola.
+// Reutiliza la cuenta atrás de preparación (mismos avisos, pausa y HUD).
+// ============================================================
+function iniciarCuentaAtrasRecompensaPvE(segundos) {
+    // Cancelar cualquier cuenta atrás previa antes de empezar.
+    if (_raRecompensaResolver) {
+        const previa = _raRecompensaResolver;
+        _raRecompensaResolver = null;
+        pararPrepAuto();
+        try { previa(false); } catch (e) { }
+    } else {
+        pararPrepAuto();
+    }
+    const total = Math.max(1, Math.ceil(Number(segundos) || 0));
+    _raRecompensaPromesa = new Promise(function (resolve) {
+        _raRecompensaResolver = resolve;
+        _raPrepTotal = total;
+        _raPrepFin = performance.now() + total * 1000;
+        _raPausado = false;
+        _raRestantePausaMs = 0;
+        _raUltimoSegSonado = -1;
+        window._raFinSonado = false;
+        // ⏸️ Si Ajustes está abierto con pausa activa, empieza congelada.
+        if (window._pausaJuego && window._pausaJuego.activa) {
+            _raPausado = true;
+            _raRestantePausaMs = total * 1000;
+            _raPintarPrep(total);
+        } else {
+            _raArrancarPrep();
+        }
+    });
+    return _raRecompensaPromesa;
+}
+
+function cancelarCuentaAtrasRecompensaPvE() {
+    if (!_raRecompensaResolver) return;
+    const resolver = _raRecompensaResolver;
+    _raRecompensaResolver = null;
+    pararPrepAuto();
+    try { resolver(false); } catch (e) { }
+}
+
+// ⏱️ Segundos que le quedan a la cuenta atrás de la recompensa (0 si no hay).
+function restanteCuentaAtrasRecompensaPvE() {
+    if (!_raRecompensaResolver) return 0;
+    if (_raPausado) return Math.max(0, Math.ceil(_raRestantePausaMs / 1000));
+    return Math.max(0, Math.ceil((_raPrepFin - performance.now()) / 1000));
+}
+
+// ⏱️ Garantiza que la tienda de recompensa tenga al menos `segundosMin` desde
+//    que se abre: la cuenta atrás arrancó al caer el último monstruo y parte
+//    de su tiempo se consume en el panel de resultado y la celebración.
+function asegurarMinimoRecompensaPvE(segundosMin) {
+    if (!_raRecompensaResolver) return;
+    const minimoMs = Math.max(1, Number(segundosMin) || 0) * 1000;
+    const ahora = performance.now();
+    if (_raPausado) {
+        if (_raRestantePausaMs >= minimoMs) return;
+        _raRestantePausaMs = minimoMs;
+    } else {
+        if ((_raPrepFin - ahora) >= minimoMs) return;
+        _raPrepFin = ahora + minimoMs;
+    }
+    _raPrepTotal = Math.max(_raPrepTotal, Math.ceil(minimoMs / 1000));
+    _raUltimoSegSonado = -1;
+    window._raFinSonado = false;
+    _raPintarPrep(Math.ceil(minimoMs / 1000));
+}
+
+// Abre la tienda de recompensa PvE y espera a que termine la cuenta atrás de
+// la ronda (que ya suele estar corriendo desde que cayó el último monstruo).
+//   · Ronda 1  → tienda de 3 Pokémon (`mostrarObjetos: false`).
+//   · Rondas PvE 6, 12, 18... → tienda de OBJETOS (`mostrarObjetos: true`),
+//     que son los de la ronda siguiente (7, 13, 19), ronda de objetos.
+// Devuelve true si la cuenta atrás terminó de forma natural.
+async function presentarRecompensaPvE(segundosRestantes, opciones) {
+    const mostrarObjetos = !!(opciones && opciones.mostrarObjetos === true);
+    const esRondaInicial = (typeof fase !== 'undefined' && Number(fase) <= 1);
+    // 🎁 `_recompensaPvE` vale para cualquier ronda PvE; `_recompensaPvERonda1`
+    //    solo para la ronda 1 (tienda de 3 Pokémon y excepción al bloqueo de
+    //    la tienda de la ronda 1).
+    window._recompensaPvE = true;
+    window._recompensaPvERonda1 = esRondaInicial;
+    // Cuenta atrás: si ya está corriendo (iniciada al terminar el combate) se
+    // reutiliza; si no, se inicia aquí.
+    let promesa = _raRecompensaPromesa;
+    if (!_raRecompensaResolver || !promesa) {
+        promesa = iniciarCuentaAtrasRecompensaPvE(segundosRestantes);
+    }
+    // El tablero vuelve a su estado de preparación (sin las cartas del monstruo).
+    try {
+        if (typeof restaurarPosicionesOriginales === 'function') restaurarPosicionesOriginales();
+        else if (typeof renderizar === 'function') renderizar();
+    } catch (e) { }
+    if (mostrarObjetos) {
+        // 🎁 Los objetos de la recompensa son los de la ronda siguiente
+        //    (7, 13, 19): se generan una sola vez y se marcan como de esa
+        //    ronda para que al cambiar de ronda no salgan otros distintos.
+        try {
+            if (typeof generarObjetosTienda === 'function' && typeof objetoCompradoEstaRonda !== 'undefined'
+                && objetoCompradoEstaRonda !== true) {
+                objetosEnTienda = generarObjetosTienda();
+                window._rondaObjetosGenerada = Number(ronda) + 1;
+            }
+        } catch (e) { }
+    } else {
+        try {
+            if (typeof tienda !== 'undefined' && (!Array.isArray(tienda) || !tienda.length) && typeof generarTienda === 'function') generarTienda();
+        } catch (e) { }
+    }
+    try { if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda(); } catch (e) { }
+    try { if (typeof abrirTienda === 'function') await abrirTienda(mostrarObjetos); } catch (e) { }
+    // ⏱️ Mínimo de 10 s de tienda desde que se abre.
+    try { asegurarMinimoRecompensaPvE(10); } catch (e) { }
+    console.log(`⏱️ [Recompensa PvE] Tienda abierta (${mostrarObjetos ? 'objetos' : 'pokémon'}) · cuenta atrás restante: ${restanteCuentaAtrasRecompensaPvE()}s`);
+    const completada = await promesa;
+    // 🎁 Si ya eligió su objeto durante la recompensa, la ronda siguiente
+    //    (7, 13, 19...) conserva la compra y no ofrece otro objeto.
+    if (mostrarObjetos && typeof objetoCompradoEstaRonda !== 'undefined' && objetoCompradoEstaRonda === true) {
+        window._objetoCompradoEnRecompensaPvE = true;
+    }
+    window._recompensaPvE = false;
+    window._recompensaPvERonda1 = false;
+    try {
+        if (completada && typeof tiendaAbierta !== 'undefined' && tiendaAbierta && typeof cerrarTienda === 'function') cerrarTienda();
+    } catch (e) { }
+    try { if (typeof actualizarVisibilidadBotonTienda === 'function') actualizarVisibilidadBotonTienda(); } catch (e) { }
+    return completada;
+}
+
+// Nombre antiguo (ronda 1): se mantiene por compatibilidad.
+async function presentarRecompensaPvERonda1(segundosRestantes) {
+    return presentarRecompensaPvE(segundosRestantes, { mostrarObjetos: false });
+}
+window.iniciarCuentaAtrasRecompensaPvE = iniciarCuentaAtrasRecompensaPvE;
+window.cancelarCuentaAtrasRecompensaPvE = cancelarCuentaAtrasRecompensaPvE;
+window.presentarRecompensaPvE = presentarRecompensaPvE;
+window.presentarRecompensaPvERonda1 = presentarRecompensaPvERonda1;
+window.restanteCuentaAtrasRecompensaPvE = restanteCuentaAtrasRecompensaPvE;
 
 window.actualizarBotonCombatir = actualizarBotonCombatir;
 window.iniciarPrepAuto = iniciarPrepAuto;

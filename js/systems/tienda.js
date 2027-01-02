@@ -146,13 +146,16 @@ function _tiendaTieneCartas() {
 //   tienda aunque el candado esté activo.
 function generarTienda(forzar) {
     // 🧪 En modo creativo la tienda está disponible desde el principio.
-    if (fase <= 1 && window.modoCreativo !== true) {
+    // 🎁 En la ronda 1, tras vencer al monstruo PvE, se abre la tienda de
+    //    recompensa (3 Pokémon) mientras la cuenta atrás sigue hasta 0.
+    if (fase <= 1 && window.modoCreativo !== true && window._recompensaPvERonda1 !== true) {
         tienda = [];
         console.log(`🛒 generarTienda: fase=${fase} → SIN tienda (ronda 1)`);
         return tienda;
     }
 
-    let numPokemon = (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
+    let numPokemon = (fase <= 1 && window._recompensaPvERonda1 === true) ? 3
+        : (fase === 2 && !tiendaRonda2Comprada) ? 3 : 4;
 
     // 🔒 Bloqueada: se conserva EXACTAMENTE la tienda actual, incluidos los
     // huecos de los Pokémon ya comprados. No se renueva automáticamente
@@ -596,6 +599,32 @@ function toggleLockTienda() {
 
     playButtonSound();
     return tiendaBloqueada;
+}
+
+// 🔓 Suelta el candado automáticamente al comprar un Pokémon.
+// La tienda bloqueada se conserva entre rondas; en cuanto el jugador compra
+// una carta de esa tienda, el candado se libera (estado + icono 🔓) y la
+// tienda vuelve a renovarse con normalidad al cambiar de ronda.
+// No renueva la tienda en el acto: las cartas que quedan siguen visibles
+// hasta el próximo cambio de ronda.
+function desbloquearTiendaTrasCompra() {
+    if (!tiendaBloqueada) return false;
+    tiendaBloqueada = false;
+
+    try {
+        localStorage.setItem('tiendaBloqueada', JSON.stringify(false));
+    } catch (e) {}
+
+    // Representación visual (icono, color, tooltip) en un solo sitio.
+    if (typeof actualizarBotonCandado === 'function') actualizarBotonCandado();
+
+    try {
+        if (typeof addConsoleMessage === 'function') {
+            addConsoleMessage(`🔓 Tienda DESBLOQUEADA automáticamente al comprar un Pokémon - Se renovará en la siguiente ronda`, 'info');
+        }
+    } catch (e) { }
+
+    return true;
 }
 
 function calcularValorVenta(unidad) {

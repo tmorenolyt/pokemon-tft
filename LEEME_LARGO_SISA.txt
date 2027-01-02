@@ -1,6 +1,0 @@
-Se recomienda instalar primero la corrección V9 de la sisa del chico.
-Cierra el juego, extrae el ZIP junto a index.html, ejecuta
-ACTUALIZAR_LARGO_SISA.cmd y abre el juego con Ctrl+F5.
-Se alarga ligeramente el borde posterior de la camiseta sin mangas
-en las dos vistas laterales de chico y chica, preservando la sisa frontal.
-Copia de seguridad: _revision/avatar-sisa-largo.
