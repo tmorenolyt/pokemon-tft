@@ -1,0 +1,16 @@
+MI AVATAR - 3 NUEVOS PANTALONES (V1)
+
+Requiere la actualización anterior de las 4 prendas de aventura, ya instalada.
+1. Extraer todos los archivos junto a index.html, en la carpeta principal del juego.
+2. Ejecutar ACTUALIZAR_PANTALONES.cmd (requiere Node.js).
+3. Abrir el juego y pulsar Ctrl+F5.
+4. Mi avatar > Ropa > Parte inferior.
+
+Incluye vaqueros, pantalones cargo y deportivos para chico y chica (4 vistas cada uno).
+El pantalón corto básico se conserva y también admite color.
+El color del pantalón es independiente de los colores de la ropa superior.
+La selección se guarda por avatar. Restablecer en Parte inferior vuelve al corto básico gris.
+No modifica las prendas superiores ni activa Calzado, que sigue pendiente.
+El instalador modifica solo avatarRopaV2.js y perfilPanel.js, actualiza la referencia de caché
+y regenera el bundle con los archivos actuales. Guarda una copia de seguridad en _revision/pantalones-...
+El instalador comprueba la versión de origen antes de escribir.

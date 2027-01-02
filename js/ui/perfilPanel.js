@@ -444,14 +444,16 @@
         }
         const sw=e.target.closest('[data-avatar-color]');
         if(sw&&draft&&editor){
-            const k=categoriaAspecto==='style'?'hair':categoriaAspecto==='clothes'&&subcategoriaAvatar===0?'clothColor':null,i=Number(sw.dataset.avatarColor);
+            // COLOR_INTERIOR_UI_V1
+            const look=editor.normalizar(draft.aspecto)[draft.avatar];
+            const k=categoriaAspecto==='style'?'hair':categoriaAspecto==='clothes'&&subcategoriaAvatar===0?(sw.dataset.avatarColorKey==='innerColor'?(editor.interiorDisponible?.(look.clothes)?'innerColor':null):sw.dataset.avatarColorKey==='secondaryColor'?(editor.secundarioDisponible?.(look.clothes)?'secondaryColor':null):'clothColor'):categoriaAspecto==='clothes'&&subcategoriaAvatar===1?'pantsColor':null,i=Number(sw.dataset.avatarColor);
             if(k&&editor.disponible(draft.avatar,k,i)){
                 draft.aspecto=editor.normalizar(draft.aspecto);const l=draft.aspecto[draft.avatar];l[k]=i;if(!l.style)l.style=1;draft.aspecto.versionCapas=1;render();
             }return;
         }
         const opcion = e.target.closest('[data-aspecto-opcion]');
         if (opcion && draft && editor) {
-            const i = Number(opcion.dataset.aspectoOpcion), k = categoriaAspecto;
+            const i = Number(opcion.dataset.aspectoOpcion), k = avatarOpcionActiva();
             if(avatarCategoriaPendiente()||k==='base')return;
             if (!Number.isInteger(i) || i < 0 || !editor.opciones(draft.avatar,k)[i]) return;
             if (editor.disponible(draft.avatar,k,i)) {
@@ -471,8 +473,8 @@
         if (e.target.closest('[data-aspecto-volver]')) { referenciaAspecto = null; render(); return; }
         if (e.target.closest('[data-aspecto-restablecer]') && draft && editor) {
             if(categoriaAspecto==='base'||avatarCategoriaPendiente())return;
-            draft.aspecto=editor.normalizar(draft.aspecto);const l=draft.aspecto[draft.avatar],k=categoriaAspecto;
-            if(k==='style'){l.style=1;l.hair=0;}else if(k==='clothes'){l.clothes=0;l.clothColor=0;}else if(k==='eyes'||k==='skin'){l[k]=0;}else return;
+            draft.aspecto=editor.normalizar(draft.aspecto);const l=draft.aspecto[draft.avatar],k=avatarOpcionActiva();
+            if(k==='style'){l.style=1;l.hair=0;}else if(k==='clothes'){l.clothes=0;l.clothColor=0;l.innerColor=null;l.secondaryColor=null;}else if(k==='pants'){l.pants=0;l.pantsColor=0;}else if(k==='eyes'||k==='skin'){l[k]=0;}else return;
             if(!l.style)l.style=1;draft.aspecto.versionCapas=1;referenciaAspecto=null;render();return;
         }
         const filtro = e.target.closest('[data-perfil-filtro-avatar]');
@@ -890,13 +892,15 @@
     function nombreCategoriaAvatar(k,n) {
         return k==='base' && draft.avatar==='aventurera' ? 'Entrenadora' : n;
     }
+    // PANTALONES_UI_V1
+    function avatarOpcionActiva(){return categoriaAspecto==='clothes'&&subcategoriaAvatar===1?'pants':categoriaAspecto;}
     function avatarCategoriaPendiente() {
-        return ['brows','ears','mouth','facialHair','accessories'].includes(categoriaAspecto) || (categoriaAspecto==='clothes' && subcategoriaAvatar!==0);
+        return ['brows','ears','mouth','facialHair','accessories'].includes(categoriaAspecto) || (categoriaAspecto==='clothes' && subcategoriaAvatar===2);
     }
     function renderAvatares() {
         const editor=window.AspectoAvatar;
         if(!editor)return renderEntrenadoresBase();
-        const id=draft.avatar, k=categoriaAspecto, look=editor.normalizar(draft.aspecto)[id]||{style:0};
+        const id=draft.avatar, k=categoriaAspecto, optionKey=avatarOpcionActiva(), look=editor.normalizar(draft.aspecto)[id]||{style:0};
         const titulo=nombreCategoriaAvatar(k,editor.cats.find(c=>c[0]===k)?.[1]||'Personalización');
         const base=k==='base', pending=avatarCategoriaPendiente();
         const head='<div class="perfil-trainer-head"><h2>'+esc(titulo)+'</h2><button class="aspecto-reset" type="button" data-aspecto-restablecer '+(base||pending?'disabled':'')+'>Restablecer</button></div>';
@@ -908,12 +912,17 @@
         }else if(pending){
             cards='<p class="avatar-pending">Próximamente</p>';
         }else{
-            const lista=editor.opciones(id,k),sel=look[k]||0;
+            const lista=editor.opciones(id,optionKey),sel=look[optionKey]||0;
             const indices=k==='style'?[6,1,2,3,4,5]:lista.map((_,i)=>i);
-            cards=indices.filter(i=>editor.disponible(id,k,i)).map(i=>'<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-mini="'+i+'" alt="" draggable="false"></span>'+(sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+esc(lista[i])+'</span></button>').join('');
-            const colorKey=k==='style'?'hair':k==='clothes'?'clothColor':null;
+            cards=indices.filter(i=>editor.disponible(id,optionKey,i)).map(i=>'<button type="button" class="aspecto-card '+(sel===i?'seleccionada':'')+'" aria-pressed="'+(sel===i)+'" data-aspecto-opcion="'+i+'"><span class="aspecto-thumb aspecto-capa-thumb"><img data-aspecto-mini="'+i+'" alt="" draggable="false"></span>'+(sel===i?'<span class="perfil-trainer-check">✓</span>':'')+'<span class="aspecto-label">'+esc(lista[i])+'</span></button>').join('');
+            const colorKey=k==='style'?'hair':k==='clothes'?(optionKey==='pants'?'pantsColor':'clothColor'):null;
             if(colorKey){
-                palette='<div class="avatar-palette"><h3>Color</h3><div class="avatar-swatches">'+editor.opciones(id,colorKey).map((n,i)=>'<button type="button" class="avatar-swatch" data-avatar-color="'+i+'" aria-pressed="'+((look[colorKey]||0)===i)+'" aria-label="'+esc(n)+'" title="'+esc(n)+'" style="--swatch:'+esc(editor.palette[colorKey][i])+'"></button>').join('')+'</div></div>';
+                const swatches=(key,title,selected)=>'<div class="avatar-palette"><h3>'+esc(title)+'</h3><div class="avatar-swatches">'+editor.opciones(id,key).map((n,i)=>'<button type="button" class="avatar-swatch" data-avatar-color="'+i+'" data-avatar-color-key="'+key+'" aria-pressed="'+(selected===i)+'" aria-label="'+esc(title+': '+n)+'" title="'+esc(n)+'" style="--swatch:'+esc(editor.palette[key][i])+'"></button>').join('')+'</div></div>';
+                palette=swatches(colorKey,'Color',look[colorKey]||0);
+                // ROPA_AVENTURA_UI_V1
+                if(optionKey==='clothes'&&editor.secundarioDisponible?.(look.clothes))palette+=swatches('secondaryColor','Color secundario',editor.colorSecundario(look));
+                if(optionKey==='clothes'&&editor.interiorDisponible?.(look.clothes))palette+=swatches('innerColor','Color interior',editor.colorInterior(look));
+
             }
         }
         return '<div class="avatar-editor-layout">'+head+subtabs+'<div class="avatar-catalog" tabindex="0"><div class="aspecto-grid '+(base?'avatar-model-grid':'')+'">'+cards+'</div></div>'+palette+'</div>';
@@ -925,7 +934,7 @@
         const id=draft.avatar,main=$('perfilMain');
         if(!main)return;
         for(const img of main.querySelectorAll('[data-aspecto-mini]')){
-            const look=editor.normalizar(draft.aspecto)[id],k=categoriaAspecto,i=Number(img.dataset.aspectoMini);
+            const look=editor.normalizar(draft.aspecto)[id],k=avatarOpcionActiva(),i=Number(img.dataset.aspectoMini);
             const next={...look,style:look.style||1,[k]:i};
             editor.thumbnail(id,next,k).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{});
         }

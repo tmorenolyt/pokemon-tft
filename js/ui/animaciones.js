@@ -1330,9 +1330,8 @@ function mostrarAnimacionAtaquePokemon(origen, destino, daño, crit = false, are
         }
     } else if (typeof esMeleeForzado === 'boolean') esMeleeVisual = esMeleeForzado;
 
-    const vfxBasicoNuevo = esMeleeVisual && origen?.unidad && destino?.unidad &&
-        window.vfxCombateNuevo?.movimiento('charmander-basico', origen.unidad, destino.unidad, null, {origin: origen.elemento, target: destino.elemento});
-    if (!vfxBasicoNuevo && origen && origen.elemento && origen.elemento.style) {
+    // BASICOS_MELEE_DEFAULT: sin llamarada especial en el ataque basico. Se usa el golpe comun.
+    if (origen && origen.elemento && origen.elemento.style) {
         try {
             if (esMeleeVisual) {
                 const sprite = origen.elemento.querySelector('.unit-sprite');

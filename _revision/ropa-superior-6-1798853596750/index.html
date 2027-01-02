@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- ISLAS_SIN_POPOUT_V3: la portada se ve desde el primer pintado con el
+     paisaje completo de la isla equipada (con sus islas) detrás del menú,
+     en lugar de un fondo liso o de una vista sin menú. -->
+<style>
+html.mi-islas-arranque body:not(.mi-modos) #menuPrincipal {background:#0b1524 var(--mi-arranque-portada, none) center/cover no-repeat!important}
+html.mi-islas-arranque body:not(.mi-modos) #vistaMenu .menu-bg {display:none!important}
+/* #vistaMenu lleva ya la clase mi-islas-activo en el HTML: el layout y el velo
+   de la portada de islas (menu-islas.css) se aplican desde el primer pintado. */
+</style>
+<script>
+(function(){
+  var html=document.documentElement;
+  html.classList.add('mi-islas-arranque');
+  var base='assets/backgrounds/menu-islas/',cache=new Map();
+  var archivos={bosque:['bosque-original.webp','bosque.webp'],glaciar:['glaciar.webp'],ruinas:['ruinas-velas.webp','ruinas.webp'],volcan:['volcan.webp']};
+  function cargar(file){
+    if(cache.has(file))return cache.get(file);
+    var img=new Image();
+    var prom=new Promise(function(ok){
+      img.onload=function(){
+        if(typeof img.decode==='function')img.decode().then(function(){ok(true)},function(){ok(true)});
+        else ok(true);
+      };
+      img.onerror=function(){ok(false)};
+      img.src=base+file;
+    });
+    cache.set(file,prom);return prom;
+  }
+  var timer=setTimeout(function(){html.classList.remove('mi-islas-arranque')},6500);
+  window.MenuIslasArranque={
+    cargar:function(key){return Promise.all((archivos[key]||archivos.bosque).map(cargar))},
+    mostrar:function(){clearTimeout(timer);html.classList.remove('mi-islas-arranque')},
+    precargar:function(){Object.values(archivos).forEach(function(lista){lista.forEach(cargar)})}
+  };
+  var id='auto';
+  try{id=localStorage.getItem('pktft_mapa_v1')||id}catch(e){}
+  var key=({planta:'bosque',hielo:'glaciar',fantasma:'ruinas',fuego:'volcan'})[id]||'bosque';
+  // 🖼️ Fondo del arranque = mismo paisaje que la portada (sin fondo azul).
+  try{
+    var portadas={bosque:'bosque.webp',glaciar:'glaciar.webp',ruinas:'ruinas-velas.webp',volcan:'volcan.webp'};
+    html.style.setProperty('--mi-arranque-portada','url("'+base+portadas[key]+'")');
+  }catch(e){}
+  window.MenuIslasArranque.cargar(key);
+})();
+</script>
+
+    <meta name="arena-revision" content="b3b7d3a20c2dda8c" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0f22" />
+    <!-- El manifest solo se carga por HTTP(S): con file:// el navegador
+         bloquea la petición por CORS y ensuciaba la consola. -->
+    <script>
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+            var _manifestLink = document.createElement('link');
+            _manifestLink.rel = 'manifest';
+            _manifestLink.href = 'manifest.webmanifest?v=2';
+            document.head.appendChild(_manifestLink);
+        }
+    </script>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pokémon TFT" />
+    <title>Pokémon TFT - Sinergias Rework</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS empaquetado en un solo archivo (mismo orden que antes).
+         Generado por tools/build-bundle.js — no editar bundle.css a mano. -->
+    <link rel="stylesheet" href="css/bundle.css?v=9460acdd94" />
+    <!-- Menú Jugar: estilos aislados, no requiere regenerar el bundle. -->
+    <link rel="stylesheet" href="css/jugar-tarjetas.css?v=1" />
+    <link rel="stylesheet" href="css/redisenos-menu.css?v=1" />
+    <link rel="stylesheet" href="css/resultados-torneo.css?v=2" />
+    <link rel="stylesheet" href="css/menus-partida-salas.css?v=4" />
+    <link rel="icon" href="assets/icons/favicon.ico?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2" />
+
+    <style>
+        /* HP bar en banco (más pequeña) */
+        .bank-cell .unit-hp-bar {
+            height: 5px !important;
+            min-height: 5px !important;
+            max-height: 5px !important;
+            border-radius: 4px !important;
+            overflow: hidden !important;
+        }
+        .bank-cell .unit-hp-bar .hp-fill { height: 100% !important; }
+
+        .bank-cell .energy-bar {
+            height: 5px !important;
+            min-height: 5px !important;
+            max-height: 5px !important;
+            border-radius: 4px !important;
+            overflow: hidden !important;
+        }
+        .bank-cell .energy-bar .energy-fill { height: 100% !important; }
+
+        .board-cell .unit-hp-container {
+            margin-top: 2px;
+            margin-bottom: 0;
+        }
+
+        .board-cell .energy-bar {
+            margin-top: 0 !important;
+            height: 8px !important;
+            min-height: 8px !important;
+            max-height: 8px !important;
+        }
+
+        .board-cell .ulti-bar {
+            position: relative;
+            width: calc(100% - 8px);
+            height: 9px !important;
+            background: rgba(0, 0, 0, 0.85) !important;
+            border-radius: 5px !important;
+            overflow: hidden !important;
+            border: 1.5px solid rgba(251, 191, 36, 0.55) !important;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6),
+                        0 0 6px rgba(251, 191, 36, 0.25) !important;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .board-cell .ulti-bar .ulti-fill {
+            position: absolute;
+            top: 0; left: 0;
+            height: 100% !important;
+            border-radius: 4px !important;
+            transition: width 0.3s ease !important;
+        }
+        .board-cell .ulti-bar .ulti-text {
+            position: relative;
+            z-index: 2;
+            font-size: 0.5rem;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            line-height: 1;
+            pointer-events: none;
+        }
+        @keyframes pulseUlti {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.5); }
+        }
+
+        #btnLockShopTienda {
+            transition: all 0.3s ease;
+            border: 2px solid #2a3a5a;
+            background: rgba(255, 255, 255, 0.05);
+            color: #6b8aaa;
+            border-radius: 30px;
+            padding: 10px 16px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+            height: 40px;
+            width: 48px;
+        }
+        #btnLockShopTienda.locked {
+            border-color: #f97316 !important;
+            background: rgba(249, 115, 22, 0.15) !important;
+            color: #f97316 !important;
+            box-shadow: 0 0 25px rgba(249, 115, 22, 0.25) !important;
+            animation: pulseLock 2s ease-in-out infinite;
+        }
+        @keyframes pulseLock {
+            0%, 100% { box-shadow: 0 0 20px rgba(249, 115, 22, 0.2); }
+            50% { box-shadow: 0 0 35px rgba(249, 115, 22, 0.4); }
+        }
+
+        .coin-icon-img { width: 28px; height: 28px; object-fit: contain; display: inline-block; vertical-align: middle; }
+        .coin-icon-img-mini { width: 16px; height: 16px; object-fit: contain; display: inline-block; vertical-align: middle; }
+
+        .carta-movimiento-item .mov-icono img {
+            width: 20px !important;
+            height: 20px !important;
+            object-fit: contain !important;
+        }
+
+        /* ============================================================
+           BOTÓN DATOS - Solo emoji (oculta el texto "DATOS")
+           ============================================================ */
+        #btnPostCombate.btn-datos {
+            padding: 6px 10px;
+            gap: 0;
+            min-width: 38px;
+            height: 34px;
+        }
+
+        #btnPostCombate.btn-datos > span:not(.icon) {
+            display: none !important;
+        }
+
+                #btnPostCombate.btn-datos .icon {
+            font-size: 1.15rem;
+            line-height: 1;
+            margin: 0;
+        }
+
+        /* ============================================================
+           FIX v16: sprite de la celda de origen mira a la DERECHA
+           mientras se arrastra (le gana al !important del CSS base).
+           ============================================================ */
+        html body .board-cell .unit-sprite.sprite-drag-derecha,
+        html body #playerBoard .board-cell .unit-sprite.sprite-drag-derecha,
+        html body #enemigoBoard .board-cell .unit-sprite.sprite-drag-derecha,
+        html body .bank-cell .unit-sprite.sprite-drag-derecha,
+        html body #banquilloGrid .bank-cell .unit-sprite.sprite-drag-derecha,
+        html body #enemyBanquilloGrid .bank-cell .unit-sprite.sprite-drag-derecha {
+            transform: translateX(var(--sprite-offset-x, 0px)) scaleX(1) scale(var(--sprite-scale, 1)) !important;
+            -webkit-transform: translateX(var(--sprite-offset-x, 0px)) scaleX(1) scale(var(--sprite-scale, 1)) !important;
+        }
+    </style>
+    <style>
+        /* Pantalla de carga previa (inline para que aparezca al instante) */
+        #pantallaCarga {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: url('assets/backgrounds/menu-inicio.webp') center / cover no-repeat;
+            font-family: 'Inter', system-ui, sans-serif;
+            transition: opacity 0.35s ease;
+        }
+        #pantallaCarga::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 45%, rgba(10, 30, 70, 0.35), rgba(4, 10, 26, 0.82));
+        }
+        #pantallaCarga.oculta { opacity: 0; pointer-events: none; }
+        #pantallaCarga .pc-caja { position: relative; text-align: center; padding: 20px; }
+        #pantallaCarga .pc-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 3.2rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #ffe9a8;
+            text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(251, 191, 36, 0.35);
+        }
+        #pantallaCarga .pc-alpha {
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.62rem;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            color: #2b1a05;
+            background: linear-gradient(180deg, #ffd54a, #f5a623);
+            box-shadow: 0 0 12px rgba(255, 200, 60, 0.4);
+            text-shadow: none;
+        }
+        #pantallaCarga .pc-sub {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #cfe3ff;
+            opacity: 0.9;
+        }
+        #pantallaCarga .pc-texto {
+            position: absolute;
+            left: 50%;
+            bottom: calc(9vh + 20px);
+            transform: translateX(-50%);
+            font-size: .8rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #cfe3ff;
+            white-space: nowrap;
+        }
+        #pantallaCarga .pc-barra {
+            position: absolute;
+            left: 50%;
+            bottom: 9vh;
+            transform: translateX(-50%);
+            width: min(520px, 72vw);
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,.12);
+            overflow: hidden;
+        }
+        #pantallaCarga .pc-barra i {
+            display: block;
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f5a623, #ffd54a 60%, #fff2b0);
+            box-shadow: 0 0 12px rgba(255, 213, 74, .7);
+            animation: pcProgreso 3s cubic-bezier(0.25, 0.6, 0.35, 1) forwards;
+        }
+        @keyframes pcProgreso {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+        @media (max-width: 900px), (max-height: 560px) {
+            #pantallaCarga .pc-logo { font-size: 2rem; gap: 6px; }
+            #pantallaCarga .pc-alpha { font-size: 0.5rem; padding: 1px 7px; }
+            #pantallaCarga .pc-sub { font-size: 0.66rem; }
+            #pantallaCarga .pc-barra { width: 84vw; height: 9px; bottom: 11vh; }
+            #pantallaCarga .pc-texto { bottom: calc(11vh + 16px); font-size: 0.7rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="css/menu-islas.css?v=12" />
+    <link rel="stylesheet" href="css/menu-botones-dorados.css?v=1" />
+</head>
+<body>
+<div id="pantallaCarga" hidden style="display:none!important">
+    <div class="pc-caja">
+        <div class="pc-logo">POKÉMON TFT <span class="pc-alpha">ALPHA</span></div>
+        <div class="pc-sub">Teamfight Tactics - Edición Pokémon</div>
+    </div>
+    <div class="pc-texto">Cargando…</div>
+    <div class="pc-barra"><i></i></div>
+</div>
+<script>
+    // Primer inicio (sin perfil): oculta el menú hasta que hable el Profesor Oak.
+    try {
+        if (!localStorage.getItem('pktft_perfil_v1')) {
+            document.documentElement.classList.add('intro-pendiente');
+        }
+    } catch (e) { }
+</script>
+
+        <!-- ============================================================
+         MENÚ PRINCIPAL — REDISEÑO CON PANTALLA DE SELECCIÓN
+         ============================================================ -->
+    <div id="menuPrincipal" class="menu-principal">
+        
+        <!-- VISTA 1: MENÚ PRINCIPAL (Tarjetas) -->
+        <div id="vistaMenu" class="menu-vista activa mi-islas-activo">
+            <!-- Fondo del menu: imagen completa (sin recortar) + relleno desenfocado -->
+            <div class="menu-bg" aria-hidden="true">
+                <img class="menu-bg-blur" src="assets/backgrounds/menu-islas/bosque-original.webp" alt="" draggable="false">
+                <img class="menu-bg-img" src="assets/backgrounds/menu-islas/bosque-original.webp" alt="" draggable="false">
+            </div>
+            <script>
+/* PORTADA_F5_V1: restaura la isla equipada antes de cargar el juego. */
+(function(){
+  var isla='bosque-original.webp';
+  try {
+    var id=localStorage.getItem('pktft_mapa_v1');
+    isla=({planta:'bosque-original.webp',hielo:'glaciar.webp',fantasma:'ruinas-velas.webp',fuego:'volcan.webp'})[id]||isla;
+  } catch(e) {}
+  var imgs=document.querySelectorAll('#vistaMenu .menu-bg img');
+  for(var i=0;i<imgs.length;i++) imgs[i].src='assets/backgrounds/menu-islas/'+isla;
+})();
+</script>
+            <div class="rd-isla-avatar" aria-hidden="true"><img id="rdIslaAvatar" alt="" hidden></div>
+            <div class="menu-container">
+                                <!-- HEADER -->
+                <header class="menu-header">
+    <div class="logo-area">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+            <h1>POKÉMON TFT</h1>
+            <p data-es="Teamfight Tactics - Edición Pokémon" data-en="Teamfight Tactics - Pokémon Edition">Teamfight Tactics - Edición Pokémon</p>
+        </div>
+    </div>
+    <div class="top-actions">
+        <!-- Perfil del jugador (avatar, nombre, nivel y XP) -->
+        <div class="profile-capsule" id="profileCapsuleBtn" role="button" tabindex="0" title="Ver perfil">
+            <div class="profile-avatar" id="footerAvatar"></div>
+            <div class="profile-details">
+                <div class="profile-name-row">
+                    <span class="profile-name" id="footerName">Entrenador</span>
+                    <span class="profile-level">Nv. 1</span>
+                </div>
+                <div class="xp-bar-bg">
+                    <div class="xp-bar-fill"></div>
+                </div>
+                <div class="xp-text">0 / 100 XP</div>
+            </div>
+        </div>
+        <button class="menu-icon-btn" title="Logros" id="btnLogros">🏆</button>
+        <button class="menu-icon-btn" title="Historial de partidas" aria-label="Historial de partidas" id="btnCompendio">📜</button>
+                <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenu">⚙️</button>
+    </div>
+</header>
+                <!-- 🆕 MENÚ HERO: JUGAR / COLECCIÓN / JUGADORES / AJUSTES / SALIR -->
+                <nav class="mi-nav" id="miNav">
+                    <button class="mi-btn mi-jugar" id="miBtnJugar" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></span>
+                        <span class="mi-btn-txt" data-es="JUGAR" data-en="PLAY">JUGAR</span>
+                        <span class="mi-btn-arrow">›</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnMiAvatar" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span>
+                        <span class="mi-btn-txt" data-es="MI AVATAR" data-en="MY AVATAR">MI AVATAR</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnColeccion" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                        <span class="mi-btn-txt" data-es="COLECCIÓN" data-en="COLLECTION">COLECCIÓN</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnJugadoresInicio" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                        <span class="mi-btn-txt" data-es="JUGADORES" data-en="PLAYERS">JUGADORES</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnAjustesInicio" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+                        <span class="mi-btn-txt" data-es="AJUSTES" data-en="SETTINGS">AJUSTES</span>
+                    </button>
+                    <button class="mi-btn" id="miBtnSalir" type="button">
+                        <span class="mi-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+                        <span class="mi-btn-txt" data-es="SALIR" data-en="EXIT">SALIR</span>
+                    </button>
+                </nav>
+                <div class="rd-arena-card" id="rdArenaCard">
+                    <img id="rdArenaImg" alt="" hidden><div><small>Arena seleccionada</small><strong id="rdArenaNombre">Automática</strong></div>
+                </div>
+                <div class="mi-lema" data-es="¡Forma tu equipo,<br><b>vence en la arena!</b>" data-en="Build your team,<br><b>win in the arena!</b>">¡Forma tu equipo,<br><b>vence en la arena!</b></div>
+
+
+                <!-- CONTENIDO PRINCIPAL -->
+                <main class="main-content">
+                    <!-- 🆕 MENÚ JUGAR -->
+                    <div class="jm-grid-v2">
+                        <div class="jm-grid-heading">
+                            <button class="jm-grid-back" type="button" id="jmVolver" title="Volver" aria-label="Volver">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+                            </button>
+                            <div class="jm-grid-title">
+                                <h1 data-es="JUGAR" data-en="PLAY">JUGAR</h1>
+                                <p data-es="Elige tu modo de juego" data-en="Choose your game mode">Elige tu modo de juego</p>
+                            </div>
+                        </div>
+                        <div class="jm-grid-bottom">
+                            <div class="jm-grid-cards">
+                                <button class="jm-grid-card jm-grid-rapida" type="button" id="jmRapida">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Partida rápida" data-en="Quick match">Partida rápida</strong>
+                                        <small data-es="Entra y juega al momento" data-en="Jump in and play">Entra y juega al momento</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                </button>
+                                <button class="jm-grid-card jm-grid-crear" type="button" id="jmCrear">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Crear sala" data-en="Create room">Crear sala</strong>
+                                        <small data-es="Personaliza tu partida" data-en="Customize your match">Personaliza tu partida</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                </button>
+                                <button class="jm-grid-card jm-grid-unir" type="button" id="jmUnir">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Unirse a sala" data-en="Join room">Unirse a sala</strong>
+                                        <small data-es="Introduce el código de sala" data-en="Enter the room code">Introduce el código de sala</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                </button>
+                                <button class="jm-grid-card jm-grid-creativo" type="button" id="jmCreativo">
+                                    <span class="jm-grid-art" aria-hidden="true"></span>
+                                    <span class="jm-grid-copy">
+                                        <strong data-es="Modo creativo" data-en="Creative mode">Modo creativo</strong>
+                                        <small data-es="Experimenta con tus estrategias" data-en="Experiment with your strategies">Experimenta con tus estrategias</small>
+                                    </span>
+                                    <svg class="jm-grid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                            <div class="jm-grid-footer">
+                                <button class="jm-grid-tutorial" type="button" id="jmVerTutorial">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2Zm0 0v15"/></svg>
+                                    <span data-es="Tutorial del juego" data-en="Game tutorial">Tutorial del juego</span>
+                                    <svg class="jm-grid-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="mi-volver" id="miVolver" type="button" data-es="‹ VOLVER" data-en="‹ BACK">‹ VOLVER</button>
+                    <div class="section-title">
+                        <div class="line"></div>
+                        <h2>ELIGE TU <span>AVENTURA</span></h2>
+                    </div>
+                    <p class="section-subtitle">¿Cómo quieres jugar hoy?</p>
+
+                    <div class="modes-grid">
+                        <button class="mode-card historia" id="btnModoHistoria" aria-disabled="true" title="Modo Historia — próximamente"
+                                onclick="alert('🚧 El Modo Historia todavía no está disponible.\n\nDe momento puedes jugar en 1 Jugador, 2 Jugadores (local) u Online.')">
+                            <div class="mode-badge-proximamente">PRÓXIMAMENTE</div>
+                            <div class="mode-icon">🏆</div>
+                            <h3>MODO HISTORIA</h3>
+                            <p>Avanza por regiones, supera entrenadores y consigue recompensas.</p>
+                            <span class="arrow">›</span>
+                        </button>
+
+                        <button class="mode-card modo-1j" data-modo="1j" id="btnModo1j">
+                            <div class="mode-icon">👤</div>
+                            <h3>1 JUGADOR</h3>
+                            <p>Partida individual contra la IA.</p>
+                            <span class="arrow">›</span>
+                        </button>
+
+                        <button class="mode-card modo-2j" data-modo="2j" id="btnModo2j">
+                            <div class="mode-icon">⚔️</div>
+                            <h3>2 JUGADORES</h3>
+                            <p>Juega localmente con otro jugador.</p>
+                            <span class="arrow">›</span>
+                        </button>
+
+                        <button class="mode-card creativo" id="btnModoCreativo">
+                            <div class="mode-icon">🧪</div>
+                            <h3>MODO CREATIVO</h3>
+                            <p>Prueba equipos y configura combates.</p>
+                            <span class="arrow">›</span>
+                        </button>
+                    </div>
+                </main>
+
+                <!-- FOOTER -->
+                <footer class="footer">
+                    <div id="appVersion" class="app-version" title="Versión desplegada (pulsa para comprobar)">v—</div>
+                </footer>
+            </div>
+        </div>
+
+                                                <!-- VISTA: UNIRSE A SALA -->
+                                                <div id="vistaUnirseSala" class="menu-vista"></div>
+
+                                                <!-- VISTA: CREAR SALA (configuracion) -->
+                                                <div id="vistaCrearSala" class="menu-vista"></div>
+
+                                                <!-- VISTA: PARTIDA RÁPIDA (selección de arena) -->
+                                                <div id="vistaPartidaRapida" class="menu-vista"></div>
+
+                                                <!-- VISTA 2: SELECCIÓN DE JUGADORES (1J / 2J) -->
+        <div id="vistaSeleccion" class="menu-vista">
+            <div class="menu-container">
+
+                <!-- 🆕 HEADER (mismo logo que en el menú principal) -->
+                <header class="menu-header">
+                    <div class="logo-area">
+                        <div class="logo-icon">⚡</div>
+                        <div class="logo-text">
+                            <h1>POKÉMON TFT</h1>
+                            <p data-es="Teamfight Tactics - Edición Pokémon" data-en="Teamfight Tactics - Pokémon Edition">Teamfight Tactics - Edición Pokémon</p>
+                        </div>
+                    </div>
+                    <div class="top-actions">
+                        <!-- Perfil del jugador (avatar, nombre, nivel y XP) -->
+                        <div class="profile-capsule" id="selCapsuleBtn" role="button" tabindex="0" title="Ver perfil">
+                            <div class="profile-avatar">🧢</div>
+                            <div class="profile-details">
+                                <div class="profile-name-row">
+                                    <span class="profile-name">Entrenador</span>
+                                    <span class="profile-level">Nv. 1</span>
+                                </div>
+                                <div class="xp-bar-bg">
+                                    <div class="xp-bar-fill"></div>
+                                </div>
+                                <div class="xp-text">0 / 100 XP</div>
+                            </div>
+                        </div>
+                        <button class="menu-icon-btn" title="Logros" id="btnLogrosSeleccion">🏆</button>
+                        <button class="menu-icon-btn" title="Historial" id="btnCompendioSeleccion">📖</button>
+                        <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenuSeleccion">⚙️</button>
+                    </div>
+                </header>
+
+                <div class="seleccion-container">
+
+                    <!-- Título -->
+                    <div class="sel-title-container">
+                        <button class="sel-back" type="button" id="selVolver1j" title="Volver">←</button>
+                        <div class="sel-title-textos">
+                            <h1 id="selTituloModo">1 JUGADOR VS 2 JUGADORES</h1>
+                            <p id="selSubtituloModo">Selecciona tu avatar y tu nombre</p>
+                        </div>
+                    </div>
+
+                    <!-- 🌐 ONLINE: crear/entrar en sala desde el menú local -->
+                    <div class="online-lobby-bar oculto" id="onlineLobbyBar">
+                        <div class="olb-head">
+                            <span class="olb-title">🌐 ONLINE</span>
+                            <span class="olb-status" id="onlineLobbyStatus" data-es="Local: pulsa JUGAR · Online: crea o entra en una sala." data-en="Local: press PLAY · Online: create or join a room.">Local: pulsa JUGAR · Online: crea o entra en una sala.</span>
+                        </div>
+                        <div class="olb-controls">
+                            <input id="onlineSalaInput" class="olb-input" type="text" placeholder="CÓDIGO DE SALA" data-es-placeholder="CÓDIGO DE SALA" data-en-placeholder="ROOM CODE" maxlength="12" autocomplete="off" spellcheck="false">
+                            <button id="btnEntrarSala" class="olb-btn primary" type="button" data-es="ENTRAR" data-en="JOIN">ENTRAR</button>
+                            <button id="btnCrearSala" class="olb-btn" type="button" data-es="CREAR SALA" data-en="CREATE ROOM">CREAR SALA</button>
+                            <button id="btnSalirSala" class="olb-btn danger oculto" type="button" data-es="SALIR" data-en="LEAVE">SALIR</button>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor VS -->
+                    <div class="vs-container" id="vsContainer">
+                        
+                        <!-- JUGADOR 1 -->
+                        <div class="player-panel j1" id="panelJ1" style="max-width: 600px;">
+                            <div class="character-image-container" style="flex: 0 0 200px;">
+                                <img src="assets/avatars/personajes/rojofull.webp" alt="Rojo" class="character-image" id="characterImage1" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/rojofull.webp'">
+                            </div>
+
+                            <div class="panel-content">
+                                <div class="input-group">
+                                    <label data-es="NOMBRE DE JUGADOR" data-en="PLAYER NAME">NOMBRE DE JUGADOR</label>
+                                    <input type="text" class="menu-nombre-input" id="inputNombreJugador" placeholder="Entrenador" maxlength="16" autocomplete="off" spellcheck="false">
+                                    <span class="edit-icon">✏️</span>
+                                    <span class="char-count" id="charCount1">0 / 16</span>
+                                </div>
+
+                                <div class="avatar-grid-container">
+                                    <div class="menu-avatar-grid" id="menuAvatarGrid"></div>
+                                </div>
+
+                                <div class="color-picker-container">
+                                    <label data-es="COLOR DE BORDE" data-en="BORDER COLOR">COLOR DE BORDE</label>
+                                    <div class="menu-color-grid" id="menuColorGrid"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VS -->
+                        <div class="vs-center" id="vsCenter">VS</div>
+
+                        <!-- JUGADOR 2 -->
+                        <div class="player-panel j2 oculto" id="panelJ2" style="max-width: 600px;">
+                            <div class="character-image-container" style="flex: 0 0 200px;">
+                                <img src="assets/avatars/personajes/azulfull.webp" alt="Azul" class="character-image" id="characterImage2" style="max-height: 320px;" onerror="this.onerror=null;this.src='assets/avatars/personajes/azulfull.webp'">
+                            </div>
+
+                            <div class="panel-content">
+                                <div class="input-group">
+                                    <label data-es="NOMBRE DE JUGADOR" data-en="PLAYER NAME">NOMBRE DE JUGADOR</label>
+                                    <input type="text" class="menu-nombre-input" id="inputNombreJugador2" placeholder="Jugador 2" maxlength="16" autocomplete="off" spellcheck="false">
+                                    <span class="edit-icon">✏️</span>
+                                    <span class="char-count" id="charCount2">0 / 16</span>
+                                </div>
+
+                                <!-- 🤝 Tarjeta del amigo cuando se une a la sala online -->
+                                <div id="onlineGuestInfo" class="online-guest-info" style="display:none;">
+                                    <img id="onlineGuestAvatar" class="online-guest-avatar" src="assets/avatars/jugador/azul.webp" alt="Amigo" onerror="this.style.display='none'">
+                                    <div class="online-guest-text">
+                                        <div class="online-guest-name" id="onlineGuestName">Esperando…</div>
+                                        <div class="online-guest-status" id="onlineGuestStatus">⏳ Esperando jugador 2…</div>
+                                    </div>
+                                </div>
+
+                                <div class="avatar-grid-container">
+                                    <div class="menu-avatar-grid" id="menuAvatarGrid2"></div>
+                                </div>
+
+                                <div class="color-picker-container">
+                                    <label data-es="COLOR DE BORDE" data-en="BORDER COLOR">COLOR DE BORDE</label>
+                                    <div class="menu-color-grid" id="menuColorGrid2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    
+                    <!-- 🆕 Tarjetas laterales del modo 1 JUGADOR -->
+                    <aside class="j1-cards" id="j1Cards">
+                        <div class="j1-card j1-tutorial">
+                            <div class="j1-card-tit"><span>📖</span> Tutorial</div>
+                            <div class="j1-img"></div>
+                            <p class="j1-txt" data-es="Aprende los conceptos básicos del juego y descubre sus mecánicas." data-en="Learn the basics of the game and discover its mechanics.">Aprende los conceptos básicos del juego y descubre sus mecánicas.</p>
+                            <button class="j1-btn-tutorial" type="button" id="j1VerTutorial" data-es="▶ Ver tutorial" data-en="▶ Watch tutorial">▶ Ver tutorial</button>
+                        </div>
+                        <div class="j1-card j1-recomp">
+                            <div class="j1-card-tit" data-es="<span>🎁</span> Recompensas iniciales" data-en="<span>🎁</span> Starting rewards"><span>🎁</span> Recompensas iniciales</div>
+                            <div class="j1-recomp-icons">
+                                <i><b>⚡</b><small>x100</small></i>
+                                <i><b>💎</b><small>x50</small></i>
+                                <i><b>🎟️</b><small>x50</small></i>
+                            </div>
+                            <p class="j1-txt j1-txt-centro" data-es="¡Completa el tutorial y recibe estas recompensas!" data-en="Complete the tutorial and claim these rewards!">¡Completa el tutorial y recibe estas recompensas!</p>
+                        </div>
+                    </aside>
+
+</div> <!-- cierre vs-container -->
+
+                    <!-- Botones Inferiores -->
+                    <div class="bottom-actions">
+                        <div class="start-actions">
+                            <button class="btn-start" id="btnJugar">
+                                ⚔️ JUGAR
+                            </button>
+                            <button class="btn-tutorial" id="btnTutorial1j" type="button" style="display:none;">
+                                🎓 TUTORIAL
+                            </button>
+                        </div>
+                        
+                        <div class="footer-info">
+                            <button class="btn-volver-menu" id="btnVolverMenu" data-es="❮ VOLVER" data-en="❮ BACK">
+                                ❮ VOLVER
+                            </button>
+                            <div class="info-text" data-es="<i>ℹ️</i> Puedes cambiar tu avatar y nombre antes de empezar la partida." data-en="<i>ℹ️</i> You can change your avatar and name before the match starts.">
+                                <i>ℹ️</i> Puedes cambiar tu avatar y nombre antes de empezar la partida.
+                            </div>
+                        </div>
+                    </div>
+
+                </div> <!-- 🆕 cierre de seleccion-container -->
+            </div> <!-- 🆕 cierre de menu-container -->
+        </div> <!-- cierre de vistaSeleccion -->
+
+        <!-- VISTA COLECCI�N (se rellena desde coleccion.js) -->
+        <div id="vistaColeccion" class="menu-vista"></div>
+
+        <!-- VISTA 3: PANEL DE USUARIO (se rellena desde perfilPanel.js) -->
+        <div id="vistaPerfil" class="menu-vista">
+            <div class="menu-container perfil-vista">
+
+                <!-- HEADER (mismo que en el menú y la selección) -->
+                <header class="menu-header">
+                    <div class="logo-area">
+                        <div class="logo-icon">⚡</div>
+                        <div class="logo-text">
+                            <h1>POKÉMON TFT</h1>
+                            <p data-es="Teamfight Tactics - Edición Pokémon" data-en="Teamfight Tactics - Pokémon Edition">Teamfight Tactics - Edición Pokémon</p>
+                        </div>
+                    </div>
+                    <div class="top-actions">
+                        <div class="profile-capsule" id="perfilCapsuleBtn2" role="button" tabindex="0" title="Ver perfil">
+                            <div class="profile-avatar">🧢</div>
+                            <div class="profile-details">
+                                <div class="profile-name-row">
+                                    <span class="profile-name">Entrenador</span>
+                                    <span class="profile-level">Nv. 1</span>
+                                </div>
+                                <div class="xp-bar-bg">
+                                    <div class="xp-bar-fill"></div>
+                                </div>
+                                <div class="xp-text">0 / 100 XP</div>
+                            </div>
+                        </div>
+                        <button class="menu-icon-btn" title="Logros" id="btnLogrosPerfil">🏆</button>
+                        <button class="menu-icon-btn" title="Historial" id="btnCompendioPerfil">📖</button>
+                <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenuPerfil">⚙️</button>
+                    </div>
+                </header>
+
+                <!-- Título centrado (igual que al entrar en 1 JUGADOR) -->
+                <div class="sel-title-container perfil-vista-titulo">
+                    <button class="perfil-vista-back" type="button" id="perfilVistaBack" title="Volver">←</button>
+                    <h1>Mi avatar</h1>
+                    <p data-es="Personaliza tu perfil y estilo" data-en="Customize your profile and style">Personaliza tu perfil y estilo</p>
+                </div>
+
+                <!-- Panel (lo rellena perfilPanel.js) -->
+                <div id="perfilEmbed" class="perfil-embed-slot"></div>
+            </div>
+        </div>
+    </div> <!-- cierre de menuPrincipal -->
+
+        <!-- ============================================================
+         POKÉDEX INTEGRADA (VISTA)
+         ============================================================ -->
+    <div id="pokedexOverlay" class="pokedex-overlay">
+        <div class="menu-container">
+
+                        <!-- HEADER (mismo logo que en el menú) -->
+            <header class="menu-header">
+                <div class="logo-area">
+                    <div class="logo-icon">⚡</div>
+                    <div class="logo-text">
+                        <h1>POKÉMON TFT</h1>
+                        <p data-es="Teamfight Tactics - Edición Pokémon" data-en="Teamfight Tactics - Pokémon Edition">Teamfight Tactics - Edición Pokémon</p>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <button class="menu-icon-btn" title="Perfil">👤</button>
+                    <button class="menu-icon-btn" title="Pokédex" id="btnCompendioPokedex">📖</button>
+                    <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenuPokedex">⚙️</button>
+                </div>
+            </header>
+
+            <!-- CONTENIDO DE LA POKÉDEX -->
+            <div class="pokedex-contenido">
+                                <div class="pokedex-header">
+                    <span class="pokedex-titulo" data-es="📖 POKÉDEX" data-en="📖 POKÉDEX">📖 POKÉDEX</span>
+                    <span class="pokedex-progreso" id="pokedexProgreso"></span>
+                </div>
+
+                <div class="pokedex-filtros">
+                    <input
+                        type="text"
+                        id="pokedexFiltroTexto"
+                        class="pokedex-input"
+                        placeholder="🔍 Buscar Pokémon..."
+                        data-es-placeholder="🔍 Buscar Pokémon..."
+                        data-en-placeholder="🔍 Search Pokémon..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <select id="pokedexFiltroTipo" class="pokedex-select">
+                        <option value="todos" data-es="⚔️ Todas las sinergias" data-en="⚔️ All synergies">⚔️ Todas las sinergias</option>
+                        <optgroup label="Tipos" data-es-label="Tipos" data-en-label="Types">
+                            <option value="Acero" data-es="🔩 Acero" data-en="🔩 Steel">🔩 Acero</option>
+                            <option value="Agua" data-es="💧 Agua" data-en="💧 Water">💧 Agua</option>
+                            <option value="Dragón" data-es="🐉 Dragón" data-en="🐉 Dragon">🐉 Dragón</option>
+                            <option value="Eevee" data-es="🦊 Eevee" data-en="🦊 Eevee">🦊 Eevee</option>
+                            <option value="Eléctrico" data-es="⚡ Eléctrico" data-en="⚡ Electric">⚡ Eléctrico</option>
+                            <option value="Fantasma" data-es="👻 Fantasma" data-en="👻 Ghost">👻 Fantasma</option>
+                            <option value="Fuego" data-es="🔥 Fuego" data-en="🔥 Fire">🔥 Fuego</option>
+                            <option value="Hada" data-es="🎀 Hada" data-en="🎀 Fairy">🎀 Hada</option>
+                            <option value="Hielo" data-es="❄️ Hielo" data-en="❄️ Ice">❄️ Hielo</option>
+                            <option value="Lucha" data-es="👊 Lucha" data-en="👊 Fighting">👊 Lucha</option>
+                            <option value="Normal" data-es="⚪ Normal" data-en="⚪ Normal">⚪ Normal</option>
+                            <option value="Planta" data-es="🌿 Planta" data-en="🌿 Grass">🌿 Planta</option>
+                            <option value="Psíquico" data-es="🧠 Psíquico" data-en="🧠 Psychic">🧠 Psíquico</option>
+                            <option value="Roca" data-es="🪨 Roca" data-en="🪨 Rock">🪨 Roca</option>
+                            <option value="Siniestro" data-es="🌙 Siniestro" data-en="🌙 Dark">🌙 Siniestro</option>
+                            <option value="Veneno" data-es="☠️ Veneno" data-en="☠️ Poison">☠️ Veneno</option>
+                            <option value="Volador" data-es="🪶 Volador" data-en="🪶 Flying">🪶 Volador</option>
+                        </optgroup>
+                        <optgroup label="Clases" data-es-label="Clases" data-en-label="Classes">
+                            <option value="Ágil" data-es="💫 Ágil" data-en="💫 Agile">💫 Ágil</option>
+                            <option value="At. Especial" data-es="🎯 At. Especial" data-en="🎯 Sp. Attacker">🎯 At. Especial</option>
+                            <option value="Ofensivo" data-es="🥊 Ofensivo" data-en="🥊 Attacker">🥊 Ofensivo</option>
+                            <option value="Auxiliar" data-es="💛 Auxiliar" data-en="💛 Support">💛 Auxiliar</option>
+                            <option value="Defensor" data-es="🛡️ Defensor" data-en="🛡️ Defender">🛡️ Defensor</option>
+                            <option value="Equilibrado" data-es="💪 Equilibrado" data-en="💪 Balanced">💪 Equilibrado</option>
+                            <option value="Movimiento" data-es="💥 Movimiento" data-en="💥 Mobility">💥 Movimiento</option>
+                        </optgroup>
+                    </select>
+                    <select id="pokedexFiltroCoste" class="pokedex-select">
+                        <option value="todos" data-es="💰 Todos los costes" data-en="💰 All costs">💰 Todos los costes</option>
+                        <option value="1" data-es="⭐ Coste 1" data-en="⭐ Cost 1">⭐ Coste 1</option>
+                        <option value="2" data-es="⭐ Coste 2" data-en="⭐ Cost 2">⭐ Coste 2</option>
+                        <option value="3" data-es="⭐ Coste 3" data-en="⭐ Cost 3">⭐ Coste 3</option>
+                        <option value="4" data-es="⭐ Coste 4" data-en="⭐ Cost 4">⭐ Coste 4</option>
+                        <option value="5" data-es="⭐ Coste 5" data-en="⭐ Cost 5">⭐ Coste 5</option>
+                    </select>
+                    <select id="pokedexFiltroEstado" class="pokedex-select">
+                        <option value="todos" data-es="📖 Todos" data-en="📖 All">📖 Todos</option>
+                        <option value="comprados" data-es="✅ Registrados" data-en="✅ Registered">✅ Registrados</option>
+                        <option value="vistos" data-es="👁 Vistos" data-en="👁 Seen">👁 Vistos</option>
+                        <option value="no-vistos" data-es="❓ No vistos" data-en="❓ Unseen">❓ No vistos</option>
+                    </select>
+                </div>
+
+                <div class="pokedex-grid" id="pokedexGrid">
+                    <div class="pokedex-vacio">Cargando Pokédex...</div>
+                </div>
+
+                                                                <div class="pokedex-footer">
+                    <span id="pokedexContador">0 Pokémon</span>
+                </div>
+            </div>
+
+            <!-- BOTÓN VOLVER dentro del menu-container (igual que las otras páginas) -->
+            <button class="btn-volver-menu" id="btnCerrarPokedex" data-es="❮ VOLVER" data-en="❮ BACK">
+                ❮ VOLVER
+            </button>
+
+        </div>
+    </div>
+
+    <!-- ============================================================
+         POKÉDEX DETALLE
+         ============================================================ -->
+    <div id="pokedexDetalleOverlay" class="pokedex-detalle-overlay">
+    <div class="pokedex-detalle-modal">
+
+        <!-- 🆕 HEADER con logo + botones (igual que las otras páginas) -->
+        <header class="pokedex-detalle-menu-header">
+            <div class="logo-area">
+                <div class="logo-icon">⚡</div>
+                <div class="logo-text">
+                    <h1>POKÉMON TFT</h1>
+                    <p data-es="Teamfight Tactics - Edición Pokémon" data-en="Teamfight Tactics - Pokémon Edition">Teamfight Tactics - Edición Pokémon</p>
+                </div>
+            </div>
+            <div class="top-actions">
+                <button class="menu-icon-btn" title="Perfil">👤</button>
+                <button class="menu-icon-btn" title="Pokédex" id="btnCompendioDetalle">📖</button>
+                <button class="menu-icon-btn" title="Ajustes" id="btnAjustesMenuDetalle">⚙️</button>
+            </div>
+        </header>
+
+        <div class="pokedex-detalle-header">
+            <button class="pokedex-detalle-volver" id="btnPokedexDetalleVolver" title="Volver a la Pokédex">
+                <span>←</span>
+            </button>
+            <span class="pokedex-detalle-titulo">📖 DETALLE POKÉMON</span>
+            <button class="pokedex-detalle-cerrar" id="btnPokedexDetalleCerrar" title="Cerrar">✕</button>
+        </div>
+
+        <div class="pokedex-detalle-body" id="pokedexDetalleBody">
+            <!-- Se rellena por JS -->
+        </div>
+
+    </div>
+</div>
+
+    <!-- SALA DE ESPERA (overlay a nivel de pagina) -->
+    <div id="vistaSalaEspera"></div>
+
+    <div id="juegoContainer" style="display:none;">
+
+        <!-- 🪙 Panel de monedas (ahorro): 5 casillas verticales junto al banco -->
+        <div id="panelMonedas" class="coin-panel" aria-hidden="true" title="Cada 10 de oro ahorrado = 1 moneda (máx. 5)">
+            <div class="coin-panel-head">
+                <img class="coin-panel-ico" src="assets/icons/moneda.webp" alt="oro" draggable="false">
+                <span class="coin-panel-total" id="coinPanelTotal">10</span>
+            </div>
+            <div class="coin-panel-grid" id="coinPanelGrid"></div>
+        </div>
+
+        <!-- 🪙 Panel de monedas del rival (mismo formato, aparece cuando hay hueco) -->
+        <div id="panelMonedasRival" class="coin-panel" aria-hidden="true" style="display:none;" title="Cada 10 de oro ahorrado = 1 moneda (máx. 5)">
+            <div class="coin-panel-head">
+                <img class="coin-panel-ico" src="assets/icons/moneda.webp" alt="oro" draggable="false">
+                <span class="coin-panel-total" id="coinPanelTotalRival">10</span>
+            </div>
+            <div class="coin-panel-grid" id="coinPanelGridRival"></div>
+        </div>
+
+        <div id="combatOverlay" class="combat-overlay" style="display:none;">
+            <div class="result-container">
+                <div class="result-icon" id="resultIcon">🎉</div>
+                <div class="result-text" id="resultText">¡VICTORIA!</div>
+                <div class="result-subtext" id="resultSubtext">+5 <img class="coin-inline" src="assets/icons/moneda.webp" alt="oro" draggable="false"> · Racha +1</div>
+                <div class="result-stats" id="resultStats">
+                    <span class="stat">⚔️ <span class="value" id="resultDaño">0</span></span>
+                    <span class="stat">🛡️ <span class="value daño-recibido" id="resultRecibido">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🎬 Título cinematográfico de transición de fase (componente único).
+             Lo controla js/ui/titulosFase.js (mostrarTituloFase). -->
+        <div id="phase-banner" class="phase-banner" role="status" aria-live="polite">
+            <div id="phase-subtitle" class="phase-subtitle"></div>
+            <div id="phase-title" class="phase-title"></div>
+            <div class="phase-decoration" aria-hidden="true">
+                <span class="phase-line"></span>
+                <span class="phase-diamond"></span>
+                <span class="phase-line"></span>
+            </div>
+            <div id="phase-note" class="phase-note"></div>
+        </div>
+
+        <div class="container">
+
+            <!-- HEADER: tres módulos independientes (izquierda · centro · derecha)
+                 Sin franja oscura continua. Lo estiliza css/hud-partida.css y lo
+                 conecta js/ui/hudPartida.js con los temporizadores reales. -->
+            <div class="header">
+                <div class="header-left">
+                    <!-- ⏱ Módulo izquierdo: tiempo total · ronda actual · fase · cuenta atrás -->
+                    <section class="top-match-panel hud-reloj" id="hudReloj" title="Tiempo de partida, ronda y cuenta atrás">
+                        <div class="match-clock hud-reloj-tiempo" id="hudRelojTiempo" title="Tiempo total de partida">
+                            <span class="hud-reloj-valor" id="partidaTimerValue">00:00</span>
+                            <span class="hud-reloj-ronda" id="hudRondaActual">Ronda 1</span>
+                        </div>
+                        <span class="top-divider hud-reloj-sep" aria-hidden="true"></span>
+                        <div class="combate-timer hud-reloj-fase phase-clock" id="combateTimerHeader" style="display:none;">
+                            <span class="hud-fase-label phase-name" id="combateFaseLabel">Preparación</span>
+                            <span class="phase-countdown">
+                                <span class="hud-fase-num" id="combateTimerValor">44</span><span class="seconds-unit">s</span>
+                            </span>
+                            <div class="phase-progress" aria-hidden="true">
+                                <div id="phaseProgressFill"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <div class="header-center">
+                    <!-- 🛣️ Módulo central: progresión de rondas (lo genera main.js) -->
+                    <nav class="rondas-tracker round-timeline" id="rondasTracker" aria-label="Progresión de rondas" title="Rondas jugadas (⚔️ PvP · 🐾 PvE)"></nav>
+                </div>
+                <div class="header-right">
+                    <span class="enemy-level-display" id="enemyLevelDisplay">
+                        <span class="level-label-enemy" data-es="Nivel" data-en="Level">Nivel</span>
+                        <span class="level-enemy" id="enemyLevelNumber">1</span>
+                    </span>
+                    <span class="enemy-gold-display" id="enemyGoldDisplay">
+                        <img src="assets/icons/moneda.webp" alt="💰" class="coin-icon-img-mini">
+                        <span class="gold-value-enemy" id="enemyGoldValue">9</span>
+                        <span class="gold-label" data-es="oro" data-en="gold">oro</span>
+                    </span>
+                    <!-- ⚙️ Módulo derecho: ajustes (mismo botón y misma funcionalidad) -->
+                    <button class="btn-volver-menu game-settings" id="btnAjustes" type="button" title="Ajustes" aria-label="Ajustes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 🕹️ DOCK LATERAL DERECHO: sinergias · baúl · datos de combate -->
+            <div class="dock-lateral" id="dockLateral">
+                <button type="button" id="btnDockSinergias" class="dock-btn" title="Sinergias" aria-label="Sinergias">📊</button>
+                <button type="button" id="btnDockBaul" class="dock-btn" title="Baúl de objetos" aria-label="Baúl de objetos">📦<span class="dock-badge" id="btnDockBaulBadge">0</span></button>
+                <button id="btnPostCombate" class="dock-btn" title="Datos de combate (D)" aria-label="Datos de combate">⚔️</button>
+            </div>
+
+            <!-- ARENA -->
+            <div class="vs-section arena-horizontal">
+
+                <div class="arena-row">
+
+                    <div class="objetos-vertical-container" id="objetosVerticalContainer">
+                        <div class="objetos-vertical-label">📦</div>
+                        <div id="objetosVerticalGrid" class="objetos-vertical-grid">
+                            <div class="objeto-slot-vertical" data-index="0">▢</div>
+                            <div class="objeto-slot-vertical" data-index="1">▢</div>
+                            <div class="objeto-slot-vertical" data-index="2">▢</div>
+                            <div class="objeto-slot-vertical" data-index="3">▢</div>
+                            <div class="objeto-slot-vertical" data-index="4">▢</div>
+                            <div class="objeto-slot-vertical" data-index="5">▢</div>
+                            <div class="objeto-slot-vertical" data-index="6">▢</div>
+                            <div class="objeto-slot-vertical" data-index="7">▢</div>
+                        </div>
+                    </div>
+
+                                                            <div class="side-column-player">
+
+                        <div class="player-info-panel player-info-panel-self" id="playerInfoPanel">
+                            <div class="player-info-header">
+                                <div class="player-info-avatar" id="playerAvatar">🧢</div>
+                                <div class="player-info-text">
+                                    <div class="player-info-name" id="playerName">Entrenador</div>
+                                    <div class="player-info-hp">
+                                        <span class="hp-icon">❤️</span>
+                                        <span class="hp-value" id="playerHealthDisplayInfo">100</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="player-info-hp-bar">
+                                <div class="player-info-hp-fill" id="playerHealthBarInfo" style="width: 100%;"></div>
+                            </div>
+                            <div class="player-info-stats">
+                                <div class="player-info-stat stat-nivel">
+                                    <span class="stat-label" data-es="Nivel" data-en="Level">Nivel</span>
+                                    <span class="stat-value" id="playerLevelInfo">1</span>
+                                </div>
+                                <div class="player-info-stat stat-racha" id="playerStreakInfo">
+                                    <span class="streak-icon" id="playerStreakIcon">🤝</span>
+                                    <span class="streak-value" id="playerStreakValueInfo">0</span>
+                                </div>
+                                <div class="player-info-stat stat-oro">
+                                    <span class="stat-icon">
+                                        <img src="assets/icons/moneda.webp" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
+                                    </span>
+                                    <span class="stat-value gold-value" id="playerGoldInfo">10</span>
+                                    <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="traits-vertical" id="playerTraitsPanel">
+                            <div class="trait-label" data-es="⚔️ Sinergias" data-en="⚔️ Synergies">⚔️ Sinergias</div>
+                            <div class="traits-grid" id="playerSinergiasTitulo"></div>
+                        </div>
+
+                        <div class="bank-container bank-container-player">
+    <!-- 🏷️ Racha + nombre (primera casilla del banco, a la izquierda) -->
+    <div class="bank-racha" id="bankRachaPlayer">
+        <span class="br-ico" id="bankRachaPlayerIcon">🤝</span>
+        <span class="br-num" id="bankRachaPlayerNum">x0</span>
+        <span class="br-nombre" id="bankRachaPlayerNombre">Entrenador</span>
+    </div>
+
+    <!-- 🆕 NUEVO HEADER: Pokéballs + Contador -->
+    <div class="bank-header" id="bankHeaderPlayer">
+        <!-- Contenedor de las Pokéballs (se llena por JS) -->
+        <div class="bank-capsule" id="bankCapsulePlayer">
+            <!-- Aquí van los .p-ball -->
+        </div>
+        
+        <!-- El contador (Naranja si falta espacio, Blanco si está lleno) -->
+        <div class="big-counter">
+            <span id="playerBoardCount">0</span><span class="max">/<span id="playerBoardMax">6</span></span>
+        </div>
+    </div>
+    
+    <div class="bank-grid" id="banquilloGrid"></div>
+</div>
+
+                    </div>
+
+                    <div class="board-wrapper board-wrapper-player">
+                        <div class="entrenador-sprite entrenador-sprite-player" id="entrenadorSpritePlayer" data-clave="rojo" aria-hidden="true">
+                            <img src="assets/avatars/entrenador-rojo.webp?v=2" alt="" draggable="false">
+                        </div>
+                        <div class="board-label" data-es="🛡️ TU TABLERO" data-en="🛡️ YOUR BOARD">🛡️ TU TABLERO</div>
+                        <div class="board-grid" id="playerBoard"></div>
+                    </div>
+
+                    <div class="board-wrapper board-wrapper-enemy">
+                        <div class="entrenador-sprite entrenador-sprite-enemy" id="entrenadorSpriteEnemy" aria-hidden="true">
+                            <img src="" alt="" draggable="false">
+                        </div>
+                        <div class="board-label">🗡️ TABLERO ENEMIGO</div>
+                        <div class="board-grid" id="enemigoBoard"></div>
+                    </div>
+
+                                        <div class="side-column-enemy">
+
+                        <div class="player-info-panel enemy-info-panel" id="enemyInfoPanel">
+                            <div class="player-info-header">
+                                <div class="player-info-avatar" id="enemyAvatar">👤</div>
+                                <div class="player-info-text">
+                                    <div class="player-info-name" id="enemyName">Rival</div>
+                                    <div class="player-info-hp">
+                                        <span class="hp-icon">❤️</span>
+                                        <span class="hp-value" id="enemyHealthDisplayInfo">100</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="player-info-hp-bar">
+                                <div class="player-info-hp-fill" id="enemyHealthBarInfo" style="width: 100%;"></div>
+                            </div>
+                            <div class="player-info-stats">
+                                <div class="player-info-stat stat-nivel">
+                                    <span class="stat-label" data-es="Nivel" data-en="Level">Nivel</span>
+                                    <span class="stat-value" id="enemyLevelInfo">1</span>
+                                </div>
+                                <div class="player-info-stat stat-racha enemy-streak" id="enemyStreakInfo">
+                                    <span class="streak-icon" id="enemyStreakIcon">🤝</span>
+                                    <span class="streak-value" id="enemyStreakValueInfo">0</span>
+                                </div>
+                                <div class="player-info-stat stat-oro">
+                                    <span class="stat-icon">
+                                        <img src="assets/icons/moneda.webp" alt="💰" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.3));">
+                                    </span>
+                                    <span class="stat-value gold-value" id="enemyGoldInfo">10</span>
+                                    <span class="stat-label" data-es="ORO" data-en="GOLD">ORO</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="traits-vertical">
+                            <div class="trait-label" data-es="⚔️ Sinergias" data-en="⚔️ Synergies">⚔️ Sinergias</div>
+                            <div class="traits-grid" id="enemySinergiasTitulo"></div>
+                        </div>
+
+                        <div class="bank-container bank-container-enemy">
+    <!-- 🏷️ Racha + nombre (primera casilla del banco enemigo) -->
+    <div class="bank-racha" id="bankRachaEnemy">
+        <span class="br-ico" id="bankRachaEnemyIcon">🤝</span>
+        <span class="br-num" id="bankRachaEnemyNum">x0</span>
+        <span class="br-nombre" id="bankRachaEnemyNombre">Rival</span>
+    </div>
+
+    <!-- 🆕 NUEVO HEADER: Pokéballs + Contador -->
+    <div class="bank-header" id="bankHeaderEnemy">
+        <!-- Contenedor de las Pokéballs (se llena por JS) -->
+        <div class="bank-capsule" id="bankCapsuleEnemy">
+            <!-- Aquí van los .p-ball -->
+        </div>
+        
+        <!-- El contador -->
+        <div class="big-counter">
+            <span id="enemyBoardCount">0</span><span class="max">/<span id="enemyBoardMax">6</span></span>
+        </div>
+    </div>
+    
+    <div class="bank-grid" id="enemyBanquilloGrid"></div>
+</div>
+
+                    </div>
+
+                    <div class="objetos-vertical-container" id="objetosVerticalContainerEnemigo">
+                        <div class="objetos-vertical-label">📦</div>
+                        <div id="objetosVerticalGridEnemigo" class="objetos-vertical-grid">
+                            <div class="objeto-slot-vertical" data-index="0">▢</div>
+                            <div class="objeto-slot-vertical" data-index="1">▢</div>
+                            <div class="objeto-slot-vertical" data-index="2">▢</div>
+                            <div class="objeto-slot-vertical" data-index="3">▢</div>
+                            <div class="objeto-slot-vertical" data-index="4">▢</div>
+                            <div class="objeto-slot-vertical" data-index="5">▢</div>
+                            <div class="objeto-slot-vertical" data-index="6">▢</div>
+                            <div class="objeto-slot-vertical" data-index="7">▢</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="zacianContainer"></div>
+                <div id="articunoContainer"></div>
+
+            </div>
+
+                        <!-- 🆕 FIX PUNTO 4: Ranking del torneo -->
+            <div id="rankingTorneo" class="ranking-torneo"></div>
+
+            <!-- BOTÓN VENDER FLOTANTE (ocupa el sitio del botón de tienda) -->
+            <div id="btnVenderDrag" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
+                <span class="vender-drag-icono">🛒</span>
+                <img class="vender-drag-moneda" src="assets/icons/moneda.webp" alt="" draggable="false">
+                <span class="vender-drag-info">
+                    <span class="vender-drag-precio" data-vender-precio>0</span>
+                    <span class="vender-drag-label" data-es="VENDER" data-en="SELL">VENDER</span>
+                </span>
+            </div>
+
+            <!-- 🛒 Gemelo a la IZQUIERDA del banco: misma separación con el
+                 banco que el de la derecha (lo coloca dragDrop.js). -->
+            <div id="btnVenderDragIzq" class="btn-vender-drag-banco" style="display:none;" title="Suelta un Pokémon aquí para venderlo">
+                <span class="vender-drag-icono">🛒</span>
+                <img class="vender-drag-moneda" src="assets/icons/moneda.webp" alt="" draggable="false">
+                <span class="vender-drag-info">
+                    <span class="vender-drag-precio" data-vender-precio>0</span>
+                    <span class="vender-drag-label" data-es="VENDER" data-en="SELL">VENDER</span>
+                </span>
+            </div>
+
+            <div class="action-bar">
+                <div class="action-bar-left">
+                    <!-- 🆙 NIVEL + EXPERIENCIA (estilo TFT): pokéball, +4 EXP,
+                         etiqueta y píldora con el nivel y la XP. El propio
+                         círculo se rellena por dentro con la experiencia. -->
+                    <button id="btnAdelantarNivel" class="btn-action btn-exp"
+                            title="Añadir +4 EXP por 4 de oro (E)"
+                            aria-label="Añadir 4 puntos de experiencia por 4 de oro">
+                        <span class="exp-badge">
+                            <span class="exp-fill-circulo" aria-hidden="true"></span>
+                            <span class="exp-max-label"><span aria-hidden="true">✓</span><strong data-es="NIVEL MÁXIMO" data-en="MAX LEVEL">NIVEL MÁXIMO</strong></span>
+                            <span class="exp-ball" aria-hidden="true"></span>
+                            <!-- 💿 Aviso: el siguiente nivel da un Disco Definitivo -->
+                            <img class="exp-disco-aviso" src="assets/icons/objetos/disco-definitivo.webp"
+                                 alt="" aria-hidden="true" draggable="false">
+                            <span class="exp-core">
+                                <span class="exp-buy">
+                                    <span class="exp-gem" aria-hidden="true"></span>
+                                    <span class="exp-gain">4</span>
+                                </span>
+                                <span class="exp-name" data-es="AÑADIR XP" data-en="ADD XP">AÑADIR XP</span>
+                            </span>
+                            <!-- ⌨️ Atajo E: en el hueco libre bajo COMPRAR XP,
+                                 dentro del propio círculo. -->
+                            <span class="key-hint" data-atajo="xp" title="Atajo: E">E</span>
+                        </span>
+                        <span class="nivel-exp-wrapper">
+                            <span class="nivel-pill">
+                                <span class="nivel-label" data-es="NIVEL" data-en="LEVEL">NIVEL</span>
+                                <span class="nivel-numero" id="levelNumber">1</span>
+                                <span class="nivel-dot">·</span>
+                                <span class="exp-max-text" data-es="MAX" data-en="MAX">MAX</span>
+                                <span class="exp-text">
+                                    <span class="actual" id="expActual">0</span>
+                                    <span class="sep">/</span>
+                                    <span class="max" id="expMax">4</span>
+                                </span>
+                            </span>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- 🎒 Hueco central: aquí se coloca el banco del jugador
+                     (escritorio). Deja el botón de XP a su izquierda y la
+                     tienda a su derecha. En móvil no ocupa espacio. -->
+                <div class="action-bar-spacer" aria-hidden="true"></div>
+
+                                <div class="action-bar-right">
+                    <!-- 🆕 PREVIEW: qué desbloqueas al subir de nivel -->
+                    <button
+    type="button"
+    id="btnPreviewSubirNivel"
+    class="btn-action btn-preview-nivel"
+    title="Vista previa: qué desbloqueas al subir de nivel"
+    aria-label="Vista previa de la siguiente subida de nivel"
+>
+    <span class="preview-iconos" id="previewIconosSubirNivel">
+        <span class="preview-pokeball" title="+1 slot en el tablero"></span>
+    </span>
+</button>
+
+                    <button id="btnAbrirTiendaAccion" onclick="toggleTienda()" class="btn-action btn-tienda" title="Abrir/cerrar tienda (B)">
+                        <span class="btn-tienda-gem" aria-hidden="true"></span>
+                        <span class="btn-tienda-info">
+                            <span id="tiendaOroBtn" class="btn-tienda-gold">10</span>
+                            <span class="btn-tienda-label" data-es="TIENDA" data-en="SHOP">TIENDA</span>
+                        </span>
+                        <!-- 📦 MODO OBJETOS: en las rondas con tienda de objetos este
+                             mismo botón muestra el cofre + OBJETOS (abre la tienda de
+                             objetos) y, con la tienda abierta, pasa a ⌄⌄ CERRAR para
+                             plegarla. Mismo tamaño y sitio que el botón de siempre. -->
+                        <span class="btn-objetos-cont" aria-hidden="true">
+                            <svg class="btn-objetos-icono btn-objetos-icono-abrir" viewBox="0 0 64 56" focusable="false" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="boLid" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0" stop-color="#f7f6ff"/>
+                                        <stop offset="1" stop-color="#c9c8e6"/>
+                                    </linearGradient>
+                                    <linearGradient id="boBody" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0" stop-color="#f9ac41"/>
+                                        <stop offset="1" stop-color="#d97b12"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect x="5" y="20" width="54" height="32" rx="8" fill="url(#boBody)" stroke="#2e1c0c" stroke-width="3"/>
+                                <rect x="4" y="6" width="56" height="20" rx="8" fill="url(#boLid)" stroke="#2e1c0c" stroke-width="3"/>
+                                <path d="M11 13 Q32 9 53 13" stroke="#ffffff" stroke-opacity=".65" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                <rect x="22" y="15" width="20" height="29" rx="5" fill="#2b2b33" stroke="#2e1c0c" stroke-width="2"/>
+                                <circle cx="32" cy="11.5" r="2.6" fill="#59f0cf" stroke="#2e1c0c" stroke-width="1.4"/>
+                                <circle cx="32" cy="31" r="9" fill="#17171d" stroke="#2e1c0c" stroke-width="2"/>
+                                <circle cx="32" cy="31" r="7" fill="#ffd23f"/>
+                                <rect x="25" y="29.6" width="14" height="2.8" fill="#17171d"/>
+                                <circle cx="32" cy="31" r="2.8" fill="#17171d"/>
+                                <circle cx="32" cy="31" r="1.5" fill="#ffd23f"/>
+                            </svg>
+                            <svg class="btn-objetos-icono btn-objetos-icono-cerrar" viewBox="0 0 64 56" focusable="false" aria-hidden="true">
+                                <path d="M18 13 L32 25 L46 13 M18 29 L32 41 L46 29" fill="none" stroke="#8a5200" stroke-opacity=".55" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M18 13 L32 25 L46 13 M18 29 L32 41 L46 29" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="btn-objetos-texto btn-objetos-texto-abrir" data-es="OBJETOS" data-en="ITEMS">OBJETOS</span>
+                            <span class="btn-objetos-texto btn-objetos-texto-cerrar" data-es="CERRAR" data-en="CLOSE">CERRAR</span>
+                        </span>
+                        <span class="btn-tienda-shortcuts" aria-hidden="true">
+                            <span class="shop-chevron"></span>
+                            <span class="key-hint" data-atajo="tienda" title="Atajo: B">B</span>
+                        </span>
+                        <!-- 👀 MODO ESPÍA: este mismo botón pasa a ser "MI EQUIPO"
+                             (volver a tu equipo). Se ve solo con body.modo-espia. -->
+                        <span class="btn-mi-equipo-cont" aria-hidden="true">
+                            <svg class="me-arrow" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                                <path class="me-arrow-line" d="M7.4 6.4 H14.4 A5.6 5.6 0 0 1 14.4 17.6 H10.6"/>
+                                <path class="me-arrow-head" d="M2.7 15.3 L10.9 10.2 L10.9 20.4 Z"/>
+                            </svg>
+                            <span class="me-text" data-es="MI EQUIPO" data-en="MY TEAM">MI EQUIPO</span>
+                        </span>
+                        <!-- ❓ Ayuda: abre el panel de información de la tienda -->
+                        <span id="btnTiendaHelp" class="btn-tienda-help" role="button" tabindex="0"
+                              title="Información de la tienda" aria-label="Información de la tienda">?</span>
+                    </button>
+
+                    <!-- 🧪 SANDBOX: solo visible en modo creativo -->
+                    <button id="btnResetSandbox" class="btn-action btn-reset-sandbox" style="display:none;" title="Reiniciar el sandbox (vacía tableros, oro y objetos)">
+                        <span class="icon">🔄</span>
+                        <span>RESET</span>
+                    </button>
+                    <button id="btnPanelCreative" class="btn-action btn-panel-creative" style="display:none;" title="Abrir el laboratorio creativo">
+                        <span class="icon">🧪</span>
+                        <span>LAB</span>
+                    </button>
+
+                    <button id="btnCombatirFijo" class="btn-action btn-combatir" title="Combatir (C)">
+                        <span class="icon">⚔️</span>
+                        <span data-es="COMBATIR" data-en="FIGHT">COMBATIR</span>
+                        <span class="key-hint" data-atajo="combatir" title="Atajo: C">C</span>
+                    </button>
+
+                    <button id="btnPasarTurno" class="btn-action btn-pasar-turno" style="display:none;">
+                        <span data-es="⏭️ PASAR TURNO" data-en="⏭️ PASS TURN">⏭️ PASAR TURNO</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="panelDatosCombate" class="panel-datos-combate" style="display:none;">
+            <div class="panel-datos-contenido">
+
+                <div class="pd-cabecera">
+                    <button type="button" class="pd-lado-btn" id="pdCambiarLado" aria-label="Ver equipo rival" title="Ver equipo rival">›</button>
+                    <span class="pd-titulo" id="panelDatosTituloFiltro" data-es="Daño infligido" data-en="Damage dealt">Daño infligido</span>
+                    <button type="button" class="pd-cerrar" id="btnCerrarPanelDatos" aria-label="Cerrar datos de combate">✕</button>
+                </div>
+
+                <div class="pd-cuerpo">
+                    <div class="pd-lado" id="pdLadoJugador">
+                        <div class="pd-grupo-head yo">
+                            <span class="pd-grupo-nombre" id="panelDatosNombreJugador" data-es="Tú" data-en="You">Tú</span>
+                            <b class="pd-grupo-total" id="panelDatosTotalJugador">0</b>
+                        </div>
+                        <div class="pd-lista" id="panelDatosListaJugador"></div>
+                    </div>
+
+                    <div class="pd-lado" id="pdLadoEnemigo" style="display:none;">
+                        <div class="pd-grupo-head vs">
+                            <span class="pd-grupo-nombre" id="panelDatosNombreEnemigo" data-es="Rival" data-en="Rival">Rival</span>
+                            <b class="pd-grupo-total" id="panelDatosTotalEnemigo">0</b>
+                        </div>
+                        <div class="pd-lista" id="panelDatosListaEnemigo"></div>
+                    </div>
+                </div>
+
+                <div class="pd-tabs">
+                    <button class="panel-datos-filtro activo" data-filtro="damage" title="Daño infligido" data-es-titulo="Daño infligido" data-en-titulo="Damage dealt">
+                        <span class="filtro-icono">⚔️</span>
+                    </button>
+                    <button class="panel-datos-filtro" data-filtro="received" title="Daño recibido" data-es-titulo="Daño recibido" data-en-titulo="Damage taken">
+                        <span class="filtro-icono">🛡️</span>
+                    </button>
+                    <button class="panel-datos-filtro" data-filtro="heal" title="Curaciones" data-es-titulo="Curaciones" data-en-titulo="Healing">
+                        <span class="filtro-icono">💚</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="game-over-overlay" id="gameOverOverlay">
+            <div class="game-over-modal">
+                <div class="game-over-header">
+                    <div class="titulo victoria" id="gameOverTitulo">🏆 ¡VICTORIA TOTAL!</div>
+                    <div class="subtitulo" id="gameOverSubtitulo" data-es="¡Has derrotado a todos los enemigos!" data-en="You defeated every enemy!">¡Has derrotado a todos los enemigos!</div>
+                </div>
+                <div class="game-over-stats">
+                    <div class="game-over-stat">
+                        <span class="stat-icon">⚔️</span>
+                        <span class="stat-value" id="statTotalDaño">0</span>
+                        <span class="stat-label" data-es="Daño Total" data-en="Total Damage">Daño Total</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">🛡️</span>
+                        <span class="stat-value" id="statTotalRecibido">0</span>
+                        <span class="stat-label" data-es="Daño Recibido" data-en="Damage Taken">Daño Recibido</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">💚</span>
+                        <span class="stat-value" id="statTotalCuracion">0</span>
+                        <span class="stat-label" data-es="Curaciones" data-en="Healing">Curaciones</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">🏆</span>
+                        <span class="stat-value" id="statVictorias">0</span>
+                        <span class="stat-label" data-es="Victorias" data-en="Wins">Victorias</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">⏱️</span>
+                        <span class="stat-value" id="statRondas">0</span>
+                        <span class="stat-label" data-es="Rondas" data-en="Rounds">Rondas</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">⭐</span>
+                        <span class="stat-value" id="statMVP">-</span>
+                        <span class="stat-label" data-es="MVP" data-en="MVP">MVP</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">🔥</span>
+                        <span class="stat-value" id="statTopDaño">0</span>
+                        <span class="stat-label" data-es="Top Daño" data-en="Top Damage">Top Daño</span>
+                    </div>
+                    <div class="game-over-stat">
+                        <span class="stat-icon">🛡️</span>
+                        <span class="stat-value" id="statTopRecibido">0</span>
+                        <span class="stat-label" data-es="Top Recibido" data-en="Top Taken">Top Recibido</span>
+                    </div>
+                </div>
+                <div class="game-over-tabs">
+                    <button class="game-over-tab-btn active" data-tab="final-todos" data-es="🌍 TODOS" data-en="🌍 ALL">🌍 TODOS</button>
+                    <button class="game-over-tab-btn" data-tab="final-jugador" data-es="🛡️ MI EQUIPO" data-en="🛡️ MY TEAM">🛡️ MI EQUIPO</button>
+                    <button class="game-over-tab-btn" data-tab="final-enemigo" data-es="🗡️ EQUIPO ENEMIGO" data-en="🗡️ ENEMY TEAM">🗡️ EQUIPO ENEMIGO</button>
+                </div>
+                <div class="game-over-panel active" id="panel-final-todos">
+                    <div class="post-stat-card">
+                        <div class="stat-title total" style="color:#fbbf24;">🏆 MEJORES DEL JUEGO</div>
+                        <div id="finalTodosList"></div>
+                    </div>
+                </div>
+                <div class="game-over-panel" id="panel-final-jugador">
+                    <div class="post-stat-card">
+                        <div class="stat-title total" style="color:#fbbf24;" data-es="🛡️ TU EQUIPO" data-en="🛡️ YOUR TEAM">🛡️ TU EQUIPO</div>
+                        <div id="finalJugadorList"></div>
+                    </div>
+                </div>
+                <div class="game-over-panel" id="panel-final-enemigo">
+                    <div class="post-stat-card">
+                        <div class="stat-title total" style="color:#fbbf24;" data-es="🗡️ EQUIPO ENEMIGO" data-en="🗡️ ENEMY TEAM">🗡️ EQUIPO ENEMIGO</div>
+                        <div id="finalEnemigoList"></div>
+                    </div>
+                </div>
+                                <button class="btn-reiniciar" id="btnReiniciarJuego" data-es="🔄 VOLVER A JUGAR" data-en="🔄 PLAY AGAIN">🔄 VOLVER A JUGAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         PANTALLA DE RESULTADOS FINALES (ESTILO TFT)
+         ============================================================ -->
+    <div id="pantallaResultadosFinales" class="resultados-overlay" style="display:none;">
+        <div class="resultados-modal">
+            
+            <!-- Cabecera -->
+            <div class="resultados-header">
+                <div class="resultados-titulo" id="resultadosTitulo" data-es="¡PARTIDA FINALIZADA!" data-en="MATCH FINISHED!">¡PARTIDA FINALIZADA!</div>
+                <div class="resultados-puesto" id="resultadosPuesto"></div>
+                <div class="resultados-tiempo" id="resultadosTiempo">⏱️ 00:00</div>
+            </div>
+
+            <!-- Subtítulos de columnas -->
+            <div class="resultados-columnas">
+                <span style="width: 60px; text-align: center;" data-es="Rango" data-en="Rank">Rango</span>
+                <span style="width: 200px;" data-es="Entrenador" data-en="Trainer">Entrenador</span>
+                <span style="flex: 1; text-align: center;" data-es="Equipo Final" data-en="Final Team">Equipo Final</span>
+                <span style="width: 150px; text-align: center;" data-es="Sinergias" data-en="Synergies">Sinergias</span>
+            </div>
+
+            <!-- Lista de jugadores (se rellena por JS) -->
+            <div class="resultados-lista" id="resultadosLista"></div>
+
+            <!-- Botón para volver -->
+            <div class="resultados-footer">
+                <button class="btn-reiniciar" id="btnResultadosVolverMenu" data-es="🏠 VOLVER AL MENÚ" data-en="🏠 BACK TO MENU">🏠 VOLVER AL MENÚ</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="cartaPanel" class="carta-panel" style="display:none;">
+    <div class="carta-contenido"></div>
+</div>
+
+    <div id="tiendaOverlay" class="tienda-overlay" style="display:none;">
+        <div class="tienda-modal">
+            <!-- Silueta asimétrica de la tienda (fondo + borde); el trazo se
+                 recalcula en posicionarTienda() según el tamaño real. -->
+            <svg class="tienda-silueta" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="tiendaSiluetaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#101E30" stop-opacity="0.96"/>
+                        <stop offset="100%" stop-color="#07121C" stop-opacity="0.97"/>
+                    </linearGradient>
+                </defs>
+                <path class="tienda-silueta-path" d=""/>
+            </svg>
+            <!-- Cabecera de la tienda: solo cerrar (el oro ya se ve en el HUD) -->
+            <div class="tienda-header">
+                <button class="tienda-cerrar" id="btnCerrarTienda" type="button" title="Cerrar tienda (Esc)">✕</button>
+            </div>
+            <div class="tienda-info">
+                <div class="tienda-info-left">
+                    <div class="tienda-cost-chances" id="tiendaCostChances">
+                        <span class="tienda-cost-chance-item">
+                            <span class="cost-color cost-1"></span>
+                            <span class="chance-value" id="tiendaChance1">100%</span>
+                        </span>
+                        <span class="tienda-cost-chance-item">
+                            <span class="cost-color cost-2"></span>
+                            <span class="chance-value" id="tiendaChance2">0%</span>
+                        </span>
+                        <span class="tienda-cost-chance-item">
+                            <span class="cost-color cost-3"></span>
+                            <span class="chance-value" id="tiendaChance3">0%</span>
+                        </span>
+                        <span class="tienda-cost-chance-item">
+                            <span class="cost-color cost-4"></span>
+                            <span class="chance-value" id="tiendaChance4">0%</span>
+                        </span>
+                        <span class="tienda-cost-chance-item">
+                            <span class="cost-color cost-5"></span>
+                            <span class="chance-value" id="tiendaChance5">0%</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="tienda-grid" id="tiendaGridTienda"></div>
+            <div class="tienda-acciones">
+                <button id="btnRerollObjetos" class="btn btn-reroll-tienda" type="button" title="Cambiar los objetos ofrecidos (GRATIS, una vez)">🔄 CAMBIAR OBJETOS</button>
+                <button id="btnLockShopTienda" type="button" title="Bloquear/Desbloquear tienda">
+                    <span class="lock-icon">🔓</span>
+                </button>
+                <button class="btn btn-reroll-tienda" id="btnRefrescarTienda" title="Cambiar la tienda (R) - 2 oro" data-es-titulo="Cambiar la tienda (R) - 2 oro" data-en-titulo="Reroll shop (R) - 2 gold">
+                    <span class="reroll-coste"><img src="assets/icons/moneda.webp" alt="" style="width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.3)); flex-shrink: 0;">2</span>
+                    <span data-es="CAMBIAR" data-en="REROLL">CAMBIAR</span>
+                    <span class="key-hint" data-atajo="reroll" title="Atajo: R">R</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button id="btnAbrirTienda" class="btn-abrir-tienda" style="display:none;" onclick="toggleTienda()">
+        🛒
+        <span class="badge" id="tiendaBadge">!</span>
+    </button>
+
+    </div>
+
+    <!-- ============================================================
+         MODAL DE AJUSTES (⚙️)
+         ============================================================ -->
+    <div id="ajustesOverlay" class="ajustes-overlay" style="display:none;">
+        <div class="ajustes-modal aj-modal">
+            <div class="aj-header">
+                <div class="aj-titulo-wrap">
+                    <span class="aj-titulo" data-es="AJUSTES" data-en="SETTINGS">AJUSTES</span>
+                </div>
+                <button type="button" class="aj-cerrar" id="btnCerrarAjustes" title="Cerrar" aria-label="Cerrar ajustes" data-es-titulo="Cerrar" data-en-titulo="Close">✕</button>
+            </div>
+
+            <div class="aj-cuerpo">
+                <nav class="aj-side">
+                    <button type="button" class="aj-tab" data-aj="juego">
+                        <span class="aj-tab-ico">🎮</span><span data-es="Juego" data-en="Game">Juego</span>
+                    </button>
+                    <button type="button" class="aj-tab activo" data-aj="sonido">
+                        <span class="aj-tab-ico">🔊</span><span data-es="Sonido" data-en="Sound">Sonido</span>
+                    </button>
+                    <button type="button" class="aj-tab" data-aj="graficos">
+                        <span class="aj-tab-ico">🖥️</span><span data-es="Gráficos" data-en="Graphics">Gráficos</span>
+                    </button>
+                    <button type="button" class="aj-tab" data-aj="controles">
+                        <span class="aj-tab-ico">⌨️</span><span data-es="Controles" data-en="Controls">Controles</span>
+                    </button>
+                    <div class="aj-side-pie">
+                        <div class="aj-version" id="ajVersion">Versión 0.2.0 · ALPHA</div>
+                        <div class="aj-esc"><kbd class="aj-esc-tecla">ESC</kbd><span data-es="Cerrar" data-en="Close">Cerrar</span></div>
+                    </div>
+                </nav>
+
+                <div class="aj-main">
+                    <!-- JUEGO -->
+                    <div class="aj-panel" data-aj-panel="juego">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Juego" data-en="Game">Juego</h2>
+                            <p class="aj-sec-sub" data-es="Opciones generales de la partida." data-en="General match options.">Opciones generales de la partida.</p>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Idioma" data-en="Language">Idioma</span>
+                                <span class="aj-row-desc" data-es="Elige el idioma de la interfaz del juego." data-en="Choose the game interface language.">Elige el idioma de la interfaz del juego.</span>
+                            </div>
+                            <select id="ajIdioma" class="aj-select">
+                                <option value="es">Español</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Pausar al abrir ajustes" data-en="Pause when opening settings">Pausar al abrir ajustes</span>
+                                <span class="aj-row-desc" id="ajPausarDesc" data-es="Pausa la partida automáticamente al abrir este menú." data-en="Automatically pauses the match when opening this menu.">Pausa la partida automáticamente al abrir este menú.</span>
+                            </div>
+                            <button type="button" id="btnPausarAjustes" class="aj-switch-btn on" title="Pausar al abrir ajustes" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar coordenadas del tablero" data-en="Show board coordinates">Mostrar coordenadas del tablero</span>
+                                <span class="aj-row-desc" data-es="Muestra las letras y números en los bordes del tablero." data-en="Show letters and numbers on the board edges.">Muestra las letras y números en los bordes del tablero.</span>
+                            </div>
+                            <button type="button" id="btnMostrarCoordenadas" class="aj-switch-btn" title="Mostrar coordenadas del tablero" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar nombres en el tablero" data-en="Show names on the board">Mostrar nombres en el tablero</span>
+                                <span class="aj-row-desc" data-es="Oculta solo los nombres; los estados de combate siguen visibles." data-en="Hide only unit names; combat statuses remain visible.">Oculta solo los nombres; los estados de combate siguen visibles.</span>
+                            </div>
+                            <button type="button" id="btnMostrarNombresTablero" class="aj-switch-btn on" title="Mostrar nombres en el tablero" role="switch" aria-checked="true" data-es-titulo="Mostrar nombres en el tablero" data-en-titulo="Show names on the board">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar casillas del tablero" data-en="Show board grid">Mostrar casillas del tablero</span>
+                                <span class="aj-row-desc" data-es="Muestra los bordes de las casillas sin cambiar la colocación." data-en="Show cell outlines without changing placement.">Muestra los bordes de las casillas sin cambiar la colocación.</span>
+                            </div>
+                            <button type="button" id="btnMostrarCasillasTablero" class="aj-switch-btn on" title="Mostrar casillas del tablero" role="switch" aria-checked="true" data-es-titulo="Mostrar casillas del tablero" data-en-titulo="Show board grid">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Confirmar al abandonar" data-en="Confirm when leaving">Confirmar al abandonar</span>
+                                <span class="aj-row-desc" data-es="Pide confirmación antes de salir de la partida actual." data-en="Ask for confirmation before leaving the current match.">Pide confirmación antes de salir de la partida actual.</span>
+                            </div>
+                            <button type="button" id="btnConfirmarAbandonar" class="aj-switch-btn on" title="Confirmar al abandonar" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- GRAFICOS -->
+                    <div class="aj-panel" data-aj-panel="graficos">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Gráficos" data-en="Graphics">Gráficos</h2>
+                            <p class="aj-sec-sub" data-es="Ajusta la calidad visual del juego." data-en="Adjust the visual quality of the game.">Ajusta la calidad visual del juego.</p>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Calidad gráfica" data-en="Graphics quality">Calidad gráfica</span>
+                                <span class="aj-row-desc" data-es="Nivel de detalle y sombreado de la escena." data-en="Scene detail and shading level.">Nivel de detalle y sombreado de la escena.</span>
+                            </div>
+                            <select id="ajCalidadGrafica" class="aj-select">
+                                <option value="alta" data-es="Alta" data-en="High">Alta</option>
+                                <option value="media" data-es="Media" data-en="Medium">Media</option>
+                                <option value="baja" data-es="Baja" data-en="Low">Baja</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Resolución" data-en="Resolution">Resolución</span>
+                                <span class="aj-row-desc" data-es="Resolución de renderizado de la ventana." data-en="Render resolution of the window.">Resolución de renderizado de la ventana.</span>
+                            </div>
+                            <select id="ajResolucion" class="aj-select">
+                                <option value="auto" data-es="Automática" data-en="Automatic">Automática</option>
+                                <option value="1920x1080">1920 × 1080</option>
+                                <option value="1600x900">1600 × 900</option>
+                                <option value="1366x768">1366 × 768</option>
+                                <option value="1280x720">1280 × 720</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Pantalla completa" data-en="Fullscreen">Pantalla completa</span>
+                                <span class="aj-row-desc" data-es="Juega a pantalla completa en lugar de en ventana." data-en="Play in fullscreen instead of a window.">Juega a pantalla completa en lugar de en ventana.</span>
+                            </div>
+                            <button type="button" id="btnPantallaCompleta" class="aj-switch-btn" title="Pantalla completa" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Mostrar FPS" data-en="Show FPS">Mostrar FPS</span>
+                                <span class="aj-row-desc" data-es="Muestra el contador de fotogramas por segundo." data-en="Show the frames per second counter.">Muestra el contador de fotogramas por segundo.</span>
+                            </div>
+                            <button type="button" id="btnMostrarFps" class="aj-switch-btn" title="Mostrar FPS" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Áreas de movimientos" data-en="Move areas">Áreas de movimientos</span>
+                                <span class="aj-row-desc" data-es="Marca las casillas afectadas según el tipo elemental." data-en="Highlight affected tiles by elemental type.">Marca las casillas afectadas según el tipo elemental.</span>
+                            </div>
+                            <select id="ajAreasMovimientos" class="aj-select">
+                                <option value="off" data-es="Desactivado" data-en="Off">Desactivado</option>
+                                <option value="sutil" data-es="Sutil" data-en="Subtle" selected>Sutil</option>
+                                <option value="detallado" data-es="Detallado" data-en="Detailed">Detallado</option>
+                                <option value="definitivas" data-es="Solo definitivas" data-en="Ultimates only">Solo definitivas</option>
+                            </select>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Efectos de partículas" data-en="Particle effects">Efectos de partículas</span>
+                                <span class="aj-row-desc" data-es="Activa los efectos visuales de partículas en el tablero." data-en="Enable visual particle effects on the board.">Activa los efectos visuales de partículas en el tablero.</span>
+                            </div>
+                            <button type="button" id="btnEfectosParticulas" class="aj-switch-btn on" title="Efectos de partículas" role="switch" aria-checked="true">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+
+                        <div class="aj-row">
+                            <div class="aj-row-info">
+                                <span class="aj-row-txt" data-es="Modo rendimiento" data-en="Performance mode">Modo rendimiento</span>
+                                <span class="aj-row-desc" data-es="Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados y se quitan sombras y desenfoques." data-en="Performance mode uses static sprites (PNG) instead of animated GIFs and removes shadows and blur.">Con el modo rendimiento se usan sprites estáticos (PNG) en vez de GIF animados y se quitan sombras y desenfoques.</span>
+                            </div>
+                            <button type="button" id="btnGraficosLigeros" class="aj-switch-btn" title="Sin animaciones de sprites, blur ni sombras" role="switch" aria-checked="false">
+                                <span class="aj-switch-txt aj-switch-si" data-es="Sí" data-en="Yes">Sí</span>
+                                <span class="aj-switch-txt aj-switch-no" data-es="No" data-en="No">No</span>
+                                <span class="aj-switch"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SONIDO -->
+                    <div class="aj-panel activo" data-aj-panel="sonido">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Sonido" data-en="Sound">Sonido</h2>
+                            <p class="aj-sec-sub" data-es="Ajusta el volumen del juego." data-en="Adjust the game volume.">Ajusta el volumen del juego.</p>
+                        </div>
+
+                        <div class="aj-grupo">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenMusica" data-es="Música" data-en="Music">Música</label>
+                                    <span class="aj-row-desc" data-es="Ajusta el volumen de la música de fondo." data-en="Adjust the background music volume.">Ajusta el volumen de la música de fondo.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenMusica" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenMusica" class="aj-slider" min="0" max="100" value="15" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenMusica" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenMusica">15%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="aj-grupo">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenEfectos" data-es="Efectos" data-en="Effects">Efectos</label>
+                                    <span class="aj-row-desc" data-es="Volumen de los efectos de sonido durante la partida." data-en="Volume of sound effects during the match.">Volumen de los efectos de sonido durante la partida.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenEfectos" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenEfectos" class="aj-slider" min="0" max="100" value="50" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenEfectos" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenEfectos">50%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="aj-grupo">
+                            <div class="aj-row aj-row-slider">
+                                <div class="aj-row-info">
+                                    <label class="aj-row-txt" for="sliderVolumenPokemon" data-es="Sonidos Pokémon" data-en="Pokémon sounds">Sonidos Pokémon</label>
+                                    <span class="aj-row-desc" data-es="Volumen de las voces de los Pokémon." data-en="Volume of the Pokémon cries.">Volumen de las voces de los Pokémon.</span>
+                                </div>
+                                <div class="aj-slider-ctrl">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenPokemon" data-step="-5" aria-label="Bajar volumen" title="Bajar">−</button>
+                                    <input type="range" id="sliderVolumenPokemon" class="aj-slider" min="0" max="100" value="50" step="1">
+                                    <button type="button" class="aj-step-btn" data-slider="sliderVolumenPokemon" data-step="5" aria-label="Subir volumen" title="Subir">+</button>
+                                    <span class="aj-valor" id="valorVolumenPokemon">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CONTROLES -->
+                    <div class="aj-panel" data-aj-panel="controles">
+                        <div class="aj-sec-cab">
+                            <h2 class="aj-sec-titulo" data-es="Controles" data-en="Controls">Controles</h2>
+                            <p class="aj-sec-sub" data-es="Atajos de teclado y ratón." data-en="Keyboard and mouse shortcuts.">Atajos de teclado y ratón.</p>
+                        </div>
+                        <div class="aj-nota aj-nota-top" data-es="Estos son los controles del juego. Pulsa una tecla para cambiarla."
+                             data-en="These are the game controls. Click a key to change it.">Estos son los controles del juego. Pulsa una tecla para cambiarla.</div>
+
+                        <div id="ajListaControles" class="aj-lista-controles"></div>
+                    </div>
+
+                    <div class="aj-pie-main">
+                        <div class="aj-pie-botones">
+                            <button type="button" class="aj-reset-ctrl" id="btnResetAtajos">
+                                <span>↺</span><span data-es="Restablecer controles" data-en="Reset controls">Restablecer controles</span>
+                            </button>
+                            <button type="button" class="aj-peligro" id="btnVolverMenuAjustes">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                <span data-es="Volver al menú principal" data-en="Back to main menu">Volver al menú principal</span>
+                            </button>
+                        </div>
+                        <div class="aj-nota aj-pie-nota" data-es="Se cerrará la partida actual y se perderá el progreso no guardado." data-en="The current match will be closed and unsaved progress will be lost.">Se cerrará la partida actual y se perderá el progreso no guardado.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS empaquetado en un solo archivo (mismo orden que antes).
+         Generado por tools/build-bundle.js — edita los archivos de js/
+         y ejecuta `node tools/build-bundle.js` para regenerarlo.
+         js/audioGestor.js sigue desactivado. -->
+    <script defer src="js/ui/avatarAspectoDatos.js?v=2"></script>
+    <script defer src="js/ui/avatarAspecto.js?v=cbd648aeec91"></script>
+    <script defer src="js/ui/avatarRopaV2.js?v=10-sisa-largo-v2"></script>
+    <script defer src="js/bundle.js?v=9460acdd94"></script>
+    <script defer src="js/ui/redisenosMenu.js?v=menu-f5-20270101"></script>
+    <script defer src="js/ui/resultadosRedisenio.js?v=3"></script>
+    <script defer src="js/ui/menusPartidaSalas.js?v=6"></script>
+
+<!-- ÚLTIMAS PARTIDAS (registro local) -->
+<div class="up-overlay" id="ultimasPartidasOverlay">
+    <div class="up-panel">
+        <div class="up-cabecera">
+            <div>
+                <div class="up-titulo" data-es="🕘 Últimas partidas" data-en="🕘 Recent matches">🕘 Últimas partidas</div>
+                <div class="up-sub" data-es="Jugadores y horas registrados en este equipo" data-en="Players and times recorded on this device">Jugadores y horas registrados en este equipo</div>
+            </div>
+            <button class="up-cerrar" id="btnCerrarUltimas" type="button">✕</button>
+        </div>
+        <div class="up-tabs">
+            <button class="up-tab activo" type="button" data-up-tab="local" data-es="Este equipo" data-en="This device">Este equipo</button>
+            <button class="up-tab" type="button" data-up-tab="online" data-es="En línea (todos)" data-en="Online (everyone)">En línea (todos)</button>
+        </div>
+        <div class="up-lista" id="ultimasPartidasLista"></div>
+        <div class="up-lista" id="ultimasPartidasListaOnline" style="display:none;"></div>
+        <div class="up-pie" data-es="Se guarda solo en este navegador · máximo 12 partidas" data-en="Saved only in this browser · up to 12 matches">Se guarda solo en este navegador · máximo 12 partidas</div>
+    </div>
+</div>
+
+<script>
+/* TEMP-TEST-PERFIL */
+setTimeout(function () {
+    if (location.hash !== '#perfil') return;
+    try {
+        if (window.BienvenidaNuevo && window.BienvenidaNuevo.cerrar) window.BienvenidaNuevo.cerrar();
+        var m = document.getElementById('menuPrincipal');
+        if (m) m.style.display = 'flex';
+        if (window.PerfilUsuario && window.PerfilUsuario.abrir) window.PerfilUsuario.abrir('perfil');
+    } catch (e) { }
+}, 4300);
+</script>
+    <script defer src="js/ui/menuIslas.js?v=menu-f5-popout-v3"></script>
+    <script defer src="js/ui/shinyTableroFX.js?v=2"></script>
+</body>
+</html>
