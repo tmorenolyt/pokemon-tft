@@ -2165,6 +2165,9 @@ async function combatir(opciones = {}) {
         actualizarStatsEnVivo(jugadores, rivales);
         if (window.statsCombateEnVivo) window.statsCombateEnVivo.activo = false;
 
+        // Antes de la celebración: cancelar vínculos, proyectiles y zonas de ataque.
+        limpiarVfxFinCombate();
+
         if (_esLab) return;
 
         // ============================================================

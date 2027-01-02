@@ -1641,6 +1641,7 @@ window.movAreas = (() => {
         if(rondas.size&&typeof requestAnimationFrame==='function')raf=requestAnimationFrame(pintar);
     }
     function registrar(p,tipo=actual?.tipo,ms=560,ctx=actual){
+        if(window._vfxMovimientosCerrados)return;
         if(!p||!Number.isInteger(p.fila)||!Number.isInteger(p.col)||p.fila<0||p.fila>4||p.col<0||p.col>7||!vigente(ctx))return;
         if(typeof combatiendo!=='undefined'&&!combatiendo)return;
         if(!permitido(ctx?.ulti))return;

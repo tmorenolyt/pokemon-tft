@@ -3270,6 +3270,8 @@ function loop(now){
  if(active.length)raf=requestAnimationFrame(loop);else clearFamily();
 }
 function start(id,u,target,targets=[],opts={}){
+ // Consumir llamadas tardías sin activar el efecto antiguo de respaldo.
+ if(window._vfxMovimientosCerrados)return true;
  try{
   window.movAreas?.casillas(opts.area);
   for(const receptor of targets||[])window.movAreas?.unidad(receptor);
@@ -3315,6 +3317,7 @@ function start(id,u,target,targets=[],opts={}){
  }catch(e){console.warn('[VFX familias] respaldo anterior:',e);return false;}
 }
 function area(id,u,center,radio,contexto={}){
+ if(window._vfxMovimientosCerrados)return true;
  if(typeof movObtenerPosicionGlobal!=='function'||typeof movCasillasEnArea!=='function')return false;
  const pos=movObtenerPosicionGlobal(center||u);if(!pos)return false;
  const tiles=movCasillasEnArea(pos,radio);
@@ -3323,6 +3326,7 @@ function area(id,u,center,radio,contexto={}){
  return start(id,u,principal,enemies,{area:center!==u&&center?[pos,...tiles]:tiles,friends:contexto.aliados||[]});
 }
 function retarget(id,u,targets,tiles){
+ if(window._vfxMovimientosCerrados)return;
  window.movAreas?.casillas(tiles);
  for(const receptor of targets||[])window.movAreas?.unidad(receptor);
  const jobs=active.filter(v=>v.id===id&&v.u===u),j=jobs[jobs.length-1];if(!j)return;

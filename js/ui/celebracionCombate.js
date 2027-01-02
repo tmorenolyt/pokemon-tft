@@ -300,6 +300,56 @@
     // ========================================================
     // Posicionar un grupo (foco, borde, confeti y sombra) sobre su carta
     // ========================================================
+    // FOCO_RONDA1_V1: un único apoyo visual para foco y sombra.
+    // Medir la silueta de los pies una vez, sin modificar ni sustituir el sprite.
+    function apoyoVisibleRonda1(g) {
+        const img=g.img, celda=g.celda;
+        if(!img||img.offsetParent!==celda||!img.offsetWidth||!img.offsetHeight)return null;
+        const iw=img.offsetWidth, ih=img.offsetHeight;
+        const cs=window.getComputedStyle(img);
+        const flip=Number(cs.getPropertyValue('--sprite-flip'))<0?-1:1;
+        const rawOffset=cs.getPropertyValue('--sprite-offset-x').trim();
+        const n=parseFloat(rawOffset)||0;
+        const ox=(rawOffset.endsWith('%')?iw*n/100:n)*flip;
+        const nw=img.naturalWidth||iw, nh=img.naturalHeight||ih;
+        const fit=Math.min(iw/nw,ih/nh), sw=nw*fit, sh=nh*fit;
+        // Leer alfa del fotograma visible; si la imagen no es legible por
+        // CORS, usar su caja visual ajustada (no se bloquea la celebración).
+        if(!g.apoyoAlfa){
+            let ax=.5, ay=1, span=.5;
+            try {
+                const cv=document.createElement('canvas');
+                const f=Math.min(1,256/Math.max(nw,nh));
+                cv.width=Math.max(1,Math.round(nw*f));cv.height=Math.max(1,Math.round(nh*f));
+                const cx=cv.getContext('2d',{willReadFrequently:true});
+                cx.drawImage(img,0,0,cv.width,cv.height);
+                const w=cv.width,h=cv.height,a=cx.getImageData(0,0,w,h).data;
+                let top=h,bottom=-1;
+                for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>100){top=Math.min(top,y);bottom=Math.max(bottom,y);}
+                if(bottom>=top){
+                    const start=Math.max(top,bottom-Math.max(2,Math.round((bottom-top)*.12)));
+                    let sum=0,count=0,l=w,r=-1;
+                    for(let y=start;y<=bottom;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>100){
+                        const weight=1+(y-start)/Math.max(1,bottom-start);
+                        sum+=(x+.5)*weight;count+=weight;l=Math.min(l,x);r=Math.max(r,x);
+                    }
+                    if(count){ax=sum/count/w;ay=(bottom+1)/h;span=(r-l+1)/w;}
+                }
+            }catch(e){}
+            g.apoyoAlfa={ax,ay,span};
+        }
+        const {ax,ay,span}=g.apoyoAlfa;
+        const posX=flip<0?1-ax:ax;
+        // offsetTop/Left no incluyen translate de salto o ataque: el suelo
+        // permanece fijo, también al cambiar tamaño de ventana en pleno salto.
+        return {
+            x:img.offsetLeft+ox+(iw-sw)/2+sw*posX,
+            y:img.offsetTop+ih-sh+sh*ay,
+            sw:Math.max(4,Math.min(iw*.8,Math.max(iw*.45,sw*span*1.65))),
+            sh:Math.max(4,ih*.15)
+        };
+    }
+
     function colocarGrupo(g) {
         if (!g || !g.celda) return;
         const capa = g.capa;
@@ -311,15 +361,20 @@
         const h = rect.height;
         g.ancho = w;
         g.alto = h;
+        const apoyo=g.ronda1?apoyoVisibleRonda1(g):null;
+        const escalaX=w/Math.max(1,g.celda.offsetWidth||w);
+        const escalaY=h/Math.max(1,g.celda.offsetHeight||h);
+        const focoX=apoyo?x+(apoyo.x+g.celda.clientLeft)*escalaX-w/2:x;
 
         if (g.foco) {
-            g.foco.style.left = x + 'px';
+            g.foco.style.left = focoX + 'px';
             g.foco.style.top = y + 'px';
             g.foco.style.width = w + 'px';
             g.foco.style.height = h + 'px';
             // Pie real en vez de la antigua base de carta.
             // La animación de saltos no debe desplazar el foco: guardar el anclaje.
-            if (g.img && !Number.isFinite(g.pieRatio)) {
+            if(apoyo)g.pieRatio=Math.max(.45,Math.min(1,(apoyo.y+g.celda.clientTop)*escalaY/Math.max(1,h)));
+            else if (g.img && !Number.isFinite(g.pieRatio)) {
                 const ir = medirRect(g.img);
                 g.pieRatio = Math.max(.45, Math.min(.95, (ir.top + ir.height - rect.top) / Math.max(1,h)));
             }
@@ -332,12 +387,31 @@
             g.borde.style.height = h + 'px';
         }
         if (g.confeti) {
-            g.confeti.style.left = x + 'px';
+            g.confeti.style.left = focoX + 'px';
             g.confeti.style.top = y + 'px';
             g.confeti.style.width = w + 'px';
             g.confeti.style.height = h + 'px';
         }
-        if (g.sombra && g.img) {
+        // SOMBRA_RONDA1_V2: foco y sombra comparten el mismo contenedor.
+        // Evita que la rejilla aplique un origen de coordenadas distinto
+        // a una sombra absoluta insertada como hija de la casilla.
+        if (g.sombra && g.ronda1 && g.foco) {
+            const ir=medirRect(g.img);
+            const sw=apoyo?apoyo.sw*escalaX:Math.max(4,ir.width*.8);
+            const sh=apoyo?apoyo.sh*escalaY:Math.max(4,ir.height*.15);
+            const sombra=g.sombra;
+            if(sombra.parentNode!==g.foco)g.foco.appendChild(sombra);
+            sombra.style.left='50%';
+            sombra.style.top='calc(100% - var(--celebration-pie,9%))';
+            sombra.style.marginLeft=(-sw/2)+'px';
+            sombra.style.marginTop=(-sh/2)+'px';
+            sombra.style.width=sw+'px';
+            sombra.style.height=sh+'px';
+            // La capa de foco no hereda los tiempos de la celda.
+            for(const prop of ['--celebration-salto-ciclo','--celebration-salto-inicio','--celebration-saltos']){
+                sombra.style.setProperty(prop,g.celda.style.getPropertyValue(prop));
+            }
+        } else if (g.sombra && g.img) {
             // La sombra original es el background del sprite:
             // radial-gradient(ellipse 40% 7% at 50% 95%) → ancho 80%, alto 14%,
             // centrada en (50%, 95%) del rectángulo real del <img>.
@@ -460,7 +534,11 @@
                 sombra = document.createElement('div');
                 sombra.className = 'celebracion-sombra';
                 sombra.setAttribute('aria-hidden', 'true');
-                celda.insertBefore(sombra, celda.firstChild);
+                if(Number(sesion.ronda)===1 && sesion.ganador==='jugador' && !sesion.duelo){
+                    foco.appendChild(sombra);
+                }else{
+                    celda.insertBefore(sombra, celda.firstChild);
+                }
             }
             // Variables de salto/sombra en la celda (las heredan el sprite y
             // la sombra): inicio = 200 ms + retraso de la carta; repeticiones
@@ -474,6 +552,7 @@
 
             const grupo = {
                 celda: celda,
+                ronda1: Number(sesion.ronda)===1 && sesion.ganador==='jugador' && !sesion.duelo,
                 img: img,
                 foco: foco,
                 borde: borde,

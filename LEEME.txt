@@ -1,16 +1,10 @@
-MI AVATAR - 3 NUEVOS PANTALONES (V1)
-
-Requiere la actualización anterior de las 4 prendas de aventura, ya instalada.
-1. Extraer todos los archivos junto a index.html, en la carpeta principal del juego.
-2. Ejecutar ACTUALIZAR_PANTALONES.cmd (requiere Node.js).
-3. Abrir el juego y pulsar Ctrl+F5.
-4. Mi avatar > Ropa > Parte inferior.
-
-Incluye vaqueros, pantalones cargo y deportivos para chico y chica (4 vistas cada uno).
-El pantalón corto básico se conserva y también admite color.
-El color del pantalón es independiente de los colores de la ropa superior.
-La selección se guarda por avatar. Restablecer en Parte inferior vuelve al corto básico gris.
-No modifica las prendas superiores ni activa Calzado, que sigue pendiente.
-El instalador modifica solo avatarRopaV2.js y perfilPanel.js, actualiza la referencia de caché
-y regenera el bundle con los archivos actuales. Guarda una copia de seguridad en _revision/pantalones-...
-El instalador comprueba la versión de origen antes de escribir.
+ACTUALIZACIÓN: LIMPIEZA DE EFECTOS AL TERMINAR LA RONDA
+1. Cierra el juego y el servidor local.
+2. Extrae los tres archivos en la carpeta principal del juego (la que contiene index.html, js y tools).
+3. Ejecuta ACTUALIZAR_EFECTOS_FIN_RONDA.cmd.
+4. Si aparece "Actualización instalada", abre el juego de nuevo y recarga.
+5. Prueba Divide Dolor de Phantump/Trevenant, proyectiles y zonas persistentes en el fin de ronda.
+   Deben desaparecer antes del foco y confeti. En el siguiente combate deben volver a funcionar normalmente.
+El parche no requiere instalar el arreglo de foco de ronda 1: modifica únicamente el código de los efectos.
+Conserva una copia de seguridad en _revision y restaura archivos si falla la compilación.
+No cambia daño, estadísticas, sprites ni las animaciones de celebración.

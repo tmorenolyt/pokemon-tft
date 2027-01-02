@@ -629,3 +629,5 @@ html body #juegoContainer .board-cell.has-unit .unit-name.estado-nombre-combate[
 .dragonite-vuelo-sprite { position:absolute;display:block;max-width:none;max-height:none;image-rendering:pixelated;transform-origin:center bottom;pointer-events:none; }
 .dragonite-vuelo-sombra { position:absolute;border-radius:50%;background:#102329;filter:blur(2px);pointer-events:none; }
 .dragonite-vuelo-viento { position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(219,248,255,.55);border-top-color:transparent;border-bottom-color:rgba(255,235,182,.8);pointer-events:none; }
+
+html body.tft-layout #juegoContainer :is(#playerBoard, #enemigoBoard) > .board-cell.has-unit img.unit-sprite[data-sprite-id="190"] { --sprite-tablero-ajuste: .85; } /* Aipom: -15% solo en tablero */

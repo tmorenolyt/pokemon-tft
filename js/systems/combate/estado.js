@@ -44,6 +44,7 @@ function puedeCombatir() {
 }
 
 function bloquearEstadoCombate() {
+    window._vfxMovimientosCerrados = false;
     window.PasosCombate?.limpiar();
     combatiendo = true;
     enemyCombatiendo = true;
@@ -81,11 +82,23 @@ function bloquearEstadoCombate() {
     metronomoGlobalStacks = 0;
 }
 
+// Terminar los efectos de ataques SIN cambiar el estado lógico del combate.
+function limpiarVfxFinCombate() {
+    window._vfxMovimientosCerrados = true;
+    const limpiezas = [
+        () => window.PasosCombate?.limpiar(),
+        () => window.vfxFamilias?.clear(),
+        () => window.vfxCombateNuevo?.limpiar(),
+        () => window.movAreas?.limpiar()
+    ];
+    for (const limpiar of limpiezas) {
+        try { limpiar(); } catch (e) { console.warn('[VFX fin de combate]', e); }
+    }
+}
+
 function liberarEstadoCombate() {
-    window.PasosCombate?.limpiar();
-    window.vfxFamilias?.clear();
+    limpiarVfxFinCombate();
     window.EscudosEsfera?.limpiar();
-    window.vfxCombateNuevo?.limpiar();
     window.EstadosNombreCombate?.terminar();
     window.VFXSinergias?.terminar();
     combatiendo = false;

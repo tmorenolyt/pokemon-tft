@@ -1244,6 +1244,7 @@ function loop(now){
  if(active.length)raf=requestAnimationFrame(loop);else clear();
 }
 function start(type,u,target,targets,opts={}){
+ if(window._vfxMovimientosCerrados)return true;
  try{
   if(type!=='projectile'&&type!=='charmander-basico'){
    window.movAreas?.casillas(opts.area);
